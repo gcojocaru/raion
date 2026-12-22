@@ -69,6 +69,11 @@ body:has(#talk:not([hidden])) #hint{top:auto;bottom:46px}body:has(#talk:not([hid
 #report dl{margin:18px 0}#report dl div{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid #23366f33}#report dd{margin:0}#report dd b{display:block;font-size:17px}#report i{opacity:.8}
 #report .title{font-size:17px}#report .title .stamp{transform:rotate(-3deg);font-size:22px;letter-spacing:.5px;text-transform:none;border-width:3px;padding:2px 12px}.ways{position:relative;display:flex;gap:10px;flex-wrap:wrap}#report .ways button:first-child{background:#23366f;color:#fff}
 #fps{position:fixed;left:8px;top:4px;z-index:9;margin:0;font:12px/1.4 ui-monospace,Menlo,monospace;pointer-events:none;text-shadow:0 1px 3px #000}
+#menu{width:min(380px,calc(100vw - 24px));padding:20px 22px 22px;background:#1b1c1bf2;color:var(--paper);border:1px solid var(--edge);border-radius:5px;box-shadow:0 10px 50px #000a}#menu::backdrop{background:#0b0c0b59}
+#menu h2{margin:0 0 8px;font-size:21px;letter-spacing:-.3px}#menu .row{display:flex;align-items:center;justify-content:space-between;min-height:54px;border-bottom:1px solid var(--edge);font-weight:600}#menu .row label{flex:1;padding:12px 0;cursor:pointer}#menu .row .group{background:none;padding:0}
+#menu kbd{margin-left:6px;padding:1px 6px;font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--quiet);border:1px solid var(--edge);border-radius:3px}#version{color:var(--quiet)}
+#menu [role=switch]{appearance:none;width:42px;height:24px;margin:0;border-radius:12px;background:radial-gradient(circle at 12px 50%,var(--paper) 8px,#0000 8.5px) #ffffff2e;cursor:pointer}#menu [role=switch]:checked{background:radial-gradient(circle at 30px 50%,#fff 8px,#0000 8.5px) var(--rust)}
+#menu form button{width:100%;margin-top:18px;background:var(--rust);color:#fff}#menu form button:hover{background:#d56d36}
 #near,#talk{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px}
 #near{margin:0;padding:9px 15px;font-weight:600}#near:empty{display:none}
 #talk{width:min(620px,calc(100vw - 24px));padding:18px 20px 12px}#talk h2{margin:0 0 6px;font-size:14px;color:#ee9a63}#talk p{margin:0 0 12px;font-size:18px;white-space:pre-line}#talk button{display:block;width:100%;text-align:left}
@@ -80,17 +85,20 @@ body:has(#talk:not([hidden])) #hint{top:auto;bottom:46px}body:has(#talk:not([hid
 <canvas id="view" tabindex="-1" aria-label="The yard. Drag to turn."></canvas>
 <div id="loading" role="status">Loading the yard…</div>
 <h1>Chișinău</h1><p>November, some year in the nineties</p>
-<div id="bar"><div class="group" role="group" aria-label="Time of day"><button data-time="day">Day</button><button data-time="evening">Evening</button></div>
-<div class="group"><select data-weather aria-label="Weather"></select></div>
-<div class="group"><button data-sound aria-pressed="true">Sound</button></div>
+<div id="bar"><div class="group"><button data-menu>Menu</button></div>
 <div class="group" role="group" aria-label="Framing"><button id="full">Full</button><button id="close">Close</button></div>
 <div class="group"><button id="random">Random</button></div><div class="group" hidden><button id="again">Start the story again</button></div><div class="group" hidden><button id="edit">Edit the yard</button></div></div>
 <aside id="panel" aria-label="Character"><div id="editor"></div><button id="go">Play</button></aside>
-<div id="hud"><div class="group"><button id="back">Change character</button></div><div class="group" role="group" aria-label="Time of day"><button data-time="day">Day</button><button data-time="evening">Evening</button></div>
-<div class="group"><select data-weather aria-label="Weather"></select></div>
-<div class="group"><button data-sound aria-pressed="true">Sound</button></div><div class="group" lang="ro"><button id="notes">Jurnal</button></div>
-<p>WASD or arrows to walk, Shift to jog, drag to look around, J for the journal, T for the time, E for the weather, M for the sound</p></div>
+<div id="hud"><div class="group"><button data-menu>Menu</button></div><div class="group"><button id="back">Change character</button></div><div class="group" lang="ro"><button id="notes">Jurnal</button></div>
+<p>WASD or arrows to walk, Shift to jog, drag to look around, J for the journal, Esc for the menu</p></div>
 <p id="fps" hidden></p>
+<dialog id="menu" aria-labelledby="menu-title"><h2 id="menu-title">Menu</h2>
+<div class="row"><span>Time of day <kbd>T</kbd></span><div class="group" role="group" aria-label="Time of day"><button data-time="day">Day</button><button data-time="evening">Evening</button></div></div>
+<div class="row"><label for="weather">Weather <kbd>E</kbd></label><div class="group"><select id="weather"></select></div></div>
+<div class="row"><label for="sound">Sound <kbd>M</kbd></label><input type="checkbox" role="switch" id="sound" checked></div>
+<div class="row"><label for="show-fps">Frame rate <kbd>P</kbd></label><input type="checkbox" role="switch" id="show-fps"></div>
+<div class="row"><span>Version</span><output id="version"></output></div>
+<form method="dialog"><button>Resume</button></form></dialog>
 <p id="near" lang="ro" role="status"></p><section id="talk" lang="ro" aria-label="Conversație" aria-live="polite" hidden></section>
 <p id="hint" lang="ro" role="status"></p><div id="done" class="paper" lang="ro" role="status"></div><div id="track" lang="ro"></div><section id="journal" class="paper journal" lang="ro" aria-label="Jurnal" hidden></section><dialog id="report" class="paper" lang="ro" aria-label="Capitolul 1"></dialog>
 <script type="module" src="./main.js"></script>

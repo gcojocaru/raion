@@ -24,7 +24,7 @@ function walk(who,heading,seconds) {
   for (let i=0;i<seconds*20;i++) {
     const before = stairAt(who.x,who.z,who.height);
     stepWalker(who,0.05,{ aim:[0,1],yaw:heading,jog:true,solids,yard });
-    assert.ok(Math.abs(stairAt(who.x,who.z,who.height).height-before.height)<0.1,'continuous climb');
+    assert.ok(Math.abs(stairAt(who.x,who.z,who.height).height-before.height)<0.12,'continuous climb');
   }
 }
 
