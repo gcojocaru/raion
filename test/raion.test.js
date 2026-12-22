@@ -93,7 +93,7 @@ test('the page only loads files that match their hashes, and every texture is cr
 
 test('every recording is there and credited, and nothing else lies around',()=>{
   const names = JSON.parse(readFileSync('world/sound.js','utf8').match(/FILES = (\[.*?\])/)[1].replaceAll("'",'"')).map(n=>n+'.mp3'), credits = readFileSync('sounds/README.md','utf8');
-  assert.deepEqual(readdirSync('sounds').filter(f=>f!=='README.md').sort(),names.sort());
+  assert.deepEqual(readdirSync('sounds').filter(f=>f!=='README.md' && f!=='talk').sort(),names.sort());
   for (const file of names) assert.ok(credits.includes('`'+file+'`'),file);
 });
 

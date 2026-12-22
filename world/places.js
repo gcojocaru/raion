@@ -92,7 +92,8 @@ export default {
             {
               "says": "Mai tîrziu, Marcel."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-02-05-iulian-engaging-natural-pvc-s.mp3"
         },
         {
           "id": "2",
@@ -105,7 +106,8 @@ export default {
             {
               "says": "Mă strădui."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-03-52-iulian-engaging-natural-pvc-s.mp3"
         },
         {
           "id": "3",
@@ -122,7 +124,8 @@ export default {
             {
               "says": "Spasibo, Marcel."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-04-36-iulian-engaging-natural-pvc-s.mp3"
         },
         {
           "id": "4",
@@ -135,7 +138,8 @@ export default {
             {
               "says": "Mă duc să văd."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-05-15-iulian-engaging-natural-pvc-s.mp3"
         },
         {
           "id": "5",
@@ -148,7 +152,8 @@ export default {
             {
               "says": "Mă duc să văd."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-05-46-iulian-engaging-natural-pvc-s.mp3"
         }
       ],
       "act": "wave",
@@ -392,7 +397,8 @@ export default {
             {
               "says": "Trebuie să fug."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-31-18-amalia-romanian-narrator-pvc.mp3"
         },
         {
           "id": "2",
@@ -405,7 +411,8 @@ export default {
             {
               "says": "Să nu răcești."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-31-54-amalia-romanian-narrator-pvc.mp3"
         },
         {
           "id": "3",
@@ -421,7 +428,8 @@ export default {
               "says": "O să scrie.",
               "to": "5"
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-32-48-amalia-romanian-narrator-pvc.mp3"
         },
         {
           "id": "4",
@@ -1385,7 +1393,8 @@ export default {
             {
               "says": "Citește, nu te încurc."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-25-21-leon-ciobanu-nostalgic-and-re.mp3"
         },
         {
           "id": "2",
@@ -1398,7 +1407,8 @@ export default {
             {
               "says": "Nu te mai încurc."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-26-25-leon-ciobanu-nostalgic-and-re.mp3"
         },
         {
           "id": "3",
@@ -1411,7 +1421,8 @@ export default {
             {
               "says": "Înțelept."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-27-36-leon-ciobanu-nostalgic-and-re.mp3"
         },
         {
           "id": "4",
@@ -1420,7 +1431,8 @@ export default {
             {
               "says": "Nu, aici n-ai ce zice."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-28-42-leon-ciobanu-nostalgic-and-re.mp3"
         }
       ],
       "act": "sit read",
@@ -2028,7 +2040,8 @@ export default {
             {
               "says": "Drum bun."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-34-39-leon-ciobanu-nostalgic-and-re.mp3"
         },
         {
           "id": "2",
@@ -2041,7 +2054,8 @@ export default {
             {
               "says": "Nu, succes."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-35-24-leon-ciobanu-nostalgic-and-re.mp3"
         },
         {
           "id": "3",
@@ -2054,7 +2068,8 @@ export default {
             {
               "says": "Hai, noroc."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-36-39-leon-ciobanu-nostalgic-and-re.mp3"
         },
         {
           "id": "4",
@@ -2068,7 +2083,8 @@ export default {
             {
               "says": "Se descurcă el."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-38-21-leon-ciobanu-nostalgic-and-re.mp3"
         },
         {
           "id": "5",
@@ -2077,7 +2093,8 @@ export default {
             {
               "says": "Cred că știu a cui îi."
             }
-          ]
+          ],
+          "sound": "elevenlabs-2026-12-22t20-39-29-leon-ciobanu-nostalgic-and-re.mp3"
         }
       ],
       "act": "drink",

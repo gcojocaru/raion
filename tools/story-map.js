@@ -76,10 +76,10 @@ export function createMap({ places,story,pick,write,close,change }) {
     for (let c=0;now.length;c++) { for (const l of now) column.set(l.id,c); now = lines.filter(l=>!column.has(l.id) && now.some(o=>o.replies.some(r=>r.to===l.id))); }
     const last = Math.max(0,...column.values())+1, columns = [];
     lines.forEach((line,n)=>{
-      const lost = !sure.has(line.id), says = button(`${n+1}. ${line.says || '…'}`,()=>write(n));
+      const lost = !sure.has(line.id), says = button(`${n+1}. ${line.sound ? '♪ ' : ''}${line.says || '…'}`,()=>write(n));
       const box = el('div',{ className:'card'+(lost ? ' lost' : '') },...(lost ? [el('small',{ textContent:'No reply leads here' })] : line.if ? [el('small',{ textContent:'Begins '+condition(line.if) })] : n ? [] : [el('small',{ textContent:'The start' })]),says,
         ...line.replies.map(r=>{
-          const row = el('div',{ className:'answer',textContent:r.says || '…' }); if (r.if) row.append(el('small',{ textContent:'Offered '+condition(r.if) })); if (r.set) row.append(el('small',{ textContent:'Sets: '+nameOf(r.set) }));
+          const row = el('div',{ className:'answer',textContent:(r.sound ? '♪ ' : '')+(r.says || '…') }); if (r.if) row.append(el('small',{ textContent:'Offered '+condition(r.if) })); if (r.set) row.append(el('small',{ textContent:'Sets: '+nameOf(r.set) }));
           if (r.to) links.push([row,line.id,r.to]); return row;
         }));
       boxes.set(line.id,box); (columns[lost ? last : column.get(line.id)] ??= []).push(box);

@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import places from '../world/places.js';
-import { checkPlaces, printPlaces } from '../tools/places-file.mjs';
+import { checkPlaces, printPlaces, soundName } from '../tools/places-file.mjs';
 import { holds, opening } from '../talk.js';
 import { heard, stories } from '../tools/story-map.js';
+import { spare, textsOf } from '../tools/sound-sheet.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
@@ -15,6 +16,7 @@ const { carriage } = await import('../character/posture.js'), { ACTS } = await i
 test('the saved yard is what the editor would write, and only holds props that exist',()=>{
   assert.equal(readFileSync('world/places.js','utf8'),printPlaces(checkPlaces(places)));
   for (const p of places.props) assert.ok(PROPS[p.kind],p.kind);
+  for (const { of:{ sound } } of textsOf(places.people)) assert.ok(!sound || existsSync('sounds/talk/'+sound),sound);
 });
 
 test('a broken yard is not saved',()=>{
@@ -28,6 +30,19 @@ test('a broken yard is not saved',()=>{
   assert.throws(()=>checkPlaces({ people:[],props:[],lore:1 }),TypeError); assert.throws(yard([{ ...person,notes:1 }]),TypeError);
   for (const bad of [yard([{ ...person,act:'juggle' }]),yard([{ ...person,if:'g' }]),says({ if:'g' }),says({},{ set:'g' }),says({},{ if:'!g' }),yard([],[],[{ id:'f' }]),yard(),yard([person,person]),yard([{ ...person,x:NaN }]),yard([{ ...person,look:null }]),yard([{ ...person,talk:[{ ...line,replies:[{ says:'Da',to:'7' }] }] }]),
     yard([],[{ id:'1',kind:'bin',x:1,z:2 }]),yard([],[{ id:'1',kind:'car',x:1,z:2,turn:0,colour:'red' }])]) assert.throws(bad,TypeError);
+});
+
+test('a sound is kept under a plain name, and a line can only ask for such a name',()=>{
+  assert.deepEqual(['Bădia Vasile – 1.MP3','../../main.wav','….ogg','voce.2.m4a'].map(soundName),['badia-vasile-1.mp3','main.wav','sound.ogg','voce-2.m4a']);
+  for (const bad of ['','a.js','mp3']) assert.throws(()=>soundName(bad),TypeError);
+  const yard = (sound,answer) => () => checkPlaces({ people:[{ id:'1',name:'Ana',x:0,z:0,turn:0,look:{},talk:[{ id:'1',says:'',sound,replies:[{ says:'',sound:answer }] }] }],props:[] });
+  assert.doesNotThrow(yard('a-1.mp3','b.wav')); for (const bad of ['../a.mp3','a.js','',3]) { assert.throws(yard(bad),TypeError); assert.throws(yard(undefined,bad),TypeError); }
+});
+
+test('the sheet has every line with its replies below it, and knows which files nobody uses',()=>{
+  const people = [{ name:'Mute' },{ name:'Ana',talk:[{ says:'a',sound:'1.mp3',replies:[{ says:'b' },{ says:'c',sound:'2.mp3' }] },{ says:'d',replies:[] }] }];
+  assert.deepEqual(textsOf(people).map(t=>[t.person.name,t.of.says,t.n,t.m]),[['Ana','a',0,undefined],['Ana','b',0,0],['Ana','c',0,1],['Ana','d',1,undefined]]);
+  assert.deepEqual(spare(['1.mp3','2.mp3','3.mp3'],people),['3.mp3']);
 });
 
 test('what is said follows the story, and the last line that fits opens the talk',()=>{

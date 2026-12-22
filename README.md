@@ -29,6 +29,11 @@ set (or not), and a later line can open the talk instead of the first. A person 
 they come and go while nobody looks, and the editor always shows them. To move someone, add them twice under one name with
 opposite conditions. The tick beside a flag sets it now, for trying things out. **Walk here** (or B) tries it out at once, and F talks to whoever stands close.
 
+Lines and replies can have a sound (mp3, m4a, ogg or wav, up to 20 MB). **Sounds** lists everything that is said with its
+sound beside it: drop a file on a text, or drop several and drag each one to its text. Copies are kept in `sounds/talk`, and
+stay there when a sound is taken off. In a talk the reply is heard first, then the person, from where they stand. The files
+are part of the published page, so commit them, and use only recordings you may share.
+
 **Story map** shows how it all hangs together, drawn from the yard itself: which flags follow from which, who sets them and
 what they change. Click a person to see their conversation as a chart, and a line in it to write. Lore has two places: the
 notes of each person, and the lore of the yard on the map. Players do not see either, but both are in `world/places.js` and
@@ -49,5 +54,5 @@ A new kind of prop is one more entry in `world/props.js`.
   residents, `talk.js` the conversations, `main.js` the page. `tools/` has the dev server and the editor.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, credited in
-`textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
+`textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
 Bastioni, Data Collection AB, Joel Palmius and Jonas Hauquier.

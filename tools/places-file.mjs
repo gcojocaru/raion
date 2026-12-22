@@ -3,6 +3,14 @@ import { ACTS } from '../character/acts.js';
 // What the editor may save: who and what stands in the yard, what people say, and the flags of the story. Written as a module the page can import.
 const need = (ok,what) => { if (!ok) throw new TypeError(what); };
 const text = v => typeof v==='string', list = Array.isArray;
+export const isSound = v => text(v) && /^[a-z0-9-]+\.(mp3|m4a|ogg|wav)$/.test(v);
+const sound = v => v===undefined || isSound(v);
+
+// The name under which a sound file is kept: plain letters, so that it works in any address.
+export function soundName(file) {
+  const [,name,kind] = file.toLowerCase().normalize('NFD').match(/^(.*)\.(mp3|m4a|ogg|wav)$/s) ?? []; need(kind,'a sound is an mp3, m4a, ogg or wav file');
+  return (name.replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,'-').replace(/^-/,'').slice(0,60).replace(/-$/,'') || 'sound')+'.'+kind;
+}
 
 export function checkPlaces(data) {
   need(list(data?.people) && list(data.props) && list(data.flags ?? []),'needs people, props and flags');
@@ -16,7 +24,7 @@ export function checkPlaces(data) {
   for (const p of data.props) need(text(p.kind) && (p.colour===undefined || /^#[0-9a-f]{6}$/i.test(p.colour)),`prop ${p.id} needs a kind and a plain colour`);
   for (const { id,name,look,act,notes,talk = [],if:when } of data.people) {
     need(condition(when) && (act===undefined || text(act) && Object.hasOwn(ACTS,act)) && text(name) && (notes===undefined || text(notes)) && look && typeof look==='object',`person ${id} needs a name, a look, something to do and flags that exist`);
-    need(list(talk) && talk.every(l=>text(l?.id) && text(l.says) && condition(l.if) && list(l.replies) && l.replies.every(r=>text(r?.says) && known(r.set) && condition(r.if) && (r.to===undefined || talk.some(o=>o.id===r.to)))),`person ${id} says something broken`);
+    need(list(talk) && talk.every(l=>text(l?.id) && text(l.says) && sound(l.sound) && condition(l.if) && list(l.replies) && l.replies.every(r=>text(r?.says) && sound(r.sound) && known(r.set) && condition(r.if) && (r.to===undefined || talk.some(o=>o.id===r.to)))),`person ${id} says something broken`);
   }
   return data;
 }

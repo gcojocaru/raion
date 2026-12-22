@@ -9,6 +9,7 @@ import { YARD, START } from '../world/district.js';
 import { pushOut } from '../world/solid.js';
 import { el, button, field } from './dom.js';
 import { createMap, MAP_STYLE } from './story-map.js';
+import { createSounds, SHEET_STYLE } from './sound-sheet.js';
 
 const STYLE = `
 .build{position:fixed;top:0;bottom:0;width:250px;background:#1b1c1bf2;padding:14px;overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff2e transparent;
@@ -29,15 +30,19 @@ const round = v => Math.round(v*100)/100, nextId = list => String(1+Math.max(0,.
 const KINDS = { people:'Person',...Object.fromEntries(Object.entries(PROPS).map(([k,p])=>[k,p.label])) };
 
 export function createEditor({ canvas,camera,places,folk,props,solids,talk,story,play }) {
-  document.head.append(el('style',{ textContent:STYLE+MAP_STYLE }));
+  document.head.append(el('style',{ textContent:STYLE+MAP_STYLE+SHEET_STYLE }));
   const things = document.body.appendChild(el('aside',{ className:'build things',ariaLabel:'Everything in the yard' }));
   const [tools,flags,lists] = [el('div'),el('div'),el('div')]; things.append(tools,flags,lists);
   const detail = document.body.appendChild(el('aside',{ className:'build detail',ariaLabel:'Selected' }));
-  const map = createMap({ places,story,change,close:()=>showMap(false),pick:id=>choose(id && { list:'people',id }),write(n) { const line = detail.querySelectorAll('.line textarea')[n]; line.scrollIntoView({ block:'center' }); line.focus({ preventScroll:true }); } });
+  const pages = { places,change,close:()=>showPage(null),pick:id=>choose(id && { list:'people',id }) };
+  // Goes to line `n` of the chosen person, or to its reply `m`.
+  function write(n,m) { const card = detail.querySelectorAll('.line')[n], at = m===undefined ? card.querySelector('textarea') : card.querySelectorAll('.reply')[m].querySelector('input'); at.scrollIntoView({ block:'center' }); at.focus({ preventScroll:true }); }
+  const map = createMap({ ...pages,story,write }), sounds = createSounds({ ...pages,redraw:()=>drawDetail(),write(person,n,m) { pages.pick(person.id); showPage(null); write(n,m); } });
   // Right above the picture, so that a talk being tried out stays in front.
-  canvas.after(map.root); places.lore ??= '';
-  function showMap(on) { map.root.hidden = !on; things.hidden = on; drawMap(); if (on) map.root.querySelector('button:not([hidden])').focus(); else canvas.focus({ preventScroll:true }); }
-  function drawMap() { map.draw(chosen?.list==='people' ? item() : null); }
+  canvas.after(map.root,sounds.root); places.lore ??= '';
+  // One of the two pages that cover the yard, or none.
+  function showPage(page) { for (const p of [map,sounds]) p.root.hidden = p!==page; things.hidden = !!page; detail.hidden = page===sounds; sounds.quiet(); drawPage(); if (page) page.root.querySelector('button:not([hidden])').focus(); else canvas.focus({ preventScroll:true }); }
+  function drawPage() { const person = chosen?.list==='people' ? item() : null; map.draw(person); sounds.draw(person); }
   const spot = { x:START[0],z:START[1],yaw:0 }, past = [];
   // `chosen` is the id with its list, `kind` what the next click puts down.
   let open = false, far = 24, pitch = 0.75, chosen = null, kind = null, dirty = false, gesture = null, message = '', place = null;
@@ -51,9 +56,9 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     if (!name || name!==gesture) { past.push(JSON.stringify(places)); if (past.length>200) past.shift(); }
     gesture = name; edit(); dirty = true; message = ''; show();
   }
-  function show() { folk.show(places.people,true); props.show(places.props,true); drawThings(); drawMap(); mark(); }
+  function show() { folk.show(places.people,true); props.show(places.props,true); drawThings(); drawPage(); mark(); }
   function undo() { if (!past.length) return; Object.assign(places,JSON.parse(past.pop())); gesture = null; dirty = true; message = ''; if (!item()) chosen = null; show(); drawFlags(); drawDetail(); }
-  function choose(next) { chosen = next; gesture = null; drawThings(); drawDetail(); drawMap(); mark(); }
+  function choose(next) { chosen = next; gesture = null; drawThings(); drawDetail(); drawPage(); mark(); }
 
   function add(kind,x,z) {
     const list = kind==='people' ? 'people' : 'props', id = nextId(places[list]);
@@ -133,11 +138,11 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     if (command && e.code==='KeyS') { e.preventDefault(); return save(); }
     if (typing) return;
     if (command && e.code==='KeyZ') { e.preventDefault(); undo(); }
-    else if (command && e.code==='KeyD') { e.preventDefault(); if (map.root.hidden) duplicate(); }
+    else if (command && e.code==='KeyD') { e.preventDefault(); if (!things.hidden) duplicate(); }
     else if (command || e.altKey) return;
-    else if (e.key==='Escape') { if (kind) { kind = null; drawThings(); } else if (!map.root.hidden && !chosen) showMap(false); else choose(null); }
-    // The map shows no yard to do these in.
-    else if (!map.root.hidden) return;
+    else if (e.key==='Escape') { if (kind) { kind = null; drawThings(); } else if (things.hidden && !chosen) showPage(null); else choose(null); }
+    // These need the yard in sight.
+    else if (things.hidden) return;
     else if (e.key==='Delete' || e.key==='Backspace') remove();
     else if (e.code==='KeyR' && item()) { const i = item(); change('turn',()=>{ i.turn = round(angle(i.turn+(e.shiftKey ? -1 : 1)*Math.PI/12)); }); place?.(); }
   });
@@ -158,7 +163,7 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     const pick = (list,i,text) => button(text,()=>{ choose({ list,id:i.id }); spot.x = i.x; spot.z = i.z; move(0,0); },{ ariaPressed:chosen?.list===list && chosen.id===i.id });
     const top = things.scrollTop, held = [...things.querySelectorAll('button')].indexOf(document.activeElement);
     tools.replaceChildren(
-      el('div',{ className:'row' },button(dirty ? 'Save *' : 'Save',save,{ className:'main' }),button('Undo',()=>undo(),{ disabled:!past.length }),button('Walk here (B)',play),button('Story map',()=>showMap(true))),
+      el('div',{ className:'row' },button(dirty ? 'Save *' : 'Save',save,{ className:'main' }),button('Undo',()=>undo(),{ disabled:!past.length }),button('Walk here (B)',play),button('Story map',()=>showPage(map)),button('Sounds',()=>{ showPage(sounds); sounds.list(); })),
       el('p',{ role:'status',textContent:message || (kind ? `Click the ground to put down: ${KINDS[kind]}. Hold Shift for several, Esc to stop.` : 'Drag to look, WASD to move, scroll to zoom. Drag a thing to move it, R turns it. T changes the time, E the weather.') }),
       el('h2',{ textContent:'Add' }),el('div',{ className:'row' },...Object.entries(KINDS).map(([k,label])=>button(label,()=>{ kind = kind===k ? null : k; drawThings(); },{ ariaPressed:kind===k }))));
     lists.replaceChildren(
@@ -180,7 +185,7 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     }),button('Add a flag',()=>{ change(null,newFlag); nameFlag(); }));
     tell();
   }
-  function tell() { for (const update of ticks) update(); drawMap(); }
+  function tell() { for (const update of ticks) update(); drawPage(); }
   // Not a plain number: players keep the ids of what they have done, so an old one must never come back as something else.
   function newFlag() { const flag = { id:crypto.randomUUID().slice(0,8),name:'Flag '+(places.flags.length+1) }; places.flags.push(flag); return flag; }
   function nameFlag() { drawFlags(); drawDetail(); const last = [...flags.querySelectorAll('.flag input:not([type=checkbox])')].at(-1); last.focus(); last.select(); }
@@ -239,13 +244,13 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
       return el('div',{ className:'line' },
         el('h3',{ textContent:n ? `Line ${n+1}` : 'Line 1, the start' },button('Delete',()=>redraw(()=>{
           person.talk = lines.filter(l=>l!==line); for (const l of person.talk) for (const r of l.replies) if (r.to===line.id) delete r.to; delete person.talk[0]?.if; if (!person.talk.length) delete person.talk;
-        }),{ ariaLabel:`Delete line ${n+1}` })),says,
+        }),{ ariaLabel:`Delete line ${n+1}` })),says,sounds.control({ person,of:line,n }),
         ...(n ? [flagSelect(line,'if','Reached only through replies',{ 'Opens the talk if: ':'','Opens the talk unless: ':'!' },`When line ${n+1} opens the talk`)] : []),
         ...line.replies.map((reply,m)=>{
           const answer = el('input',{ value:reply.says,ariaLabel:`Reply ${m+1} to line ${n+1}`,placeholder:'What the player answers' }); answer.oninput = () => change('reply'+line.id+m,()=>{ reply.says = answer.value; });
           const to = el('select',{ ariaLabel:`Where reply ${m+1} leads` },new Option('Ends the conversation',''),...lines.map(l=>new Option(caption(l),l.id)),new Option('Goes to a new line','new')); to.value = reply.to ?? '';
           to.onchange = () => redraw(()=>{ if (to.value==='new') reply.to = newLine().id; else if (to.value) reply.to = to.value; else delete reply.to; });
-          return el('div',{ className:'reply' },answer,button('✕',()=>redraw(()=>line.replies.splice(m,1)),{ ariaLabel:`Delete reply ${m+1}` }),to,
+          return el('div',{ className:'reply' },answer,button('✕',()=>redraw(()=>line.replies.splice(m,1)),{ ariaLabel:`Delete reply ${m+1}` }),sounds.control({ person,of:reply,n,m }),to,
             flagSelect(reply,'set','Sets no flag',{ 'Sets: ':'' },`Flag set by reply ${m+1}`),flagSelect(reply,'if','Always offered',{ 'Offered if: ':'','Offered unless: ':'!' },`When reply ${m+1} is offered`));
         }),button('Add a reply',()=>redraw(()=>line.replies.push({ says:'' }))));
     }),el('div',{ className:'row' },button('Add a line',()=>redraw(newLine)),...(lines.length ? [button('Try it',()=>talk.start(person))] : [])));
@@ -253,8 +258,8 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
 
   return {
     spot,fly,tell,
-    open() { open = true; show(); drawFlags(); drawDetail(); canvas.focus({ preventScroll:true }); },
-    close() { open = false; kind = drag = null; mark(); folk.show(places.people); props.show(places.props); }
+    open() { open = true; sounds.list(); show(); drawFlags(); drawDetail(); canvas.focus({ preventScroll:true }); },
+    close() { open = false; sounds.quiet(); kind = drag = null; mark(); folk.show(places.people); props.show(places.props); }
   };
 }
 

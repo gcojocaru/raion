@@ -40,7 +40,9 @@ const flags = new Set();
 try { for (const id of JSON.parse(store.get(STORY)) ?? []) if (places.flags.some(f=>f.id===id)) flags.add(id); } catch { /* an unreadable story starts over */ }
 const story = { has:id=>flags.has(id),set(id,on = true) { if (on) flags.add(id); else flags.delete(id); tell(); } };
 function tell() { store.set(STORY,JSON.stringify([...flags])); $('again').parentElement.hidden = !flags.size; builder?.tell(); }
-const breath = createBreath(scene), folk = createFolk(scene,district.solids,story), talk = mountTalk($('talk'),story,()=>canvas.focus({ preventScroll:true }));
+const breath = createBreath(scene), folk = createFolk(scene,district.solids,story), talk = mountTalk($('talk'),story,()=>canvas.focus({ preventScroll:true }),
+  // The player is heard first, close by, and then the person from where they are. In the editor the camera may be anywhere, so all is close by.
+  (line,reply)=>sound.say([[reply?.sound],[line?.sound,line && mode==='walk' && [talk.person.x,1.6,talk.person.z]]].filter(([name])=>name)));
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
 let builder = null, near = null; $('again').onclick = () => { flags.clear(); tell(); }; tell();
@@ -95,7 +97,7 @@ async function build() {
   setMode('build');
 }
 // Offer a talk with whoever stands close.
-function meet(who) { if (who===near) return; near = who; $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
+function meet(who) { if (who===near) return; near = who; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
 const editor = mountEditor($('editor'),{ value:hero.value,onChange(next) { hero.setAppearance(next,{ glide:true }); store.set(SAVED,serializeCharacter(hero.value)); },
   onSectionChange(section) { close = section!=='body' && section!=='outfit'; showClose(); } });
 function showClose() { $('close').setAttribute('aria-pressed',close); $('full').setAttribute('aria-pressed',!close); }
@@ -189,7 +191,7 @@ function frame(delta) {
   }
   light.step(delta,spot.x,spot.z,building || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
   breath(delta,[hero,...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:0.5+0.5*k,lamps:lit(STREET) });
-  sound.step(delta,{ camera,cover:stairs.cover,air:light.air,dusk:flow.dusk.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value });
+  sound.step(delta,{ camera,talking:!!talk.person,cover:stairs.cover,air:light.air,dusk:flow.dusk.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value });
   // While walking, the shadows are drawn on every second frame.
   renderer.shadowMap.autoUpdate = k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:building ? 0 : 1-glide(k),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value });
 }

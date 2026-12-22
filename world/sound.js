@@ -20,9 +20,9 @@ export function mixOf({ rain,snow,storm },dusk,gust) {
     // Snow lies on the ground like felt.
     dull:snow ? 9000*(1-0.8*snow) : 9000,crow:4*day*(1-0.75*rain)*(1-storm),sparrow:5*day*dry*(1-0.6*snow),pigeon:1.5*day*dry*(1-snow) };
 }
-// High frequencies die away first behind the door. Runoff at the entrance stays distinct.
-export function shelter(cover) {
-  return { cutoff:20000*0.075**cover,level:1-0.53*cover,gutter:1+0.42*cover };
+// High frequencies die away first behind the door. Runoff at the entrance stays distinct. The yard steps back while someone talks: even a storm stays under the voices.
+export function shelter(cover,talking) {
+  return { cutoff:20000*0.075**cover,level:(talking ? 0.18 : 0.5)*(1-0.53*cover),gutter:1+0.42*cover };
 }
 // What a foot lands on, from the plan of the ground [asphalt, worn earth, concrete].
 export const footing = ([asphalt,,slab],leafy,snow) => snow>0.3 ? 'snow' : Math.max(asphalt,slab)>0.45 ? 'stone' : leafy ? 'leaves' : 'earth';
@@ -87,23 +87,46 @@ export function createSound(doors,failing) {
     const { wait,loud,bright } = thunderAt(between([250,1900])), to = filter('lowpass',bright);
     once('thunder-'+(1+Math.floor(Math.random()*5)),to,{ wait,loud,rate:between([0.86,1.04]) });
   }
+  // What is said in a talk, one thing at a time. Whatever comes next, even nothing, cuts it off.
+  const spoken = new Map(); let saying = null;
+  function recording(name) {
+    if (!spoken.has(name)) spoken.set(name,fetch(new URL('../sounds/talk/'+name,import.meta.url)).then(got=>{ if (!got.ok) throw new Error(got.status); return got.arrayBuffer(); }).then(data=>ctx.decodeAudioData(data))
+      .catch(error=>{ spoken.delete(name); console.warn('No sound for',name,error); }));
+    return spoken.get(name);
+  }
+  // Fetches what someone may say before it is needed.
+  function prepare(names) { if (on && ctx) for (const name of names) if (name) recording(name); }
+  // `list` is what to say, one after the other: [file, where, if anywhere].
+  async function say(list) {
+    if (saying?.gain) { ease(saying.gain.gain,0,0.02); saying.tape.stop(ctx.currentTime+0.15); }
+    const now = saying = {}; if (!list.length) return;
+    wake(); if (!on || !ctx) return;
+    const tapes = list.map(([name])=>recording(name));
+    for (const [i,[,at]] of list.entries()) {
+      const buffer = await tapes[i]; if (saying!==now) return; if (!buffer) continue;
+      now.tape = new AudioBufferSourceNode(ctx,{ buffer }); now.gain = new GainNode(ctx); const end = at ? place(at,3) : now.gain;
+      chain(now.tape,now.gain,...(at ? [end] : [])).connect(out); now.tape.start();
+      await new Promise(done=>{ now.tape.onended = done; }); end.disconnect(); if (saying!==now) return;
+    }
+    saying = null;
+  }
   function wake() { if (!on || document.hidden) return; if (!ctx) build(); if (ctx.state!=='running') ctx.resume(); }
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) ctx?.suspend(); else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,prepare,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
-    step(delta,{ camera,cover = 0,air,dusk,gust,strikes,trolley,power }) {
+    step(delta,{ camera,talking,cover = 0,air,dusk,gust,strikes,trolley,power }) {
       if (ctx?.state!=='running') { struck = strikes; return; }
       if (strikes!==struck) { struck = strikes; thunder(); }
       const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
       // Firefox has no other way to turn the listener.
       l.setPosition(ear.x,ear.y,ear.z); l.setOrientation(-e[8],-e[9],-e[10],e[4],e[5],e[6]);
       if ((wait -= delta)>0) return; wait += 0.1;
-      const mix = mixOf(air,dusk,gust), room = shelter(cover);
-      ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level,0.1); ease(echo.gain,0.23*cover,0.08);
+      const mix = mixOf(air,dusk,gust), room = shelter(cover,talking);
+      ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level,0.3); ease(echo.gain,0.23*cover,0.08);
       mix.gutter *= room.gutter;
       // With the power gone the radio stops, the relays drop and the hum of the city sinks.
       mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 ? 0.6 : 0;
@@ -114,7 +137,7 @@ export function createSound(doors,failing) {
       ease(places.dull.frequency,mix.dull); ease(level.wind.gain,mix.wind*(0.75+0.5*Math.random()),0.5); ease(wind.frequency,130+330*gust,0.6); ease(level.leaves.gain,mix.leaves*(0.4+1.2*Math.random()),0.12);
       // Water runs down beside the nearest door.
       move(places.gutter,spots.reduce((a,b)=>Math.hypot(a[0]-ear.x,a[2]-ear.z)<Math.hypot(b[0]-ear.x,b[2]-ear.z) ? a : b));
-      const [x,speed] = trolley ?? [200,0], v = trolley ? speed/9 : 0; move(bus.at,[x,1,LANE]); ease(bus.hum.gain,0.3*Math.min(1,v*2)*(0.5+0.5*v)); ease(bus.tyres.gain,v**1.5*(0.8+0.8*air.rain));
+      const [x,speed] = trolley ?? [200,0], v = trolley ? speed/9 : 0; move(bus.at,[x,1,LANE]); ease(bus.hum.gain,0.15*Math.min(1,v*2)*(0.5+0.5*v)); ease(bus.tyres.gain,v**1.5*(0.4+0.4*air.rain));
       for (const [o,k] of bus.tones) ease(o.frequency,(34+230*v)*k,0.1); ease(road.frequency,650+1500*air.rain);
       for (const name in BIRDS) if (Math.random()<mix[name]/600) bird(name,ear);
     }
