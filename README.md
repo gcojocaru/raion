@@ -10,9 +10,9 @@ npm run dev     # then open http://localhost:5190
 npm test
 ```
 
-WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, T switches day and evening,
-E changes the weather, M turns the sound off and on, J opens the journal. The sound starts with the first click or key.
-P shows the frame rate and the pixel ratio, for debugging.
+WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal.
+Esc opens the menu: day or evening (T), the weather (E), the sound (M), the frame rate with the pixel ratio (P), and the version, which
+comes from `package.json`. The letters also work without the menu. The sound starts with the first click or key.
 
 The game begins at home, in flat 79. Leave by the front door and take the stairs down to the yard. To find the way back, walk
 across the yard and a little to the right to the blue **3** on the long block. Go up the steps and

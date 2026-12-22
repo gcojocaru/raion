@@ -25,7 +25,7 @@ import { mountJournal, quests, finished } from './journal.js';
 import { lesson, unseen } from './lessons.js';
 import { mountReport, fresh } from './report.js';
 
-const SAVED = 'raion-character-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', STATS = 'raion-stats-v1', LEARNED = 'raion-learned-v1', $ = id => document.getElementById(id);
+const SAVED = 'raion-character-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', STATS = 'raion-stats-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
 const store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } },set(key,value) { try { localStorage.setItem(key,value); } catch { /* private window */ } } };
 const canvas = $('view');
 let renderer;
@@ -149,29 +149,38 @@ $('full').onclick = () => { close = false; showClose(); }; $('close').onclick = 
 $('random').onclick = () => { hero.setAppearance(stranger()); editor.setValue(hero.value); store.set(SAVED,serializeCharacter(hero.value)); };
 $('go').onclick = go; $('back').onclick = () => setMode('create'); $('edit').onclick = build;
 let sky = 'overcast';
-function setWeather(kind,smooth = true) { sky = WEATHERS.some(w=>w.kind===kind) ? kind : 'overcast'; light.weather(sky,smooth); store.set(WEATHER,sky); for (const el of document.querySelectorAll('[data-weather]')) el.value = sky; }
-for (const el of document.querySelectorAll('[data-weather]')) { el.append(...WEATHERS.map(w=>new Option(w.label,w.kind))); el.onchange = () => { setWeather(el.value); if (mode==='walk') canvas.focus({ preventScroll:true }); }; }
+function setWeather(kind,smooth = true) { sky = WEATHERS.some(w=>w.kind===kind) ? kind : 'overcast'; light.weather(sky,smooth); store.set(WEATHER,sky); $('weather').value = sky; }
+$('weather').append(...WEATHERS.map(w=>new Option(w.label,w.kind))); $('weather').onchange = e => setWeather(e.target.value);
 for (const el of document.querySelectorAll('[data-time]')) el.onclick = () => setEvening(el.dataset.time==='evening');
-function setSound(on) { sound.set(on); store.set(SOUND,on ? '1' : '0'); for (const el of document.querySelectorAll('[data-sound]')) el.setAttribute('aria-pressed',on); }
-for (const el of document.querySelectorAll('[data-sound]')) el.onclick = () => setSound(!sound.on);
+function setSound(on) { sound.set(on); store.set(SOUND,on ? '1' : '0'); $('sound').checked = on; }
+$('sound').onchange = e => setSound(e.target.checked);
 if (store.get(SOUND)==='0') setSound(false);
+function setFps(on) { $('fps').hidden = !on; $('show-fps').checked = on; store.set(FPS,on ? '1' : '0'); }
+$('show-fps').onchange = e => setFps(e.target.checked); setFps(store.get(FPS)==='1');
+const menu = $('menu'), openMenu = () => { held.clear(); menu.showModal(); };
+for (const el of document.querySelectorAll('[data-menu]')) el.onclick = openMenu;
+menu.onclose = () => { if (mode==='walk') canvas.focus({ preventScroll:true }); };
+fetch('./package.json').then(r=>r.json()).then(({ version })=>{ $('version').textContent = version; }).catch(()=>{ $('version').textContent = 'unknown'; });
 for (const type of ['pointerup','keydown']) addEventListener(type,sound.wake);
 setEvening(store.get(EVENING)==='1',false); setWeather(store.get(WEATHER),false); showClose(); setMode('create');
 
 // The character controls live in a shadow root, so ask for the element inside it.
 const typing = e => e.composedPath()[0].matches?.('select,textarea,input:not([type=range],[type=checkbox],[type=color])');
+const switches = { KeyT:()=>setEvening(!isEvening()),KeyM:()=>setSound(!sound.on),KeyP:()=>setFps($('fps').hidden),
+  KeyE:()=>setWeather(WEATHERS[(WEATHERS.findIndex(w=>w.kind===sky)+1)%WEATHERS.length].kind) };
 addEventListener('keydown',e=>{
   if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || report.open) return;
-  if (e.code==='KeyP') return $('fps').hidden = !$('fps').hidden;
+  if (menu.open || e.code==='KeyP') return switches[e.code]?.();
   if (talk.person) return talk.key(e);
   if (e.code==='KeyB') return mode==='build' ? setMode('walk') : build();
-  if (mode==='create') return;
   if (mode==='walk' && (e.code==='KeyJ' || e.key==='Escape' && journal.open)) return openJournal();
+  // The same key press would close the menu again. While building, Escape belongs to the editor.
+  if (e.key==='Escape' && mode!=='build') { e.preventDefault(); return openMenu(); }
+  if (mode==='create') return;
   if (e.code==='KeyF' && near===DOOR) return ready && pass();
   if (e.code==='KeyF' && near) { if (counting()) stats.talks[near.name] = (stats.talks[near.name] ?? 0)+1; held.clear(); talk.start(near); return meet(null); }
   if (isWalkKey(e.code) || e.key==='Shift') { held.add(e.key==='Shift' ? 'Shift' : e.code); if (e.key!=='Shift') e.preventDefault(); }
-  else if (e.code==='KeyC') setMode('create'); else if (e.code==='KeyT') setEvening(!isEvening()); else if (e.code==='KeyM') setSound(!sound.on);
-  else if (e.code==='KeyE') setWeather(WEATHERS[(WEATHERS.findIndex(w=>w.kind===sky)+1)%WEATHERS.length].kind);
+  else if (e.code==='KeyC') setMode('create'); else switches[e.code]?.();
 });
 function openJournal() { journal.toggle(); did.opened++; if (news) news.left = 0; }
 $('notes').onclick = () => { openJournal(); canvas.focus({ preventScroll:true }); };
