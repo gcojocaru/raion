@@ -9,6 +9,7 @@ import { createLight, flow } from './world/light.js';
 import { WEATHERS } from './world/weather.js';
 import { photosReady } from './world/stock.js';
 import { powerAt, STAIRS, STREET, FAILING } from './world/power.js';
+import { createBreath } from './world/breath.js';
 import { createSound, footing } from './world/sound.js';
 import { flowUniforms } from './world/world-kit.js';
 import { rankFade } from './world/geom.js';
@@ -30,7 +31,7 @@ let value = FIRST;
 try { const json = store.get(SAVED); if (json) value = parseCharacter(json); } catch { /* an unreadable save starts over */ }
 const hero = createCharacter(value,{ shadows:true }), walker = { x:START[0],z:START[1],heading:Math.PI,speed:0 };
 scene.add(hero.root);
-const everyone = [];
+const everyone = [], breath = createBreath(scene);
 
 // Four lamps really light the yard: the nearest ones. Another warms the portrait in the evening.
 const bulbs = Array.from({ length:4 },()=>{ const l = new THREE.PointLight('#ffb468',0,26,1.55); scene.add(l); return l; });
@@ -146,6 +147,7 @@ function frame(delta) {
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for (const c of everyone) { ball.center.copy(c.root.position).setY(0.9); if (c.root.visible = sight.intersectsSphere(ball)) c.advance(delta,{ speed:0 }); }
   light.step(delta,k>0.5 ? walker.x : START[0]+(walker.x-START[0]),walker.z,k>0.02 ? 30 : 22); lightLamps(delta,stairs); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
+  breath(delta,[hero,...everyone],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:0.5+0.5*k,lamps:lit(STREET) });
   sound.step(delta,{ camera,cover:stairs.cover,air:light.air,dusk:flow.dusk.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value });
   // While walking, the shadows are drawn on every second frame.
   renderer.shadowMap.autoUpdate = k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:1-glide(k),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value });

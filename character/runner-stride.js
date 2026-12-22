@@ -29,6 +29,9 @@ export function runningBreath(phase,blend,sprint,worn) {
   return { lift:0.6*effort*inhale, expression:effort*(1-0.24*inhale) };
 }
 
+// How hard the air leaves the mouth, 0 to 1, while the chest sinks: with the steps when walking, with the clock at rest.
+export const outflow = ({ seconds,phase,speed }) => Math.max(0,-Math.sin(speed>0.5 ? Math.PI*phase : TAU*seconds/4.2));
+
 // Ease into a short closure and reopen more slowly. A brief hold
 // lets both lids meet even when a frame misses the exact peak.
 function blinkAt(seconds,period,first,second) {

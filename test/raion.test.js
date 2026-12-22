@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { readCharacter, updateCharacter, serializeCharacter, parseCharacter, JACKETS, TOPS, BOTTOMS, FOOTWEAR, HAIR_STYLES } from '../character/character.js';
-import { gaitPose } from '../character/runner-stride.js';
+import { gaitPose, outflow, idlePose, runningBreath } from '../character/runner-stride.js';
 import { strideRate } from '../character/cadence.js';
 import { WEATHERS, airOf, ease } from '../world/weather.js';
 import { mixOf, thunderAt, footing } from '../world/sound.js';
@@ -160,4 +160,12 @@ test('the power goes one stairwell at a time, then everywhere, and always comes 
 test('a step sounds like the ground under it',()=>{
   assert.equal(footing([1,0,0],true,0),'stone'); assert.equal(footing([0,0,1],false,0),'stone'); assert.equal(footing([0,1,0],false,0),'earth');
   assert.equal(footing([0,0,0],true,0),'leaves'); assert.equal(footing([1,0,0],false,0.8),'snow');
+});
+
+test('breath leaves the mouth only while the chest sinks',()=>{
+  for (let i=0;i<200;i++) {
+    const seconds = 0.1+i*0.05, phase = i*0.01, e = 1e-3;
+    assert.equal(outflow({ seconds,phase,speed:0 })>1e-9,idlePose(seconds+e,0).breath<idlePose(seconds-e,0).breath,`rest ${seconds}`);
+    if (i%100) assert.equal(outflow({ seconds,phase,speed:1.35 })>1e-9,runningBreath(phase+e,1,0,0).lift<runningBreath(phase-e,1,0,0).lift,`steps ${phase}`);
+  }
 });
