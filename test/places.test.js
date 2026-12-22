@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import places from '../world/places.js';
 import { checkPlaces, printPlaces } from '../tools/places-file.mjs';
 import { holds, opening } from '../talk.js';
+import { heard, stories } from '../tools/story-map.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
@@ -23,7 +24,8 @@ test('a broken yard is not saved',()=>{
   assert.doesNotThrow(says({ if:'!f' },{ set:'f',if:'f' }));
   assert.doesNotThrow(yard([{ ...person,talk:[line] }],[{ id:'1',kind:'bin',x:1,z:2,turn:0 }]));
   assert.doesNotThrow(yard([{ ...person,if:'!f' }]));
-  assert.doesNotThrow(yard([{ ...person,act:'smoke' }]));
+  assert.doesNotThrow(yard([{ ...person,act:'smoke',notes:'Lives at 3' }]));
+  assert.throws(()=>checkPlaces({ people:[],props:[],lore:1 }),TypeError); assert.throws(yard([{ ...person,notes:1 }]),TypeError);
   for (const bad of [yard([{ ...person,act:'juggle' }]),yard([{ ...person,if:'g' }]),says({ if:'g' }),says({},{ set:'g' }),says({},{ if:'!g' }),yard([],[],[{ id:'f' }]),yard(),yard([person,person]),yard([{ ...person,x:NaN }]),yard([{ ...person,look:null }]),yard([{ ...person,talk:[{ ...line,replies:[{ says:'Da',to:'7' }] }] }]),
     yard([],[{ id:'1',kind:'bin',x:1,z:2 }]),yard([],[{ id:'1',kind:'car',x:1,z:2,turn:0,colour:'red' }])]) assert.throws(bad,TypeError);
 });
@@ -32,6 +34,16 @@ test('what is said follows the story, and the last line that fits opens the talk
   const talk = [{ id:'1' },{ id:'2',if:'gave' },{ id:'3' },{ id:'4',if:'fought' },{ id:'5',if:'!met' }], first = (...flags) => opening(talk,new Set(flags)).id;
   assert.deepEqual([first('met'),first('met','gave'),first('met','gave','fought'),first()],['1','2','4','5']);
   assert.deepEqual([holds(undefined,new Set()),holds('a',new Set()),holds('!a',new Set()),holds('!a',new Set(['a']))],[true,false,true,false]);
+});
+
+test('the map orders flags by what has to happen first, and finds lines nobody gets to',()=>{
+  const line = (id,replies = [],when) => ({ id,says:'',replies,...(when && { if:when }) });
+  // Both ways to line 2 of Ana need `a`, but only one of them `x`. Line 4 leads round in a circle, and 5 is lost.
+  const ana = { talk:[line('1',[{ to:'2',if:'a' },{ to:'3',set:'a' },{ set:'x' }]),line('2',[{ set:'b' },{ to:'4' }]),line('3',[{ to:'2',if:'x' }]),line('4',[{ to:'2' }]),line('5',[{ set:'x' }])] };
+  const bob = { talk:[line('1'),line('2',[{ set:'c',if:'b' }],'!x')] }, flags = ['c','b','a','x'].map(id=>({ id }));
+  assert.deepEqual([...heard(ana)].sort(),[['1',[]],['2',['a']],['3',['a']],['4',['a']]]);
+  assert.deepEqual(stories({ flags,people:[ana,bob] }),[[['a'],['b'],['c']],[['x']]]);
+  assert.deepEqual(stories({ flags:[],people:[{ name:'Mute' }] }),[]);
 });
 
 test('what a prop blocks turns with it',()=>{

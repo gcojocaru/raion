@@ -7,6 +7,8 @@ import { ACTS } from '../character/acts.js';
 import { PROPS, seatNear } from '../world/props.js';
 import { YARD, START } from '../world/district.js';
 import { pushOut } from '../world/solid.js';
+import { el, button, field } from './dom.js';
+import { createMap, MAP_STYLE } from './story-map.js';
 
 const STYLE = `
 .build{position:fixed;top:0;bottom:0;width:250px;background:#1b1c1bf2;padding:14px;overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff2e transparent;
@@ -27,10 +29,15 @@ const round = v => Math.round(v*100)/100, nextId = list => String(1+Math.max(0,.
 const KINDS = { people:'Person',...Object.fromEntries(Object.entries(PROPS).map(([k,p])=>[k,p.label])) };
 
 export function createEditor({ canvas,camera,places,folk,props,solids,talk,story,play }) {
-  document.head.append(el('style',{ textContent:STYLE }));
+  document.head.append(el('style',{ textContent:STYLE+MAP_STYLE }));
   const things = document.body.appendChild(el('aside',{ className:'build things',ariaLabel:'Everything in the yard' }));
   const [tools,flags,lists] = [el('div'),el('div'),el('div')]; things.append(tools,flags,lists);
   const detail = document.body.appendChild(el('aside',{ className:'build detail',ariaLabel:'Selected' }));
+  const map = createMap({ places,story,change,close:()=>showMap(false),pick:id=>choose(id && { list:'people',id }),write(n) { const line = detail.querySelectorAll('.line textarea')[n]; line.scrollIntoView({ block:'center' }); line.focus({ preventScroll:true }); } });
+  // Right above the picture, so that a talk being tried out stays in front.
+  canvas.after(map.root); places.lore ??= '';
+  function showMap(on) { map.root.hidden = !on; things.hidden = on; drawMap(); if (on) map.root.querySelector('button:not([hidden])').focus(); else canvas.focus({ preventScroll:true }); }
+  function drawMap() { map.draw(chosen?.list==='people' ? item() : null); }
   const spot = { x:START[0],z:START[1],yaw:0 }, past = [];
   // `chosen` is the id with its list, `kind` what the next click puts down.
   let open = false, far = 24, pitch = 0.75, chosen = null, kind = null, dirty = false, gesture = null, message = '', place = null;
@@ -44,9 +51,9 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     if (!name || name!==gesture) { past.push(JSON.stringify(places)); if (past.length>200) past.shift(); }
     gesture = name; edit(); dirty = true; message = ''; show();
   }
-  function show() { folk.show(places.people,true); props.show(places.props,true); drawThings(); mark(); }
+  function show() { folk.show(places.people,true); props.show(places.props,true); drawThings(); drawMap(); mark(); }
   function undo() { if (!past.length) return; Object.assign(places,JSON.parse(past.pop())); gesture = null; dirty = true; message = ''; if (!item()) chosen = null; show(); drawFlags(); drawDetail(); }
-  function choose(next) { chosen = next; gesture = null; drawThings(); drawDetail(); mark(); }
+  function choose(next) { chosen = next; gesture = null; drawThings(); drawDetail(); drawMap(); mark(); }
 
   function add(kind,x,z) {
     const list = kind==='people' ? 'people' : 'props', id = nextId(places[list]);
@@ -126,9 +133,11 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     if (command && e.code==='KeyS') { e.preventDefault(); return save(); }
     if (typing) return;
     if (command && e.code==='KeyZ') { e.preventDefault(); undo(); }
-    else if (command && e.code==='KeyD') { e.preventDefault(); duplicate(); }
+    else if (command && e.code==='KeyD') { e.preventDefault(); if (map.root.hidden) duplicate(); }
     else if (command || e.altKey) return;
-    else if (e.key==='Escape') { if (kind) { kind = null; drawThings(); } else choose(null); }
+    else if (e.key==='Escape') { if (kind) { kind = null; drawThings(); } else if (!map.root.hidden && !chosen) showMap(false); else choose(null); }
+    // The map shows no yard to do these in.
+    else if (!map.root.hidden) return;
     else if (e.key==='Delete' || e.key==='Backspace') remove();
     else if (e.code==='KeyR' && item()) { const i = item(); change('turn',()=>{ i.turn = round(angle(i.turn+(e.shiftKey ? -1 : 1)*Math.PI/12)); }); place?.(); }
   });
@@ -149,7 +158,7 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     const pick = (list,i,text) => button(text,()=>{ choose({ list,id:i.id }); spot.x = i.x; spot.z = i.z; move(0,0); },{ ariaPressed:chosen?.list===list && chosen.id===i.id });
     const top = things.scrollTop, held = [...things.querySelectorAll('button')].indexOf(document.activeElement);
     tools.replaceChildren(
-      el('div',{ className:'row' },button(dirty ? 'Save *' : 'Save',save,{ className:'main' }),button('Undo',()=>undo(),{ disabled:!past.length }),button('Walk here (B)',play)),
+      el('div',{ className:'row' },button(dirty ? 'Save *' : 'Save',save,{ className:'main' }),button('Undo',()=>undo(),{ disabled:!past.length }),button('Walk here (B)',play),button('Story map',()=>showMap(true))),
       el('p',{ role:'status',textContent:message || (kind ? `Click the ground to put down: ${KINDS[kind]}. Hold Shift for several, Esc to stop.` : 'Drag to look, WASD to move, scroll to zoom. Drag a thing to move it, R turns it. T changes the time, E the weather.') }),
       el('h2',{ textContent:'Add' }),el('div',{ className:'row' },...Object.entries(KINDS).map(([k,label])=>button(label,()=>{ kind = kind===k ? null : k; drawThings(); },{ ariaPressed:kind===k }))));
     lists.replaceChildren(
@@ -171,7 +180,7 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     }),button('Add a flag',()=>{ change(null,newFlag); nameFlag(); }));
     tell();
   }
-  function tell() { for (const update of ticks) update(); }
+  function tell() { for (const update of ticks) update(); drawMap(); }
   // Not a plain number: players keep the ids of what they have done, so an old one must never come back as something else.
   function newFlag() { const flag = { id:crypto.randomUUID().slice(0,8),name:'Flag '+(places.flags.length+1) }; places.flags.push(flag); return flag; }
   function nameFlag() { drawFlags(); drawDetail(); const last = [...flags.querySelectorAll('.flag input:not([type=checkbox])')].at(-1); last.focus(); last.select(); }
@@ -209,6 +218,7 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     }
     if (person) parts.push(field('When',flagSelect(i,'if','Always here',{ 'Here if: ':'','Here unless: ':'!' },'When this person is here')));
     if (PROPS[i.kind]?.colour) { const input = el('input',{ type:'color',value:i.colour ?? PROPS[i.kind].colour }); input.onchange = () => change('colour',()=>{ i.colour = input.value; }); parts.push(field('Colour',input)); }
+    if (person) { const notes = el('textarea',{ rows:3,value:i.notes ?? '',ariaLabel:'Notes',placeholder:'Who they are and what is true about them. Players never see this.' }); notes.oninput = () => change('notes',()=>{ if (notes.value) i.notes = notes.value; else delete i.notes; }); parts.push(el('h2',{ textContent:'Notes' }),notes); }
     parts.push(el('div',{ className:'row' },button('Duplicate',duplicate),button('Delete',remove)));
     if (person) {
       const talks = el('div'), look = el('details',{},el('summary',{ textContent:'Appearance' })), looks = mountEditor(look,{ value:i.look,onChange(next) { change('look',()=>{ i.look = next; }); } });
@@ -249,6 +259,3 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
 }
 
 const angle = a => Math.atan2(Math.sin(a),Math.cos(a));
-function el(tag,set = {},...children) { const e = Object.assign(document.createElement(tag),set); e.append(...children); return e; }
-function button(text,onclick,set) { return el('button',{ type:'button',textContent:text,onclick:()=>onclick(),...set }); }
-function field(label,input) { return el('label',{},el('span',{ textContent:label }),input); }

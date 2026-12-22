@@ -29,6 +29,11 @@ set (or not), and a later line can open the talk instead of the first. A person 
 they come and go while nobody looks, and the editor always shows them. To move someone, add them twice under one name with
 opposite conditions. The tick beside a flag sets it now, for trying things out. **Walk here** (or B) tries it out at once, and F talks to whoever stands close.
 
+**Story map** shows how it all hangs together, drawn from the yard itself: which flags follow from which, who sets them and
+what they change. Click a person to see their conversation as a chart, and a line in it to write. Lore has two places: the
+notes of each person, and the lore of the yard on the map. Players do not see either, but both are in `world/places.js` and
+so in the published files.
+
 Save writes `world/places.js`, which the game reads, so commit it like any other file. The published page has no editor.
 A new kind of prop is one more entry in `world/props.js`.
 

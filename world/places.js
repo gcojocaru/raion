@@ -1,5 +1,6 @@
 // Who and what stands in the yard. Written by the editor: npm run dev, then press B.
 export default {
+  "lore": "Chișinău, a November in the nineties.\nThe light goes out some evenings, usually when there is something good on television.\nThe heating is on “only in the newspaper”.\nThe shop: bread at four, and black only. Sugar on Thursday, but nobody is supposed to know.\nTrolleybus 7 goes to the centre.\nMany have left or talk of leaving: Italy, Moscow, Canada.\nThe letter for Liuba was meant for entrance 3; Galina was looking at entrance 2.",
   "flags": [
     {
       "id": "key_wanted",
@@ -150,7 +151,8 @@ export default {
           ]
         }
       ],
-      "act": "wave"
+      "act": "wave",
+      "notes": "Knows where everybody is, and sends the player to the first errands. Has stayed while others went to Italy."
     },
     {
       "id": "2",
@@ -329,7 +331,8 @@ export default {
           ]
         }
       ],
-      "act": "hips"
+      "act": "hips",
+      "notes": "His car has started every morning for eleven years, until today. Lent Sandu his 13 key in September and was angry in October. Drives on Sundays only, to his brother in Orhei, who has wine."
     },
     {
       "id": "3",
@@ -475,7 +478,8 @@ export default {
           ]
         }
       ],
-      "act": "sit"
+      "act": "sit",
+      "notes": "Full name Liubov Ceban. Lives at entrance 3. Her son builds houses in Moscow and had not written since August. He is coming for New Year, by train, with oranges. Her knees say it will snow by Sunday."
     },
     {
       "id": "4",
@@ -604,7 +608,8 @@ export default {
           ]
         }
       ],
-      "act": "scratch"
+      "act": "scratch",
+      "notes": "The postwoman. Works until five. Never reads the letters, but read Liuba hers aloud, twice."
     },
     {
       "id": "5",
@@ -727,7 +732,8 @@ export default {
         }
       ],
       "act": "talk",
-      "if": "!ira_told"
+      "if": "!ira_told",
+      "notes": "Meets Andrei today. Fair hair, brown jacket. Said “the shop”; he heard “the stop”. Friend of Natașa and Lena."
     },
     {
       "id": "6",
@@ -843,7 +849,8 @@ export default {
           ]
         }
       ],
-      "act": "smoke"
+      "act": "smoke",
+      "notes": "Gives up smoking “on Monday”. Her sister looks after an old woman in Padova. Talks of leaving every evening."
     },
     {
       "id": "7",
@@ -932,7 +939,8 @@ export default {
           ]
         }
       ],
-      "act": "seeds"
+      "act": "seeds",
+      "notes": "Eats sunflower seeds her grandmother roasts."
     },
     {
       "id": "8",
@@ -1045,7 +1053,8 @@ export default {
           ]
         }
       ],
-      "act": "warm"
+      "act": "warm",
+      "notes": "Works at the shop: knows when there is bread and sugar."
     },
     {
       "id": "9",
@@ -1168,7 +1177,8 @@ export default {
         }
       ],
       "act": "watch",
-      "if": "!ira_told"
+      "if": "!ira_told",
+      "notes": "Has been waiting for Ira at the stop for an hour; she waited at the shop. Washed his hair in cold water for it. Has a Soviet watch."
     },
     {
       "id": "10",
@@ -1241,7 +1251,8 @@ export default {
         }
       ],
       "act": "pockets",
-      "if": "ira_told"
+      "if": "ira_told",
+      "notes": "Has been waiting for Ira at the stop for an hour; she waited at the shop. Washed his hair in cold water for it. Has a Soviet watch."
     },
     {
       "id": "11",
@@ -1315,7 +1326,8 @@ export default {
         }
       ],
       "act": "talk",
-      "if": "ira_told"
+      "if": "ira_told",
+      "notes": "Meets Andrei today. Fair hair, brown jacket. Said “the shop”; he heard “the stop”. Friend of Natașa and Lena."
     },
     {
       "id": "12",
@@ -1411,7 +1423,8 @@ export default {
           ]
         }
       ],
-      "act": "sit read"
+      "act": "sit read",
+      "notes": "Reads “Vocea curții”. Believes the weather and the obituaries, and the man from Bălți with a pumpkin of sixty kilos."
     },
     {
       "id": "13",
@@ -1539,7 +1552,8 @@ export default {
           ]
         }
       ],
-      "act": "behind"
+      "act": "behind",
+      "notes": "Retired physics teacher, thirty-six years. Planted the birches with class 7B in spring 1974: 31 pupils, 8 trees left. Taught Sandu, whose tree is the crooked one. A former pupil builds bridges in Canada."
     },
     {
       "id": "14",
@@ -1677,7 +1691,8 @@ export default {
           ]
         }
       ],
-      "act": "cross"
+      "act": "cross",
+      "notes": "Missing a white pillowcase with blue flowers from her wedding set, twenty-two years old. Gave Sandu soup when he was a boy, and again after this."
     },
     {
       "id": "15",
@@ -1779,7 +1794,8 @@ export default {
           ]
         }
       ],
-      "act": "sit seeds"
+      "act": "sit seeds",
+      "notes": "A mother in the yard. The five children watch cartoons at Valentina’s until the light goes out."
     },
     {
       "id": "16",
@@ -1957,7 +1973,8 @@ export default {
           ]
         }
       ],
-      "act": "squat smoke"
+      "act": "squat smoke",
+      "notes": "Spends his days at the garages, squatting by an engine. Was in class 7B with Pavel Ivanovici. Has Vasile’s 13 key without knowing whose it is, and wipes the engine with Valentina’s pillowcase."
     },
     {
       "id": "17",
@@ -2063,7 +2080,8 @@ export default {
           ]
         }
       ],
-      "act": "drink"
+      "act": "drink",
+      "notes": "Leaves for Moscow every Monday, to work in building. Sandu’s friend. Lets slip where the pillowcase is."
     }
   ],
   "props": [
