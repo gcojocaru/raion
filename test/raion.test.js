@@ -1,0 +1,132 @@
+import { trolleyAt, ROUND, STOP } from '../world/timetable.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { registerHooks } from 'node:module';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readCharacter, updateCharacter, serializeCharacter, parseCharacter, JACKETS, TOPS, BOTTOMS, FOOTWEAR, HAIR_STYLES } from '../character/character.js';
+import { gaitPose } from '../character/runner-stride.js';
+import { strideRate } from '../character/cadence.js';
+import { WEATHERS, airOf, ease } from '../world/weather.js';
+import { pushOut, freeWay } from '../world/solid.js';
+import { stepWalker, steer, chase, WALK, JOG } from '../walk.js';
+import { FIRST, RESIDENTS, stranger } from '../people.js';
+
+test('outfits survive saving, and unknown clothes fall back to known ones',()=>{
+  for (const look of [FIRST,...RESIDENTS.map(r=>r.look)]) {
+    const read = readCharacter(look);
+    for (const [key,v] of Object.entries(look)) if (typeof v!=='object') assert.equal(read[key],v,key);
+    assert.deepEqual(parseCharacter(serializeCharacter(read)),read);
+  }
+  const odd = readCharacter({ jacket:'cape',top:7,bottom:null,shoes:'red' });
+  assert.deepEqual([odd.jacket,odd.top,odd.bottom,odd.shoes],['denim','striped shirt','jeans','#dcd6c8']);
+  assert.equal(updateCharacter(FIRST,{ jacket:'none' }).trousers,FIRST.trousers);
+});
+
+test('a stranger only wears things that exist',()=>{
+  let s = 5; const random = () => (s = s*16807%2147483647)/2147483647;
+  for (let i=0;i<300;i++) {
+    const look = stranger(random), read = readCharacter(look);
+    for (const key of ['jacket','jacketColour','top','shirt','bottom','trousers','footwear','shoes','hairStyle','beard','iris','height','skin']) assert.equal(read[key],look[key],key);
+    assert.deepEqual(Object.keys(look.face).filter(k=>read.face[k]!==look.face[k]),[]);
+  }
+  assert.ok(JACKETS.length && TOPS.length && BOTTOMS.length && FOOTWEAR.length);
+});
+
+test('walking keeps a foot on the ground, never sinks and never overstretches a leg',()=>{
+  for (const speed of [0.4,0.9,WALK,1.7]) {
+    const rate = strideRate(speed);
+    for (let i=0;i<200;i++) {
+      const p = i/200, pose = gaitPose(p,speed,1,0,1,1), next = gaitPose(p+0.001,speed,1,0,1,1);
+      for (const side of ['left','right']) {
+        const a = pose[side], b = next[side], reach = Math.hypot(a.y-a.hipY,a.z-a.hipZ);
+        assert.ok(reach<=0.8901,`leg ${reach} at ${speed}, ${p}`);
+        assert.ok(a.y>0.0955,`ankle ${a.y} at ${speed}, ${p}`);
+        // The planted sole travels backwards exactly as fast as the body goes forwards.
+        if (a.t>0.16 && a.t<0.32 && b.t>a.t) assert.ok(Math.abs((b.z-a.z)/(0.001/rate)-speed)<0.05*speed,`slip at ${speed}, ${a.t}`);
+        assert.ok(Math.hypot(b.y-a.y,b.z-a.z)<0.02,'no jumps');
+      }
+      assert.ok(pose.left.t<0.62 || pose.right.t<0.62);
+    }
+  }
+});
+
+test('nobody walks through walls',()=>{
+  const box = { x:2,z:-3,w:4,d:2,turn:0.7,tall:true }, post = { x:-1,z:0,r:0.2 };
+  for (let i=0;i<400;i++) {
+    const x = -4+8*((i*37)%101)/101, z = -7+9*((i*53)%97)/97, [a,b] = pushOut([box,post],x,z,0.3);
+    const c = Math.cos(0.7), n = Math.sin(0.7), dx = a-2, dz = b+3, u = Math.max(0,Math.abs(c*dx-n*dz)-2), v = Math.max(0,Math.abs(n*dx+c*dz)-1);
+    assert.ok(Math.hypot(u,v)>0.299,`${x},${z}`); assert.ok(Math.hypot(a+1,b)>0.499);
+  }
+  assert.deepEqual(pushOut([box,post],9,9,0.3),[9,9]);
+  // Straight at a wall: stops in front of it.
+  const wall = { x:0,z:-5,w:20,d:2,turn:0,tall:true }, who = { x:0,z:0,heading:0,speed:0 };
+  for (let i=0;i<600;i++) stepWalker(who,1/60,{ aim:[0,1],yaw:0,jog:true,solids:[wall],yard:{ left:-9,right:9,far:-30,near:9 } });
+  assert.ok(Math.abs(who.z+3.72)<0.01 && who.speed<0.3);
+});
+
+test('the keys walk, jog and stop',()=>{
+  const who = { x:0,z:0,heading:0,speed:0 }, options = { solids:[],yard:{ left:-99,right:99,far:-99,near:99 },yaw:0 };
+  assert.deepEqual(steer(new Set(['KeyW','ArrowUp','Shift'])),[0,1]); assert.deepEqual(steer(new Set(['KeyA','KeyD'])),[0,0]);
+  for (let i=0;i<180;i++) stepWalker(who,1/60,{ ...options,aim:steer(new Set(['KeyD'])) });
+  assert.ok(who.x>2.5 && Math.abs(who.speed-WALK)<0.05,'walks to the right');
+  for (let i=0;i<120;i++) stepWalker(who,1/60,{ ...options,aim:[0,1],jog:true });
+  assert.ok(Math.abs(who.speed-JOG)<0.05); for (let i=0;i<90;i++) stepWalker(who,1/60,{ ...options,aim:[0,0] });
+  assert.equal(who.speed,0);
+});
+
+test('the camera stops at a wall behind the walker',()=>{
+  const wall = { x:0,z:3,w:30,d:1,turn:0,tall:true };
+  assert.equal(freeWay([],0,0,0,5),1); assert.ok(Math.abs(freeWay([wall],0,0,0,5,0)-0.5)<1e-9);
+  assert.ok(chase({ x:0,z:0 },0,0.1,3.3,[wall]).eye[2]<2.4); assert.ok(chase({ x:0,z:0 },0,0.1,3.3,[]).eye[2]>3.2);
+});
+
+test('the page only loads files that match their hashes, and every texture is credited',()=>{
+  const map = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+  for (const path of Object.values(map.imports)) assert.ok(map.integrity[path],path);
+  for (const [path,hash] of Object.entries(map.integrity)) assert.equal('sha384-'+createHash('sha384').update(readFileSync(path)).digest('base64'),hash,path);
+  const credits = readFileSync('textures/README.md','utf8');
+  for (const file of readdirSync('textures').filter(f=>f!=='README.md')) assert.ok(credits.includes(file),file);
+});
+
+test('the trolleybus stops at its stop and never jumps',()=>{
+  let last = null, waited = 0;
+  for (let t=0;t<ROUND*2;t+=0.05) {
+    const now = trolleyAt(t);
+    if (now && last) assert.ok(last[0]-now[0]>=-1e-9 && last[0]-now[0]<=0.4501,`jumps at ${t}`);
+    if (now?.[1]===0) { assert.equal(now[0],STOP); waited += 0.05; }
+    last = now;
+  }
+  assert.ok(waited>17 && waited<19);
+});
+
+test('every hairstyle is whole, and its loose layers stay close to the head',async()=>{
+  registerHooks({ resolve:(name,context,next)=>next(name==='three' ? new URL('../vendor/three-0.184.0/build/three.module.js',import.meta.url).href : name,context) });
+  const { hairGeometry, longGrain } = await import('../character/runner-hair.js'), { hairPiece, joinNormals, section } = await import('../character/runner-head.js');
+  const tint = { r:1,g:1,b:1 };
+  for (const style of HAIR_STYLES.filter(s=>s!=='shaved')) {
+    for (const g of [hairGeometry(style,false,216,40,tint,section,joinNormals),hairPiece(style,false,true)?.geometry]) {
+      if (!g) continue;
+      const count = g.attributes.position.count;
+      for (const [name,a] of Object.entries(g.attributes)) { assert.equal(a.count,count,`${style} ${name}`); assert.ok(a.array.every(Number.isFinite),`${style} ${name}`); }
+      assert.ok(g.index.array.every(i=>i<count),style);
+      assert.ok(g.attributes.position.array.every(v=>Math.abs(v)<0.3),style);
+    }
+  }
+  // Loose hair stays put at the ears, moves more towards its ends and never swings into the back.
+  const { swayShapes } = await import('../character/human-hair.js'), { carriage } = await import('../character/posture.js');
+  const [side,back] = swayShapes([0,0,0.1, 0,-0.15,0.1, 0,-0.35,0.1]);
+  assert.equal(side[0],0); assert.ok(side[3]>0 && side[6]>2*side[3] && side[6]<0.1);
+  for (const speed of [0,1.3,3]) for (let phase=0;phase<1;phase+=0.05) assert.ok(carriage({ phase,speed,seconds:phase },1,0.09).loose[1]*back[8]>-0.002,`${speed} ${phase}`);
+  // The strands run on across the parting and down the middle of the back.
+  for (const z of [-60,0,40,90]) for (const y of [20,70,110]) assert.ok(Math.abs(longGrain(12.9,y,z,true)[0]-longGrain(13.1,y,z,true)[0])<0.02,`${y} ${z}`);
+});
+
+test('every weather keeps its values in range, and one turns into another without overshooting',()=>{
+  for (const { kind } of WEATHERS) for (const [key,v] of Object.entries(airOf(kind))) assert.ok(v>=0 && v<=1,`${kind} ${key} ${v}`);
+  assert.deepEqual(airOf('hail'),airOf('overcast')); assert.equal(airOf('overcast').wet,0.5);
+  assert.ok(airOf('storm').rain>airOf('rain').rain && airOf('rain').snow===0 && airOf('snow').rain===0 && airOf('snow').snow>0.7);
+  const air = airOf('clear'), goal = airOf('storm'); let steps = 0;
+  while (ease(air,goal,0.03)) { assert.ok(++steps<40); for (const key in goal) assert.ok(air[key]<=1 && air[key]>=0); }
+  assert.deepEqual(air,goal);
+});

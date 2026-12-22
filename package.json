@@ -1,0 +1,8 @@
+{
+  "name": "raion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A small post-Soviet neighbourhood in the autumn of the nineties",
+  "scripts": { "dev": "node tools/dev.mjs", "test": "node --test" }
+}

@@ -1,0 +1,34 @@
+// Rain and snow in a box that goes along with the camera. Every drop keeps its place in the world, so one walks through them.
+import * as THREE from 'three';
+
+const R = 20, H = 16, N = 20000, wrap = (v,size) => v-size*Math.floor(v/size);
+const PLACE = `
+  uniform vec3 around, gone; varying float vSeen;
+  vec3 falling() { return mod(position-gone-vec3(around.x,0.0,around.z)+vec3(${R}.0,0.0,${R}.0),vec3(${2*R}.0,${H}.0,${2*R}.0))-vec3(${R}.0,0.0,${R}.0)+vec3(around.x,0.0,around.z); }
+  float seen(vec3 p) { float d = distance(p,around); return smoothstep(1.3,2.4,d)*(1.0-smoothstep(${(R*0.7).toFixed(1)},${R}.0,d)); }`;
+
+export function createFall(scene) {
+  const make = (Kind,ends,vertexShader,fragmentShader) => {
+    const seat = new Float32Array(3*N*ends), tip = new Float32Array(N*ends);
+    for (let i=0;i<N;i++) { const at = [(Math.random()-0.5)*2*R,Math.random()*H,(Math.random()-0.5)*2*R]; for (let e=0;e<ends;e++) { seat.set(at,3*(ends*i+e)); tip[ends*i+e] = ends>1 ? e : Math.random(); } }
+    const g = new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(seat,3)).setAttribute('tip',new THREE.BufferAttribute(tip,1));
+    const uniforms = { around:{ value:new THREE.Vector3() },gone:{ value:new THREE.Vector3() },tone:{ value:new THREE.Color() },slant:{ value:0 },now:{ value:0 },pixels:{ value:1 } };
+    const mesh = new Kind(g,new THREE.ShaderMaterial({ uniforms,transparent:true,depthWrite:false,fog:false,vertexShader:PLACE+vertexShader,fragmentShader:'uniform vec3 tone; varying float vSeen;\n'+fragmentShader }));
+    mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
+    return { mesh,uniforms,step(share,delta,camera,colour,speed,blow) {
+      if (!(mesh.visible = share>0)) return;
+      g.setDrawRange(0,Math.round(N*share)*ends); uniforms.around.value.copy(camera.position); uniforms.tone.value.copy(colour); uniforms.now.value += delta; uniforms.slant.value = blow/speed;
+      const v = uniforms.gone.value; v.set(wrap(v.x-blow*delta,2*R),wrap(v.y+speed*delta,H),wrap(v.z-0.4*blow*delta,2*R));
+    } };
+  };
+  const rain = make(THREE.LineSegments,2,`attribute float tip; uniform float slant;
+    void main() { vec3 p = falling(); vSeen = seen(p); p += tip*vec3(-slant,1.0,-0.4*slant)*0.27; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.0); }`,
+    'void main() { gl_FragColor = vec4(tone,0.32*vSeen); }');
+  const snow = make(THREE.Points,1,`attribute float tip; uniform float now, pixels;
+    void main() { vec3 p = falling(); vSeen = seen(p); p.xz += 0.35*vec2(sin(now*0.7+tip*40.0),cos(now*0.5+tip*61.0)); vec4 q = viewMatrix*vec4(p,1.0);
+      gl_Position = projectionMatrix*q; gl_PointSize = clamp((0.022+0.026*tip)*pixels*projectionMatrix[1][1]/max(0.1,-q.z),1.5,30.0); }`,
+    'void main() { gl_FragColor = vec4(tone,0.9*vSeen*smoothstep(0.5,0.12,distance(gl_PointCoord,vec2(0.5)))); }');
+  rain.mesh.name = 'rain'; snow.mesh.name = 'snow';
+  // The snow must not blow sideways faster than it could be followed with the eye.
+  return (delta,camera,air,colour,height) => { snow.uniforms.pixels.value = height/2; rain.step(air.rain,delta,camera,colour,15,4.5*air.wind); snow.step(air.flakes,delta,camera,colour,1.4,1.5*air.wind); };
+}
