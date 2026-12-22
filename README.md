@@ -1,7 +1,8 @@
 # Raion: Chișinău, 1990s
 
 A small neighbourhood of Chișinău in November, some year in the nineties. Make a character, wake up at home, walk around.
-Chapter 1 is four small errands between the neighbours, and shows how to play as it goes. A report closes it. Chapter 2 is only announced.
+Chapter 1 is four small errands between the neighbours, and shows how to play as it goes. A report closes it, and then it snows. Chapter 2 is only announced.
+Nine small things are hidden around the yard. The journal counts them from the first one on.
 
 Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
 
@@ -52,10 +53,15 @@ text its sound without asking. **Stop** ends it, and the next time it takes up w
 again one by one. The field beside a text is how it is said, in English: `whispering`, `tired, sighs`. Only the voice gets it, players never
 see it. A new text starts without one.
 
+What the small finds say, the hero's thoughts and the neighbours behind their doors, is written in `eggs.js` and has no place in the editor.
+`npm run voices` has ElevenLabs say whatever of it is still silent, with the same key, and lists it when there is no key. After a
+change to a text only that one is silent again. To hear one anew, delete its line in `world/find-voices.js`.
+
 A flag can also write in the player's journal: open the line under it and give it an **errand** and a **note**. The notes of an
 errand follow the order of the flags, the last one set is what to do now, and one that **finishes the errand** ticks it off. A
 note without an errand stands by itself. When every errand is finished, the flag `yard_known` sets itself, and `chapter_one`
-opens the report, so keep those two.
+opens the report, so keep those two. The car starts on `key_back`, and the pillowcase goes home on `pillowcase_told`. A reply that sets
+a flag of a finished errand is not offered any more, without a condition of its own.
 
 **Story map** shows how it all hangs together, drawn from the yard itself: which flags follow from which, who sets them and
 what they change. Click a person to see their conversation as a chart, and a line in it to write. Lore has two places: the
@@ -70,11 +76,11 @@ A new kind of prop is one more entry in `world/props.js`.
 - `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric) and
   walking. It started as a copy of character-creation-sdk 0.8.0.
 - `world/` is the neighbourhood: `places.js` says who and what stands where, `props.js` draws what can be moved, `district.js` builds the rest, `blocks.js` builds the panel and limestone blocks,
-  `stairwell.js` the inside of entrance 3, `flat-plan.js`, `flat.js`, `fittings.js` and `candles.js` the hero's flat (its plan, what is in it, the shapes of its radiators, sink and stove, and the candles for when the power goes), `street.js` the car, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `light.js` the day and
+  `stairwell.js` the inside of entrance 3, `flat-plan.js`, `flat.js`, `fittings.js` and `candles.js` the hero's flat (its plan, what is in it, the shapes of its radiators, sink and stove, and the candles for when the power goes), `pillowcase.js` the pillowcase of tanti Valentina, `play.js` how the swings and the carpet move, `find-voices.js` which recording belongs to which find, `street.js` the car, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `light.js` the day and
   the evening, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive),
   `sound.js` what one hears.
 - `look.js` is the film look, `walk.js` the walking and the camera, `people.js` ready-made looks, `folk.js` the
-  residents, `talk.js` the conversations, `journal.js` the journal, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `main.js` the page. `tools/` has the dev server and the editor.
+  residents, `talk.js` the conversations, `journal.js` the journal, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `main.js` the page. `tools/` has the dev server and the editor.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, credited in
 `textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, which were made with [ElevenLabs](https://elevenlabs.io). The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel

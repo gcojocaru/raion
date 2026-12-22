@@ -178,11 +178,13 @@ export function walkPose(phase,speed,scale,width = 1,stanceBias = 0) {
   return { hip:hipAt(phase),blend:0.34*blend,sprint:0,twist:0.12*blend*long,sway:rest*0.028*width-0.02*blend*supportAt(phase),pelvis:pelvisAt(phase),tilt:tiltAt(phase),rate,stance,left:step(0,-1),right:step(0.5,1) };
 }
 
-// Legs folded under hips at this height, the feet flat and this far ahead of them.
-export function foldLegs(gait,hip,foot,open) {
-  const dy = ANKLE-hip, length = Math.hypot(dy,foot), bend = Math.sqrt(Math.max(0,LEG**2-length**2))/(2*length);
-  Object.assign(gait,{ hip,sway:0,tilt:0 });
-  for (const step of [gait.left,gait.right]) Object.assign(step,{ y:ANKLE,z:-foot,pitch:0,hipY:hip,hipZ:0,kneeZ:-foot/2+dy*bend,kneeY:(hip+ANKLE)/2+foot*bend,open });
+// Legs folded under hips at this height, the feet flat and this far ahead of them. They may also hang: `lift` off the ground, the
+// toes up by `toes`, and only partly there while somebody sits down (`part`).
+export function foldLegs(gait,hip,foot,open,{ lift = 0,toes = 0,part = 1 } = {}) {
+  const y = ANKLE+lift, dy = y-hip, length = Math.hypot(dy,foot), bend = Math.sqrt(Math.max(0,LEG**2-length**2))/(2*length), to = (from,v) => from+(v-from)*part;
+  Object.assign(gait,{ hip:to(gait.hip,hip),sway:to(gait.sway,0),tilt:to(gait.tilt,0) });
+  const legs = { y,z:-foot,pitch:toes,hipY:hip,hipZ:0,kneeZ:-foot/2+dy*bend,kneeY:(hip+y)/2+foot*bend,open };
+  for (const step of [gait.left,gait.right]) for (const key in legs) step[key] = to(step[key] ?? 0,legs[key]);
 }
 
 // Walk, run, or the few moments between the two.

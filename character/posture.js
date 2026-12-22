@@ -5,14 +5,14 @@ import { perform } from './acts.js';
 const TAU = 2*Math.PI;
 export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,focus,act,heed,sex,skirt },scale,hips) {
   const gait = gaitPose(phase,speed,scale,worn,hips,1);
-  const { blend } = gait, play = act && !speed ? perform(skirt && /^squat/.test(act) ? 'stand' : act,seconds,sex) : { busy:0,lean:0,shift:0,yaw:0,pitch:0 }, { low } = play, up = low ? 0 : 1;
+  const { blend } = gait, play = act && !speed ? perform(skirt && /^squat/.test(act) ? 'stand' : act,seconds,sex) : { busy:0,lean:0,shift:0,yaw:0,pitch:0 }, { low } = play, up = low ? 1-(low.part ?? 1) : 1;
   for (const [name,side] of [['left',-1],['right',1]]) {
     const step = gait[name], to = play[name]; if (play.hunch) step.shoulderY += play.hunch;
     if (to) { const [arm,yaw,spread,elbow,x,y,z,grip] = to; Object.assign(step,{ arm,armYaw:side*yaw,armSpread:side*spread,elbow,hand:[x,side*y,side*z],grip }); }
   }
   // The feet stay where they are and the hips move over them.
   gait.sway -= 0.046*play.shift;
-  if (low) foldLegs(gait,low.hip ?? low.seat/scale,low.foot,skirt ? -0.1 : low.open);
+  if (low) foldLegs(gait,low.hip ?? low.seat/scale,low.foot,skirt ? -0.1 : low.open,low);
   const [toward,mind] = heed ?? [0,0], care = mind*(1-play.busy);
   const idle = idlePose(seconds,speed);
   const breath = runningBreath(phase,blend,gait.sprint,worn);
@@ -20,7 +20,7 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
     gait,look:[play.yaw+(toward-play.yaw)*care,play.pitch*(1-care)],blink:idle.blink,effort:breath.expression*gait.run,lift:idle.breath+breath.lift,
     sweat:moisture ?? 0.4*gait.run*blend,
     lean:play.lean+0.008*idle.breath-blend*(0.062+0.019*speed+0.12*worn)*(1.5-0.5*gait.run),
-    turn:-0.072*up*(1-blend)**2+gait.twist*Math.cos(TAU*(phase+0.108)),
+    turn:(play.turn ?? 0)-0.072*up*(1-blend)**2+gait.twist*Math.cos(TAU*(phase+0.108)),
     roll:(0.026+0.04*worn)*blend*Math.sin(TAU*phase)+up*(0.033*(1-blend)**2-0.055*play.shift),
     // Brow tension follows sustained effort while the jaw follows each breath.
     tension:focus ?? gait.run*blend*Math.min(1,0.22+0.72*gait.sprint+0.38*worn)*(1-0.65*smile),

@@ -21,13 +21,18 @@ import { createFolk } from './folk.js';
 import { low } from './character/acts.js';
 import { mountTalk } from './talk.js';
 import places from './world/places.js';
-import { mountJournal, quests, finished } from './journal.js';
+import { mountJournal, quests, finished, settled } from './journal.js';
 import { lesson, unseen } from './lessons.js';
+import { eggAt, heard, BLACKOUT, IDLE, SNOW } from './eggs.js';
+import VOICED from './world/find-voices.js';
+import { createPillowcase } from './world/pillowcase.js';
+import { createPlay } from './world/play.js';
+import { hold } from './character/held.js';
 import { mountReport, fresh } from './report.js';
 import { el } from './tools/dom.js';
 
 const SAVED = 'raion-character-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', STATS = 'raion-stats-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
-const store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } },set(key,value) { try { localStorage.setItem(key,value); } catch { /* private window */ } } };
+const TITLE = document.title, store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } },set(key,value) { try { localStorage.setItem(key,value); } catch { /* private window */ } } };
 const canvas = $('view');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas,antialias:false,reversedDepthBuffer:true,powerPreference:'high-performance' }); }
@@ -43,18 +48,21 @@ scene.add(hero.root);
 // What has happened so far: the flags that replies have set, without those the yard no longer knows.
 const flags = new Set();
 try { for (const id of JSON.parse(store.get(STORY)) ?? []) if (places.flags.some(f=>f.id===id)) flags.add(id); } catch { /* an unreadable story starts over */ }
-// What the player did in the chapter, and which hints are no longer needed.
-let stats = fresh(), known = new Set(), did = unseen(), ended = false, news = [], saved = 0;
+// What the player did in the chapter, what was found on the way, and which hints are no longer needed.
+let stats = fresh(), known = new Set(), did = unseen(), ended = false, starts = false, news = [], saved = 0;
 try { stats = { ...stats,...JSON.parse(store.get(STATS)) }; known = new Set(JSON.parse(store.get(LEARNED))); } catch { /* unreadable: count and explain anew */ }
 const counting = () => mode==='walk' && (ended || !flags.has('chapter_one')), keep = () => { store.set(STATS,JSON.stringify(stats)); store.set(LEARNED,JSON.stringify([...known])); };
-const story = { has:id=>flags.has(id),set(id,on = true) { if (on) flags.add(id); else flags.delete(id); if (on && id==='chapter_one' && mode==='walk') ended = true; tell(); } };
-const report = mountReport($('report')), showReport = (first = false) => { held.clear(); sound[first ? 'chapter' : 'stamp'](0.5); report.show(stats,new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')); };
-const journal = mountJournal({ page:$('journal'),track:$('track'),flags:()=>places.flags,set:flags,over:()=>flags.has('chapter_one'),onReport:()=>showReport(),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
+const story = { has:id=>flags.has(id),over:id=>settled(places.flags,flags,id),set(id,on = true) { if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id==='chapter_one') ended = true; if (id==='key_back') starts = true; } tell(); } };
+const report = mountReport($('report')), showReport = (first = false) => { held.clear();
+  // Tanti Liuba’s knees have never lied.
+  if (first) $('report').addEventListener('close',()=>{ setWeather('snow'); say(SNOW); },{ once:true });
+  sound[first ? 'chapter' : 'stamp'](0.5); report.show(stats,new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')); };
+const journal = mountJournal({ page:$('journal'),track:$('track'),flags:()=>places.flags,set:flags,over:()=>flags.has('chapter_one'),found:()=>stats.found,onReport:()=>showReport(),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
 function tell() {
   if (finished(places.flags,flags) && places.flags.some(f=>f.id==='yard_known')) flags.add('yard_known');
   did.notes = quests(places.flags,flags).length; journal.draw(); keep(); store.set(STORY,JSON.stringify([...flags])); $('again').parentElement.hidden = !flags.size; builder?.tell();
 }
-const breath = createBreath(scene), folk = createFolk(scene,district.solids,story), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (ended) { ended = false; keep(); showReport(true); } },
+const breath = createBreath(scene), folk = createFolk(scene,district.solids,story), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (starts) { starts = false; sound.engine(nearestCar()); } if (ended) { ended = false; keep(); showReport(true); } },
   // The player is heard first, close by, and then the person from where they are. In the editor the camera may be anywhere, so all is close by.
   (line,reply)=>{
     if (reply && counting()) { stats.replies++; did.replies++; }
@@ -62,7 +70,21 @@ const breath = createBreath(scene), folk = createFolk(scene,district.solids,stor
   });
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
-let builder = null, near = null; $('again').onclick = () => { flags.clear(); stats = fresh(); known.clear(); did = unseen(); news = []; paused = BEDSIDE; journal.toggle(false); tell(); }; tell();
+let builder = null, near = null; $('again').onclick = () => { if (!confirm('Start the story again? What you have done so far is lost.')) return; if (sky==='snow') setWeather('overcast'); flags.clear(); stats = fresh(); known.clear(); did = unseen(); news = []; paused = BEDSIDE; journal.toggle(false); tell(); }; tell();
+
+// The car the walker stands beside.
+const nearestCar = () => places.props.filter(p=>p.kind==='car').sort((a,b)=>Math.hypot(a.x-walker.x,a.z-walker.z)-Math.hypot(b.x-walker.x,b.z-walker.z))[0];
+const pillowcase = createPillowcase(scene,places.props), play = createPlay(scene,{ ...district,yard:YARD },places.props,sound), OFF = { does:'dă-te jos' }; let tool = null;
+// Small things to find (eggs.js). What there is to say about one stands where the hints do, for as long as it takes to read.
+let remark = null; // A neighbour is heard through their door, once the bell is done.
+const say = (says,{ door,at,y } = {}) => {
+  const list = heard(says,door).map(([who,text])=>[VOICED[who+': '+text],...(who==='me' ? [] : [[at[0],y+1.5,at[1]],true])]).filter(([name])=>name);
+  remark = { says,left:list.length ? 3.5+0.09*says.length : 2.5+0.06*says.length,list,wait:door ? 1.1 : 0.4 };
+};
+function find(egg) {
+  const times = stats.found[egg.id] ?? 0; stats.found[egg.id] = times+1; say(egg.says[times%egg.says.length],egg);
+  if (egg.play) { held.clear(); play.start(egg.play,walker); } if (egg.sound) sound[egg.sound](); if (!times) sound.pencil(); journal.draw(); keep();
+}
 
 // Four lamps really light the yard: the nearest ones. Another warms the portrait in the evening.
 const bulbs = Array.from({ length:4 },()=>{ const l = new THREE.PointLight('#ffb468',0,26,1.55); scene.add(l); return l; });
@@ -87,7 +109,7 @@ function portraitView() {
 // The portrait camera needs several metres of space. Keep the walker's place on the stairs or at home, where the game begins.
 let paused = BEDSIDE;
 function setMode(next) {
-  const from = mode; talk.end(); meet(null);
+  const from = mode; talk.end(); play.stop(); meet(null);
   if (from==='build' && next!=='build') builder.close();
   if (next==='create' && stairAt(walker.x,walker.z,walker.height).height>0) {
     paused = { ...walker,yaw,pitch }; walker.x = START[0]; walker.z = START[1]; walker.height = 0; k = 0;
@@ -140,8 +162,8 @@ function go() {
   // Without the flat there is still the yard.
   if (ready) through('Waking up…',()=>setMode('walk')).catch(error=>{ paused = null; setMode('walk'); throw error; });
 }
-// Offer a talk with whoever stands close, a light switch, or the way through the hero's own door.
-function meet(who) { if (who?.room) { near = who; const says = flat.isOn(who.room) ? 'F – stinge lumina' : 'F – aprinde lumina'; if ($('near').textContent!==says) $('near').textContent = says; return; } if (who===near) return; near = who; if (who===DOOR) return $('near').textContent = stairAt(walker.x,walker.z,walker.height).home ? 'F – ieși pe scară' : 'F – intră acasă, ap. 79'; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
+// Offer a talk with whoever stands close, something to look at, a light switch, or the way through the hero's own door.
+function meet(who) { if (who?.room) { near = who; const says = flat.isOn(who.room) ? 'F – stinge lumina' : 'F – aprinde lumina'; if ($('near').textContent!==says) $('near').textContent = says; return; } if (who===near) return; near = who; if (who?.does) return $('near').textContent = `F – ${who.does}`; if (who===DOOR) return $('near').textContent = stairAt(walker.x,walker.z,walker.height).home ? 'F – ieși pe scară' : 'F – intră acasă, ap. 79'; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
 const editor = mountEditor($('editor'),{ value:hero.value,onChange(next) { hero.setAppearance(next,{ glide:true }); store.set(SAVED,serializeCharacter(hero.value)); },
   onSectionChange(section) { close = section!=='body' && section!=='outfit'; showClose(); } });
 function showClose() { $('close').setAttribute('aria-pressed',close); $('full').setAttribute('aria-pressed',!close); }
@@ -180,6 +202,8 @@ addEventListener('keydown',e=>{
   if (mode==='create') return;
   if (e.code==='KeyF' && near===DOOR) return ready && pass();
   if (e.code==='KeyF' && near?.room) { flat.flip(near.room); sound.click(flat.isOn(near.room)); return meet(null); }
+  if (e.code==='KeyF' && near===OFF) return play.leave();
+  if (e.code==='KeyF' && near?.does) return find(near);
   if (e.code==='KeyF' && near) { if (counting()) stats.talks[near.name] = (stats.talks[near.name] ?? 0)+1; held.clear(); talk.start(near); return meet(null); }
   if (isWalkKey(e.code) || e.key==='Shift') { held.add(e.key==='Shift' ? 'Shift' : e.code); if (e.key!=='Shift') e.preventDefault(); }
   else if (e.code==='KeyC') setMode('create'); else switches[e.code]?.();
@@ -199,9 +223,10 @@ addEventListener('resize',resize); resize();
 
 const lit = line => Math.max(0,flow.power.value[line]), calm = matchMedia('(prefers-reduced-motion:reduce)');
 // Seconds spent outside after dark. The power holds while the character is being made.
-let evening = 0;
+let evening = 0, dark = false;
 function lightLamps(delta,stairs,spot) {
   evening = flow.dusk.value>0.95 && mode==='walk' ? evening+delta : 0; flow.power.value = powerAt(evening,calm.matches);
+  const out = flow.power.value[STREET]<=0; if (out!==dark) { dark = out; if (evening) { sound.crowd(!out); if (out) find(BLACKOUT); else say(BLACKOUT.back); } }
   const near = district.lamps.map(p=>({ p,d:Math.hypot(p[0]-spot.x,p[2]-spot.z) })).sort((x,y)=>x.d-y.d), weigh = rankFade(near.map(n=>n.d),bulbs.length);
   bulbs.forEach((bulb,i)=>{ bulb.position.set(...near[i].p); bulb.intensity = (stairs.home ? 0 : 34)*flow.dusk.value*weigh[i]*lit(near[i].p[3])*(near[i].p[1]<4 ? 0.35 : 1); });
   district.lamp.intensity = 4.2*lit(ENTRY.line);
@@ -217,7 +242,7 @@ function tellNews(one) {
   if (one?.done) sound.done(0.5); else if (one) sound.pencil();
 }
 
-let stepped = 0, quiet = 0, trod = [0,0];
+let stepped = 0, quiet = 0, trod = [0,0], still = 0;
 // Counts what the player does outside, and shows the hint that is due, or that the journal has something new.
 function follow(delta) {
   const step = Math.hypot(walker.x-trod[0],walker.z-trod[1]), run = held.has('Shift'); trod = [walker.x,walker.z];
@@ -226,26 +251,33 @@ function follow(delta) {
   // Anything longer is a way through a door, not a step.
   if (step<1) { did.walked += step; if (run) did.jogged += step; }
   if (counting()) { stats.seconds += delta; if (step<1) { stats.metres += step; if (run) stats.jogged += step; } if ((saved += delta)>5) { saved = 0; keep(); } }
-  did.talking = !!talk.person; const hint = lesson(known,did), one = did.talking || report.open ? null : news[0]; if (one && (one.left -= delta)<0) news.shift();
+  if (step) { if (still>60 && !did.home) find(IDLE); still = 0; } else still = talk.person || play.busy || did.home ? 0 : still+delta;
+  did.talking = !!talk.person; if (remark && !did.talking && !report.open) { if (remark.list) { sound.say(remark.list,remark.wait); remark.list = null; } if ((remark.left -= delta)<0) remark = null; }
+  const hint = lesson(known,did), one = did.talking || report.open || remark ? null : news[0]; if (one && (one.left -= delta)<0) news.shift();
   if (one!==told) { told = one; tellNews(one); }
-  const text = one ? one.done ? '' : `Jurnal: ${one.name}${known.has('journal') ? '' : ' · J – deschide'}` : hint?.says ?? '';
+  const text = remark && !did.talking ? remark.says : one ? one.done ? '' : `Jurnal: ${one.name}${known.has('journal') ? '' : ' · J – deschide'}` : hint?.says ?? '';
   if ($('hint').textContent!==text) $('hint').textContent = text;
 }
 for (const type of ['pointermove','pointerdown','focusin']) addEventListener(type,()=>{ quiet = Math.min(quiet,0); });
 function frame(delta) {
   const indoors = stairAt(walker.x,walker.z,walker.height).home;
   zoom += ((close ? 1 : 0)-zoom)*(1-Math.exp(-delta*5)); k = Math.max(0,Math.min(1,k+(mode==='walk' ? 1 : -1)*delta/1.7));
-  const way = talk.person ? [0,0] : steer(held);
-  if (mode==='walk') { if (k>0.35) stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift'),solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : YARD }); }
+  if (play.busy && steer(held).some(Boolean)) play.leave();
+  // Whoever is on a swing or at the carpet is moved by play.js until they are done.
+  const busy = play.step(delta,walker,{ height:innerHeight*ratio,wind:flowUniforms.flowWind.value }), way = talk.person || busy ? [0,0] : steer(held);
+  if (busy?.heading!==undefined) walker.heading = turnTo(walker.heading,busy.heading,delta*6);
+  tool = hold(hero,tool,busy?.act?.beat===undefined ? null : 'beat');
+  if (talk.person && mode==='walk') walker.heading = turnTo(walker.heading,Math.atan2(walker.x-talk.person.x,walker.z-talk.person.z),delta*5);
+  if (mode==='walk') { if (k>0.35 && !busy) stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift'),solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : YARD }); }
   else { walker.speed = 0; walker.heading = turnTo(walker.heading,Math.PI+turn,delta*9); if (drag) walker.heading = Math.PI+turn; }
   // While building, everything happens around the spot the editor looks at.
   const building = mode==='build', spot = building ? builder.spot : walker, stairs = building ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
   if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   hero.root.visible = !building && stairs.close<0.81; if (flat) flat.root.visible = !!stairs.home;
-  if (mode==='walk' && !talk.person) meet(stairs.height>0 ? stairs.home && flat && switchAt(walker,yaw) || (atDoor(walker) ? DOOR : null) : folk.near(walker.x,walker.z));
-  hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.y = walker.heading;
-  hero.advance(delta,{ speed:walker.speed });
-  follow(delta);
+  if (mode==='walk' && !talk.person) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && switchAt(walker,yaw) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
+  hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
+  hero.advance(delta,{ speed:walker.speed,act:busy?.act });
+  follow(delta); pillowcase(story.has('pillowcase_told'),walker);
   // Two steps in every stride.
   const foot = Math.floor(hero.motion.phase*2);
   if (foot!==stepped) {
@@ -257,7 +289,7 @@ function frame(delta) {
   portraitView(); let focus = eye.distanceTo(aim);
   if (building) { builder.fly(delta,steer(held),held.has('Shift'),eye,aim); focus = eye.distanceTo(aim); camera.fov = 40; }
   else if (k>0) {
-    const view = chase(walker,yaw,pitch,3.3,district.solids,hero.value.height/176,stairs), t = glide(k); a.set(...view.eye); b.set(...view.target);
+    const view = chase(busy?.k ? { x:walker.x+(busy.rest[0]-walker.x)*busy.k,z:walker.z+(busy.rest[1]-walker.z)*busy.k } : walker,yaw,pitch,3.3,district.solids,hero.value.height/176,stairs), t = glide(k); a.set(...view.eye); b.set(...view.target);
     eye.lerp(a,t); aim.lerp(b,t); camera.fov = 30+(18+22*stairs.close)*t; focus = focus+(a.distanceTo(b)-focus)*t;
   } else camera.fov = 30;
   if (!stairs.inside && !building) eye.y = Math.min(eye.y,porchCeiling(eye.x,eye.z));
@@ -278,6 +310,8 @@ function frame(delta) {
   // While walking, the shadows are drawn on every second frame.
   renderer.shadowMap.autoUpdate = k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:building ? 0 : 1-glide(k),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value });
 }
+
+addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ăi! Unde te-ai dus?' : TITLE; });
 
 // For looking around from the console and for checks.
 window.raion = { renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,get flat() { return flat; },after(seconds) { evening = seconds; },setEvening,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };

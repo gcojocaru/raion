@@ -6,6 +6,9 @@ export const holds = (condition,story) => !condition || (condition[0]==='!' ? !s
 // Lines with a condition take over the beginning as the story moves on. The last one that holds wins.
 export const opening = (talk,story) => talk.findLast(l=>l.if && holds(l.if,story)) ?? talk[0];
 
+// What one can answer. Nobody asks about an errand that is finished, or starts it again.
+export const offered = (line,story) => line.replies.filter(r=>holds(r.if,story) && !(r.set && story.over(r.set)));
+
 export function mountTalk(el,story,onEnd,onSay) {
   const [name,says,replies] = ['h2','p','div'].map(tag=>el.appendChild(document.createElement(tag)));
   let person = null;
@@ -13,7 +16,7 @@ export function mountTalk(el,story,onEnd,onSay) {
   function show(line,reply) {
     if (!line) return end(reply);
     says.textContent = line.says || '…'; onSay?.(line,reply);
-    const open = line.replies.filter(r=>holds(r.if,story));
+    const open = offered(line,story);
     replies.replaceChildren(...(open.length ? open : [{ says:'Hai, pa.' }]).map((reply,i)=>{
       const b = document.createElement('button'); b.textContent = `${i+1}. ${reply.says || '…'}`; b.onclick = () => { if (reply.set) story.set(reply.set); show(lineAt(person.talk,reply.to),reply); }; return b;
     }));

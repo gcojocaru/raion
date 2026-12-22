@@ -1,4 +1,5 @@
 // What the neighbourhood is made of. `age` is how each surface has weathered: rain streaks, rust, chipped paint, moss.
+import { DoubleSide } from 'three';
 import { photo, surface } from './stock.js';
 import { SHOP, CITY } from './power.js';
 
@@ -51,9 +52,9 @@ export function makeMaterials() {
     rubber:surface({ rough:0.9,age:'paint *= 0.75+0.4*cloud(at*8.0);' }),
     linen:surface({ rough:0.95,age:`float weave = vExtra.x; paint *= 0.86+0.18*cloud(at*3.0);
       paint = mix(paint,paint*vec3(0.55,0.42,0.5),step(0.5,weave)*step(0.5,fract(at.x*7.0))*0.6);`,extra:true }),
-    // A carpet out for a beating.
-    carpet:surface({ rough:1,extra:true,age:`
-      vec2 q = abs(vFace-0.5)*2.0, c = vec2((vFace.x-0.5)*3.0,(vFace.y-0.5)*2.0);
+    // A carpet out for a beating, one sheet over the bar.
+    carpet:surface({ rough:1,color:'#6e1713',side:DoubleSide,age:`
+      vec2 q = abs(vFace-0.5)*2.0, c = vec2((vFace.x-0.5)*3.0,(vFace.y-0.5)*3.2);
       float edge = max(q.x,q.y*1.02), star = abs(c.x)+abs(c.y), petal = sin(atan(c.y,c.x)*8.0)*0.08+length(c);
       paint = edge>0.9 ? vec3(0.06,0.012,0.012) : edge>0.72 ? mix(vec3(0.33,0.21,0.09),vec3(0.05,0.03,0.06),step(0.5,fract((vFace.x+vFace.y)*17.0))) : paint;
       if (edge<=0.72) { paint = mix(paint,vec3(0.34,0.24,0.12),step(petal,0.42)); paint = mix(paint,vec3(0.03,0.035,0.08),step(petal,0.3)); paint = mix(paint,vec3(0.34,0.24,0.12),step(star,0.13)+step(0.94,fract(star*3.1))); }

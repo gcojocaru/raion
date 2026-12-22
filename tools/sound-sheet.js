@@ -1,13 +1,14 @@
 // The sounds of what is said. A control to give one text its sound, and a sheet with every text beside its sound, like the
 // script of a radio play. The files are in sounds/talk; tools/dev.mjs lists them and keeps new ones.
 import { el, button, field } from './dom.js';
+import FINDS from '../world/find-voices.js';
 
 // Everything that is said, in order: the lines of each person, each followed by the replies of the player.
 export const textsOf = people => people.flatMap(person=>(person.talk ?? []).flatMap((line,n)=>[{ person,of:line,n },...line.replies.map((of,m)=>({ person,of,n,m }))]));
 // What a voice is asked to say: the text, after how to say it. Players never see the second.
 export const spoken = ({ says,tone }) => tone ? `[${tone}] ${says}` : says;
-// Files that no text uses.
-export const spare = (files,people) => { const used = new Set(textsOf(people).map(t=>t.of.sound)); return files.filter(f=>!used.has(f)); };
+// Files that no text uses. Those of the small finds belong to tools/voice-finds.mjs.
+export const spare = (files,people) => { const used = new Set([...textsOf(people).map(t=>t.of.sound),...Object.values(FINDS)]); return files.filter(f=>!used.has(f)); };
 
 export const SHEET_STYLE = `
 .build.map.sheet{right:0}

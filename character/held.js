@@ -36,7 +36,14 @@ function newspaper() {
   g.rotation.x = -0.38; g.position.set(0,0.2,-0.4); return g;
 }
 
-const THINGS = { smoke:['rightHand',cigarette],drink:['rightHand',bottle],read:['chest',newspaper] };
+// A wicker beater: a cane handle and a clover of loops, flat to the palm.
+function beater() {
+  const cane = paint('#a5773c',0.6), loop = (r,x,y) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r,0.006,6,22),cane); m.position.set(x,y,0); return m; };
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.01,0.5,8).translate(0,0.17,0),cane), head = group(loop(0.055,-0.05,0.47),loop(0.055,0.05,0.47),loop(0.06,0,0.56),loop(0.035,0,0.49));
+  head.rotation.y = Math.PI/2; const g = group(stick,head); g.rotation.x = -Math.PI/2; g.position.set(-0.045,-0.085,0.05); return g;
+}
+
+const THINGS = { beat:['rightHand',beater], smoke:['rightHand',cigarette],drink:['rightHand',bottle],read:['chest',newspaper] };
 // Puts what the act needs into their hands, and takes away what the last one did.
 export function hold(character,held,act) {
   if (held?.act===act) return held;
