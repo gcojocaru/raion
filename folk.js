@@ -1,0 +1,49 @@
+// The residents of the yard, kept the same as the list in world/places.js while the editor changes it. Someone with a
+// condition (`if`, see talk.js) is `here` only while it holds.
+import { createCharacter } from './character/character-three.js';
+import { hold } from './character/held.js';
+import { stairAt } from './world/stair-plan.js';
+import { holds } from './talk.js';
+
+export function createFolk(scene,solids,story) {
+  const all = new Map();
+  // Two entries with one name are one person in two places: they turn up in the second once they have left the first.
+  const leaving = (one,name) => one.here && one.person.name===name && !holds(one.person.if,story);
+  const due = ({ person }) => holds(person.if,story) && !(person.if && [...all.values()].some(o=>leaving(o,person.name)));
+  // Whoever is away neither shows nor stands in the way.
+  function settle(one,here = due(one)) {
+    if (one.here===here) return;
+    one.here = one.character.root.visible = here;
+    if (here) solids.push(one.solid); else solids.splice(solids.indexOf(one.solid),1);
+  }
+  // `everyone` also shows those who are away, for the editor.
+  function show(people,everyone = false) {
+    for (const [id,one] of all) if (!people.some(p=>p.id===id)) { settle(one,false); one.character.dispose(); all.delete(id); }
+    for (const person of people) {
+      let one = all.get(person.id);
+      if (!one) {
+        one = { character:createCharacter(person.look,{ shadows:true }),solid:{ r:0.26 },here:false,toward:0,care:0 };
+        one.character.advance(all.size*41.3,{ speed:0 }); scene.add(one.character.root); all.set(person.id,one);
+      }
+      const { x,z,turn } = one.person = person;
+      one.character.setAppearance(person.look); one.held = hold(one.character,one.held,person.act); one.character.root.position.set(x,stairAt(x,z).height,z); one.character.root.rotation.y = turn; Object.assign(one.solid,{ x,z }); settle(one,everyone || undefined);
+    }
+  }
+  // Lives on for a moment. The head turns to a walker who comes close, as far as a neck goes.
+  function live(one,delta,walker) {
+    const { character:{ root,advance },person } = one; let near = false;
+    if (walker) {
+      const dx = root.position.x-walker.x, dz = root.position.z-walker.z, yaw = Math.atan2(dx,dz)-root.rotation.y, turn = Math.atan2(Math.sin(yaw),Math.cos(yaw));
+      near = Math.hypot(dx,dz)<3.5 && Math.abs(turn)<1.3; if (near) one.toward += (turn-one.toward)*(one.care<0.05 ? 1 : 1-Math.exp(-6*delta));
+    }
+    one.care += ((near ? 1 : 0)-one.care)*(1-Math.exp(-3*delta));
+    advance(delta,{ speed:0,act:person.act ?? 'stand',heed:[one.toward,one.care] });
+  }
+  // Whoever has something to say and stands within reach.
+  function near(x,z,reach = 2) {
+    let best = null;
+    for (const { person,here } of all.values()) { const d = Math.hypot(person.x-x,person.z-z); if (here && d<reach && person.talk?.length) { best = person; reach = d; } }
+    return best;
+  }
+  return { all,show,settle,live,near };
+}

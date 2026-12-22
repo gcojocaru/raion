@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
+import places from '../world/places.js';
+import { checkPlaces, printPlaces } from '../tools/places-file.mjs';
+import { holds, opening } from '../talk.js';
+
+const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
+const { PROPS, footprint, seatNear } = await import('../world/props.js');
+const { carriage } = await import('../character/posture.js'), { ACTS } = await import('../character/acts.js');
+
+test('the saved yard is what the editor would write, and only holds props that exist',()=>{
+  assert.equal(readFileSync('world/places.js','utf8'),printPlaces(checkPlaces(places)));
+  for (const p of places.props) assert.ok(PROPS[p.kind],p.kind);
+});
+
+test('a broken yard is not saved',()=>{
+  const person = { id:'1',name:'Ana',x:0,z:0,turn:0,look:{} }, line = { id:'1',says:'Bună!',replies:[{ says:'Pa.' }] };
+  const yard = (people,props = [],flags = [{ id:'f',name:'Gave him a cigarette' }]) => () => checkPlaces({ people,props,flags });
+  const says = (line,reply = {}) => yard([{ ...person,talk:[{ ...line,id:'1',says:'',replies:[{ says:'',...reply }] }] }]);
+  assert.doesNotThrow(says({ if:'!f' },{ set:'f',if:'f' }));
+  assert.doesNotThrow(yard([{ ...person,talk:[line] }],[{ id:'1',kind:'bin',x:1,z:2,turn:0 }]));
+  assert.doesNotThrow(yard([{ ...person,if:'!f' }]));
+  assert.doesNotThrow(yard([{ ...person,act:'smoke' }]));
+  for (const bad of [yard([{ ...person,act:'juggle' }]),yard([{ ...person,if:'g' }]),says({ if:'g' }),says({},{ set:'g' }),says({},{ if:'!g' }),yard([],[],[{ id:'f' }]),yard(),yard([person,person]),yard([{ ...person,x:NaN }]),yard([{ ...person,look:null }]),yard([{ ...person,talk:[{ ...line,replies:[{ says:'Da',to:'7' }] }] }]),
+    yard([],[{ id:'1',kind:'bin',x:1,z:2 }]),yard([],[{ id:'1',kind:'car',x:1,z:2,turn:0,colour:'red' }])]) assert.throws(bad,TypeError);
+});
+
+test('what is said follows the story, and the last line that fits opens the talk',()=>{
+  const talk = [{ id:'1' },{ id:'2',if:'gave' },{ id:'3' },{ id:'4',if:'fought' },{ id:'5',if:'!met' }], first = (...flags) => opening(talk,new Set(flags)).id;
+  assert.deepEqual([first('met'),first('met','gave'),first('met','gave','fought'),first()],['1','2','4','5']);
+  assert.deepEqual([holds(undefined,new Set()),holds('a',new Set()),holds('!a',new Set()),holds('!a',new Set(['a']))],[true,false,true,false]);
+});
+
+test('what a prop blocks turns with it',()=>{
+  const [slide] = footprint({ kind:'slide',x:-11,z:15.5,turn:-0.5 }); assert.ok(Math.hypot(slide.x+11.4,slide.z-16)<0.01);
+  const posts = footprint({ kind:'washing',x:17,z:29,turn:-0.15 }); assert.ok(Math.hypot(posts[1].x-20.95,posts[1].z-29.6)<0.02);
+});
+
+test('whoever sits lands on the nearest bench with their back to its back',()=>{
+  const benches = [{ kind:'bench',x:0,z:0,turn:0 },{ kind:'bench',x:10,z:0,turn:Math.PI/2 }].flatMap(footprint);
+  const a = seatNear(benches,1.9,0.3), b = seatNear(benches,10.5,0.2);
+  assert.ok(Math.abs(a.x-0.7)<1e-9 && Math.abs(a.z+0.07)<1e-9 && Math.abs(Math.abs(a.turn)-Math.PI)<1e-9);
+  assert.ok(Math.abs(b.x-9.93)<1e-9 && Math.abs(b.z-0.2)<1e-9 && Math.abs(b.turn+Math.PI/2)<1e-9);
+  assert.equal(seatNear(benches,5,0),null);
+});
+
+test('what people do moves without jumps, and only while they stand',()=>{
+  const numbers = v => typeof v==='number' ? [v] : Object.values(v ?? {}).flatMap(numbers);
+  const at = (act,seconds,speed = 0,heed) => { const { gait,look,roll } = carriage({ phase:0,speed,seconds,act,heed,sex:'female' },1,1); return numbers([gait.sway,gait.left,gait.right,look,roll]); };
+  for (const act of Object.keys(ACTS)) for (let s=0;s<60;s+=1/60) {
+    const now = at(act,s), next = at(act,s+1/60);
+    assert.ok(now.every((v,i)=>Number.isFinite(v) && Math.abs(next[i]-v)<0.12),`${act} at ${s}`);
+  }
+  assert.deepEqual(at('smoke',5,1.3),at(undefined,5,1.3));
+  assert.deepEqual(at('smoke',5,0,[1,1]),at('smoke',5));
+});

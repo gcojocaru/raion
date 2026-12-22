@@ -1,7 +1,7 @@
 # Raion: Chișinău, 1990s
 
 A small neighbourhood of Chișinău in November, some year in the nineties. Make a character, step outside, walk around.
-There is no gameplay yet.
+There is little gameplay yet: neighbours to talk to, and a few small errands between them.
 
 Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
 
@@ -18,13 +18,30 @@ through the open doors. The camera moves to eye level inside. Turn right at the 
 follow the stairs toward the window. The flights double back up to floor 3, with four closed flats on
 each floor (73–84). Try Rain at dusk and listen from the landing.
 
+## The editor
+
+With `npm run dev` running, press B (or **Edit the yard**). Pick something under Add and click the ground; click a person
+or a prop to change it, drag to move it, R and Shift+R to turn it. Cmd or Ctrl with S saves, Z undoes, D duplicates;
+Delete removes. A person has a name, an appearance and a conversation: lines, and replies that lead to other lines or end
+it. **Doing** is what they do meanwhile: smoke, wave, read a newspaper, squat and so on (`character/acts.js`); whoever sits
+moves onto a bench within reach. Flags remember what happened: a reply can set one, a reply can be offered only if one is
+set (or not), and a later line can open the talk instead of the first. A person can be there only if a flag is set (or not);
+they come and go while nobody looks, and the editor always shows them. To move someone, add them twice under one name with
+opposite conditions. The tick beside a flag sets it now, for trying things out. **Walk here** (or B) tries it out at once, and F talks to whoever stands close.
+
+Save writes `world/places.js`, which the game reads, so commit it like any other file. The published page has no editor.
+A new kind of prop is one more entry in `world/props.js`.
+
+## The code
+
 - `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric) and
   walking. It started as a copy of character-creation-sdk 0.8.0.
-- `world/` is the neighbourhood: `district.js` places everything, `blocks.js` builds the panel and limestone blocks,
-  `stairwell.js` the inside of entrance 3, `street.js` the cars, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `light.js` the day and
+- `world/` is the neighbourhood: `places.js` says who and what stands where, `props.js` draws what can be moved, `district.js` builds the rest, `blocks.js` builds the panel and limestone blocks,
+  `stairwell.js` the inside of entrance 3, `street.js` the car, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `light.js` the day and
   the evening, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive),
   `sound.js` what one hears.
-- `look.js` is the film look, `walk.js` the walking and the camera, `people.js` the residents, `main.js` the page.
+- `look.js` is the film look, `walk.js` the walking and the camera, `people.js` ready-made looks, `folk.js` the
+  residents, `talk.js` the conversations, `main.js` the page. `tools/` has the dev server and the editor.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, credited in
 `textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel

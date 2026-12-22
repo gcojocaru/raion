@@ -1,0 +1,124 @@
+// Things that can be put anywhere in the yard. Each one is drawn around its own middle. `places.js` says where they stand,
+// and the editor (tools/editor.js) offers whatever is listed here.
+import * as THREE from 'three';
+import { Stock } from './stock.js';
+import { saloon } from './street.js';
+import { seeded } from './geom.js';
+
+const red = '#a8392b', blue = '#2f5f86', yellow = '#c79a2e', green = '#4c7350';
+
+export function crate(stock,x,y,z,turn) {
+  for (let k=0;k<3;k++) for (const s of [-1,1]) stock.box('wood',[x+s*0.2*Math.sin(turn),y+0.06+0.1*k,z+s*0.2*Math.cos(turn)],[0.56,0.08,0.015],'#9a7a50',[0,turn,0]);
+  for (let k=0;k<2;k++) for (const s of [-1,1]) stock.box('wood',[x+s*0.27*Math.cos(turn),y+0.08+0.14*k,z-s*0.27*Math.sin(turn)],[0.015,0.1,0.4],'#8c6d45',[0,turn,0]);
+}
+export function bin(stock,x,z) { stock.add('cone','oldpaint',[x,0.4,z],[0.42,0.62,0.42],'#4b5f58',[Math.PI,0,0]); stock.add('tube','metal',[x,0.05,z],[0.2,0.1,0.2],'#55524c'); }
+
+function bench(stock,tone) {
+  for (const s of [-0.7,0.7]) stock.box('concrete',[s,0.21,0],[0.12,0.42,0.42],'#8d887d');
+  for (let k=0;k<3;k++) stock.box('wood',[0,0.45,-0.15+0.15*k],[1.9,0.045,0.12],tone);
+  for (const s of [-0.7,0.7]) stock.bar('oldpaint',[s,0.4,-0.2],[s,0.95,-0.32],0.05,'#4a4742');
+  for (let k=0;k<2;k++) stock.box('wood',[0,0.68+0.18*k,-0.255-0.04*k],[1.9,0.12,0.035],tone,[-0.21,0,0]);
+}
+
+function swings(stock) {
+  for (const s of [-1,1]) for (const d of [-1,1]) stock.bar('oldpaint',[1.7*s,0,0.75*d],[1.7*s,2.3,0],0.07,blue,'tube');
+  stock.bar('oldpaint',[-1.7,2.3,0],[1.7,2.3,0],0.07,blue,'tube');
+  for (const [x,lean] of [[-0.75,0.12],[0.75,-0.05]]) { for (const s of [-0.22,0.22]) stock.bar('metal',[x+s,2.28,0],[x+s,0.5,lean],0.018,'#6b665c'); stock.box('wood',[x,0.48,lean],[0.52,0.04,0.2],red); }
+}
+
+function slide(stock) {
+  for (const s of [-0.3,0.3]) { stock.bar('oldpaint',[s,0,-1.3],[s,2.6,-0.75],0.05,red,'tube'); stock.bar('oldpaint',[s,1.75,-0.8],[s*1.1,0.22,2.2],0.05,yellow,'tube'); stock.bar('oldpaint',[s,0,-0.1],[s,1.4,-0.1],0.05,red,'tube'); }
+  for (let k=0;k<6;k++) stock.bar('oldpaint',[-0.3,0.28*(k+1),-1.3+0.059*(k+1)],[0.3,0.28*(k+1),-1.3+0.059*(k+1)],0.03,red);
+  stock.box('metal',[0,0.97,0.7],[0.58,0.02,3.38],'#a5a49c',[0.47,0,0]);
+}
+
+// A painted globe to climb.
+function globe(stock) {
+  for (let k=0;k<6;k++) for (let i=0;i<8;i++) { const p = i => { const a = Math.PI*(0.02+0.118*i), b = k*Math.PI/6; return [1.5*Math.cos(a)*Math.cos(b),1.5*Math.sin(a),1.5*Math.cos(a)*Math.sin(b)]; }; stock.bar('oldpaint',p(i),p(i+1),0.04,[red,yellow,blue][k%3]); }
+  for (const y of [0.55,1.05,1.36]) for (let i=0;i<14;i++) { const r = Math.sqrt(2.25-y*y), a = i*Math.PI/7; stock.bar('oldpaint',[r*Math.cos(a),y,r*Math.sin(a)],[r*Math.cos(a+Math.PI/7),y,r*Math.sin(a+Math.PI/7)],0.035,green); }
+}
+
+// The sandpit under its mushroom.
+function sandpit(stock) {
+  for (const [x,z,w,d] of [[0,-1.3,2.8,0.22],[0,1.3,2.8,0.22],[-1.3,0,0.22,2.6],[1.3,0,0.22,2.6]]) stock.box('wood',[x,0.14,z],[w,0.28,d],x ? blue : red);
+  stock.box('roof',[0,0.09,0],[2.4,0.1,2.4],'#a58d62'); stock.bar('oldpaint',[0,0,0],[0,2.1,0],0.13,'#d6cfbd','tube');
+  stock.add('ball','oldpaint',[0,2.05,0],[2.1,0.7,2.1],red); for (let i=0;i<9;i++) stock.add('ball','oldpaint',[0.75*Math.cos(2.4*i)*(0.5+0.05*i),2.32-0.012*i,0.75*Math.sin(2.4*i)*(0.5+0.05*i)],[0.2,0.09,0.2],'#d9d3c3');
+}
+
+// Old tyres, half buried and painted.
+function tyres(stock) { for (let i=0;i<9;i++) stock.add('ring','rubber',[-4+1.02*i,0.06,0.25*Math.sin(i)],[0.72,0.72,0.72],['#8c3a30','#b59a45','#3e5f78','#b7b2a4'][i%4]); }
+
+// The frame for beating carpets.
+function carpet(stock) {
+  for (const s of [-1.6,1.6]) stock.bar('oldpaint',[s,0,0],[s,2.1,0],0.08,'#5e6b6d','tube'); stock.bar('oldpaint',[-1.6,2.1,0],[1.6,2.1,0],0.07,'#5e6b6d','tube');
+  stock.box('carpet',[0.1,1.27,0.05],[2.3,1.66,0.03],'#6e1713',[0.03,0,0],[0,0,0,0]); stock.box('carpet',[0.1,1.75,-0.06],[2.3,0.72,0.03],'#6e1713',[-0.05,0,0],[0,0,0,0]);
+}
+
+function washing(stock) {
+  const pick = seeded(19);
+  for (const s of [-4,4]) { stock.bar('oldpaint',[s,0,0],[s,2.15,0],0.09,'#6b6f63','tube'); stock.bar('oldpaint',[s,2.1,-0.75],[s,2.1,0.75],0.06,'#6b6f63','tube'); }
+  for (const d of [-0.65,0.65]) { stock.bar('metal',[-4,2.12,d],[0,2.03,d],0.01,'#8b887f'); stock.bar('metal',[0,2.03,d],[4,2.12,d],0.01,'#8b887f'); }
+  for (let at=-3.5;at<3;) { const w = 0.5+1.2*pick(), h = 0.6+0.85*pick(), d = pick()<0.5 ? -0.65 : 0.65; stock.box('linen',[at+w/2,2.05-h/2,d],[w,h,0.02],['#d8d5ca','#b9c4cb','#d6cdb4','#b98f88','#cfd2cf'][Math.floor(pick()*5)],[0.06*(pick()-0.5),0,0.01],[pick(),0,0,0]); at += w+0.15+0.6*pick(); }
+}
+
+// `draw` goes into the shared batches, `model` makes an object of its own. Only those with a `colour` can be repainted.
+// Posts between 0.2 and 0.6 wide count as trees (see `crowns` in district.js).
+export const PROPS = {
+  bench:{ label:'Bench',colour:'#4b6b55',draw:bench,solids:[{ x:0,z:0,w:1.9,d:0.6,seat:true }] },
+  bin:{ label:'Bin',draw:stock=>bin(stock,0,0),solids:[{ x:0,z:0,r:0.2 }] },
+  crate:{ label:'Crate',draw:stock=>crate(stock,0,0,0,0),solids:[{ x:0,z:0,w:0.56,d:0.4 }] },
+  car:{ label:'Car',colour:'#b9ac8a',model:saloon,solids:[{ x:0,z:0,w:4.2,d:1.7 }] },
+  swings:{ label:'Swings',draw:swings,solids:[{ x:0,z:0,w:3.6,d:1 }] },
+  slide:{ label:'Slide',draw:slide,solids:[{ x:-0.11,z:0.63,w:0.9,d:3.6 }] },
+  globe:{ label:'Climbing globe',draw:globe,solids:[{ x:0,z:0,r:1.5 }] },
+  sandpit:{ label:'Sandpit',draw:sandpit,solids:[{ x:0,z:0,w:2.9,d:2.9 }] },
+  tyres:{ label:'Row of tyres',draw:tyres,solids:[{ x:0,z:0,w:9,d:0.4 }] },
+  carpet:{ label:'Carpet frame',draw:carpet,solids:[{ x:0,z:0,w:3.4,d:0.3 }] },
+  washing:{ label:'Washing line',draw:washing,solids:[{ x:-4,z:0,r:0.15 },{ x:4,z:0,r:0.15 }] }
+};
+
+// What a prop blocks, in the yard's own coordinates.
+export function footprint({ kind,x,z,turn }) {
+  const c = Math.cos(turn), n = Math.sin(turn);
+  return PROPS[kind].solids.map(s=>({ ...s,x:x+c*s.x+n*s.z,z:z-n*s.x+c*s.z,turn }));
+}
+
+// Where someone sits on the bench nearest to them, if there is one within reach: against its back, looking away from it.
+export function seatNear(solids,x,z) {
+  let best = null, reach = 1.3;
+  for (const b of solids) if (b.seat) {
+    const c = Math.cos(b.turn), n = Math.sin(b.turn), dx = x-b.x, dz = z-b.z, along = Math.max(-0.7,Math.min(0.7,c*dx-n*dz)), far = Math.hypot(c*dx-n*dz-along,n*dx+c*dz);
+    if (far<reach) { reach = far; best = { x:b.x+c*along-0.07*n,z:b.z-n*along-0.07*c,turn:Math.atan2(-n,-c) }; }
+  }
+  return best;
+}
+
+// Shows a list of props. `loose` gives each its own object to be picked up and moved; otherwise they share batches.
+export function createProps(scene,materials,solids) {
+  const objects = new Map(); let mine = [];
+  function remove(id) {
+    const o = objects.get(id); if (!o) return;
+    o.traverse(m=>{ if (!m.isMesh) return; m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); else m.material.dispose(); });
+    o.removeFromParent(); objects.delete(id);
+  }
+  function put(id,object,look) { remove(id); object.userData.look = look; scene.add(object); objects.set(id,object); return object; }
+  function show(list,loose = false) {
+    list = list.filter(p=>PROPS[p.kind] || console.warn('No such prop:',p.kind));
+    for (const s of mine) solids.splice(solids.indexOf(s),1);
+    solids.push(...mine = list.flatMap(footprint));
+    const shared = new Stock(materials), keep = new Set(['shared']);
+    for (const { id,kind,x,z,turn,colour = PROPS[kind].colour } of list) {
+      const { draw,model } = PROPS[kind], look = kind+colour;
+      if (draw && !loose) { draw(shared.at(x,z,turn),colour); continue; }
+      let o = objects.get(id); keep.add(id);
+      if (o?.userData.look!==look) {
+        if (model) o = model(colour); else { const stock = new Stock(materials); draw(stock,colour); stock.build(o = new THREE.Group()); }
+        put(id,o,look);
+      }
+      o.position.set(x,0,z); o.rotation.y = turn;
+    }
+    for (const id of [...objects.keys()]) if (!keep.has(id)) remove(id);
+    const batch = new THREE.Group(); shared.build(batch); put('shared',batch);
+  }
+  return { objects,show };
+}

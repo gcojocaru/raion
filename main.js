@@ -15,9 +15,13 @@ import { flowUniforms } from './world/world-kit.js';
 import { rankFade } from './world/geom.js';
 import { createLook } from './look.js';
 import { steer, isWalkKey, stepWalker, chase, turnTo } from './walk.js';
-import { FIRST, RESIDENTS, stranger } from './people.js';
+import { FIRST, stranger } from './people.js';
+import { createFolk } from './folk.js';
+import { low } from './character/acts.js';
+import { mountTalk } from './talk.js';
+import places from './world/places.js';
 
-const SAVED = 'raion-character-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', $ = id => document.getElementById(id);
+const SAVED = 'raion-character-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', $ = id => document.getElementById(id);
 const store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } },set(key,value) { try { localStorage.setItem(key,value); } catch { /* private window */ } } };
 const canvas = $('view');
 let renderer;
@@ -31,7 +35,15 @@ let value = FIRST;
 try { const json = store.get(SAVED); if (json) value = parseCharacter(json); } catch { /* an unreadable save starts over */ }
 const hero = createCharacter(value,{ shadows:true }), walker = { x:START[0],z:START[1],heading:Math.PI,speed:0 };
 scene.add(hero.root);
-const everyone = [], breath = createBreath(scene);
+// What has happened so far: the flags that replies have set, without those the yard no longer knows.
+const flags = new Set();
+try { for (const id of JSON.parse(store.get(STORY)) ?? []) if (places.flags.some(f=>f.id===id)) flags.add(id); } catch { /* an unreadable story starts over */ }
+const story = { has:id=>flags.has(id),set(id,on = true) { if (on) flags.add(id); else flags.delete(id); tell(); } };
+function tell() { store.set(STORY,JSON.stringify([...flags])); $('again').parentElement.hidden = !flags.size; builder?.tell(); }
+const breath = createBreath(scene), folk = createFolk(scene,district.solids,story), talk = mountTalk($('talk'),story,()=>canvas.focus({ preventScroll:true }));
+// The editor saves through `npm run dev`, so the published page does not offer it.
+const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
+let builder = null, near = null; $('again').onclick = () => { flags.clear(); tell(); }; tell();
 
 // Four lamps really light the yard: the nearest ones. Another warms the portrait in the evening.
 const bulbs = Array.from({ length:4 },()=>{ const l = new THREE.PointLight('#ffb468',0,26,1.55); scene.add(l); return l; });
@@ -56,6 +68,8 @@ function portraitView() {
 // The portrait camera needs several metres of space. Keep the walker's place on the stairs.
 let paused;
 function setMode(next) {
+  const from = mode; talk.end(); meet(null);
+  if (from==='build' && next!=='build') builder.close();
   if (next==='create' && stairAt(walker.x,walker.z,walker.height).height>0) {
     paused = { ...walker,yaw,pitch }; walker.x = START[0]; walker.z = START[1]; walker.height = 0; k = 0;
   }
@@ -63,21 +77,32 @@ function setMode(next) {
   $('panel').inert = $('bar').inert = next!=='create'; $('hud').inert = next!=='walk';
   if (next==='walk') {
     walker.heading = Math.PI-turn; yaw = 0; pitch = 0.08;
-    if (paused) {
+    if (from==='build') {
+      const { x,z,yaw:facing } = builder.spot; paused = null; k = 1; yaw = facing;
+      Object.assign(walker,{ x,z,height:0,heading:facing,speed:0 });
+    } else if (paused) {
       ({ yaw,pitch } = paused);
       Object.assign(walker,{ x:paused.x,z:paused.z,height:paused.height,heading:paused.heading,speed:0 });
       paused = null; k = 1;
     }
     quiet = -5; canvas.focus({ preventScroll:true });
-  } else { turn = 0.32; close = false; showClose(); }
+  } else if (next==='build') builder.open();
+  else { turn = 0.32; close = false; showClose(); }
 }
+async function build() {
+  if (!local || !ready) return;
+  builder ??= (await import('./tools/editor.js')).createEditor({ canvas,camera,places,folk,props:district.props,solids:district.solids,talk,story,play:()=>setMode('walk') });
+  setMode('build');
+}
+// Offer a talk with whoever stands close.
+function meet(who) { if (who===near) return; near = who; $('near').textContent = who ? `F to talk to ${who.name}` : ''; }
 const editor = mountEditor($('editor'),{ value:hero.value,onChange(next) { hero.setAppearance(next,{ glide:true }); store.set(SAVED,serializeCharacter(hero.value)); },
   onSectionChange(section) { close = section!=='body' && section!=='outfit'; showClose(); } });
 function showClose() { $('close').setAttribute('aria-pressed',close); $('full').setAttribute('aria-pressed',!close); }
 function setEvening(on,smooth = true) { light.set(on,smooth); store.set(EVENING,on ? '1' : '0'); for (const el of document.querySelectorAll('[data-time]')) el.setAttribute('aria-pressed',(el.dataset.time==='evening')===on); }
 $('full').onclick = () => { close = false; showClose(); }; $('close').onclick = () => { close = true; showClose(); };
 $('random').onclick = () => { hero.setAppearance(stranger()); editor.setValue(hero.value); store.set(SAVED,serializeCharacter(hero.value)); };
-$('go').onclick = () => setMode('walk'); $('back').onclick = () => setMode('create');
+$('go').onclick = () => setMode('walk'); $('back').onclick = () => setMode('create'); $('edit').onclick = build;
 let sky = 'overcast';
 function setWeather(kind,smooth = true) { sky = WEATHERS.some(w=>w.kind===kind) ? kind : 'overcast'; light.weather(sky,smooth); store.set(WEATHER,sky); for (const el of document.querySelectorAll('[data-weather]')) el.value = sky; }
 for (const el of document.querySelectorAll('[data-weather]')) { el.append(...WEATHERS.map(w=>new Option(w.label,w.kind))); el.onchange = () => { setWeather(el.value); if (mode==='walk') canvas.focus({ preventScroll:true }); }; }
@@ -88,8 +113,14 @@ if (store.get(SOUND)==='0') setSound(false);
 for (const type of ['pointerup','keydown']) addEventListener(type,sound.wake);
 setEvening(store.get(EVENING)==='1',false); setWeather(store.get(WEATHER),false); showClose(); setMode('create');
 
+// The character controls live in a shadow root, so ask for the element inside it.
+const typing = e => e.composedPath()[0].matches?.('select,textarea,input:not([type=range],[type=checkbox],[type=color])');
 addEventListener('keydown',e=>{
-  if (mode!=='walk' || e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.('select')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+  if (talk.person) return talk.key(e);
+  if (e.code==='KeyB') return mode==='build' ? setMode('walk') : build();
+  if (mode==='create') return;
+  if (e.code==='KeyF' && near) { held.clear(); talk.start(near); return meet(null); }
   if (isWalkKey(e.code) || e.key==='Shift') { held.add(e.key==='Shift' ? 'Shift' : e.code); if (e.key!=='Shift') e.preventDefault(); }
   else if (e.code==='KeyC') setMode('create'); else if (e.code==='KeyT') setEvening(!isEvening()); else if (e.code==='KeyM') setSound(!sound.on);
   else if (e.code==='KeyE') setWeather(WEATHERS[(WEATHERS.findIndex(w=>w.kind===sky)+1)%WEATHERS.length].kind);
@@ -97,7 +128,7 @@ addEventListener('keydown',e=>{
 const isEvening = () => document.querySelector('[data-time=evening]').getAttribute('aria-pressed')==='true';
 addEventListener('keyup',e=>held.delete(e.key==='Shift' ? 'Shift' : e.code)); addEventListener('blur',()=>held.clear());
 let drag = null;
-canvas.onpointerdown = e => { drag = [e.clientX,e.clientY]; canvas.setPointerCapture(e.pointerId); };
+canvas.onpointerdown = e => { if (mode==='build') return; drag = [e.clientX,e.clientY]; canvas.setPointerCapture(e.pointerId); };
 canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
 canvas.onpointermove = e => { if (!drag) return; const dx = e.clientX-drag[0], dy = e.clientY-drag[1]; drag = [e.clientX,e.clientY]; if (mode==='create') turn += dx*0.009; else { yaw -= dx*0.0052; pitch = Math.max(-0.32,Math.min(1.1,pitch+dy*0.004)); } };
 
@@ -108,12 +139,12 @@ addEventListener('resize',resize); resize();
 const lit = line => Math.max(0,flow.power.value[line]), calm = matchMedia('(prefers-reduced-motion:reduce)');
 // Seconds spent outside after dark. The power holds while the character is being made.
 let evening = 0;
-function lightLamps(delta,stairs) {
+function lightLamps(delta,stairs,spot) {
   evening = flow.dusk.value>0.95 && mode==='walk' ? evening+delta : 0; flow.power.value = powerAt(evening,calm.matches);
-  const near = district.lamps.map(p=>({ p,d:Math.hypot(p[0]-walker.x,p[2]-walker.z) })).sort((x,y)=>x.d-y.d), weigh = rankFade(near.map(n=>n.d),bulbs.length);
+  const near = district.lamps.map(p=>({ p,d:Math.hypot(p[0]-spot.x,p[2]-spot.z) })).sort((x,y)=>x.d-y.d), weigh = rankFade(near.map(n=>n.d),bulbs.length);
   bulbs.forEach((bulb,i)=>{ bulb.position.set(...near[i].p); bulb.intensity = 34*flow.dusk.value*weigh[i]*lit(near[i].p[3])*(near[i].p[1]<4 ? 0.35 : 1); });
   district.lamp.intensity = 4.2*lit(ENTRY.line);
-  portrait.position.set(walker.x-1.5,2.1,walker.z+1.9); portrait.intensity = 4.2*flow.dusk.value*(1-k);
+  portrait.position.set(walker.x-1.5,2.1,walker.z+1.9); portrait.intensity = mode==='build' ? 0 : 4.2*flow.dusk.value*(1-k);
   // While walking, the light of a lamp somewhere to the left draws an edge around the hero.
   rim.position.set(walker.x-0.35*Math.sin(yaw)-1.6*Math.cos(yaw),2.5,walker.z-0.35*Math.cos(yaw)+1.6*Math.sin(yaw)); rim.intensity = 11*flow.dusk.value*k*lit(STREET)*(1-stairs.close);
 }
@@ -122,10 +153,12 @@ let stepped = 0, quiet = 0;
 for (const type of ['pointermove','pointerdown','focusin']) addEventListener(type,()=>{ quiet = Math.min(quiet,0); });
 function frame(delta) {
   zoom += ((close ? 1 : 0)-zoom)*(1-Math.exp(-delta*5)); k = Math.max(0,Math.min(1,k+(mode==='walk' ? 1 : -1)*delta/1.7));
-  if (mode==='walk') { if (k>0.35) stepWalker(walker,delta,{ aim:steer(held),yaw,jog:held.has('Shift'),solids:district.solids,yard:YARD }); }
+  if (mode==='walk') { if (k>0.35) stepWalker(walker,delta,{ aim:talk.person ? [0,0] : steer(held),yaw,jog:held.has('Shift'),solids:district.solids,yard:YARD }); }
   else { walker.speed = 0; walker.heading = turnTo(walker.heading,Math.PI+turn,delta*9); if (drag) walker.heading = Math.PI+turn; }
-  const stairs = stairAt(walker.x,walker.z,walker.height);
-  hero.root.visible = stairs.close<0.81;
+  // While building, everything happens around the spot the editor looks at.
+  const building = mode==='build', spot = building ? builder.spot : walker, stairs = building ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
+  hero.root.visible = !building && stairs.close<0.81;
+  if (mode==='walk' && !talk.person) meet(stairs.height>0 ? null : folk.near(walker.x,walker.z));
   hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.y = walker.heading;
   hero.advance(delta,{ speed:walker.speed });
   // Two steps in every stride.
@@ -137,24 +170,32 @@ function frame(delta) {
   // The buttons leave the picture when nobody has touched the mouse for a while.
   quiet += delta; document.body.classList.toggle('quiet',quiet>4);
   portraitView(); let focus = eye.distanceTo(aim);
-  if (k>0) {
+  if (building) { builder.fly(delta,steer(held),held.has('Shift'),eye,aim); focus = eye.distanceTo(aim); camera.fov = 40; }
+  else if (k>0) {
     const view = chase(walker,yaw,pitch,3.3,district.solids,hero.value.height/176,stairs), t = glide(k); a.set(...view.eye); b.set(...view.target);
     eye.lerp(a,t); aim.lerp(b,t); camera.fov = 30+(18+22*stairs.close)*t; focus = focus+(a.distanceTo(b)-focus)*t;
   } else camera.fov = 30;
-  if (!stairs.inside) eye.y = Math.min(eye.y,porchCeiling(eye.x,eye.z));
+  if (!stairs.inside && !building) eye.y = Math.min(eye.y,porchCeiling(eye.x,eye.z));
   camera.updateProjectionMatrix(); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
   // A neighbour is a hundred thousand triangles, so only those in view (or just outside, for their shadow) are drawn.
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
-  for (const c of everyone) { ball.center.copy(c.root.position).setY(0.9); if (c.root.visible = sight.intersectsSphere(ball)) c.advance(delta,{ speed:0 }); }
-  light.step(delta,k>0.5 ? walker.x : START[0]+(walker.x-START[0]),walker.z,k>0.02 ? 30 : 22); lightLamps(delta,stairs); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
-  breath(delta,[hero,...everyone],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:0.5+0.5*k,lamps:lit(STREET) });
+  for (const one of folk.all.values()) {
+    const { character:c,person } = one;
+    if (!building) c.root.rotation.y = turnTo(c.root.rotation.y,talk.person===person && !low(person.act) ? Math.atan2(person.x-walker.x,person.z-walker.z) : person.turn,delta*4);
+    ball.center.copy(c.root.position).setY(0.9); const inView = sight.intersectsSphere(ball);
+    // People come and go behind the walker's back, never before their eyes.
+    if (mode==='create' || mode==='walk' && !inView && talk.person!==person) folk.settle(one);
+    if (c.root.visible = one.here && inView) folk.live(one,delta,mode==='walk' && walker);
+  }
+  light.step(delta,spot.x,spot.z,building || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
+  breath(delta,[hero,...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:0.5+0.5*k,lamps:lit(STREET) });
   sound.step(delta,{ camera,cover:stairs.cover,air:light.air,dusk:flow.dusk.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value });
   // While walking, the shadows are drawn on every second frame.
-  renderer.shadowMap.autoUpdate = k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:1-glide(k),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value });
+  renderer.shadowMap.autoUpdate = k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:building ? 0 : 1-glide(k),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value });
 }
 
 // For looking around from the console and for checks.
-window.raion = { renderer,scene,camera,look,light,sound,flow,walker,hero,district,frame,setMode,after(seconds) { evening = seconds; },setEvening,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
+window.raion = { renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,after(seconds) { evening = seconds; },setEvening,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
 let last = 0;
 renderer.setAnimationLoop(now=>{
   const delta = Math.min(0.05,Math.max(0,(now-last)/1000)), real = now-last; last = now;
@@ -170,9 +211,8 @@ await photosReady(); light.set(isEvening(),false);
 await renderer.compileAsync(scene,camera); ready = true;
 document.body.classList.add('ready');
 // The neighbours arrive one at a time so that the page never stalls for long.
-for (const { x,z,turn:heading,look:who } of RESIDENTS) {
+for (let i=1;i<=places.people.length;i++) {
   await new Promise(done=>setTimeout(done,260));
-  const c = createCharacter(who,{ shadows:true }); c.root.position.set(x,0,z); c.root.rotation.y = heading; c.advance(everyone.length*1.7,{ speed:0 });
-  scene.add(c.root); everyone.push(c); district.solids.push({ x,z,r:0.26 });
+  folk.show(places.people.slice(0,Math.max(i,folk.all.size)),mode==='build');
 }
-document.body.dataset.residents = everyone.length;
+document.body.dataset.residents = folk.all.size;

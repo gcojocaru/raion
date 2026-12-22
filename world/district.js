@@ -1,4 +1,4 @@
-// The neighbourhood: two housing blocks, a shop, garages, a playground and the paths people have worn between them.
+// The neighbourhood: two housing blocks, a shop, garages and the paths people have worn between them.
 // x runs along the long block to the right, z towards the road.
 import * as THREE from 'three';
 import { Stock, surface, snowy } from './stock.js';
@@ -13,7 +13,9 @@ import { flow } from './light.js';
 import { SHELTER } from './fall.js';
 import { board, font } from './board.js';
 import { STREET, STAIRS, SHOP, DEAD, FAILING } from './power.js';
-import { cars, trolleyLine } from './street.js';
+import { trolleyLine } from './street.js';
+import { PROPS, bin, crate, createProps, footprint } from './props.js';
+import places from './places.js';
 
 const SIZE = 170;
 export const YARD = { left:-49,right:55,far:-23.6,near:45,floorAt:stairAt,farAt:x=>Math.abs(x-ENTRY.x)<HALF ? ENTRY.z-BACK : YARD.far };
@@ -26,7 +28,7 @@ export function buildDistrict(scene) {
   block(kit,{ x:-58,z:12,turn:Math.PI/2,sections:4,floors:5,tone:'#cbb98f',seed:31,line:STAIRS+4,brick:true });
   block(kit,{ x:70,z:4,turn:-Math.PI/2,sections:4,floors:9,tone:'#a9a396',seed:203,line:STAIRS+8 });
   const lamp = stairwell(kit);
-  horizon(stock); shop(kit); garages(kit); playground(kit); yard(kit); cars(kit); const trolley = trolleyLine(kit); vines(kit);
+  horizon(stock); shop(kit); garages(kit); yard(kit); const props = createProps(scene,stock.materials,solids); props.show(places.props); const trolley = trolleyLine(kit); vines(kit);
   const ways = plan(doors,solids), trees = plant(scene,solids);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE));
   ground.name = 'ground'; ground.receiveShadow = true;
@@ -36,7 +38,7 @@ export function buildDistrict(scene) {
   // `trolley` is where the trolleybus is and how fast it goes.
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
-  return { solids,doors,lamps,lamp,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,step(delta,camera) {
+  return { solids,doors,lamps,lamp,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
     trees.forEach(update=>update(camera.position.x,camera.position.z)); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22);
   } };
@@ -108,12 +110,6 @@ function shop(kit) {
   bin(stock,1.2,f+0.8);
   const spot = [X-f-1.6,3.5,Z,SHOP]; lamps.push(spot);
 }
-function crate(stock,x,y,z,turn) {
-  for (let k=0;k<3;k++) for (const s of [-1,1]) stock.box('wood',[x+s*0.2*Math.sin(turn),y+0.06+0.1*k,z+s*0.2*Math.cos(turn)],[0.56,0.08,0.015],'#9a7a50',[0,turn,0]);
-  for (let k=0;k<2;k++) for (const s of [-1,1]) stock.box('wood',[x+s*0.27*Math.cos(turn),y+0.08+0.14*k,z-s*0.27*Math.sin(turn)],[0.015,0.1,0.4],'#8c6d45',[0,turn,0]);
-}
-function bin(stock,x,z) { stock.add('cone','oldpaint',[x,0.4,z],[0.42,0.62,0.42],'#4b5f58',[Math.PI,0,0]); stock.add('tube','metal',[x,0.05,z],[0.2,0.1,0.2],'#55524c'); }
-
 function garages({ stock,solids }) {
   const pick = seeded(8), tones = ['#5d6b52','#7a4a33','#6d7276','#4f6468','#8a6a42','#7b7567'];
   stock.at(-31,40.6,Math.PI); solids.push({ x:-31,z:40.6,w:25,d:5.6,turn:0,tall:true });
@@ -125,68 +121,21 @@ function garages({ stock,solids }) {
   }
 }
 
-function playground({ stock,solids }) {
-  const red = '#a8392b', blue = '#2f5f86', yellow = '#c79a2e', green = '#4c7350';
-  // Swings.
-  stock.at(-19,11,0.35);
-  for (const s of [-1,1]) for (const d of [-1,1]) stock.bar('oldpaint',[1.7*s,0,0.75*d],[1.7*s,2.3,0],0.07,blue,'tube');
-  stock.bar('oldpaint',[-1.7,2.3,0],[1.7,2.3,0],0.07,blue,'tube');
-  for (const [x,lean] of [[-0.75,0.12],[0.75,-0.05]]) { for (const s of [-0.22,0.22]) stock.bar('metal',[x+s,2.28,0],[x+s,0.5,lean],0.018,'#6b665c'); stock.box('wood',[x,0.48,lean],[0.52,0.04,0.2],red); }
-  solids.push({ x:-19,z:11,w:3.6,d:1,turn:0.35 });
-  // The slide.
-  stock.at(-11,15.5,-0.5);
-  for (const s of [-0.3,0.3]) { stock.bar('oldpaint',[s,0,-1.3],[s,2.6,-0.75],0.05,red,'tube'); stock.bar('oldpaint',[s,1.75,-0.8],[s*1.1,0.22,2.2],0.05,yellow,'tube'); stock.bar('oldpaint',[s,0,-0.1],[s,1.4,-0.1],0.05,red,'tube'); }
-  for (let k=0;k<6;k++) stock.bar('oldpaint',[-0.3,0.28*(k+1),-1.3+0.059*(k+1)],[0.3,0.28*(k+1),-1.3+0.059*(k+1)],0.03,red);
-  stock.box('metal',[0,0.97,0.7],[0.58,0.02,3.38],'#a5a49c',[0.47,0,0]); solids.push({ x:-11.4,z:16,w:0.9,d:3.6,turn:-0.5 });
-  // A painted globe to climb.
-  stock.at(-9,7.6);
-  for (let k=0;k<6;k++) for (let i=0;i<8;i++) { const p = i => { const a = Math.PI*(0.02+0.118*i), b = k*Math.PI/6; return [1.5*Math.cos(a)*Math.cos(b),1.5*Math.sin(a),1.5*Math.cos(a)*Math.sin(b)]; }; stock.bar('oldpaint',p(i),p(i+1),0.04,[red,yellow,blue][k%3]); }
-  for (const y of [0.55,1.05,1.36]) for (let i=0;i<14;i++) { const r = Math.sqrt(2.25-y*y), a = i*Math.PI/7; stock.bar('oldpaint',[r*Math.cos(a),y,r*Math.sin(a)],[r*Math.cos(a+Math.PI/7),y,r*Math.sin(a+Math.PI/7)],0.035,green); }
-  solids.push({ x:-9,z:7.6,r:1.5 });
-  // The sandpit under its mushroom.
-  stock.at(-15,6.2,0.2);
-  for (const [x,z,w,d] of [[0,-1.3,2.8,0.22],[0,1.3,2.8,0.22],[-1.3,0,0.22,2.6],[1.3,0,0.22,2.6]]) stock.box('wood',[x,0.14,z],[w,0.28,d],x ? blue : red);
-  stock.box('roof',[0,0.09,0],[2.4,0.1,2.4],'#a58d62'); stock.bar('oldpaint',[0,0,0],[0,2.1,0],0.13,'#d6cfbd','tube');
-  stock.add('ball','oldpaint',[0,2.05,0],[2.1,0.7,2.1],red); for (let i=0;i<9;i++) stock.add('ball','oldpaint',[0.75*Math.cos(2.4*i)*(0.5+0.05*i),2.32-0.012*i,0.75*Math.sin(2.4*i)*(0.5+0.05*i)],[0.2,0.09,0.2],'#d9d3c3');
-  solids.push({ x:-15,z:6.2,w:2.9,d:2.9,turn:0.2 });
-  // Old tyres, half buried and painted.
-  stock.at(); for (let i=0;i<9;i++) stock.add('ring','rubber',[-22+1.02*i,0.06,18.6+0.25*Math.sin(i)],[0.72,0.72,0.72],['#8c3a30','#b59a45','#3e5f78','#b7b2a4'][i%4]);
-  solids.push({ x:-18,z:18.6,w:9,d:0.4,turn:0 });
-}
-
-function bench({ stock,solids },x,z,turn,tone = '#4b6b55') {
-  stock.at(x,z,turn);
-  for (const s of [-0.7,0.7]) stock.box('concrete',[s,0.21,0],[0.12,0.42,0.42],'#8d887d');
-  for (let k=0;k<3;k++) stock.box('wood',[0,0.45,-0.15+0.15*k],[1.9,0.045,0.12],tone);
-  for (const s of [-0.7,0.7]) stock.bar('oldpaint',[s,0.4,-0.2],[s,0.95,-0.32],0.05,'#4a4742');
-  for (let k=0;k<2;k++) stock.box('wood',[0,0.68+0.18*k,-0.255-0.04*k],[1.9,0.12,0.035],tone,[-0.21,0,0]);
-  solids.push({ x,z,w:1.9,d:0.6,turn });
-}
-
 function yard(kit) {
   const { stock,solids,doors,lamps } = kit;
+  const bench = (x,z,turn,tone = PROPS.bench.colour) => { PROPS.bench.draw(stock.at(x,z,turn),tone); solids.push(...footprint({ kind:'bench',x,z,turn })); };
   // Kerbs along the drives.
   stock.at(); const kerb = (x,z,w,d) => { for (let i=0,n=Math.round(Math.max(w,d)/1.5);i<n;i++) if ((i*7919)%23) stock.box('concrete',[x+(w>d ? (i+0.5-n/2)*1.5 : 0),0.06,z+(w>d ? 0 : (i+0.5-n/2)*1.5)],[w>d ? 1.47 : 0.15,0.14,w>d ? 0.15 : 1.47],'#a09a8d',[0,0.01*((i*37)%5-2),0]); };
   kerb(-8,-17.4,66,0.1); kerb(-8.5,-11.7,69,0.1); kerb(26.7,17,0.1,54); kerb(32.4,-3,0.1,14); kerb(32.4,36,0.1,13); kerb(-43.6,16,0.1,55); kerb(-9,44.6,68,0.1);
   // Benches and flower beds at the stairwells, fenced with a low green rail.
   doors.forEach(([x,z],i)=>{
     if (Math.abs(z+23)>2) return;
-    bench(kit,x-2.6,z+1.9,Math.PI/2); if (i%2) bench(kit,x+2.6,z+1.9,-Math.PI/2,'#6b4a35');
+    bench(x-2.6,z+1.9,Math.PI/2); if (i%2) bench(x+2.6,z+1.9,-Math.PI/2,'#6b4a35');
     stock.at(); const from = x+3.4, to = x+13.5, near = -18.6;
     for (let b=from;b<=to+0.1;b+=1.44) stock.bar('oldpaint',[b,0,near],[b,0.55,near],0.045,'#4d7156');
     for (const y of [0.28,0.53]) stock.bar('oldpaint',[from,y,near],[to,y,near],0.03,'#4d7156');
     solids.push({ x:(from+to)/2,z:near,w:to-from,d:0.1,turn:0 }); bin(stock,x+2.1,z+4);
   });
-  // The frame for beating carpets, and washing lines.
-  stock.at(10,16,0.25); for (const s of [-1.6,1.6]) stock.bar('oldpaint',[s,0,0],[s,2.1,0],0.08,'#5e6b6d','tube'); stock.bar('oldpaint',[-1.6,2.1,0],[1.6,2.1,0],0.07,'#5e6b6d','tube');
-  stock.box('carpet',[0.1,1.27,0.05],[2.3,1.66,0.03],'#6e1713',[0.03,0,0],[0,0,0,0]); stock.box('carpet',[0.1,1.75,-0.06],[2.3,0.72,0.03],'#6e1713',[-0.05,0,0],[0,0,0,0]);
-  solids.push({ x:10,z:16,w:3.4,d:0.3,turn:0.25 });
-  stock.at(17,29,-0.15); const pick = seeded(19);
-  for (const s of [-4,4]) { stock.bar('oldpaint',[s,0,0],[s,2.15,0],0.09,'#6b6f63','tube'); stock.bar('oldpaint',[s,2.1,-0.75],[s,2.1,0.75],0.06,'#6b6f63','tube'); }
-  for (const d of [-0.65,0.65]) { stock.bar('metal',[-4,2.12,d],[0,2.03,d],0.01,'#8b887f'); stock.bar('metal',[0,2.03,d],[4,2.12,d],0.01,'#8b887f'); }
-  for (let at=-3.5;at<3;) { const w = 0.5+1.2*pick(), h = 0.6+0.85*pick(), d = pick()<0.5 ? -0.65 : 0.65; stock.box('linen',[at+w/2,2.05-h/2,d],[w,h,0.02],['#d8d5ca','#b9c4cb','#d6cdb4','#b98f88','#cfd2cf'][Math.floor(pick()*5)],[0.06*(pick()-0.5),0,0.01],[pick(),0,0,0]); at += w+0.15+0.6*pick(); }
-  for (const s of [-1,1]) solids.push({ x:17+s*3.95,z:29+s*0.6,r:0.15 });
-  bench(kit,-7,19.5,Math.PI,'#6b4a35'); bench(kit,2.5,24,0.5); bench(kit,-24,8,Math.PI/2);
   // Concrete lamp posts, with wires sagging between them.
   const posts = [[-30,-10.6],[-6,-10.6],[18,-10.6],[33.2,34],[-42.6,14],[8,43.6],[-22,43.6]];
   // Two of them died years ago and one is about to.

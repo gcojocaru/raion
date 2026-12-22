@@ -1,0 +1,100 @@
+// What people do while they stand about, squat or sit.
+export const ACTS = { stand:'Standing',smoke:'Smoking',warm:'Keeping warm',cross:'Arms crossed',hips:'Hands on hips',behind:'Hands behind the back',
+  pockets:'Hands in pockets',talk:'Talking with the hands',wave:'Waving',watch:'Checking a watch',scratch:'Scratching the head',
+  seeds:'Eating sunflower seeds',drink:'Drinking',read:'Reading a newspaper',squat:'Squatting','squat smoke':'Squatting, smoking',
+  sit:'Sitting on a bench','sit read':'On a bench with a newspaper','sit seeds':'On a bench with sunflower seeds' };
+// Two words are a way to be down and what the hands do meanwhile.
+export const doing = act => act?.split(' ').at(-1), low = act => /^(sit|squat)/.test(act);
+
+const eased = (x,a,b) => { const t = Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
+const chance = k => { const v = Math.sin(k*127.1+311.7)*43758.5453; return v-Math.floor(v); };
+// Holds a value for a while, then eases over to the next one.
+const drift = (seconds,period,ease,pick) => { const k = Math.floor(seconds/period), from = pick(k-1); return from+(pick(k)-from)*eased(seconds-k*period,0,ease); };
+// Up between `from` and `to`, taking `ease` seconds each way.
+const during = (t,from,to,ease) => eased(t,from,from+ease)-eased(t,to-ease,to);
+
+// One cigarette pull takes three breaths (4.2 s each, see idlePose): up, in with the second breath, out with the third.
+const PULL = 12.6;
+export const exhaling = seconds => { const t = seconds%PULL; return t>6.3 && t<8.4; };
+
+// Each pose of an arm: swing, yaw and spread at the shoulder, the elbow, three turns of the hand and the grip, as for the right
+// arm. Solved on the skeletons of both sexes and several builds, so that hands meet what they touch.
+const ARMS = {
+  rest:{ male:[-0.18,0.16,0.135,0.355,0,0.19,-0.055,0] },
+  hold:{ male:[-0.02,0.28,0.1,0.75,0,0.1,0,0.12] },
+  lips:{ male:[0.853,0.595,-0.3,2.124,-0.053,-0.75,-0.123,0.1],female:[1.015,0.492,-0.3,2.155,-0.252,-0.75,-0.16,0.1] },
+  near:{ male:[-0.08,0.764,0.03,1.537,-0.056,-0.121,0.6,0.06] },
+  far:{ male:[0.136,0.935,0.199,1.515,-0.35,-0.537,0.6,0.06] },
+  over:{ male:[1.25,1.51,-0.17,1.54,-0.05,-0.84,-0.36,0.3],female:[0.79,1.7,0.49,1.43,0.05,-1.13,-0.43,0.3] },
+  under:{ male:[1.14,1.47,-0.35,1.85,-0.2,-0.61,0.52,0.3],female:[1.06,1.3,-0.26,2.02,-0.7,-0.81,0.49,0.3] },
+  hip:{ male:[-1.19,0.35,0.65,1.94,0.04,-0.22,0.27,0.15],female:[-1.11,0.44,0.72,1.68,0.11,-0.32,0.43,0.15] },
+  behind:{ male:[0.01,1.94,-0.35,0.87,0.7,0.35,0.6,0.3],female:[-0.09,1.81,-0.35,0.8,-0.01,0.16,0.55,0.3] },
+  clasp:{ male:[-1.19,0.7,0.19,1.32,0.57,0.73,-0.54,0.3],female:[-0.96,0.96,0.12,0.9,0.01,0.79,0.19,0.3] },
+  pocket:{ male:[-0.95,0.7,0.62,1.3,0.01,-0.57,-0.07,0.45],female:[-0.54,0.75,0.44,0.77,-0.15,-0.49,-0.56,0.45] },
+  offer:{ male:[0.1,0.26,0.14,1.49,0.48,-1.13,0.39,0.05],female:[0.46,0.01,0.02,0.96,0.08,-1.03,-0.27,0.05] },
+  tell:{ male:[0.14,0.43,0.13,1.78,0.23,-0.66,-0.24,0.12],female:[0.39,0.31,0.05,1.45,0.18,-0.7,-0.46,0.12] },
+  waveIn:{ male:[1.31,-0.1,0.83,1.92,0.12,0.56,-0.05,0],female:[1.46,0.04,0.81,1.71,0.14,0.57,-0.09,0] },
+  waveOut:{ male:[1.51,-0.42,0.7,1.72,-0.16,0.66,0.02,0],female:[1.6,-0.21,0.83,1.44,-0.13,0.58,0.09,0] },
+  watch:{ male:[0.52,1.19,0.59,1.56,0.55,0.93,-0.32,0.3],female:[0.71,1.26,0.47,1.24,0.69,0.91,-0.23,0.3] },
+  scratch:{ male:[1.79,0.52,0.93,1.88,0.17,-0.92,-0.03,0.25],female:[1.84,0.61,1.07,1.7,0.27,-1.04,-0.1,0.25] },
+  cup:{ male:[-0.08,0.82,0.27,1.61,-0.34,-1.2,-0.5,0.3],female:[0.09,0.82,0.21,1.37,-0.26,-1.2,-0.52,0.3] },
+  pick:{ male:[-0.1,0.8,0.45,2.01,-0.43,0.14,-0.31,0.45],female:[0.14,0.79,0.25,1.9,-0.7,0.24,-0.35,0.45] },
+  bottle:{ male:[-0.2,0.3,0.22,1.66,-0.02,-0.26,-0.2,0.8],female:[0.05,0.39,0.2,1.3,0.07,-0.32,0.23,0.8] },
+  swig:{ male:[1.14,0.31,0.2,1.78,0.22,0.1,0.04,0.8],female:[1.26,0.27,0.09,1.74,0.19,0.12,0.19,0.8] },
+  read:{ male:[0.17,0.2,0.39,1.59,0.38,-0.57,-0.05,0.5],female:[0.51,0.15,0.3,1.09,0.41,-0.56,-0.28,0.5] },
+  knee:{ male:[0.42,0.98,0.84,1.3,-0.25,-0.18,-0.14,0.1],female:[0.51,0.95,0.69,1.08,0,-0.39,-0.11,0.1] },
+  lap:{ male:[-0.11,0.25,0.09,1.25,0.4,1.26,-0.05,0.05],female:[0.33,0.65,-0.04,0.42,0.17,1.04,0.54,0.05] }
+};
+// Those that only hold still, the right arm and the left.
+const STILL = { cross:['over','under'],hips:['hip','hip'],behind:['behind','clasp'],pockets:['pocket','pocket'],read:['read','read'],squat:['knee','knee'],sit:['lap','lap'] };
+const mix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
+
+// The arms that are busy, how far the weight has moved over to the other leg, and where the head turns (yaw, pitch).
+// `busy` holds the head still, whoever comes by. `low` bends the legs: the height of the hips in metres (`seat`) or as a part
+// of the figure (`hip`), how far ahead the feet are, and how far the knees part.
+export function perform(act,seconds,sex) {
+  const whole = act; act = doing(act);
+  const pose = name => ARMS[name][sex] ?? ARMS[name].male;
+  const play = { busy:0,lean:0,shift:drift(seconds,7.3,1.5,k=>chance(k)<0.5 ? 0 : 1),
+    yaw:drift(seconds,4.7,0.7,k=>chance(k+50)<0.35 ? 0 : 1.1*(chance(k+90)-0.5)),pitch:drift(seconds,4.7,0.7,k=>0.16*(chance(k+130)-0.6)) };
+  if (act==='smoke') {
+    const t = seconds%PULL, up = eased(t,2.9,4.2)-eased(t,6.1,7.4);
+    play.right = mix(pose('hold'),pose('lips'),up); play.busy = up; play.yaw *= 1-up; play.pitch += (0.05-play.pitch)*up;
+  } else if (act==='warm') {
+    // Rub for a while, rest, and rub again.
+    const t = seconds%6.6, rub = 0.5*Math.sin(2*Math.PI*2.2*t)*(eased(t,0.2,0.7)-eased(t,3.9,4.6));
+    play.right = mix(pose('near'),pose('far'),0.5+rub); play.left = mix(pose('near'),pose('far'),0.5-rub);
+    play.hunch = 0.014; play.yaw *= 0.6;
+  } else if (act==='talk') {
+    // Each hand goes its own way between two gestures, and now and then both sink for a moment.
+    const say = (own,period)=>mix(pose('tell'),pose('offer'),drift(seconds,period,0.45,k=>chance(k+own))), up = drift(seconds,3.7,0.8,k=>chance(k+30)<0.3 ? 0 : 1);
+    play.right = mix(pose('rest'),say(10,0.9),up); play.left = mix(pose('rest'),say(20,1.3),up*drift(seconds,5.3,0.8,k=>chance(k+40)<0.4 ? 0 : 1));
+    play.pitch += 0.05*up*Math.sin(5*seconds); play.yaw *= 0.5;
+  } else if (act==='wave') {
+    const t = seconds%9, up = during(t,1,4.6,0.8);
+    play.right = mix(pose('rest'),mix(pose('waveIn'),pose('waveOut'),0.5-0.5*Math.cos(2*Math.PI*1.5*t)),up); play.yaw *= 1-up;
+  } else if (act==='watch') {
+    const up = during(seconds%13,2,5.4,0.8);
+    play.left = mix(pose('rest'),pose('watch'),up); play.busy = up; play.yaw += (0.12-play.yaw)*up; play.pitch += (-0.42-play.pitch)*up;
+  } else if (act==='scratch') {
+    const t = seconds%11, up = during(t,2,5.2,0.8);
+    play.right = mix(pose('rest'),pose('scratch'),up); play.right[4] += 0.16*up*Math.sin(2*Math.PI*3*t); play.pitch += (-0.12-play.pitch)*up; play.yaw *= 1-0.7*up;
+  } else if (act==='seeds') {
+    // From the palm to the mouth, one after another.
+    const up = during(seconds%2.8,0.7,2.4,0.7);
+    play.right = mix(pose('pick'),pose('lips'),up); play.left = pose('cup'); play.busy = 0.6*up; play.yaw *= 1-0.8*up;
+  } else if (act==='drink') {
+    const up = during(seconds%14,3,7,1.1);
+    play.right = mix(pose('bottle'),pose('swig'),up); play.busy = up; play.yaw *= 1-up; play.pitch += (0.3-play.pitch)*up;
+  } else if (STILL[act]) {
+    [play.right,play.left] = STILL[act].map(pose);
+    if (act==='pockets') play.hunch = 0.012;
+    // Down the lines and back up, with a look over the top at whoever comes.
+    if (act==='read') { play.busy = 0.5; play.yaw = 0.09*Math.sin(1.3*seconds); play.pitch = -0.3-0.07*Math.sin(0.23*seconds); }
+  }
+  // Between two pulls the arm rests on the knee.
+  if (whole==='squat smoke') { play.right = mix(pose('knee'),pose('lips'),play.busy); play.left = pose('knee'); }
+  if (/^squat/.test(whole)) { play.low = { hip:0.33,foot:0.15,open:0.35 }; play.lean = -0.5; }
+  if (/^sit/.test(whole)) play.low = { seat:0.565,foot:0.42,open:0.12 };
+  return play;
+}

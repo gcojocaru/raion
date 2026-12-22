@@ -416,6 +416,12 @@ export function dress({ outfit,base,L,compact }) {
     if (name==='skirt') hangSkirt(position,bone,weight,base.bones);
     g.setAttribute('position',new THREE.BufferAttribute(position.slice(),3)); g.setAttribute('skinIndex',new THREE.BufferAttribute(bone,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(weight,4));
     marks(g,position,edge,new Float32Array(3*n),new Float32Array(2*n));
+    if (name==='skirt') {
+      // Sitting down, it closes around the thighs and reaches for the knees.
+      const flat = new Float32Array(3*n);
+      for (let k=0;k<n;k++) { const low = smooth(-position[3*k+1],0.02,0.24); flat.set([-0.12*position[3*k]*low,-0.07*low,-0.66*Math.max(0,position[3*k+2])*low],3*k); }
+      g.morphTargetsRelative = true; g.morphAttributes.position = [new THREE.BufferAttribute(flat,3)];
+    }
     g.computeVertexNormals();
     made.push({ name,geometry:g,material:fabric(kind),reshape(fit) {
       const moved = shape(under,fit), to = g.attributes.position;

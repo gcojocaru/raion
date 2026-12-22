@@ -165,8 +165,9 @@ export function buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     map:furry ? makeTex(512,768,(ctx,w,h)=>hairField(ctx,w,h,L.bodyHair),false) : null,
     roughnessMap:makeTex(256,256,bodySurfaceMap,false) }),sweat,false,furry ? { colour:hair.color } : null);
   const { pieces,covered } = dress({ outfit:sewOutfit(sex,base,pack.bones,L),base,L,compact });
+  let skirt;
   for (const { name,geometry:g,material } of pieces) {
-    skinned(name,g,material);
+    const worn = skinned(name,g,material); if (name==='skirt') skirt = worn;
   }
   // Nothing below the cuff shows: the socks and the shoes take over.
   const shins = ['l-','r-'].map(s=>{ const from = vec(J[s+'ankle']); return { from,up:vec(J[s+'knee']).sub(from).normalize() }; });
@@ -252,8 +253,8 @@ export function buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
 
   const turn = new THREE.Euler(), heel = 0.05;
   const knee = new THREE.Vector3(), hip = new THREE.Vector3(), ankle = new THREE.Vector3(), basis = new THREE.Matrix4();
-  function aim(bone,from,to) {
-    basis.copy(frame(from,to.clone().sub(from),lateral));
+  function aim(bone,from,to,across) {
+    basis.copy(frame(from,to.clone().sub(from),across));
     bone.position.copy(from); bone.quaternion.setFromRotationMatrix(basis);
   }
   // The stride plants a shoe. Give a bare foot the same clearance over its own heel and ball,
@@ -271,22 +272,24 @@ export function buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
       curl:Math.min(0.95,Math.max(0,-pitch))*(1-THREE.MathUtils.smoothstep(clear,0,0.09)) };
   }
   function poseLimb({ side,chain,digits,leg,flat,toes,ball,shoe,shade },step,{ blend,sprint,sway }) {
-    const { y,z,hipY,hipZ,kneeY,kneeZ,pitch,swing,lift,curl = 0 } = bare ? barefoot(step,ball) : step, x = side*hipX;
+    const { y,z,hipY,hipZ,kneeY,kneeZ,pitch,swing,lift,curl = 0,open = 0 } = bare ? barefoot(step,ball) : step, x = side*hipX;
     const footX = x*(1-blend*(0.55-0.36*lift));
-    hip.set(x+sway,hipY,hipZ); ankle.set(footX,y,z);
-    knee.set((hip.x+footX)/2,kneeY,kneeZ);
-    aim(leg[0],hip,knee); aim(leg[1],knee,ankle);
+    // An open leg turns outwards at the hip, as a whole.
+    const c = Math.cos(open), s = side*Math.sin(open), across = new THREE.Vector3(c,0,s);
+    hip.set(x+sway,hipY,hipZ); ankle.set(footX+s*(hipZ-z),y,hipZ-c*(hipZ-z));
+    knee.set((hip.x+footX)/2+s*(hipZ-kneeZ),kneeY,hipZ-c*(hipZ-kneeZ));
+    aim(leg[0],hip,knee,across); aim(leg[1],knee,ankle,across);
     if (shade) {
-      shade.position.set(footX*size,0.012,(z-0.055)*size);
+      shade.position.set(ankle.x*size,0.012,(ankle.z-0.055)*size);
       shade.material.opacity = (bare ? 0.8 : 1)*(1-THREE.MathUtils.smoothstep(y-ANKLE,0,0.16));
       shade.visible = shade.material.opacity>0;
     }
-    shoe.position.copy(ankle); shoe.rotation.set(pitch,-side*0.065,0,'YXZ');
+    shoe.position.copy(ankle); shoe.rotation.set(pitch,-side*(0.065+open),0,'YXZ');
     leg[2].position.copy(ankle); leg[2].quaternion.copy(shoe.quaternion).multiply(flat);
     toes.position.copy(ball).applyQuaternion(shoe.quaternion).add(ankle);
-    toes.quaternion.setFromEuler(turn.set(pitch+curl,-side*0.065,0,'YXZ')).multiply(flat);
-    const grip = blend*(0.73+0.18*sprint-0.045*swing);
-    chain.hand.rotation.set(0.065*blend*swing,side*(0.19+0.21*blend),-side*(0.055+0.074*grip));
+    toes.quaternion.setFromEuler(turn.set(pitch+curl,-side*(0.065+open),0,'YXZ')).multiply(flat);
+    const grip = step.grip ?? blend*(0.73+0.18*sprint-0.045*swing);
+    chain.hand.rotation.set(...step.hand ?? [0.065*blend*swing,side*(0.19+0.21*blend),-side*(0.055+0.074*grip)]);
     for (const [i,bone] of digits.entries()) {
       const f = Math.floor(i/3), k = i%3;
       bone.rotation.z = -side*(f ? [0.2+0.05*f+0.95*grip,0.46+1.04*grip,0.3+0.5*grip][k] : [0.02-0.22*grip,0.16+0.04*grip,0.24+0.21*grip][k]);
@@ -315,11 +318,16 @@ export function buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     if (definition!==fit.definition) shadeHollows(definition = fit.definition);
   }
 
-  function pose(phase,speed,worn,seconds,moisture,smile = 0,focus) {
-    const { gait,lift,turn,...move } = carriage({ phase,speed,worn,seconds,moisture,smile,focus },root.scale.y*size,hipX/0.09);
+  const gazing = new THREE.Euler(), glance = new THREE.Quaternion(), level = new THREE.Quaternion(), share = new THREE.Quaternion();
+  function pose(phase,speed,worn,seconds,moisture,smile = 0,focus,act,heed) {
+    const { gait,lift,turn,look,...move } = carriage({ phase,speed,worn,seconds,moisture,smile,focus,act,heed,sex,skirt:!!skirt },root.scale.y*size,hipX/0.09);
     sweat.value = move.sweat;
     rig.posture(gait,head,move.lean,turn,move.roll,lift);
+    // The neck turns less than the head.
+    glance.setFromEuler(gazing.set(look[1],look[0],0,'YXZ'));
+    rig.neck.quaternion.multiply(share.copy(level).slerp(glance,0.4)); head.quaternion.multiply(share.copy(level).slerp(glance,0.6));
     expression(move.blink,move.effort,move.gaze,smile,move.tension);
+    if (skirt) skirt.morphTargetInfluences[0] = gait.left.open===undefined ? 0 : 1;
     if (tail) tail.rotation.x = -0.1-move.tail;
     if (loose) loose.morphTargetInfluences.splice(0,2,...move.loose);
     poseLimb(limbs[0],gait.left,gait); poseLimb(limbs[1],gait.right,gait);

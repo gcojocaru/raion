@@ -1,4 +1,4 @@
-// What drives and what waits: parked cars, the trolleybus on the road behind the garages, its wires and its stop.
+// What drives and what waits: a car, the trolleybus on the road behind the garages, its wires and its stop.
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surface } from './stock.js';
@@ -25,7 +25,7 @@ const PAINTWORK = `float dirt = smoothstep(0.75,0.25,vSpot.y+0.3*cloud(vFace*2.0
   paint = mix(paint,vec3(0.13,0.1,0.075),0.6*dirt); rough = mix(rough,0.9,max(dirt,rot));`;
 
 // A plain square saloon that no factory in particular made. The nose points along -x.
-function saloon(colour) {
+export function saloon(colour) {
   const car = new THREE.Group(); car.name = 'car';
   const body = hull([[1.94,0.3],[1.98,0.5],[1.97,0.84],[1.9,0.91],[1.28,0.95],[0,0.94],[-0.98,0.92],[-1.5,0.87],[-1.9,0.8],[-1.97,0.72],[-1.97,0.5],[-1.92,0.3]],[-1.24,1.22],0.34,0.3,1.6,0.045);
   // The ends are narrower than the doors.
@@ -53,12 +53,6 @@ function saloon(colour) {
   part(car,chrome,new THREE.MeshStandardMaterial({ color:'#a9a79f',roughness:0.34,metalness:0.75 })); part(car,dark,new THREE.MeshStandardMaterial({ color:'#0c0b0a',roughness:0.95 }),false);
   part(car,tyre,new THREE.MeshStandardMaterial({ color:'#1b1a19',roughness:0.95 })); part(car,lamp,new THREE.MeshStandardMaterial({ color:'#cfd4cf',roughness:0.12,metalness:0.2 }),false); part(car,red,new THREE.MeshStandardMaterial({ color:'#6e130d',roughness:0.25 }),false);
   return car;
-}
-
-export function cars({ solids,scene }) {
-  for (const [x,z,turn,colour] of [[-17,-15.9,0,'#b9ac8a'],[28.6,31,Math.PI/2+0.03,'#7b2119'],[-37,34,1.2,'#53707c'],[12,-12.9,Math.PI,'#d0cbbb'],[-29,-15.8,0.02,'#5c6b45']]) {
-    const car = saloon(colour); car.position.set(x,0,z); car.rotation.y = turn; scene.add(car); solids.push({ x,z,w:4.2,d:1.7,turn });
-  }
 }
 
 // Cream above, blue below, doors on the kerb side, rust along the sills.

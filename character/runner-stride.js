@@ -1,6 +1,7 @@
 // Local metres, forward along -Z. A full cycle is two steps. The body and the
 // replay share the speed and cadence used to advance the phase in run-session.
 import { running, strideRate } from './cadence.js';
+import { doing, exhaling } from './acts.js';
 
 const TAU = 2*Math.PI;
 const LEG = 0.89;
@@ -30,7 +31,8 @@ export function runningBreath(phase,blend,sprint,worn) {
 }
 
 // How hard the air leaves the mouth, 0 to 1, while the chest sinks: with the steps when walking, with the clock at rest.
-export const outflow = ({ seconds,phase,speed }) => Math.max(0,-Math.sin(speed>0.5 ? Math.PI*phase : TAU*seconds/4.2));
+// A smoker lets out twice as much after a pull.
+export const outflow = ({ seconds,phase,speed,act }) => (doing(act)==='smoke' && !speed && exhaling(seconds) ? 2 : 1)*Math.max(0,-Math.sin(speed>0.5 ? Math.PI*phase : TAU*seconds/4.2));
 
 // Ease into a short closure and reopen more slowly. A brief hold
 // lets both lids meet even when a frame misses the exact peak.
@@ -164,6 +166,13 @@ export function walkPose(phase,speed,scale,width = 1,stanceBias = 0) {
       arm:side*rest*0.048-0.18+0.1*blend-0.72*drive,armYaw:side*0.16,armSpread:side*0.135,elbow:0.355+0.036*side*rest-0.03*blend-0.32*drive };
   }
   return { hip,blend:0.34*blend,sprint:0,sway:rest*0.028*width-0.02*blend*support,pelvis,tilt,rate,stance,left:step(0,-1),right:step(0.5,1) };
+}
+
+// Legs folded under hips at this height, the feet flat and this far ahead of them.
+export function foldLegs(gait,hip,foot,open) {
+  const dy = ANKLE-hip, length = Math.hypot(dy,foot), bend = Math.sqrt(Math.max(0,LEG**2-length**2))/(2*length);
+  Object.assign(gait,{ hip,sway:0,tilt:0 });
+  for (const step of [gait.left,gait.right]) Object.assign(step,{ y:ANKLE,z:-foot,pitch:0,hipY:hip,hipZ:0,kneeZ:-foot/2+dy*bend,kneeY:(hip+ANKLE)/2+foot*bend,open });
 }
 
 // Walk, run, or the few moments between the two.

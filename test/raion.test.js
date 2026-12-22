@@ -11,10 +11,11 @@ import { WEATHERS, airOf, ease } from '../world/weather.js';
 import { mixOf, thunderAt, footing } from '../world/sound.js';
 import { pushOut, freeWay } from '../world/solid.js';
 import { stepWalker, steer, chase, WALK, JOG } from '../walk.js';
-import { FIRST, RESIDENTS, stranger } from '../people.js';
+import { FIRST, stranger } from '../people.js';
+import places from '../world/places.js';
 
 test('outfits survive saving, and unknown clothes fall back to known ones',()=>{
-  for (const look of [FIRST,...RESIDENTS.map(r=>r.look)]) {
+  for (const look of [FIRST,...places.people.map(p=>p.look)]) {
     const read = readCharacter(look);
     for (const [key,v] of Object.entries(look)) if (typeof v!=='object') assert.equal(read[key],v,key);
     assert.deepEqual(parseCharacter(serializeCharacter(read)),read);

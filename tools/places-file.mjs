@@ -1,0 +1,23 @@
+import { ACTS } from '../character/acts.js';
+
+// What the editor may save: who and what stands in the yard, what people say, and the flags of the story. Written as a module the page can import.
+const need = (ok,what) => { if (!ok) throw new TypeError(what); };
+const text = v => typeof v==='string', list = Array.isArray;
+
+export function checkPlaces(data) {
+  need(list(data?.people) && list(data.props) && list(data.flags ?? []),'needs people, props and flags');
+  const { flags = [] } = data, known = id => id===undefined || flags.some(f=>f.id===id), condition = c => c===undefined || (text(c) && known(c.replace(/^!/,'')));
+  for (const [kind,items] of [['person',data.people],['prop',data.props],['flag',flags]]) {
+    need(items.every(i=>text(i?.id) && i.id) && new Set(items.map(i=>i.id)).size===items.length,`every ${kind} needs its own id`);
+    if (kind==='flag') need(items.every(f=>text(f.name) && f.id[0]!=='!'),'every flag needs a name');
+    else for (const i of items) need([i.x,i.z,i.turn].every(Number.isFinite),`${kind} ${i.id} needs x, z and turn`);
+  }
+  for (const p of data.props) need(text(p.kind) && (p.colour===undefined || /^#[0-9a-f]{6}$/i.test(p.colour)),`prop ${p.id} needs a kind and a plain colour`);
+  for (const { id,name,look,act,talk = [],if:when } of data.people) {
+    need(condition(when) && (act===undefined || text(act) && Object.hasOwn(ACTS,act)) && text(name) && look && typeof look==='object',`person ${id} needs a name, a look, something to do and flags that exist`);
+    need(list(talk) && talk.every(l=>text(l?.id) && text(l.says) && condition(l.if) && list(l.replies) && l.replies.every(r=>text(r?.says) && known(r.set) && condition(r.if) && (r.to===undefined || talk.some(o=>o.id===r.to)))),`person ${id} says something broken`);
+  }
+  return data;
+}
+
+export const printPlaces = ({ flags = [],people,props }) => `// Who and what stands in the yard. Written by the editor: npm run dev, then press B.\nexport default ${JSON.stringify({ flags,people,props },null,2)};\n`;
