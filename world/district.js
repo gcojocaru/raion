@@ -22,6 +22,9 @@ export const YARD = { left:-49,right:55,far:-23.6,near:45,floorAt:stairAt,farAt:
 // Where the residents stand, with the way each one looks.
 export const START = [1.5,4.5];
 
+// What people have pinned up beside the door of the shop, on top of older ones.
+const NOTICES = [[1.05,1.72,'SCHIMB','pianină „Octombrie Roșu”','pe sobă. Urgent.'],[1.55,1.6,'DUC COLETE','la Moscova. Plec LUNI.','Vitalik, la garaje'],[1.12,1.36,'CUMPĂR PĂR','de la 30 cm.','Plătesc pe loc.']];
+
 export function buildDistrict(scene) {
   const stock = new Stock(makeMaterials()), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene };
   block(kit,{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
@@ -104,6 +107,12 @@ function shop(kit) {
   board(kit,[5.02,1.75,f+0.02],[0.62,0.86],(c,w,h)=>{ c.fillStyle = '#e2dcc8'; c.fillRect(0,0,w,h); c.fillStyle = '#25211c'; c.textAlign = 'center'; c.font = font(h*0.12); c.fillText('MAGAZIN nr. 14',w/2,h*0.17,w*0.9); c.font = font(h*0.1,400); ['8 – 19','pauza · обед','13 – 14','închis duminică','выходной вс.'].forEach((t,i)=>c.fillText(t,w/2,h*(0.34+0.135*i),w*0.85)); });
   // Notices, some of them half torn away.
   for (let i=0;i<13;i++) stock.box('linen',[(i%2 ? 1.75 : -5.35)+(pick()-0.5)*0.55,1.3+0.95*pick(),f+0.012+0.002*i],[0.16+0.1*pick(),0.12+0.16*pick(),0.004],['#ddd6c2','#cfc7ae','#d9d3c8'][i%3],[0,0,(pick()-0.5)*0.35],[0.1,0,0,0]);
+  for (const [x,y,head,...text] of NOTICES) board(kit,[x,y,f+0.045],[0.4,0.3],(c,w,h)=>{
+    c.fillStyle = '#ded8c6'; c.fillRect(0,0,w,h); c.fillStyle = '#27303f'; c.textAlign = 'center'; c.font = font(h*0.2); c.fillText(head,w/2,h*0.25,w*0.9);
+    c.font = font(h*0.115,500); text.forEach((t,i)=>c.fillText(t,w/2,h*(0.42+0.145*i),w*0.9));
+    // The telephone number is cut into strips along the bottom, and some are gone.
+    c.fillStyle = '#6b6a5e'; for (let i=1;i<8;i++) c.fillRect(w*i/8,h*0.8,1.5,h*0.2); c.fillStyle = '#8d7c5e'; for (const i of [1,4,5]) c.fillRect(w*i/8,h*0.82,w/8,h*0.18);
+  },{ dots:900 });
   for (const x of [-8,0,8]) { stock.box('metal',[x,H-0.4,f+0.9],[0.9,0.09,0.16],'#c9c6bd'); stock.box('bulb',[x,H-0.46,f+0.9],[0.8,0.03,0.1],'#eef3e4',undefined,[SHOP,0,0,0]); }
   // Crates by the wall, a bin, a sack of something.
   for (const [x,y,r] of [[-11.9,0,0.1],[-11.9,0.33,-0.05],[-11.1,0,0.3],[-11.95,0.66,0.2]]) crate(stock,x,y,f+0.6,r);
@@ -166,7 +175,8 @@ function plant(scene,solids) {
   const poplars = [[-34,-9.2,2.1],[-23,-9.4,1.9],[-12.5,-9,2.2],[24,-9.3,2],[-41.5,22,2],[-41.8,31,1.8],[34.5,-8,1.9],[-14,43,2],[22,42.6,2.1],[-2,42.8,1.8]].map(([x,z,s])=>[x,z,s,2,0.5]);
   const others = [[-27,3,1.25,2,1],[-5,27,1.35,2,1.1],[20,3,1.2,2,1],[4,34,1.15,2,1],[-31,20,1.3,2,1.1],[22,22.5,1.05,2,0.9],[35.5,1.5,1.3,1,0.9],[-22,27,1.4,1,0.9],[-1,12,1.05,2,0.8],
     [-76,-32,1.6,2,1],[46,-24,1.7,2,1],[-52,-34,1.8,2,0.9],[52,44,1.5,2,1],[-60,54,1.7,2,1],[-30,56,1.6,2,1],[0,57,1.5,2,1],[30,56,1.8,2,1],[66,58,1.6,2,1]];
-  const birches = [[13.5,8,1.15],[15.2,10.4,1],[12.4,11.2,1.05],[-30,12,1.1],[-32,14.5,1.2],[6,20.5,1.1],[-3.5,-8.6,1.2],[8.5,-8.4,1.1]].map(([x,z,s])=>[x,z,s,2,0.62]);
+  // Eight are left of the thirty-one that class 7 B planted. The crooked one is Sandu’s.
+  const birches = [[13.5,8,1.15,-0.2],[15.2,10.4,1],[12.4,11.2,1.05],[-30,12,1.1],[-32,14.5,1.2],[6,20.5,1.1],[-3.5,-8.6,1.2],[8.5,-8.4,1.1]].map(([x,z,s,lean])=>[x,z,s,2,0.62,false,lean]);
   for (const [x,z,s] of [...poplars,...others,...birches]) solids.push({ x,z,r:0.2*s });
   return [renderRoadsideTrees(scene,[...poplars,...others],ground,wear,60),renderRoadsideTrees(scene,birches,ground,wear,60,birchBark)];
 }

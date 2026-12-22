@@ -246,6 +246,8 @@ export function renderRoadsideTrees(scene, trees, height, wear, detailDistance, 
   }
   const matrix = new THREE.Matrix4(),
     quat = new THREE.Quaternion(),
+    tilt = new THREE.Quaternion(),
+    ahead = vec(0, 0, 1),
     scale = vec(1, 1, 1),
     p = vec(0, 0, 0),
     tint = new THREE.Color();
@@ -267,9 +269,9 @@ export function renderRoadsideTrees(scene, trees, height, wear, detailDistance, 
         far = batch(cell.far, m.far, m.farMaterial);
       // All three batches use one immutable placement buffer.
       leaves.instanceMatrix = far.instanceMatrix = wood.instanceMatrix;
-      list.forEach(([x, z, size, , wide = 1, autumn], i) => {
+      list.forEach(([x, z, size, , wide = 1, autumn, lean = 0], i) => {
         const rand = seeded(Math.floor(x * 97) * 7001 + Math.floor(z * 149));
-        quat.setFromAxisAngle(up, rand() * Math.PI * 2);
+        quat.setFromAxisAngle(up, rand() * Math.PI * 2).premultiply(tilt.setFromAxisAngle(ahead, lean));
         scale.set(size * wide * (0.86 + 0.25 * rand()), size * (0.88 + 0.27 * rand()), size * wide);
         wood.setMatrixAt(i, matrix.compose(p.set(x, height(x, z), z), quat, scale));
         if (k === 2) tint.setRGB(TWIGS[0] * (0.85 + rand() * 0.3), TWIGS[1] * (0.85 + rand() * 0.3), TWIGS[2] * (0.85 + rand() * 0.3));

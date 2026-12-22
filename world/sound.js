@@ -127,6 +127,44 @@ export function createSound(doors,failing) {
       chain(o,g,out); o.start(t); o.stop(t+6*ring); o.onended = () => g.disconnect();
     }
   }
+  // A voice, a hinge or a motor: a tone that follows `pitch`, [when, hertz], and is as loud as `loud` says, [when, how loud]. Both begin at 0.
+  function tone(type,pitch,loud,...through) {
+    const t = ctx.currentTime+0.02, o = new OscillatorNode(ctx,{ type }), g = new GainNode(ctx,{ gain:0 });
+    for (const [param,list] of [[o.frequency,pitch],[g.gain,loud]]) for (const [at,v] of list) param[at ? 'linearRampToValueAtTime' : 'setValueAtTime'](v,t+at);
+    chain(o,g,...through); o.start(t); o.stop(t+loud.at(-1)[0]); o.onended = () => g.disconnect();
+  }
+  const awake = play => (...how) => { if (ctx?.state==='running') play(...how); };
+  // Vasile's car: the starter grinds, the motor catches at once, idles, and is switched off again to save petrol.
+  const engine = awake(({ x,z })=>{
+    const to = place([x,0.6,z],6), teeth = Array.from({ length:20 },(_,i)=>i); to.connect(yard);
+    tone('sawtooth',teeth.map(i=>[0.05*i,i%2 ? 128 : 84]),[...teeth.map(i=>[0.05*i,i ? i%2 ? 0.3 : 0.12 : 0]),[1.02,0]],filter('bandpass',760,1.4),to);
+    const catches = [[0,14],[0.9,16],[1.2,74],[1.9,38],[2.4,31],[5,29],[5.5,8]], runs = [[0,0],[0.86,0],[1.1,0.6],[1.9,0.4],[5,0.36],[5.5,0]];
+    tone('sawtooth',catches,runs,filter('lowpass',360,1.5),to); tone('square',catches.map(([at,hz])=>[at,2.03*hz]),runs.map(([at,v])=>[at,0.22*v]),filter('lowpass',900),to);
+    if (tape.thud) once('thud',place([x,0.6,z],6),{ wait:5.45,long:0.6,loud:0.5,rate:1.3 });
+  });
+  // The whole block at once, behind its windows: a groan when the light goes, and a cheer when it is back.
+  const crowd = awake(up=>{
+    const mouth = filter('bandpass',up ? 820 : 520,1.3); chain(mouth,filter('lowpass',1900),new GainNode(ctx,{ gain:1.3 }),place([0,9,-25],22),yard);
+    for (let i=0;i<16;i++) {
+      const hz = between(i%2 ? [95,140] : [175,250])*(up ? 1.2 : 1), late = between([0.01,0.35]), long = between([0.7,1.2]);
+      tone('sawtooth',[[0,hz],[late+0.2,hz*(up ? 1.3 : 1.1)],[late+long,hz*(up ? 1.22 : 0.7)]],[[0,0],[late,0],[late+0.14,0.16],[late+0.6*long,0.13],[late+long,0]],mouth);
+    }
+  });
+  // A swing that nobody has oiled since it was painted.
+  const creak = awake((much = 1)=>{ for (const [type,k,loud] of [['sawtooth',1,0.05],['triangle',2.71,0.04]]) tone(type,[[0,290],[0.28,430],[0.5,390],[0.8,390],[0.81,350],[1.1,255],[1.35,300]].map(([at,hz])=>[at,k*hz]),[[0,0],[0.06,loud],[0.44,loud*0.7],[0.5,0],[0.8,0],[0.87,loud*0.8],[1.25,loud*0.5],[1.35,0]].map(([at,v])=>[at,much*v]),filter('bandpass',1350,3),out); });
+  // An old doorbell is a buzzer. It rings through the stairwell.
+  const bell = awake(()=>tone('square',[[0,104],[0.62,104]],[[0,0],[0.01,0.3],[0.28,0.3],[0.29,0],[0.38,0],[0.39,0.3],[0.6,0.3],[0.62,0]],filter('bandpass',2100,1.2),filter('lowpass',4200),steps));
+  // The same bell, a big dog behind the door, and small claws running away from it.
+  const bark = awake(()=>{
+    bell(); const door = filter('lowpass',1500); chain(door,new GainNode(ctx,{ gain:0.65 }),steps);
+    for (const [at,k] of [[0.95,1],[1.2,1.08],[1.75,0.95],[2,1.05],[2.2,1.1]]) for (const [type,by,loud] of [['sawtooth',1,0.5],['square',1.52,0.2]])
+      tone(type,[[0,k*by*150],[at,k*by*150],[at+0.05,k*by*265],[at+0.16,k*by*120]],[[0,0],[at,0],[at+0.02,loud],[at+0.09,loud*0.7],[at+0.17,0]],filter('bandpass',620,0.9),door);
+    grains(3.7,Array.from({ length:16 },(_,i)=>[2.5+0.065*i+0.012*Math.random(),0.004,0.7*(1-i/17)]),filter('bandpass',1700,1.2),new GainNode(ctx,{ gain:0.5 }));
+  });
+  // Knuckles on a padded door.
+  const knock = awake(()=>{ for (const wait of [0,0.21,0.42]) once('thud',filter('lowpass',1700),{ long:0.35,loud:0.4,wait,rate:1.9,destination:steps }); });
+  // A blow on a carpet, and the dust.
+  const beat = awake(()=>{ once('thud',filter('lowpass',1100),{ long:0.6,loud:0.55,rate:1.15,destination:steps }); grains(0.5,[[0.02,0.012,0.6],[0.03,0.09,0.12]],filter('lowpass',3200),new GainNode(ctx,{ gain:0.22 })); });
   // An errand ends on two notes, the chapter on a turn of a waltz.
   const done = wait => { stamp(wait); chime([[wait+0.2,784,0.8],[wait+0.36,1047,1]]); };
   const chapter = wait => { stamp(wait); chime([[0,523,0.9],[0.24,659,0.6],[0.48,784,0.6],[0.72,1047,1],[0.96,988,0.6],[1.2,880,0.6],[1.44,784,0.9],[1.68,659,0.6],[1.92,587,0.6],[2.16,523,1],[2.16,784,0.6],[2.16,1047,0.5]].map(([at,...n])=>[wait+0.35+at,...n])); };
@@ -139,16 +177,17 @@ export function createSound(doors,failing) {
   }
   // Fetches what someone may say before it is needed.
   function prepare(names) { if (on && ctx) for (const name of names) if (name) recording(name); }
-  // `list` is what to say, one after the other: [file, where, if anywhere].
-  async function say(list) {
+  // `list` is what to say, one after the other: [file, where, if anywhere, whether through a door], after `wait` seconds.
+  async function say(list,wait = 0) {
     if (saying?.gain) { ease(saying.gain.gain,0,0.02); saying.tape.stop(ctx.currentTime+0.15); }
     const now = saying = {}; if (!list.length) return;
     wake(); if (!on || !ctx) return;
     const tapes = list.map(([name])=>recording(name));
-    for (const [i,[,at]] of list.entries()) {
+    if (wait) { await new Promise(done=>setTimeout(done,1000*wait)); if (saying!==now) return; }
+    for (const [i,[,at,shut]] of list.entries()) {
       const buffer = await tapes[i]; if (saying!==now) return; if (!buffer) continue;
       now.tape = new AudioBufferSourceNode(ctx,{ buffer }); now.gain = new GainNode(ctx,{ gain:voiceGain(buffer.getChannelData(0)) }); const end = at ? place(at,3) : now.gain;
-      chain(now.tape,now.gain,...(at ? [end] : [])).connect(out); now.tape.start();
+      chain(now.tape,now.gain,...(shut ? [filter('lowpass',1300)] : []),...(at ? [end] : [])).connect(out); now.tape.start();
       await new Promise(done=>{ now.tape.onended = done; }); end.disconnect(); if (saying!==now) return;
     }
     saying = null;
@@ -157,7 +196,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) ctx?.suspend(); else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },

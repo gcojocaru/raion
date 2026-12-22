@@ -1,0 +1,54 @@
+// Small things to find in the yard. No errand leads to them and nobody asks for them. What one finds is a line to read, and the
+// journal counts it. `at` is where one stands about, `y` the height of the floor there, `does` what F offers. Every next F
+// brings the next line of `says`, and tools/voice-finds.mjs gives it a voice. `sound` is one of the sounds in world/sound.js,
+// `play` what moves then (world/play.js).
+import places from './world/places.js';
+import { ENTRY, BASE, RISE, FLOOR, BACK, HALF, FLIGHT } from './world/stair-plan.js';
+import { STOP } from './world/timetable.js';
+
+const prop = kind => { const { x,z } = places.props.find(p=>p.kind===kind) ?? { x:NaN,z:NaN }; return [x,z]; };
+// The doors around the three landings. 79 is home, so it opens by itself (main.js).
+const RING = { 73:'„Dacă-i iar poșta, nu-s eu!”',74:'Liniște. După ușă stă cineva, tăt în liniște.',75:'„Cine-i?” – „Eu.” – „Nu, eu îs aici. Tu cine ești?”',76:'Miroase a zeamă. Nu deschide nimeni, că atunci trebuie s-o împartă.',
+  77:'„Nu cumpăr nică!” Nici n-ai apucat să vinzi.',78:'„Pensia?” – „Nu.” – „Atunci nu-s acasă.”',80:'Îs în Italia din primăvară. Sună frumos, a gol.',81:'Un cîine. După voce, mare. După cum fuge de la ușă, mic.',
+  82:'Cineva se uită în glazok. Te uiți și tu. Remiză.',83:'„La voi îi lumină?” – „Îi.” – „Atunci numai la mine nu-i.”',84:'Soneria nu merge. Bați în ușă. Nici ușa nu merge.' };
+// Whose voice answers behind a door (people of world/places.js), and how. Number 81 is a dog, and the bell of 84 is dead.
+export const BEHIND = { 73:['Iurii','irritated, shouting through a closed door'],75:['Tanti Liuba','suspicious, through a closed door'],77:['Bădia Vasile','annoyed, shouting through a closed door'],78:['Moș Grigore','hopeful, then flat'],83:['Natașa','worried, through a closed door'] };
+const doors = Object.entries(RING).map(([flat,says])=>{
+  const n = flat-73, [dx,dz] = [[-HALF,-8.15],[-1.02,-BACK],[1.02,-BACK],[HALF,-8.15]][n%4];
+  return { id:'doors',does:`sună la ${flat}`,at:[ENTRY.x+dx,ENTRY.z+dz],y:BASE+RISE+FLOOR*Math.floor(n/4),reach:0.85,sound:{ 81:'bark',84:'knock' }[flat] ?? 'bell',door:flat,says:[says] };
+});
+
+const SPOTS = [
+  { id:'mailbox',does:'uită-te în cutia ta',at:[ENTRY.x+1.35,ENTRY.z+FLIGHT.start+0.3],y:BASE,reach:0.95,says:['79. Nici ușă, nici scrisori. Numai scrum.','Măcar facturile au ars primele.'] },
+  ...doors,
+  { id:'notices',does:'citește anunțurile',at:[38.6,18.25],reach:1.3,says:['„Schimb pianină «Octombrie Roșu» pe sobă. Urgent.” Pianina îi din lemn. Omu’ încă nu s-a gîndit la asta.','„Duc colete la Moscova. Plec luni.” Hîrtia-i galbenă de cîte luni au fost.','„Cumpăr păr, plătesc pe loc.” Îți pui mîna pe cap. Rămîne la tine.'] },
+  { id:'birch',does:'citește ce-i pe scoarță',at:[13.5,8],reach:1.1,says:['„Sandu, 7 B, 1974.” Mai jos, mai proaspăt: „tăt aici”.','Strîmb. Da’ nici o creangă ruptă.'] },
+  { id:'trolley',does:'urcă',at:[STOP-0.4,44.6],reach:2.2,when:now=>now.trolley?.[1]===0,says:['„Pîn’ la Centru!” Te uiți la troleibuz, troleibuzu’ la tine. Nu azi.','Șoferu’ deja îți face cu mîna. Ca lu’ Andrei.','„Luni?” întreabă șoferu’. Va să zică, îl știe pe Vitalik.'] },
+  { id:'swings',does:'dă-te în scrînciob',at:prop('swings'),reach:1.4,play:'swings',says:['Scîrțîie exact ca atunci cînd erai de-o șchioapă. Picioarele amu ajung la pămînt.','Tamara se uită urît. Mai avea opt minute de liniște.'] },
+  { id:'carpet',does:'bate covoru’',at:prop('carpet'),reach:1.3,play:'carpet',says:['Praf de pe vremea lu’ Brejnev. Nu-l respira tăt, lasă și la alții.','Dai mai tare. Covoru’ tace. Vecinii nu.'] }
+];
+// These two come by themselves: the light goes out, and one has stood about for a minute.
+export const BLACKOUT = { id:'blackout',says:['S-a stins. Tăt blocu’ a zis același cuvînt deodată.'],back:'S-a dat lumina! Undeva, la etaju’ patru, un copil strigă „ura”.' };
+export const IDLE = { id:'idle',says:['Ai stat un minut întreg și n-ai făcut nică. Sandu ar fi mîndru.','Iar ai stat. Corpu’ care stă, tăt stă.'] };
+
+export const SNOW = 'Ninge. Genunchii lu’ tanti Liuba iar n-au mințit.';
+
+export const FINDS = [...SPOTS,BLACKOUT,IDLE], EGGS = new Set(FINDS.map(e=>e.id)).size;
+// How many of them somebody has found, in words, or nothing while there is none.
+export const count = found => FINDS.filter((e,i)=>found[e.id] && FINDS.findIndex(o=>o.id===e.id)===i).length;
+export const tally = found => { const n = count(found); return n ? `${n} din ${EGGS}` : ''; };
+// The nearest one within reach. `now` is the yard at this moment, for those that come and go.
+export function eggAt({ x,z,height = 0 },now) {
+  let best = null, reach = Infinity;
+  for (const e of SPOTS) { const d = Math.hypot(e.at[0]-x,e.at[1]-z); if (d<e.reach && d<reach && Math.abs(height-(e.y ?? 0))<0.3 && (!e.when || e.when(now))) { best = e; reach = d; } }
+  return best;
+}
+
+// What is heard of a text: [who, what they say]. Behind a door the quotes go back and forth and the neighbour begins. All the rest is
+// the hero ('me'), thinking.
+export function heard(says,door) {
+  if (!door) return [['me',says]];
+  let turn = 0; return [...says.matchAll(/„([^”]*)”|[^„”]+/g)].map(([all,quote])=>[quote!==undefined && turn++%2===0 ? door : 'me',(quote ?? all).trim()]).filter(([,text])=>/\p{L}/u.test(text));
+}
+// Everything there is to voice.
+export const ALOUD = [...FINDS.flatMap(e=>[...e.says,...(e.back ? [e.back] : [])].flatMap(says=>heard(says,e.door))),...heard(SNOW)];

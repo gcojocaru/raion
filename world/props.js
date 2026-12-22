@@ -1,7 +1,7 @@
 // Things that can be put anywhere in the yard. Each one is drawn around its own middle. `places.js` says where they stand,
 // and the editor (tools/editor.js) offers whatever is listed here.
 import * as THREE from 'three';
-import { Stock } from './stock.js';
+import { Stock, surface } from './stock.js';
 import { saloon } from './street.js';
 import { seeded } from './geom.js';
 
@@ -23,7 +23,19 @@ function bench(stock,tone) {
 function swings(stock) {
   for (const s of [-1,1]) for (const d of [-1,1]) stock.bar('oldpaint',[1.7*s,0,0.75*d],[1.7*s,2.3,0],0.07,blue,'tube');
   stock.bar('oldpaint',[-1.7,2.3,0],[1.7,2.3,0],0.07,blue,'tube');
-  for (const [x,lean] of [[-0.75,0.12],[0.75,-0.05]]) { for (const s of [-0.22,0.22]) stock.bar('metal',[x+s,2.28,0],[x+s,0.5,lean],0.018,'#6b665c'); stock.box('wood',[x,0.48,lean],[0.52,0.04,0.2],red); }
+}
+// The two seats hang on chains and turn about the bar (see play.js). What moves takes its grain from its own faces, or it would swim.
+export const SWING = { bar:2.28,seat:0.5,at:[-0.75,0.75] };
+function seats() {
+  const all = new THREE.Group(), long = SWING.bar-SWING.seat, mesh = (shape,look) => { const m = new THREE.Mesh(shape,surface(look)); m.castShadow = m.receiveShadow = true; return m; };
+  all.name = 'seats'; all.userData.seats = SWING.at.map(x=>{
+    const seat = new THREE.Group(); seat.position.set(x,SWING.bar,0); all.add(seat);
+    for (const s of [-0.27,0.27]) seat.add(mesh(new THREE.CylinderGeometry(0.009,0.009,long,6).translate(s,-long/2,0),{ rough:0.5,metal:0.55,color:'#6b665c',age:'paint *= 0.75+0.35*step(0.4,fract(vFace.y*60.0));' }));
+    seat.add(mesh(new THREE.BoxGeometry(0.62,0.04,0.24).translate(0,-long-0.02,0),{ rough:0.8,color:red,age:`at = vFace*vec2(0.62,0.24); paint *= 0.7+0.5*grain(at*vec2(4.0,90.0));
+      paint = mix(paint,vec3(0.19,0.15,0.11)*(0.6+0.7*grain(at*vec2(4.0,120.0))),smoothstep(0.45,0.6,cloud(at*vec2(6.0,14.0))));` }));
+    return seat;
+  });
+  return all;
 }
 
 function slide(stock) {
@@ -51,7 +63,19 @@ function tyres(stock) { for (let i=0;i<9;i++) stock.add('ring','rubber',[-4+1.02
 // The frame for beating carpets.
 function carpet(stock) {
   for (const s of [-1.6,1.6]) stock.bar('oldpaint',[s,0,0],[s,2.1,0],0.08,'#5e6b6d','tube'); stock.bar('oldpaint',[-1.6,2.1,0],[1.6,2.1,0],0.07,'#5e6b6d','tube');
-  stock.box('carpet',[0.1,1.27,0.05],[2.3,1.66,0.03],'#6e1713',[0.03,0,0],[0,0,0,0]); stock.box('carpet',[0.1,1.75,-0.06],[2.3,0.72,0.03],'#6e1713',[-0.05,0,0],[0,0,0,0]);
+}
+// The carpet itself is one sheet over the bar, the long side in front. `userData.hang(push)` moves it: `push(x,h)` is how far it is off
+// its place at x, h metres below the bar.
+export const CARPET = { x:0.1,bar:2.1,front:1.62,back:0.7 };
+function sheet(colour,materials) {
+  const { x:middle,bar,front,back } = CARPET, r = 0.05, over = Math.PI*r, long = front+over+back, g = new THREE.PlaneGeometry(2.3,long,28,44), at = g.attributes.position, all = new THREE.Group(), rest = [];
+  for (let i=0;i<at.count;i++) {
+    const s = at.getY(i)+long/2-front, turn = Math.min(Math.PI,Math.max(0,s/r)), h = s<0 ? -s : Math.max(0,s-over);
+    at.setXYZ(i,at.getX(i)+middle,bar-h+r*Math.sin(turn),r*Math.cos(turn)); rest.push([at.getX(i),h,at.getZ(i)]);
+  }
+  const mesh = new THREE.Mesh(g,materials.carpet); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; all.add(mesh); all.name = 'carpet';
+  all.userData.hang = push => { rest.forEach(([x,h,z],i)=>at.setZ(i,z+push(x,h))); at.needsUpdate = true; g.computeVertexNormals(); };
+  g.computeVertexNormals(); return all;
 }
 
 function washing(stock) {
@@ -61,20 +85,30 @@ function washing(stock) {
   for (let at=-3.5;at<3;) { const w = 0.5+1.2*pick(), h = 0.6+0.85*pick(), d = pick()<0.5 ? -0.65 : 0.65; stock.box('linen',[at+w/2,2.05-h/2,d],[w,h,0.02],['#d8d5ca','#b9c4cb','#d6cdb4','#b98f88','#cfd2cf'][Math.floor(pick()*5)],[0.06*(pick()-0.5),0,0.01],[pick(),0,0,0]); at += w+0.15+0.6*pick(); }
 }
 
-// `draw` goes into the shared batches, `model` makes an object of its own. Only those with a `colour` can be repainted.
+// A motor out of its car, on a crate, in the oil it has lost.
+function motor(stock) {
+  stock.add('tube','tar',[0.12,0.004,0.1],[0.95,0.008,0.7],'#12100e'); crate(stock,0,0,0,0);
+  stock.box('metal',[0,0.47,0],[0.5,0.3,0.28],'#565a5b'); stock.box('metal',[0,0.655,0],[0.47,0.08,0.22],'#7c7d78'); stock.box('oldpaint',[0,0.73,0],[0.42,0.08,0.15],'#7a3326');
+  stock.add('tube','metal',[-0.28,0.45,0],[0.2,0.05,0.2],'#4a4b48',[0,0,Math.PI/2]); stock.add('tube','metal',[-0.28,0.64,0.02],[0.11,0.05,0.11],'#4a4b48',[0,0,Math.PI/2]);
+  for (let k=0;k<4;k++) { const x = -0.165+0.11*k; stock.add('thin','oldpaint',[x,0.69,0.125],[0.022,0.09,0.022],'#d8d2c2',[0.5,0,0]); stock.bar('metal',[x,0.62,-0.11],[x*0.5,0.45,-0.2],0.04,'#5b3a2a'); }
+  stock.bar('metal',[-0.1,0.45,-0.2],[0.3,0.4,-0.2],0.055,'#5b3a2a'); stock.add('tube','oldpaint',[0.16,0.42,0.19],[0.1,0.13,0.1],'#b5652a',[Math.PI/2,0,0]);
+}
+
+// `draw` goes into the shared batches, `model` makes an object of its own, for what moves. Some have both. Only those with a `colour` can be repainted.
 // Posts between 0.2 and 0.6 wide count as trees (see `crowns` in district.js).
 export const PROPS = {
   bench:{ label:'Bench',colour:'#4b6b55',draw:bench,solids:[{ x:0,z:0,w:1.9,d:0.6,seat:true }] },
   bin:{ label:'Bin',draw:stock=>bin(stock,0,0),solids:[{ x:0,z:0,r:0.2 }] },
   crate:{ label:'Crate',draw:stock=>crate(stock,0,0,0,0),solids:[{ x:0,z:0,w:0.56,d:0.4 }] },
   car:{ label:'Car',colour:'#b9ac8a',model:saloon,solids:[{ x:0,z:0,w:4.2,d:1.7 }] },
-  swings:{ label:'Swings',draw:swings,solids:[{ x:0,z:0,w:3.6,d:1 }] },
+  swings:{ label:'Swings',draw:swings,model:seats,solids:[{ x:0,z:0,w:3.6,d:1 }] },
   slide:{ label:'Slide',draw:slide,solids:[{ x:-0.11,z:0.63,w:0.9,d:3.6 }] },
   globe:{ label:'Climbing globe',draw:globe,solids:[{ x:0,z:0,r:1.5 }] },
   sandpit:{ label:'Sandpit',draw:sandpit,solids:[{ x:0,z:0,w:2.9,d:2.9 }] },
   tyres:{ label:'Row of tyres',draw:tyres,solids:[{ x:0,z:0,w:9,d:0.4 }] },
-  carpet:{ label:'Carpet frame',draw:carpet,solids:[{ x:0,z:0,w:3.4,d:0.3 }] },
-  washing:{ label:'Washing line',draw:washing,solids:[{ x:-4,z:0,r:0.15 },{ x:4,z:0,r:0.15 }] }
+  carpet:{ label:'Carpet frame',draw:carpet,model:sheet,solids:[{ x:0,z:0,w:3.4,d:0.3 }] },
+  washing:{ label:'Washing line',draw:washing,solids:[{ x:-4,z:0,r:0.15 },{ x:4,z:0,r:0.15 }] },
+  motor:{ label:'Motor on a crate',draw:motor,solids:[{ x:0,z:0,w:0.6,d:0.45 }] }
 };
 
 // What a prop blocks, in the yard's own coordinates.
@@ -108,11 +142,11 @@ export function createProps(scene,materials,solids) {
     solids.push(...mine = list.flatMap(footprint));
     const shared = new Stock(materials), keep = new Set(['shared']);
     for (const { id,kind,x,z,turn,colour = PROPS[kind].colour } of list) {
-      const { draw,model } = PROPS[kind], look = kind+colour;
-      if (draw && !loose) { draw(shared.at(x,z,turn),colour); continue; }
+      const { draw,model } = PROPS[kind], own = draw && loose, look = kind+colour+!!own;
+      if (draw && !loose) { draw(shared.at(x,z,turn),colour); if (!model) continue; }
       let o = objects.get(id); keep.add(id);
       if (o?.userData.look!==look) {
-        if (model) o = model(colour); else { const stock = new Stock(materials); draw(stock,colour); stock.build(o = new THREE.Group()); }
+        o = model?.(colour,materials) ?? new THREE.Group(); if (own) { const stock = new Stock(materials); draw(stock,colour); stock.build(o); }
         put(id,o,look);
       }
       o.position.set(x,0,z); o.rotation.y = turn;

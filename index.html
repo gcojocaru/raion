@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Raion: Chișinău in the nineties</title>
 <meta name="description" content="A small neighbourhood of Chișinău in a November of the nineties. Make a character and walk around it.">
-<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%231f435a'/%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='3' fill='none' stroke='%23eee6cd' stroke-width='1.5'/%3E%3Ctext x='16' y='22.5' font-family='Arial' font-weight='700' font-size='18' text-anchor='middle' fill='%23eee6cd'%3E79%3C/text%3E%3C/svg%3E">
 <script type="importmap">
 {
   "imports": {
@@ -49,6 +49,8 @@ h1+p{position:fixed;left:35px;top:63px;margin:0;pointer-events:none;text-shadow:
 :is([data-mode=create],[data-mode=build]) :is(#track,#journal,#hint,#done){display:none}#hint:empty{display:none}
 #hint{position:fixed;left:50%;top:26px;transform:translateX(-50%);margin:0;padding:9px 15px;max-width:max(300px,calc(100vw - 720px));font-weight:600;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px}
 @media(max-width:1030px){#hint{top:150px}}
+/* The open journal covers the left, so the hint moves over. */
+body:has(#journal:not([hidden])) #hint{left:calc(50% + 202px);max-width:calc(100vw - 440px)}
 /* An errand is finished: a slip of paper drops in, and half a second later the stamp comes down on it. */
 #done{position:fixed;left:50%;top:22px;width:min(330px,calc(100vw - 24px));margin-left:max(-165px,calc(12px - 50vw));padding:13px 104px 15px 60px;overflow:hidden;pointer-events:none;transform:rotate(-1.2deg);animation:slip .45s cubic-bezier(.2,.9,.3,1.15) backwards,jolt .16s .55s}#done:empty{display:none}#done b{display:block;font-size:17px;line-height:1.25}
 #done .stamp{position:absolute;right:14px;top:50%;margin:-19px 0 0;font-size:19px}
@@ -63,7 +65,7 @@ body:has(#talk:not([hidden])) #hint{top:auto;bottom:46px}body:has(#talk:not([hid
 /* The journal while it is being unfolded (paper.js). */
 .folding{position:fixed;z-index:2;perspective:1500px;pointer-events:none;filter:drop-shadow(0 10px 22px #0009)}.leaf,.face,.shade{position:absolute}.leaf{transform-style:preserve-3d}.face,.shade{inset:0;overflow:hidden;backface-visibility:hidden}.shade{background:#2b2417;opacity:0}
 .back{transform:rotateY(180deg);background:url(textures/paper-folded.jpg) 0 0/200% 300% #e2dbc8}
-.paper :is(h2,h3,p,dl){position:relative;margin:0}.paper h2{font-size:21px;letter-spacing:-.3px}.journal h3{margin:20px 0 4px;font-size:16px}.journal section p{margin:4px 0;font-style:italic}.journal s{opacity:.5}
+.paper :is(h2,h3,p,dl){position:relative;margin:0}.paper h2{font-size:21px;letter-spacing:-.3px}.journal h3{margin:20px 0 4px;font-size:16px}.journal section p{margin:4px 0;font-style:italic}.journal s{opacity:.5}.journal .found{margin-top:20px;font-size:13px;opacity:.75}
 .paper button{position:relative;border:1px solid #23366f66;margin-top:18px}.paper button:hover{background:#23366f1a}.paper :focus-visible{outline-color:#23366f}
 #report{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:26px 28px 26px 66px}#report::backdrop{background:#0b0c0be0}
 #report dl{margin:18px 0}#report dl div{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid #23366f33}#report dd{margin:0}#report dd b{display:block;font-size:17px}#report i{opacity:.8}

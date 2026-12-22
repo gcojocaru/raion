@@ -4,7 +4,7 @@ export const ACTS = { stand:'Standing',smoke:'Smoking',warm:'Keeping warm',cross
   seeds:'Eating sunflower seeds',drink:'Drinking',read:'Reading a newspaper',squat:'Squatting','squat smoke':'Squatting, smoking',
   sit:'Sitting on a bench','sit read':'On a bench with a newspaper','sit seeds':'On a bench with sunflower seeds' };
 // Two words are a way to be down and what the hands do meanwhile.
-export const doing = act => act?.split(' ').at(-1), low = act => /^(sit|squat)/.test(act);
+export const doing = act => act?.split?.(' ').at(-1), low = act => /^(sit|squat)/.test(act);
 
 const eased = (x,a,b) => { const t = Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
 const chance = k => { const v = Math.sin(k*127.1+311.7)*43758.5453; return v-Math.floor(v); };
@@ -43,18 +43,36 @@ const ARMS = {
   swig:{ male:[1.14,0.31,0.2,1.78,0.22,0.1,0.04,0.8],female:[1.26,0.27,0.09,1.74,0.19,0.12,0.19,0.8] },
   read:{ male:[0.17,0.2,0.39,1.59,0.38,-0.57,-0.05,0.5],female:[0.51,0.15,0.3,1.09,0.41,-0.56,-0.28,0.5] },
   knee:{ male:[0.42,0.98,0.84,1.3,-0.25,-0.18,-0.14,0.1],female:[0.51,0.95,0.69,1.08,0,-0.39,-0.11,0.1] },
+  chainBack:{ male:[0.64,-0.36,0.8,2.52,-0.6,-0.6,0.62,0.8],female:[0.41,-0.36,0.81,2.45,-0.61,-0.69,0.61,0.8] },
+  chainFront:{ male:[0.04,-0.32,0.81,2.43,-0.61,-0.8,0.42,0.8],female:[0.06,-0.3,0.81,2.19,-0.6,-0.75,0.09,0.8] },
+  raise:{ male:[0.18,-0.61,0.67,1.51,-0.73,-1.11,-0.61,0.8],female:[1.51,-0.55,1,0.8,-0.75,-0.24,-0.62,0.8] },
+  hit:{ male:[0.41,0.38,0.39,0.3,0.45,-0.03,-0.62,0.8],female:[0.24,0.59,0.71,0.57,0.16,-0.41,-0.61,0.8] },
   lap:{ male:[-0.11,0.25,0.09,1.25,0.4,1.26,-0.05,0.05],female:[0.33,0.65,-0.04,0.42,0.17,1.04,0.54,0.05] }
 };
 // Those that only hold still, the right arm and the left.
 const STILL = { cross:['over','under'],hips:['hip','hip'],behind:['behind','clasp'],pockets:['pocket','pocket'],read:['read','read'],squat:['knee','knee'],sit:['lap','lap'] };
 const mix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
 
+// What follows something outside instead of a clock. All parts go from 0 to 1, `on` is how far they are into it.
+// On a swing: `swing` is 1 at full speed ahead and 0 at full speed back, `high` how wide it goes. The legs reach out and fold again.
+// With a carpet: `beat` is 0 with the arm back and 1 on the carpet.
+function along({ swing,high,beat,on },pose) {
+  const play = { busy:on,lean:0,shift:0,yaw:0,pitch:0 }, rest = pose('rest');
+  if (beat!==undefined) { play.right = mix(rest,mix(pose('raise'),pose('hit'),beat),on); play.turn = on*(-0.3+0.5*beat); play.lean = -0.1*on*beat; return play; }
+  const at = (low,back,front) => low+high*(back+(front-back)*swing-low);
+  play.right = play.left = mix(rest,mix(pose('chainBack'),pose('chainFront'),at(0.3,0,1)),on);
+  play.lean = on*at(0.13,0.06,0.36); play.pitch = -0.1*on*high*swing;
+  play.low = { seat:0.592,foot:at(0.42,-0.1,0.7),open:0.1,lift:at(0,0.1,0.28),toes:at(0,-0.75,0.25),part:on };
+  return play;
+}
+
 // The arms that are busy, how far the weight has moved over to the other leg, and where the head turns (yaw, pitch).
 // `busy` holds the head still, whoever comes by. `low` bends the legs: the height of the hips in metres (`seat`) or as a part
 // of the figure (`hip`), how far ahead the feet are, and how far the knees part.
 export function perform(act,seconds,sex) {
-  const whole = act; act = doing(act);
   const pose = name => ARMS[name][sex] ?? ARMS[name].male;
+  if (typeof act==='object') return along(act,pose);
+  const whole = act; act = doing(act);
   const play = { busy:0,lean:0,shift:drift(seconds,7.3,1.5,k=>chance(k)<0.5 ? 0 : 1),
     yaw:drift(seconds,4.7,0.7,k=>chance(k+50)<0.35 ? 0 : 1.1*(chance(k+90)-0.5)),pitch:drift(seconds,4.7,0.7,k=>0.16*(chance(k+130)-0.6)) };
   if (act==='smoke') {

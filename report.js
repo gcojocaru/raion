@@ -1,15 +1,16 @@
 // The end of a chapter: what the player did, as a school report, and the way on.
 import { el, button } from './tools/dom.js';
+import { EGGS, count, tally } from './eggs.js';
 
-export const fresh = () => ({ seconds:0,metres:0,jogged:0,replies:0,talks:{} });
+export const fresh = () => ({ seconds:0,metres:0,jogged:0,replies:0,talks:{},found:{} });
 
 const many = (n,one,more) => n===1 ? one : `${n} ${!n || n%100>0 && n%100<20 ? '' : 'de '}${more}`;
 const far = m => m<995 ? `${Math.round(m/10)*10} m` : `${(m/1000).toFixed(1).replace('.',',')} km`;
 // `everyone` is how many people there are to talk to, `quiet` whether the pillowcase stayed a secret.
-export function titleOf({ metres,jogged,talks },everyone,quiet) {
-  return Object.keys(talks).length>=everyone ? 'Gura ogrăzii' : jogged>metres/2 ? 'Sportivu’' : quiet ? 'Mormînt' : 'Om de-al nostru';
+export function titleOf({ metres,jogged,talks,found = {} },everyone,quiet) {
+  return count(found)>=EGGS ? 'Ochii ogrăzii' : Object.keys(talks).length>=everyone ? 'Gura ogrăzii' : jogged>metres/2 ? 'Sportivu’' : quiet ? 'Mormînt' : 'Om de-al nostru';
 }
-export function rowsOf({ seconds,metres,jogged,replies,talks },everyone,quiet) {
+export function rowsOf({ seconds,metres,jogged,replies,talks,found = {} },everyone,quiet) {
   const minutes = Math.max(1,Math.round(seconds/60)), met = Object.keys(talks), best = met.sort((a,b)=>talks[b]-talks[a])[0];
   return [
     ['Timp în ogradă',many(minutes,'Un minut','minute'),minutes>10 ? 'Bădia Vasile zicea că-s zece.' : 'Bădia Vasile de atîta desface un bolt.'],
@@ -18,6 +19,7 @@ export function rowsOf({ seconds,metres,jogged,replies,talks },everyone,quiet) {
     ['Vorbe zise',many(replies,'O vorbă','vorbe'),'Marcel zice atîtea pînă la amiază.'],
     ...(best ? [['Cel mai des cu',best,'Să nu afle ceilalți.']] : []),
     ['Navolocica',quiet ? 'Ai tăcut' : 'Ai zis',quiet ? 'Tanti Valentina simte ceva. Soliarcă.' : 'Sandu a stat în picioare. Istoric.'],
+    ...(tally(found) ? [['Mărunțișuri',tally(found),count(found)<EGGS ? 'Restu’ îs pe-aproape. Nu te grăbi.' : 'Nici tanti Valentina nu numără așa.']] : []),
     ['Cîștig','0 lei','Da’ de amu îți zic „bună ziua”.']
   ];
 }

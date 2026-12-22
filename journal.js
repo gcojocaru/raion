@@ -3,6 +3,7 @@
 
 import { el, button } from './tools/dom.js';
 import { fold } from './paper.js';
+import { tally } from './eggs.js';
 
 // The errands begun so far. `notes` stand in the order of the flags, and the last one is what to do now. `at` is when that one came.
 export function quests(flags,set) {
@@ -14,6 +15,8 @@ export function quests(flags,set) {
 }
 export const countQuests = flags => new Set(flags.map(f=>f.quest).filter(Boolean)).size;
 export const finished = (flags,set) => { const done = quests(flags,set).filter(q=>q.done).length; return done>0 && done===countQuests(flags); };
+// Whether the errand that a flag belongs to is finished, so that nobody asks about it again.
+export const settled = (flags,set,id) => { const quest = flags.find(f=>f.id===id)?.quest; return !!quest && quests(flags,set).some(q=>q.name===quest && q.done); };
 // What to keep in sight: the open errand that changed last, or a note that belongs to none.
 export function current(flags,set) {
   const loose = flags.findLast(f=>f.note && !f.quest && set.has(f.id)); if (loose) return { note:loose.note };
@@ -27,7 +30,7 @@ export const changes = (before,after) => after.filter(q=>{ const old = before.fi
   .map(q=>({ name:q.name,done:q.done && !before.find(o=>o.name===q.name)?.done }));
 
 // `page` is the notebook, `track` the note in the corner. `onNews` hears what `changes` finds, and how many errands are done, `onFold` whether the paper opens or closes.
-export function mountJournal({ page,track,flags,set,over,onNews,onReport,onFold }) {
+export function mountJournal({ page,track,flags,set,over,found,onNews,onReport,onFold }) {
   let known = null;
   return {
     get open() { return !page.hidden; },
@@ -42,7 +45,7 @@ export function mountJournal({ page,track,flags,set,over,onNews,onReport,onFold 
         el('h2',{ textContent:'Capitolul 1: Ograda' }),el('p',{ textContent:count }),
         ...[...list].sort((a,b)=>a.done-b.done || b.at-a.at).map(q=>el('section',{},el('h3',{},q.name,...(q.done ? [el('em',{ className:'stamp',textContent:'gata' })] : [])),
           ...q.notes.map((text,i)=>el('p',{},el(i<q.notes.length-1 ? 's' : 'span',{ textContent:text }))))),
-        ...(over() ? [button('Vezi tabelu’ →',onReport)] : name ? [] : [el('p',{ textContent:note })]));
+        ...(over() ? [button('Vezi tabelu’ →',onReport)] : name ? [] : [el('p',{ textContent:note })]),...(tally(found()) ? [el('p',{ className:'found',textContent:`Mărunțișuri găsite: ${tally(found())}` })] : []));
       for (const one of news) onNews(one,count);
     }
   };
