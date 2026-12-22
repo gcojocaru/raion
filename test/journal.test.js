@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
 import { checkPlaces } from '../tools/places-file.mjs';
-import { quests, countQuests, current, finished } from '../journal.js';
+import { quests, countQuests, current, finished, changes } from '../journal.js';
 import { LESSONS, lesson, unseen } from '../lessons.js';
 import { fresh, rowsOf, titleOf } from '../report.js';
 
@@ -17,6 +17,15 @@ test('an errand opens, moves on and finishes, in whatever order one hears of it'
   assert.equal(current(flags,new Set(['key_wanted','andrei'])).name,'O oră la ostanofcă');
   assert.equal(current(flags,new Set(['key_wanted','andrei','key_found'])).name,'Cliuciu’ de 13');
   assert.equal(current(flags,new Set(['key_back'])).name,undefined);
+});
+
+test('a finished errand is told apart from a new note, and only once',()=>{
+  const at = (...set) => quests(flags,new Set(set)), name = 'Cliuciu’ de 13';
+  assert.deepEqual(changes([],at('key_heard')),[{ name,done:false }]);
+  assert.deepEqual(changes(at('key_heard'),at('key_heard','key_wanted')),[{ name,done:false }]);
+  assert.deepEqual(changes(at('key_wanted'),at('key_wanted','key_back')),[{ name,done:true }]);
+  assert.deepEqual(changes(at('key_back'),at('key_back')),[]);
+  assert.deepEqual(changes(at('key_back'),at('key_back','andrei')).map(c=>c.done),[false]);
 });
 
 test('every errand can be finished, and the chapter is over with the last, told or kept quiet',()=>{

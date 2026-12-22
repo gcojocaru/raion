@@ -87,6 +87,43 @@ export function createSound(doors,failing) {
     const { wait,loud,bright } = thunderAt(between([250,1900])), to = filter('lowpass',bright);
     once('thunder-'+(1+Math.floor(Math.random()*5)),to,{ wait,loud,rate:between([0.86,1.04]) });
   }
+  // Small sounds close to the ear, made of grains of noise: [when, how long it rings, how loud], in seconds.
+  function grains(long,list,...through) {
+    if (ctx?.state!=='running') return;
+    const buffer = new AudioBuffer({ length:Math.ceil(long*ctx.sampleRate),sampleRate:ctx.sampleRate }), d = buffer.getChannelData(0);
+    for (const [at,ring,loud] of list) for (let i=0,from=Math.floor(at*ctx.sampleRate),n=Math.min(d.length-from,Math.floor(6*ring*ctx.sampleRate));i<n;i++) d[from+i] += loud*(Math.random()*2-1)*Math.min(1,i/12)*Math.exp(-i/(ring*ctx.sampleRate));
+    const s = new AudioBufferSourceNode(ctx,{ buffer }); chain(s,...through).connect(out); s.start();
+  }
+  // A sheet of paper moves through the air and crackles where it bends. `bends` are the moments of that.
+  function paper(opening) {
+    const long = opening ? 0.95 : 0.75, bends = opening ? [0.06,0.3,0.52,0.68] : [0.05,0.2,0.42], list = [];
+    for (const at of bends) { for (let i=0;i<26;i++) list.push([Math.max(0,at+0.17*(Math.random()+Math.random()-0.7)),between([0.0008,0.005]),0.75*Math.random()**3]); for (let i=0;i<14;i++) list.push([at+0.012*i,0.016,0.045*Math.sin(Math.PI*(i+1)/15)]); }
+    // The last one is the sheet pulled tight, or pressed flat.
+    list.push([bends.at(-1)+0.1,0.012,opening ? 0.4 : 0.25]);
+    grains(long,list,filter('highpass',700),new BiquadFilterNode(ctx,{ type:'peaking',frequency:3400,Q:0.8,gain:7 }),filter('lowpass',opening ? 9500 : 7000),new GainNode(ctx,{ gain:0.2 }));
+  }
+  // The rocker lets go and lands.
+  const click = on => ctx && grains(0.12,[[0,0.0012,0.5],[0.016,0.0035,1],[0.017,0.012,0.35]],new BiquadFilterNode(ctx,{ type:'peaking',frequency:on ? 2300 : 1750,Q:2.5,gain:12 }),filter('lowpass',5200),new GainNode(ctx,{ gain:0.3 }));
+  // A match along its box, and the flare.
+  const match = () => ctx && grains(1.1,[...Array.from({ length:40 },(_,i)=>[0.004*i,0.004,0.12+0.3*Math.random()*i/40]),[0.17,0.09,0.55],...Array.from({ length:24 },()=>[0.25+0.6*Math.random()**2,0.002,0.3*Math.random()**2])],filter('highpass',900),filter('lowpass',7500),new GainNode(ctx,{ gain:0.3 }));
+  // A pencil writes a line: short strokes, back and forth.
+  const pencil = () => ctx && grains(0.75,Array.from({ length:6 },(_,k)=>Array.from({ length:26 },(_,i)=>[0.1*k+0.0028*i+0.02*Math.random(),0.0022,(0.1+0.16*Math.random())*Math.sin(Math.PI*(i+1)/27)])).flat(),filter('highpass',1500),new BiquadFilterNode(ctx,{ type:'peaking',frequency:3000,Q:0.9,gain:6 }),filter('lowpass',7000),new GainNode(ctx,{ gain:0.35 }));
+  // A rubber stamp comes down on paper with a table under it, `wait` seconds from now.
+  function stamp(wait = 0) {
+    if (ctx?.state!=='running') return;
+    once('thud',filter('lowpass',1400),{ from:0,long:0.6,loud:0.34,wait,rate:1.5,destination:out }); grains(wait+0.2,[[wait+0.02,0.004,0.8],[wait+0.024,0.018,0.4]],filter('lowpass',2600),new GainNode(ctx,{ gain:0.2 }));
+  }
+  // Notes of a music box: [when, how high in hertz, how loud].
+  function chime(notes) {
+    if (ctx?.state!=='running') return;
+    for (const [at,pitch,loud] of notes) for (const [k,share,ring] of [[1,1,0.5],[2,0.18,0.3],[5.4,0.09,0.07]]) {
+      const t = ctx.currentTime+at, o = new OscillatorNode(ctx,{ frequency:pitch*k }), g = new GainNode(ctx,{ gain:0 }); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.09*loud*share,t+0.004); g.gain.setTargetAtTime(0,t+0.004,ring);
+      chain(o,g,out); o.start(t); o.stop(t+6*ring); o.onended = () => g.disconnect();
+    }
+  }
+  // An errand ends on two notes, the chapter on a turn of a waltz.
+  const done = wait => { stamp(wait); chime([[wait+0.2,784,0.8],[wait+0.36,1047,1]]); };
+  const chapter = wait => { stamp(wait); chime([[0,523,0.9],[0.24,659,0.6],[0.48,784,0.6],[0.72,1047,1],[0.96,988,0.6],[1.2,880,0.6],[1.44,784,0.9],[1.68,659,0.6],[1.92,587,0.6],[2.16,523,1],[2.16,784,0.6],[2.16,1047,0.5]].map(([at,...n])=>[wait+0.35+at,...n])); };
   // What is said in a talk, one thing at a time. Whatever comes next, even nothing, cuts it off.
   const spoken = new Map(); let saying = null;
   function recording(name) {
@@ -114,7 +151,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) ctx?.suspend(); else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,prepare,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },

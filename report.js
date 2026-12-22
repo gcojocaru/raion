@@ -32,7 +32,7 @@ export function mountReport(dialog) {
       if (!dialog.open) dialog.showModal();
       show(el('h2',{ textContent:'Sfîrșitul capitolului întîi' }),el('p',{ textContent:'Nimeni n-a plecat. Vitalik pleacă luni.' }),
         el('dl',{},...rowsOf(stats,everyone,quiet).map(([what,much,remark])=>el('div',{},el('dt',{ textContent:what }),el('dd',{},el('b',{ textContent:much }),el('i',{ textContent:remark }))))),
-        el('p',{ className:'title' },'Calificativ: ',el('strong',{ textContent:titleOf(stats,everyone,quiet) })),
+        el('p',{ className:'title' },'Calificativ: ',el('strong',{ className:'stamp',textContent:titleOf(stats,everyone,quiet) })),
         el('div',{ className:'ways' },button('Capitolul 2: Joi →',next),button('Rămîi în ogradă',()=>dialog.close())));
     }
   };

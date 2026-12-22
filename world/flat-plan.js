@@ -20,6 +20,9 @@ export const THINGS = {
   bed:[8.06,2.49,1.44,1.96,IN],wardrobe:[8.51,4.68,1.3,0.56,LEFT]
 };
 
+// The light switches: a, b and the way each looks. The one for the bath is outside its door, as in every flat. The alcove with the coats is lit from the hall.
+export const SWITCHES = [['hall',2.8,0.35,LEFT],['bath',1.7,1.88,RIGHT],['kitchen',2.8,3.15,LEFT],['living',2.9,2.38,RIGHT],['bedroom',6.2,1.595,RIGHT]].map(([room,a,b,turn])=>({ room,a,b,turn }));
+
 // Every room has walls of its own, half as thick as the partition, so that each side has its own wallpaper.
 export const WALLS = Object.entries(ROOMS).flatMap(([room,[a0,a1,b0,b1]])=>{
   const list = [];
@@ -37,6 +40,16 @@ export const WALLS = Object.entries(ROOMS).flatMap(([room,[a0,a1,b0,b1]])=>{
 export const place = (a,b) => [HOME.left+a,HOME.near-b];
 const solid = (a,b,w,d,turn = 0) => { const [x,z] = place(a,b); return { x,z,w,d,turn,tall:true }; };
 export const flatSolids = [...WALLS.filter(w=>!w.y[0]).map(({ a,b })=>solid((a[0]+a[1])/2,(b[0]+b[1])/2,a[1]-a[0],b[1]-b[0])),...Object.values(THINGS).map(t=>solid(...t))];
+
+// The switch within reach that one looks at. It has to face the walker, so none is reached through a wall.
+export function switchAt({ x,z },yaw) {
+  let best = null, most = 0.75;
+  for (const one of SWITCHES) {
+    const [sx,sz] = place(one.a,one.b), dx = sx-x, dz = sz-z, far = Math.hypot(dx,dz), facing = -(dx*Math.sin(one.turn)+dz*Math.cos(one.turn)), look = far && -(dx*Math.sin(yaw)+dz*Math.cos(yaw))/far;
+    if (far<1.3 && facing>0.1 && look>most) { best = one; most = look; }
+  }
+  return best;
+}
 
 // Where the game begins: beside the bed, with the way to the front door ahead.
 const [bedX,bedZ] = place(6.85,3.7);
