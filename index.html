@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Raion: Chișinău in the nineties</title>
-<meta name="description" content="A small neighbourhood of Chișinău in the autumn of the nineties. Make a character and walk around it.">
+<meta name="description" content="A small neighbourhood of Chișinău in a November of the nineties. Make a character and walk around it.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
 <script type="importmap">
 {
@@ -44,6 +44,7 @@ h1+p{position:fixed;left:35px;top:63px;margin:0;pointer-events:none;text-shadow:
 #hud p{margin:0 0 0 auto;color:#e9e2d2c4;text-shadow:0 1px 8px #000c}
 #panel,#bar,#hud,h1,h1+p{transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .5s}
 [data-mode=walk] #panel{transform:translateX(100%)}[data-mode=walk] :is(#bar,h1,h1+p){opacity:0;pointer-events:none}[data-mode=walk] #hud{opacity:1;pointer-events:auto}
+[data-mode=walk].quiet #hud:not(:has(:focus-visible)){opacity:0}
 @media(max-width:820px){#panel{left:0;width:auto;top:auto;height:52vh;border:0;border-top:1px solid var(--edge)}#editor{padding-inline:16px}#go{margin:10px 16px 14px;padding:13px}
 #bar{left:12px;right:12px;bottom:calc(52vh + 10px)}#bar :is(button,select){padding:8px 10px}h1{left:16px;top:12px;font-size:24px}h1+p{display:none}#hud{left:12px;right:12px;flex-wrap:wrap}#hud p{margin:0;width:100%;order:-1}[data-mode=walk] #panel{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -51,7 +52,7 @@ h1+p{position:fixed;left:35px;top:63px;margin:0;pointer-events:none;text-shadow:
 <body data-mode="create">
 <canvas id="view" tabindex="-1" aria-label="The yard. Drag to turn."></canvas>
 <div id="loading" role="status">Loading the yard…</div>
-<h1>Chișinău</h1><p>Autumn, some year in the nineties</p>
+<h1>Chișinău</h1><p>November, some year in the nineties</p>
 <div id="bar"><div class="group" role="group" aria-label="Time of day"><button data-time="day">Day</button><button data-time="evening">Evening</button></div>
 <div class="group"><select data-weather aria-label="Weather"></select></div>
 <div class="group"><button data-sound aria-pressed="true">Sound</button></div>

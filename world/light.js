@@ -2,17 +2,18 @@
 import * as THREE from 'three';
 import { airOf, ease } from './weather.js';
 import { createFall } from './fall.js';
+import { LINES, CITY } from './power.js';
 
-export const flow = { dusk:{ value:0 },wet:{ value:0.5 },snow:{ value:0 },haze:{ value:0.12 },wind:{ value:0.3 },blown:{ value:0 },now:{ value:0 } };
+export const flow = { dusk:{ value:0 },wet:{ value:0.5 },snow:{ value:0 },haze:{ value:0.12 },wind:{ value:0.3 },blown:{ value:0 },now:{ value:0 },power:{ value:new Float32Array(LINES).fill(1) } };
 const c = hex => new THREE.Color(hex);
 // How it looks under an unbroken deck of cloud. Colours are what the eye would see. Strengths are in the renderer's linear units.
-const DAY = { sun:c('#ffe6c8'),power:2.7,at:new THREE.Vector3(-0.62,0.52,0.72).normalize(),top:c('#8f9aa3'),low:c('#cfccc4'),glow:c('#e8dfd0'),ground:c('#655c49'),fill:1.35,fog:c('#bdbab1'),haze:0.0034,env:0.75 };
+const DAY = { sun:c('#f3e9dc'),power:2.2,at:new THREE.Vector3(-0.62,0.52,0.72).normalize(),top:c('#89939b'),low:c('#bfc1c0'),glow:c('#d9d8d2'),ground:c('#58544a'),fill:1.35,fog:c('#aeb1b0'),haze:0.0046,env:0.75 };
 const DUSK = { sun:c('#8fa3b8'),power:0.5,at:new THREE.Vector3(-0.3,0.72,-0.5).normalize(),top:c('#1f3143'),low:c('#4d6374'),glow:c('#66717a'),ground:c('#24262a'),fill:0.92,fog:c('#33454f'),haze:0.0043,env:0.7 };
 // The sky behind the clouds, and the distance on a clear day.
-const OPEN = { day:{ top:c('#4678b0'),low:c('#b4c8d6'),fog:c('#b3c0c8') },dusk:{ top:c('#14284a'),low:c('#6b7892'),fog:c('#36465c') } };
+const OPEN = { day:{ top:c('#5f82a6'),low:c('#b6c4cd'),fog:c('#b0babf') },dusk:{ top:c('#14284a'),low:c('#6b7892'),fog:c('#36465c') } };
 
 const SKY = `
-  uniform vec3 top, low, glow, sunAt, blueTop, blueLow, mist; uniform float dusk, now, cover, haze; varying vec3 way;
+  uniform vec3 top, low, glow, sunAt, blueTop, blueLow, mist; uniform float dusk, now, cover, haze, power[${LINES}]; varying vec3 way;
   float hash2(vec2 p) { p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
   float grain(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
     return mix(mix(hash2(i),hash2(i+vec2(1,0)),f.x),mix(hash2(i+vec2(0,1)),hash2(i+vec2(1,1)),f.x),f.y); }
@@ -30,7 +31,7 @@ const SKY = `
     sky = mix(behind,sky*(1.0+0.45*open*(1.0-dusk)),veil);
     sky += glow*(0.10*pow(near,3.0)+0.22*pow(near,18.0))*(1.0-0.8*dusk)*(0.6+0.8*deck);
     // The last light and the city's own glow lie along the horizon.
-    sky += dusk*vec3(0.075,0.042,0.022)*exp(-h*13.0);
+    sky += dusk*vec3(0.075,0.042,0.022)*exp(-h*13.0)*max(0.0,power[${CITY}]);
     // Haze lies along the horizon. In fog it reaches overhead.
     float thick = max(0.0,haze-0.12); sky = mix(sky,mist,smoothstep(0.0,0.3,thick)*exp(-h*mix(3.6,0.9,smoothstep(0.35,0.88,thick))));
     if (w.y<0.0) sky = mix(sky,low*0.55,smoothstep(0.0,-0.12,w.y));
@@ -43,7 +44,7 @@ export function createLight(renderer,scene) {
   shadow.mapSize.set(4096,4096); shadow.radius = 2.4;
   // three.js 0.184 does not turn the bias round for soft shadows with a reversed depth buffer.
   shadow.bias = renderer.capabilities.reversedDepthBuffer ? 0.00005 : -0.00005;
-  const uniforms = { top:{ value:new THREE.Color() },low:{ value:new THREE.Color() },glow:{ value:new THREE.Color() },sunAt:{ value:new THREE.Vector3() },blueTop:{ value:new THREE.Color() },blueLow:{ value:new THREE.Color() },mist:{ value:new THREE.Color() },cover:{ value:1 },haze:flow.haze,dusk:flow.dusk,now:flow.now };
+  const uniforms = { top:{ value:new THREE.Color() },low:{ value:new THREE.Color() },glow:{ value:new THREE.Color() },sunAt:{ value:new THREE.Vector3() },blueTop:{ value:new THREE.Color() },blueLow:{ value:new THREE.Color() },mist:{ value:new THREE.Color() },cover:{ value:1 },haze:flow.haze,dusk:flow.dusk,now:flow.now,power:flow.power };
   const paint = () => new THREE.ShaderMaterial({ uniforms,side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,
     vertexShader:'varying vec3 way; void main() { way = position; vec4 p = projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.0); gl_Position = p; }',fragmentShader:SKY });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(10,48,32),paint());
@@ -58,11 +59,11 @@ export function createLight(renderer,scene) {
   function show(k,force) {
     now = flow.dusk.value = k; for (const key of ['wet','snow','haze','wind']) flow[key].value = air[key];
     const open = 1-air.cover, thick = Math.max(0,air.haze-0.12), dim = (1-0.5*air.gloom)/0.85, blue = key => OPEN.day[key].clone().lerp(OPEN.dusk[key],k);
-    sun.color.copy(mix('sun',k)); sun.intensity = mix('power',k)*(1-0.9*Math.sin(Math.PI*k)**2*0.6)*(1+0.75*open*(1-k))*Math.max(0.12,1-1.3*thick)*(1-0.55*air.rain)*dim; sun.color.lerp(OPEN.day.fog,Math.min(1,2.2*thick)*(1-k));
+    sun.color.copy(mix('sun',k)); sun.intensity = mix('power',k)*(1-0.9*Math.sin(Math.PI*k)**2*0.6)*(1+0.75*open*(1-k))*(1-0.62*air.cover*(1-k))*Math.max(0.12,1-1.3*thick)*(1-0.55*air.rain)*dim; sun.color.lerp(OPEN.day.fog,Math.min(1,2.2*thick)*(1-k));
     shadow.radius = 2.4-1.2*open*(1-k)+2*thick; uniforms.cover.value = air.cover;
     uniforms.blueTop.value.copy(blue('top')); uniforms.blueLow.value.copy(blue('low'));
     uniforms.top.value.copy(mix('top',k)).multiplyScalar(dim); uniforms.low.value.copy(mix('low',k)).multiplyScalar(dim); uniforms.glow.value.copy(mix('glow',k)); uniforms.sunAt.value.copy(DAY.at);
-    sky.color.copy(mix('top',k)).lerp(mix('low',k),0.55); sky.color.lerp(blue('top').lerp(blue('low'),0.55),open); sky.groundColor.copy(mix('ground',k)).lerp(sky.color,0.6*air.snow); sky.intensity = mix('fill',k)*dim*(1-0.35*open);
+    sky.color.copy(mix('top',k)).lerp(mix('low',k),0.55); sky.color.lerp(blue('top').lerp(blue('low'),0.55),open); sky.groundColor.copy(mix('ground',k)).lerp(sky.color,0.6*air.snow); sky.intensity = mix('fill',k)*dim*(1-0.35*open+0.22*air.cover*(1-k));
     scene.fog.color.copy(mix('fog',k)).lerp(blue('fog'),open).multiplyScalar(dim*(1-0.3*air.rain)); uniforms.mist.value.copy(scene.fog.color); scene.fog.density = mix('haze',k)+0.026*(air.haze**2-0.0144); scene.environmentIntensity = mix('env',k);
     const state = [k,air.cover,air.haze,air.gloom], gap = Math.max(...state.map((v,i)=>Math.abs(v-(drawn[i] ?? 9)))), arrived = k===to && ['cover','haze','gloom'].every(key=>air[key]===goal[key]);
     if (force || gap>0.08 || (arrived && gap)) {

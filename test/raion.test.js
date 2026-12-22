@@ -8,7 +8,7 @@ import { readCharacter, updateCharacter, serializeCharacter, parseCharacter, JAC
 import { gaitPose } from '../character/runner-stride.js';
 import { strideRate } from '../character/cadence.js';
 import { WEATHERS, airOf, ease } from '../world/weather.js';
-import { mixOf, thunderAt } from '../world/sound.js';
+import { mixOf, thunderAt, footing } from '../world/sound.js';
 import { pushOut, freeWay } from '../world/solid.js';
 import { stepWalker, steer, chase, WALK, JOG } from '../walk.js';
 import { FIRST, RESIDENTS, stranger } from '../people.js';
@@ -146,4 +146,18 @@ test('every weather keeps its values in range, and one turns into another withou
   const air = airOf('clear'), goal = airOf('storm'); let steps = 0;
   while (ease(air,goal,0.03)) { assert.ok(++steps<40); for (const key in goal) assert.ok(air[key]<=1 && air[key]>=0); }
   assert.deepEqual(air,goal);
+});
+
+test('the power goes one stairwell at a time, then everywhere, and always comes back',async()=>{
+  const { powerAt, ROUND, STREET, STAIRS, SHOP, CITY, DEAD, FAILING, LINES } = await import('../world/power.js');
+  for (let t=0;t<ROUND*3;t+=0.5) for (const calm of [false,true]) { const p = powerAt(t,calm); assert.equal(p.length,LINES); assert.ok(p.every(v=>v>=-1 && v<=1),`${t}`); assert.equal(p[DEAD],0); assert.ok(p[FAILING]>=0); }
+  for (let r=0;r<3;r++) {
+    const out = t => powerAt(r*ROUND+t).slice(STAIRS,SHOP).filter(v=>v<=0).length;
+    assert.deepEqual([0,43,55,100,200].map(out),[0,1,2,12,0]); const dark = powerAt(r*ROUND+100); assert.ok(dark[STREET]<0 && dark[CITY]<0 && dark[SHOP]<0);
+  }
+});
+
+test('a step sounds like the ground under it',()=>{
+  assert.equal(footing([1,0,0],true,0),'stone'); assert.equal(footing([0,0,1],false,0),'stone'); assert.equal(footing([0,1,0],false,0),'earth');
+  assert.equal(footing([0,0,0],true,0),'leaves'); assert.equal(footing([1,0,0],false,0.8),'snow');
 });

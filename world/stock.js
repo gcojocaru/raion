@@ -2,6 +2,7 @@
 // material. Surfaces take their photo from where they stand in the world, so no part needs texture coordinates.
 import * as THREE from 'three';
 import { flow } from './light.js';
+import { LINES } from './power.js';
 
 const NOISE = `
 float hash2(vec2 p) { p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
@@ -41,14 +42,14 @@ const WORLD_VERTEX = `
   vSpot = (modelMatrix*spot).xyz; vOut = normalize(mat3(modelMatrix)*out3);`;
 
 // A surface: paint times a photo, and `age` in GLSL for how it has weathered. It may change `paint`, `rough` and `metal`.
-export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal = 0,age = '',depth = 1,extra = false,uniforms = {},declare = '',...options }) {
+export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal = 0,age = '',depth = 1,indoor = false,extra = false,uniforms = {},declare = '',...options }) {
   const material = new THREE.MeshStandardMaterial({ roughness:rough,metalness:metal,...options });
   const colour = map && photo(map), bump = normal && photo(normal,false);
   material.userData.extra = extra;
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms,{ photoMap:{ value:colour?.map },photoMean:colour?.mean ?? { value:null },photoBump:{ value:bump?.map },wet:flow.wet,dusk:flow.dusk,now:flow.now,snow:flow.snow },uniforms);
+    Object.assign(shader.uniforms,{ photoMap:{ value:colour?.map },photoMean:colour?.mean ?? { value:null },photoBump:{ value:bump?.map },wet:flow.wet,dusk:flow.dusk,now:flow.now,snow:flow.snow,power:flow.power },uniforms);
     shader.vertexShader = 'varying vec3 vSpot, vOut; varying vec2 vFace; varying vec4 vExtra;'+(extra ? 'attribute vec4 extra;' : '')+'\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFace = uv; vExtra = '+(extra ? 'extra' : 'vec4(0.0)')+';'+WORLD_VERTEX);
-    shader.fragmentShader = `varying vec3 vSpot, vOut; varying vec2 vFace; varying vec4 vExtra; ${declare} uniform sampler2D photoMap, photoBump; uniform vec3 photoMean; uniform float wet, dusk, now, snow;\n${NOISE}
+    shader.fragmentShader = `varying vec3 vSpot, vOut; varying vec2 vFace; varying vec4 vExtra; ${declare} uniform sampler2D photoMap, photoBump; uniform vec3 photoMean; uniform float wet, dusk, now, snow, power[${LINES}];\n${NOISE}
       vec2 flat2(vec3 p,vec3 n) { vec3 a = abs(n); return a.y>0.6 ? p.xz : a.x>a.z ? vec2(p.z,p.y) : p.xy; }\n`+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec3 paint = diffuseColor.rgb; float rough = roughness, shine = metalness, still = 0.0, tread = 0.0; vec3 glow = vec3(0.0); vec2 at = flat2(vSpot,vOut);
@@ -57,10 +58,11 @@ export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal =
         shot = mix(shot,texture2D(photoMap,at/${(size*3.7).toFixed(2)}+0.37).rgb/max(photoMean,vec3(0.02)),0.35);
         paint *= mix(vec3(1.0),shot,${strength.toFixed(2)});` : ''}
         ${age}
+        ${indoor ? '' : `
         // Rain darkens everything and polishes what lies flat. Snow settles on what faces the sky, less where people tread.
         float up = smoothstep(0.35,0.8,normalize(vOut).y), soak = clamp(wet*2.0-1.0,0.0,1.0);
         paint *= 1.0-soak*mix(0.12,0.32,up); rough *= 1.0-0.5*soak*up;
-        if (snow>0.0) { float lie = up*smoothstep(0.85,1.15,1.25*snow+0.4*cloud(at*0.9)-0.4*tread); paint = mix(paint,vec3(0.6,0.63,0.68)*(0.9+0.14*cloud(at*2.3)),lie); rough = mix(rough,0.9,lie); shine *= 1.0-lie; still *= 1.0-lie; }
+        if (snow>0.0) { float lie = up*smoothstep(0.85,1.15,1.25*snow+0.4*cloud(at*0.9)-0.4*tread); paint = mix(paint,vec3(0.6,0.63,0.68)*(0.9+0.14*cloud(at*2.3)),lie); rough = mix(rough,0.9,lie); shine *= 1.0-lie; still *= 1.0-lie; }`}
         diffuseColor.rgb = paint;`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor = clamp(rough,0.04,1.0);')
       .replace('#include <metalnessmap_fragment>','float metalnessFactor = shine;')
@@ -69,8 +71,12 @@ export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal =
         { vec2 tilt = (texture2D(photoBump,at/${size.toFixed(2)}).xy*2.0-1.0)*${depth.toFixed(2)}*(1.0-still); vec3 a = abs(vOut);
           vec3 u = a.y>0.6 ? vec3(1,0,0) : a.x>a.z ? vec3(0,0,1) : vec3(1,0,0), v = a.y>0.6 ? vec3(0,0,1) : vec3(0,1,0);
           normal = normalize(normal+(viewMatrix*vec4(u*tilt.x+v*tilt.y,0.0)).xyz*mix(1.0,smoothstep(60.0,12.0,vViewPosition.z),0.7)); }` : '#include <normal_fragment_maps>');
+    // The sky reaches the stairwell only through the door.
+    if (indoor) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      reflectedLight.indirectDiffuse *= 0.16;
+      reflectedLight.indirectSpecular *= 0.1;`);
   };
-  material.customProgramCacheKey = () => [map,normal,size,strength,depth,extra,declare,age].join();
+  material.customProgramCacheKey = () => [map,normal,size,strength,depth,indoor,extra,declare,age].join();
   return material;
 }
 

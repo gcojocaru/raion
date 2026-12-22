@@ -40,10 +40,10 @@ const FILM = `
     }
     vec3 c = roll(gl_FragColor.rgb*mix(1.3,1.7,dusk)*(1.0+1.6*flash));
     c = pow(max(c,0.0),vec3(1.0/2.2)); float l = dot(c,vec3(0.3,0.59,0.11));
-    // Day: a print left in a drawer, warm in the light, green in the shade. Evening: cold blue around warm windows.
-    vec3 day = mix(vec3(l),c,0.88); day = mix(day,day*day*(3.0-2.0*day),0.42);
-    day = day*vec3(1.005,0.995,0.955)+vec3(0.026,0.031,0.028)*(1.0-l); day += vec3(0.016,0.007,-0.012)*smoothstep(0.35,0.95,l);
-    vec3 night = mix(vec3(l),c,0.94); night = mix(night,night*night*(3.0-2.0*night),0.3); night = night*vec3(0.95,1.0,1.045)+vec3(0.012,0.022,0.036)*(1.0-l);
+    // Day: concrete, rust and a dirty green, hardly any colour. Evening: colder still, and only what glows keeps its warmth.
+    vec3 day = mix(vec3(l),c,0.6); day = mix(day,day*day*(3.0-2.0*day),0.42);
+    day = day*vec3(0.965,0.985,0.965)+vec3(0.022,0.031,0.03)*(1.0-l);
+    vec3 night = mix(vec3(l),c,mix(0.6,1.0,smoothstep(0.12,0.4,c.r-c.b))); night = mix(night,night*night*(3.0-2.0*night),0.3); night = night*vec3(0.95,1.0,1.045)+vec3(0.012,0.022,0.036)*(1.0-l);
     c = mix(day,night,dusk);
     vec2 v = vUv-0.5; c *= 1.0-mix(0.34,0.46,dusk)*smoothstep(0.2,0.95,dot(v,v)*1.75);
     float g = noise(floor(gl_FragCoord.xy/max(1.0,size.y/1080.0)))+noise(floor(gl_FragCoord.xy/max(1.0,size.y/1080.0))+17.0)-1.0;

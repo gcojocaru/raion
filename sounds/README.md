@@ -1,7 +1,7 @@
 # Sounds
 
 All recordings are in the public domain and come from Wikimedia Commons. They are cut, filtered to take out rumble, and set to
-the same loudness. The four loops are faded into themselves, with a quarter of a second more on both ends. The wind, the
+the same loudness. The five loops are faded into themselves, with a quarter of a second more on both ends. The wind, the
 leaves and the trolleybus are made in `world/sound.js`.
 
 | File | Recording | By |
@@ -14,3 +14,10 @@ leaves and the trolleybus are made in `world/sound.js`.
 | `crow.mp3` | [Corvus cornix](https://commons.wikimedia.org/wiki/File:Corvus_cornix.ogg), a hooded crow | Oona Räisänen |
 | `sparrow.mp3` | [Passer domesticus](https://commons.wikimedia.org/wiki/File:Passer_domesticus.ogg) | Oona Räisänen |
 | `pigeon.mp3` | [Dove cooing](https://commons.wikimedia.org/wiki/File:Dove_cooing.ogg) | mary905, PDSounds |
+| `step-leaves.mp3` | [Forest track 3](https://commons.wikimedia.org/wiki/File:Forest_track_3.ogg) | tball74, PDSounds |
+| `step-earth.mp3` | [Forest track](https://commons.wikimedia.org/wiki/File:Forest_track.ogg) | tball74, PDSounds |
+| `step-stone.mp3` | [Forest track 4](https://commons.wikimedia.org/wiki/File:Forest_track_4.ogg) | tball74, PDSounds |
+| `door.mp3` | [Closing an old door](https://commons.wikimedia.org/wiki/File:Closing_an_old_door.ogg) and [Springlocked cellar door](https://commons.wikimedia.org/wiki/File:Springlocked_cellar_door.ogg) | ezwa and stephan, PDSounds |
+| `cough.mp3` | [Cough 1](https://commons.wikimedia.org/wiki/File:Cough_1.ogg) | ezwa, PDSounds |
+| `thud.mp3` | [Dull thud](https://commons.wikimedia.org/wiki/File:Dull_thud.ogg) | gregoryweir, PDSounds |
+| `waltz.mp3` | [On the Hills of Manchuria](https://commons.wikimedia.org/wiki/File:On_the_Hills_of_Manchuria_-_Zonophone_-_1909.ogg), from 0:15 | a grenadier artillery brigade's band, Moscow, 1909 |

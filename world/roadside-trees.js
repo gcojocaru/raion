@@ -11,12 +11,12 @@ const offset = (p, angle, reach, rise) => p.clone().add(vec(reach * Math.cos(ang
 const species = ['broadleaf', 'fir'];
 const tileSize = 96;
 const extent = { broadleaf: [10, 9.5], fir: [7, 9.5] };
-const TWIGS = [1.05, 0.62, 1.5], AUTUMN = [[3.6, 1.45, 0.3], [3.9, 1.05, 0.3], [2.9, 1.5, 0.4], [3.2, 1.6, 0.35]]; // tints on the bough texture: grey-brown twigs; yellow, rust, ochre, some still green
+const TWIGS = [2.1, 0.72, 0.4], AUTUMN = [[3.6, 1.45, 0.3], [3.9, 1.05, 0.3], [2.9, 1.5, 0.4], [3.2, 1.6, 0.35]]; // tints on the bough texture: grey-brown twigs; yellow, rust, ochre, some still green
 // a bare crown from afar: the leafy silhouette broken into a haze of grey-brown twigs
 const BARE = 'if (fract(sin(dot(floor(vMapUv * 220.0), vec2(12.9898, 78.233))) * 43758.5453) > 0.42) discard;\ndiffuseColor.rgb = vec3(0.11, 0.095, 0.085);\n';
 
 export function treeGeometry(kind) {
-  const fir = kind === 'fir',
+  const fir = kind === 'fir', bare = kind === 'bare',
     rand = seeded(fir ? 9043 : 609);
   const limbs = [],
     pos = [],
@@ -31,9 +31,21 @@ export function treeGeometry(kind) {
     g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
     limbs.push(g);
   }
+  // What is left of a spray in November: a bent shoot with smaller ones along it.
+  function twigs(root, angle, length, rise) {
+    let at = root, way = angle;
+    for (let i = 0; i < 3; i++) {
+      way += 0.7 * (rand() - 0.5);
+      const next = offset(at, way, length * 0.4, rise * 0.36 + 0.13 * i);
+      limb(at, next, 0.017 - 0.004 * i, 0.013 - 0.004 * i, 3);
+      for (const s of i ? [-1, 1] : [1]) limb(at.clone().lerp(next, 0.4 + 0.5 * rand()), offset(next, way + s * (0.6 + 0.5 * rand()), length * 0.3, 0.05 + 0.3 * rand()), 0.008, 0.004, 3);
+      at = next;
+    }
+  }
   // A bowed spray of leaves: each side turns away from its rib and the
   // leaf normals follow the crown volume so neighbouring sprays shade together.
   function spray(root, angle, length, width, rise, roll, bow = 0.18) {
+    if (bare) return twigs(root, angle, length, rise);
     const forward = vec(Math.cos(angle), 0, Math.sin(angle));
     const side = vec(-forward.z * Math.cos(roll), Math.sin(roll), forward.x * Math.cos(roll));
     const first = pos.length / 3;
@@ -120,6 +132,7 @@ export function treeGeometry(kind) {
   }
   const bark = mergeGeometries(limbs);
   limbs.forEach((g) => g.dispose());
+  if (bare) return { bark };
   const leaves = new THREE.BufferGeometry();
   leaves.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   leaves.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
@@ -217,8 +230,11 @@ export function renderRoadsideTrees(scene, trees, height, wear, detailDistance, 
     leafMaterial: foliage(kind + '-bough.webp', true, 0.26),
     farMaterial: foliage(kind + '-distant.webp', false, 0.23),
   }));
-  // 2: a broadleaf in winter (tree-kinds.js), its sprays thinned and tinted to read as bare twigs
-  models.push({ ...models[0], leafMaterial: foliage('broadleaf-bough.webp', true, 0.62), farMaterial: foliage('broadleaf-distant.webp', false, 0.23, true) });
+  // 2: a broadleaf in November: bare twigs, and every ninth spray still holding a few brown leaves
+  const last = models[0].leaves.clone(), sprays = [];
+  for (let i = 0; i < last.index.count; i += 24) if ((i / 24) % 9 === 4) sprays.push(...last.index.array.slice(i, i + 24));
+  last.setIndex(sprays);
+  models.push({ ...models[0], ...treeGeometry('bare'), leaves: last, leafMaterial: foliage('broadleaf-bough.webp', true, 0.62), farMaterial: foliage('broadleaf-distant.webp', false, 0.23, true) });
   const cells = new Map();
   for (const t of trees) {
     const ix = Math.floor(t[0] / tileSize),
@@ -260,7 +276,7 @@ export function renderRoadsideTrees(scene, trees, height, wear, detailDistance, 
         else if (autumn) { const a = AUTUMN[Math.floor(rand() * AUTUMN.length)]; tint.setRGB(a[0], a[1], a[2]); } // (past 1: the bough's green turned yellow and rust)
         else {
           const warm = rand();
-          tint.setRGB(0.76 + warm * 0.65, 0.89 + rand() * 0.25, 1.04 - 0.37 * warm);
+          tint.setRGB(0.62 + warm * 0.3, 0.56 + rand() * 0.14, 0.7 - 0.2 * warm);
         }
         leaves.setColorAt(i, tint);
       });

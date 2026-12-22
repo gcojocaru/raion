@@ -14,17 +14,22 @@ export function stepWalker(who,delta,{ aim,yaw,jog,solids,yard }) {
   if (who.speed<0.03 && !going) who.speed = 0;
   if (going) who.heading = turnTo(who.heading,yaw-Math.atan2(ax,ay),delta*(4+4/(0.5+who.speed)));
   const step = who.speed*delta, x0 = who.x, z0 = who.z;
-  let [x,z] = pushOut(solids,x0-Math.sin(who.heading)*step,z0-Math.cos(who.heading)*step,BODY);
-  x = Math.max(yard.left,Math.min(yard.right,x)); z = Math.max(yard.far,Math.min(yard.near,z));
+  let [x,z] = pushOut(solids,x0-Math.sin(who.heading)*step,z0-Math.cos(who.heading)*step,BODY,who.height);
+  x = Math.max(yard.left,Math.min(yard.right,x)); z = Math.max(yard.farAt?.(x) ?? yard.far,Math.min(yard.near,z));
   who.x = x; who.z = z;
+  if (yard.floorAt) who.height = yard.floorAt(x,z,who.height).height;
   // Against a wall the legs slow down with the body.
   if (delta>0 && step>0) who.speed = Math.min(who.speed,Math.max(0.0,Math.hypot(x-x0,z-z0)/delta*1.05+0.05));
   return who;
 }
 
 // Behind the shoulder, closer when a wall is in the way.
-export function chase({ x,z },yaw,pitch,distance,solids,scale = 1) {
+export function chase({ x,z },yaw,pitch,distance,solids,scale = 1,{ height = 0,close = 0 } = {}) {
   const reach = distance*Math.cos(pitch), side = 0.42, cx = Math.cos(yaw), sx = Math.sin(yaw);
   const tx = x+side*cx, tz = z-side*sx, high = 1.5*scale, free = Math.max(0.16,freeWay(solids,x,z,tx+sx*reach,tz+cx*reach));
-  return { target:[tx,high,tz],eye:[x+(tx+sx*reach-x)*free,Math.max(0.25,high+distance*Math.sin(pitch)*free),z+(tz+cx*reach-z)*free] };
+  // Pivot at eye level indoors. Keep looking along yaw even when the eye reaches the walker.
+  const up = height+high+0.12*scale*close, back = free*(1-close)**1.8, forward = 2*close;
+  const lift = 0.53*Math.sin(Math.PI*close**1.7);
+  return { target:[x+(tx-x)*(1-close)-sx*forward*Math.cos(pitch),up+lift-forward*Math.sin(pitch),z+(tz-z)*(1-close)-cx*forward*Math.cos(pitch)],
+    eye:[x+(tx+sx*reach-x)*back,Math.max(height+0.25,up+lift+distance*Math.sin(pitch)*back),z+(tz+cx*reach-z)*back] };
 }

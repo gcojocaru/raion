@@ -1,13 +1,14 @@
 // What stands in the way, seen from above: boxes { x,z,w,d,turn } and posts { x,z,r }. Metres.
-// `tall` ones also stop the camera.
+// `tall` ones also stop the camera. Optional above/below limits refer to foot height.
 const local = (s,x,z) => {
   const c = Math.cos(s.turn ?? 0), n = Math.sin(s.turn ?? 0), dx = x-s.x, dz = z-s.z;
   return [c*dx-n*dz,n*dx+c*dz,c,n];
 };
 
 // Move a person of radius r out of everything they touch.
-export function pushOut(solids,x,z,r) {
+export function pushOut(solids,x,z,r,height = 0) {
   for (let round=0;round<3;round++) for (const s of solids) {
+    if (height<s.above || height>s.below) continue;
     if (s.r!==undefined) {
       const dx = x-s.x, dz = z-s.z, d = Math.hypot(dx,dz), gap = s.r+r-d;
       if (gap>0) { const k = d>1e-6 ? gap/d : 0; x += d>1e-6 ? dx*k : gap; z += dz*k; }

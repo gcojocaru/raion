@@ -1,26 +1,31 @@
 // The neighbourhood: two housing blocks, a shop, garages, a playground and the paths people have worn between them.
-// x runs along the long block to the right, z towards the road. Everything lies on level ground.
+// x runs along the long block to the right, z towards the road.
 import * as THREE from 'three';
 import { Stock, surface, snowy } from './stock.js';
 import { makeMaterials, groundMaterial } from './materials.js';
+import { ENTRY, BACK, HALF, stairAt } from './stair-plan.js';
+import { stairwell } from './stairwell.js';
 import { block, horizon } from './blocks.js';
 import { renderRoadsideTrees } from './roadside-trees.js';
 import { flowUniforms, makeTex } from './world-kit.js';
 import { seeded } from './geom.js';
 import { flow } from './light.js';
+import { SHELTER } from './fall.js';
 import { board, font } from './board.js';
+import { STREET, STAIRS, SHOP, DEAD, FAILING } from './power.js';
 import { cars, trolleyLine } from './street.js';
 
 const SIZE = 170;
-export const YARD = { left:-49,right:55,far:-23.6,near:45 };
+export const YARD = { left:-49,right:55,far:-23.6,near:45,floorAt:stairAt,farAt:x=>Math.abs(x-ENTRY.x)<HALF ? ENTRY.z-BACK : YARD.far };
 // Where the residents stand, with the way each one looks.
 export const START = [1.5,4.5];
 
 export function buildDistrict(scene) {
   const stock = new Stock(makeMaterials()), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene };
-  block(kit,{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77 });
-  block(kit,{ x:-58,z:12,turn:Math.PI/2,sections:4,floors:5,tone:'#cbb98f',seed:31,brick:true });
-  block(kit,{ x:70,z:4,turn:-Math.PI/2,sections:4,floors:9,tone:'#a9a396',seed:203 });
+  block(kit,{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
+  block(kit,{ x:-58,z:12,turn:Math.PI/2,sections:4,floors:5,tone:'#cbb98f',seed:31,line:STAIRS+4,brick:true });
+  block(kit,{ x:70,z:4,turn:-Math.PI/2,sections:4,floors:9,tone:'#a9a396',seed:203,line:STAIRS+8 });
+  const lamp = stairwell(kit);
   horizon(stock); shop(kit); garages(kit); playground(kit); yard(kit); cars(kit); const trolley = trolleyLine(kit); vines(kit);
   const ways = plan(doors,solids), trees = plant(scene,solids);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE));
@@ -29,7 +34,9 @@ export function buildDistrict(scene) {
   beyond.position.y = -0.06; scene.add(ground,beyond);
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene);
   // `trolley` is where the trolleybus is and how fast it goes.
-  return { solids,doors,lamps,trolley:null,step(delta,camera) {
+  // Under the crowns the leaves lie thick.
+  const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
+  return { solids,doors,lamps,lamp,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
     trees.forEach(update=>update(camera.position.x,camera.position.z)); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22);
   } };
@@ -69,7 +76,7 @@ function shop(kit) {
   for (const [x,w] of pillars) { stock.box('brick',[x,(low+top)/2,f-0.18],[w,top-low,0.36],'#c4ae84'); stock.box('plaster',[x,low/2,f-0.16],[w,low,0.38],'#c2561f'); }
   for (const [x,w] of gaps) {
     stock.box('plaster',[x,low/2,f-0.16],[w,low,0.38],'#c2561f'); stock.box('concrete',[x,low+0.02,f+0.02],[w+0.1,0.06,0.5],'#a19b8d');
-    stock.box('pane',[x,(low+top)/2,f-0.3],[w,top-low,0.02],'#ffffff',undefined,[pick(),4,w,top-low]);
+    stock.box('pane',[x,(low+top)/2,f-0.3],[w,top-low,0.02],'#ffffff',undefined,[pick(),4+10*SHOP,w,top-low]);
     // Shelves of bottles stand right behind the bars, as in every shop that spring.
     for (let r=0;r<2;r++) {
       stock.box('wood',[x,low+0.12+0.78*r,f-0.2],[w-0.15,0.03,0.17],'#a78358');
@@ -84,7 +91,7 @@ function shop(kit) {
   // White double door, one leaf standing open on the dark.
   stock.box('tar',[door,top/2,f-0.32],[2,top,0.04],'#080706');
   stock.box('oldpaint',[door-0.5,1.18,f-0.1],[0.98,2.3,0.06],'#d9d3c3'); stock.box('oldpaint',[door+0.98,1.18,f+0.36],[0.06,2.3,0.92],'#d9d3c3');
-  stock.box('pane',[door,2.68,f-0.12],[1.96,0.66,0.05],'#ffffff',undefined,[0.4,4,1.96,0.66]);
+  stock.box('pane',[door,2.68,f-0.12],[1.96,0.66,0.05],'#ffffff',undefined,[0.4,4+10*SHOP,1.96,0.66]);
   stock.box('concrete',[door,0.09,f+0.9],[4,0.18,1.8],'#9a9487'); stock.box('concrete',[door,0.045,f+1.95],[4.6,0.09,0.5],'#8f897d');
   // A white canopy along the front carries the name.
   stock.box('plaster',[0,H-0.1,f+0.75],[W+0.8,0.52,1.7],'#d7d2c4'); stock.box('metal',[0,H+0.19,-0.1],[W+0.9,0.06,D+3.4],'#77746b');
@@ -95,11 +102,11 @@ function shop(kit) {
   board(kit,[5.02,1.75,f+0.02],[0.62,0.86],(c,w,h)=>{ c.fillStyle = '#e2dcc8'; c.fillRect(0,0,w,h); c.fillStyle = '#25211c'; c.textAlign = 'center'; c.font = font(h*0.12); c.fillText('MAGAZIN nr. 14',w/2,h*0.17,w*0.9); c.font = font(h*0.1,400); ['8 – 19','pauza · обед','13 – 14','închis duminică','выходной вс.'].forEach((t,i)=>c.fillText(t,w/2,h*(0.34+0.135*i),w*0.85)); });
   // Notices, some of them half torn away.
   for (let i=0;i<13;i++) stock.box('linen',[(i%2 ? 1.75 : -5.35)+(pick()-0.5)*0.55,1.3+0.95*pick(),f+0.012+0.002*i],[0.16+0.1*pick(),0.12+0.16*pick(),0.004],['#ddd6c2','#cfc7ae','#d9d3c8'][i%3],[0,0,(pick()-0.5)*0.35],[0.1,0,0,0]);
-  for (const x of [-8,0,8]) { stock.box('metal',[x,H-0.4,f+0.9],[0.9,0.09,0.16],'#c9c6bd'); stock.box('bulb',[x,H-0.46,f+0.9],[0.8,0.03,0.1],'#eef3e4'); }
+  for (const x of [-8,0,8]) { stock.box('metal',[x,H-0.4,f+0.9],[0.9,0.09,0.16],'#c9c6bd'); stock.box('bulb',[x,H-0.46,f+0.9],[0.8,0.03,0.1],'#eef3e4',undefined,[SHOP,0,0,0]); }
   // Crates by the wall, a bin, a sack of something.
   for (const [x,y,r] of [[-11.9,0,0.1],[-11.9,0.33,-0.05],[-11.1,0,0.3],[-11.95,0.66,0.2]]) crate(stock,x,y,f+0.6,r);
   bin(stock,1.2,f+0.8);
-  const spot = [X-f-1.6,3.5,Z]; lamps.push(spot);
+  const spot = [X-f-1.6,3.5,Z,SHOP]; lamps.push(spot);
 }
 function crate(stock,x,y,z,turn) {
   for (let k=0;k<3;k++) for (const s of [-1,1]) stock.box('wood',[x+s*0.2*Math.sin(turn),y+0.06+0.1*k,z+s*0.2*Math.cos(turn)],[0.56,0.08,0.015],'#9a7a50',[0,turn,0]);
@@ -182,11 +189,13 @@ function yard(kit) {
   bench(kit,-7,19.5,Math.PI,'#6b4a35'); bench(kit,2.5,24,0.5); bench(kit,-24,8,Math.PI/2);
   // Concrete lamp posts, with wires sagging between them.
   const posts = [[-30,-10.6],[-6,-10.6],[18,-10.6],[33.2,34],[-42.6,14],[8,43.6],[-22,43.6]];
+  // Two of them died years ago and one is about to.
+  const lines = [STREET,DEAD,FAILING,STREET,DEAD,STREET,STREET];
   stock.at(); const heads = posts.map(([x,z],i)=>{
     stock.add('cone','concrete',[x,3.6,z],[0.26,7.2,0.26],'#a5a094'); solids.push({ x,z,r:0.16 });
     const side = i===3 ? [-1,0] : i===4 ? [-1,0] : i>4 ? [0,1] : [0,-1], hx = x+1.35*side[0], hz = z+1.35*side[1];
-    stock.bar('metal',[x,6.9,z],[hx,7.35,hz],0.06,'#6e6b63'); stock.box('metal',[hx,7.36,hz],[0.32,0.14,0.42],'#77746c'); stock.add('ball','bulb',[hx,7.26,hz],[0.24,0.16,0.3],'#fff0d2');
-    lamps.push([hx,7.1,hz]); return [x,7,z];
+    stock.bar('metal',[x,6.9,z],[hx,7.35,hz],0.06,'#6e6b63'); stock.box('metal',[hx,7.36,hz],[0.32,0.14,0.42],'#77746c'); stock.add('ball','bulb',[hx,7.26,hz],[0.24,0.16,0.3],'#fff0d2',undefined,[lines[i],0,0,0]);
+    lamps.push([hx,7.1,hz,lines[i]]); return [x,7,z];
   });
   for (const [a,b] of [[0,1],[1,2],[2,3],[0,4],[3,5],[5,6],[4,6]]) for (const o of [0,0.3]) {
     let last; for (let i=0;i<=10;i++) { const t = i/10, p = heads[a].map((v,d)=>v+(heads[b][d]-v)*t); p[1] -= o+4*0.75*t*(1-t); if (last) stock.bar('tar',last,p,0.016,'#1c1b1a'); last = p; }
@@ -204,11 +213,11 @@ function plant(scene,solids) {
     const pick = seeded(3); c.fillStyle = '#cfcac0'; c.fillRect(0,0,w,h);
     for (let i=0;i<90;i++) { c.fillStyle = `rgba(30,26,24,${0.35+0.6*pick()})`; const x = pick()*w, y = pick()*h, r = 2+13*pick()**2; for (const o of [-w,0,w]) { c.beginPath(); c.ellipse(x+o,y,r,0.5+1.7*pick(),0.12*(pick()-0.5),0,7); c.fill(); } }
   });
-  // [x, z, size, model, width, autumn]: tall poplars by the blocks, broad crowns in the yard, one dark spruce.
-  const poplars = [[-34,-9.2,2.1],[-23,-9.4,1.9],[-12.5,-9,2.2],[24,-9.3,2],[-41.5,22,2],[-41.8,31,1.8],[34.5,-8,1.9],[-14,43,2],[22,42.6,2.1],[-2,42.8,1.8]].map(([x,z,s])=>[x,z,s,0,0.5,true]);
-  const others = [[-27,3,1.25,0,1,true],[-5,27,1.35,0,1.1,true],[20,3,1.2,0,1,true],[4,34,1.15,0,1,true],[-31,20,1.3,0,1.1,true],[22,22.5,1.05,2,0.9,false],[35.5,1.5,1.3,1,0.9,false],[-22,27,1.4,1,0.9,false],[-1,12,1.05,2,0.8,false],
-    [-76,-32,1.6,0,1,true],[46,-24,1.7,0,1,true],[-52,-34,1.8,0,0.9,true],[52,44,1.5,0,1,true],[-60,54,1.7,0,1,true],[-30,56,1.6,0,1,true],[0,57,1.5,0,1,true],[30,56,1.8,0,1,true],[66,58,1.6,0,1,true]];
-  const birches = [[13.5,8,1.15],[15.2,10.4,1],[12.4,11.2,1.05],[-30,12,1.1],[-32,14.5,1.2],[6,20.5,1.1],[-3.5,-8.6,1.2],[8.5,-8.4,1.1]].map(([x,z,s])=>[x,z,s,0,0.62,true]);
+  // [x, z, size, model, width]: tall poplars by the blocks, broad crowns in the yard, one dark spruce. By November only the spruce is green.
+  const poplars = [[-34,-9.2,2.1],[-23,-9.4,1.9],[-12.5,-9,2.2],[24,-9.3,2],[-41.5,22,2],[-41.8,31,1.8],[34.5,-8,1.9],[-14,43,2],[22,42.6,2.1],[-2,42.8,1.8]].map(([x,z,s])=>[x,z,s,2,0.5]);
+  const others = [[-27,3,1.25,2,1],[-5,27,1.35,2,1.1],[20,3,1.2,2,1],[4,34,1.15,2,1],[-31,20,1.3,2,1.1],[22,22.5,1.05,2,0.9],[35.5,1.5,1.3,1,0.9],[-22,27,1.4,1,0.9],[-1,12,1.05,2,0.8],
+    [-76,-32,1.6,2,1],[46,-24,1.7,2,1],[-52,-34,1.8,2,0.9],[52,44,1.5,2,1],[-60,54,1.7,2,1],[-30,56,1.6,2,1],[0,57,1.5,2,1],[30,56,1.8,2,1],[66,58,1.6,2,1]];
+  const birches = [[13.5,8,1.15],[15.2,10.4,1],[12.4,11.2,1.05],[-30,12,1.1],[-32,14.5,1.2],[6,20.5,1.1],[-3.5,-8.6,1.2],[8.5,-8.4,1.1]].map(([x,z,s])=>[x,z,s,2,0.62]);
   for (const [x,z,s] of [...poplars,...others,...birches]) solids.push({ x,z,r:0.2*s });
   return [renderRoadsideTrees(scene,[...poplars,...others],ground,wear,60),renderRoadsideTrees(scene,birches,ground,wear,60,birchBark)];
 }
@@ -232,7 +241,7 @@ function grass(scene,ways,solids) {
     if (r+b>0.05 || pick()<d*1.6 || solids.some(s=>s.w>2.5 && s.tall && Math.abs(x-s.x)<(s.turn ? s.d : s.w)/2 && Math.abs(z-s.z)<(s.turn ? s.w : s.d)/2)) continue;
     const thick = Math.sin(x*0.31+2*Math.sin(z*0.17))*Math.sin(z*0.37); if (pick()>0.75+0.5*thick) continue;
     m.position.set(x,0,z); m.rotation.y = 6.3*pick(); m.scale.setScalar(0.4+0.75*pick()**1.6); m.updateMatrix(); mesh.setMatrixAt(n,m.matrix);
-    mesh.setColorAt(n++,c.set(['#8b8349','#76793e','#a39656','#5f6b35'][Math.floor(pick()*4)]));
+    mesh.setColorAt(n++,c.set(['#7d7551','#696848','#8f8560','#575a3c'][Math.floor(pick()*4)]));
   }
   mesh.count = n; mesh.receiveShadow = true; mesh.name = 'grass'; scene.add(mesh);
 }
@@ -252,7 +261,7 @@ function turf(scene,ways) {
       transformed.xz += where-seat+transformed.y*transformed.y*vec2(2.2,0.9)*(0.4+2.0*wind)*sin(now*1.7+where.x*1.3+where.y*0.9);`);
     shader.fragmentShader = 'varying float vUp; varying vec2 vWhere;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb *= (0.62+7.5*vUp)*(0.85+0.2*sin(vWhere.x*0.7)*sin(vWhere.y*0.5));').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal *= faceDirection;'); };
   const mesh = new THREE.InstancedMesh(g,snowy(material,0.6),count), m = new THREE.Matrix4(), c = new THREE.Color();
-  for (let n=0;n<count;n++) { mesh.setMatrixAt(n,m.makeTranslation(2*R*pick(),0,2*R*pick())); mesh.setColorAt(n,c.set(['#7d7a43','#66703a','#968a52','#57632f','#8a7c4a'][Math.floor(pick()*5)])); }
+  for (let n=0;n<count;n++) { mesh.setMatrixAt(n,m.makeTranslation(2*R*pick(),0,2*R*pick())); mesh.setColorAt(n,c.set(['#716b4b','#5d6040','#857b57','#50543a','#7a6e4c'][Math.floor(pick()*5)])); }
   mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = 'turf'; scene.add(mesh);
   return camera => { const d = new THREE.Vector3(); camera.getWorldDirection(d); around.value.set(camera.position.x+d.x*6,camera.position.z+d.z*6); };
 }
@@ -265,18 +274,17 @@ function leaf() {
 
 // People on the ground floor grow grapes on a frame of pipes and wire in front of their windows. [x, z, turn, width]
 function vines({ scene,stock,solids }) {
-  const pick = seeded(1812), tones = ['#5d6b2c','#76752f','#93812f','#a06a2a','#8a3f22','#4f6130'].map(v=>new THREE.Color(v)), leaves = [], m = new THREE.Object3D(), base = new THREE.Matrix4();
+  const pick = seeded(1812), tones = ['#5a4a2c','#6b5530','#4d3a26','#5f3a22','#4a3226','#54492f'].map(v=>new THREE.Color(v)), leaves = [], m = new THREE.Object3D(), base = new THREE.Matrix4();
   for (const [x,z,turn,w] of [[-51.95,-3,Math.PI/2,5.4],[-51.95,12,Math.PI/2,5.6],[-51.95,27,Math.PI/2,5.4],[-19.5,-23.95,0,5],[16.5,-23.95,0,5]]) {
     const deep = 1.35, high = 2.7; stock.at(x,z,turn); base.copy(stock.base);
     for (const e of [-1,0,1]) { stock.bar('oldpaint',[e*w/2,0,deep],[e*w/2,high,deep],0.05,'#4d6a6b','tube'); stock.bar('oldpaint',[e*w/2,high,deep],[e*w/2,high+0.25,0.05],0.04,'#4d6a6b','tube'); solids.push({ x:x+Math.cos(turn)*e*w/2+Math.sin(turn)*deep,z:z-Math.sin(turn)*e*w/2+Math.cos(turn)*deep,r:0.05 }); }
     for (let k=0;k<4;k++) stock.bar('metal',[-w/2,high+0.08*k,deep-0.42*k],[w/2,high+0.08*k,deep-0.42*k],0.012,'#6b675e');
     for (const y of [0.9,1.8]) stock.bar('metal',[-w/2,y,deep],[w/2,y,deep],0.01,'#6b675e');
     for (const e of [-0.92,-0.1,0.75]) { let at = [e*w/2,0,deep-0.08]; for (let k=1;k<=6;k++) { const next = [e*w/2+0.13*Math.sin(k*1.9+e*7),k*high/6,deep-0.05+0.05*Math.cos(k*2.3)]; stock.bar('wood',at,next,0.05-0.004*k,'#4a382a'); at = next; } }
-    for (let i=0;i<1500;i++) {
+    for (let i=0;i<210;i++) {
       const u = pick()-0.5, roof = pick()<0.62, t = pick(), clump = 0.5+0.5*Math.sin(u*w*2.1+x+z), y = roof ? high+0.27*t+0.1*(pick()-0.3) : high-(0.35+1.7*clump)*pick()**1.5;
       m.position.set(u*w*1.06,y,roof ? deep*(1.08-t) : deep+0.16*(pick()-0.4)); m.rotation.set((roof ? 0.2 : 1.05)+0.8*(pick()-0.5),6.3*pick(),0.8*(pick()-0.5)); m.scale.setScalar(1.25+1.1*pick()); m.updateMatrix(); leaves.push([base.clone().multiply(m.matrix),tones[Math.floor(6*pick()**1.4)]]);
     }
-    for (let i=0;i<9;i++) { const gx = (pick()-0.5)*w*0.9, gz = deep*(0.25+0.7*pick()); for (let k=0;k<22;k++) { const f = k/22, r = 0.055*(1-f)*Math.sqrt(pick()), a = 6.3*pick(); stock.add('ball','rubber',[gx+r*Math.cos(a),high-0.04-0.19*f,gz+r*Math.sin(a)],[0.026,0.028,0.026],k%3 ? '#2b1a36' : '#3d2748'); } }
   }
   const mesh = new THREE.InstancedMesh(leaf(),snowy(new THREE.MeshStandardMaterial({ roughness:0.8,side:THREE.DoubleSide }),0.8),leaves.length); leaves.forEach(([at,tone],i)=>{ mesh.setMatrixAt(i,at); mesh.setColorAt(i,tone); });
   mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'vines'; scene.add(mesh);
@@ -284,7 +292,7 @@ function vines({ scene,stock,solids }) {
 
 // Leaves on the ground, and a few still coming down around the camera.
 function fallen(scene,ways,solids) {
-  const pick = seeded(404), tones = ['#b98a2c','#a4601f','#8a4a1c','#c7a43c','#6f4a24','#9c7a2a'].map(v=>new THREE.Color(v));
+  const pick = seeded(404), tones = ['#6e5227','#5b3a1e','#4a2c18','#7d6633','#3f2c1b','#5f4a26'].map(v=>new THREE.Color(v));
   const g = leaf();
   const material = new THREE.MeshStandardMaterial({ roughness:0.8,side:THREE.DoubleSide }), count = 15000, m = new THREE.Object3D();
   const lying = new THREE.InstancedMesh(g,snowy(material.clone(),0.35),count);
@@ -296,13 +304,16 @@ function fallen(scene,ways,solids) {
     lying.setMatrixAt(n,m.matrix); lying.setColorAt(n,tones[Math.floor(pick()*6)]);
   }
   lying.receiveShadow = true; lying.name = 'leaves'; scene.add(lying);
-  const air = material.clone(), falling = new THREE.InstancedMesh(g,air,90), box = { value:new THREE.Vector3() };
-  air.onBeforeCompile = shader => { Object.assign(shader.uniforms,{ now:flow.now,blown:flow.blown,around:box }); shader.vertexShader = 'uniform float now, blown; uniform vec3 around;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  const air = material.clone(), falling = new THREE.InstancedMesh(g,air,14), box = { value:new THREE.Vector3() };
+  air.onBeforeCompile = shader => { Object.assign(shader.uniforms,{ now:flow.now,blown:flow.blown,around:box }); shader.vertexShader = SHELTER+'uniform float now, blown; uniform vec3 around;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     vec3 seat = instanceMatrix[3].xyz; float spin = now*(1.3+fract(seat.x)*2.2)+seat.z; mat2 r1 = mat2(cos(spin),sin(spin),-sin(spin),cos(spin));
     vec3 transformed = position; transformed.xy = r1*transformed.xy; transformed.yz = r1*transformed.yz;
     vec3 drift = seat+vec3(blown+0.5*sin(now*1.1+seat.y*3.0),-now*(0.55+0.4*fract(seat.y)),0.45*sin(now*0.9+seat.x));
-    drift = mod(drift-around+vec3(16.0,0.0,16.0),vec3(32.0,9.0,32.0))-vec3(16.0,0.0,16.0)+vec3(around.x,0.0,around.z); transformed += drift-seat;`); };
-  for (let n=0;n<90;n++) { falling.setMatrixAt(n,m.matrix.makeTranslation(32*pick(),9*pick(),32*pick())); falling.setColorAt(n,tones[Math.floor(pick()*6)]); }
+    drift = mod(drift-around+vec3(16.0,0.0,16.0),vec3(32.0,9.0,32.0))-vec3(16.0,0.0,16.0)+vec3(around.x,0.0,around.z);
+    // Collapse all vertices of a sheltered leaf together, even when seen from the yard.
+    if (sheltered(drift)) transformed = vec3(0.0);
+    transformed += drift-seat;`); };
+  for (let n=0;n<14;n++) { falling.setMatrixAt(n,m.matrix.makeTranslation(32*pick(),9*pick(),32*pick())); falling.setColorAt(n,tones[Math.floor(pick()*6)]); }
   falling.frustumCulled = false; falling.name = 'falling_leaves'; scene.add(falling);
   return camera => box.value.set(camera.position.x,0,camera.position.z);
 }

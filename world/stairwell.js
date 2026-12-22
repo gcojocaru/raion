@@ -1,0 +1,307 @@
+// The stairwell in the north block. Everything here is measured from the doorstep.
+import * as THREE from 'three';
+import { Stock, surface } from './stock.js';
+import { makeTex } from './world-kit.js';
+import { board, font } from './board.js';
+import { seeded } from './geom.js';
+import { ENTRY, BASE, HALF, BACK, JAMB, WINDOW, FLIGHT, LEVELS, END, RISE, FLOOR, TOP } from './stair-plan.js';
+
+const lamp = [0.28,2.29,-3.06], green = '#327954', iron = '#3b4940', brown = '#683723';
+const plaster = '#e5d9be', ceiling = TOP+FLOOR;
+const rearLamp = [0,2.36,-8.14], windowLamp = [0,2.36,-2.98];
+
+// Light only the surfaces on the same storey. Each bay repeats vertically,
+// so the upstairs fixtures cost no extra point lights across the whole yard.
+function interior(options) {
+  return surface({ indoor:true,...options,age:options.age+`
+    {
+      vec3 local = vSpot-vec3(${ENTRY.x},${BASE},${ENTRY.z.toFixed(1)});
+      float storey = ${FLOOR}, line = max(0.0,power[${ENTRY.line}]);
+      vec3 light = vec3(0.0);
+      for (int i=0; i<2; i++) {
+        bool rear = i==0;
+        float floorY = rear ? ${RISE} : 0.0;
+        floorY += storey*clamp(floor((local.y-floorY+0.025)/storey),rear ? 0.0 : 1.0,${LEVELS-1}.0);
+        vec3 ray = (rear ? vec3(${rearLamp.map(v=>v.toFixed(2))}) : vec3(${windowLamp.map(v=>v.toFixed(2))}))+vec3(0.0,floorY,0.0)-local;
+        float dist = dot(ray,ray);
+        float diffuse = 0.17+0.83*max(0.0,dot(normalize(ray),vOut));
+        light += line*vec3(1.0,0.69,0.38)*diffuse*(rear ? 1.2 : 0.58)/(0.6+dist);
+      }
+      if (local.y>storey-0.01) light += vec3(0.16,0.22,0.29)*(1.0-0.94*dusk)*smoothstep(-6.0,-1.3,local.z);
+      glow += paint*light;
+    }` });
+}
+
+// Enamel up to the waist, whitewash above. A fine dark line follows the stairs.
+function materials() {
+  const wall = interior({ map:'plastered_wall_02.jpg',normal:'plastered_wall_02_nor.jpg',size:2.6,depth:0.65,age:`
+    vec3 p = vSpot-vec3(${ENTRY.x},${BASE},${ENTRY.z.toFixed(1)});
+    float rise = clamp((-p.z${FLIGHT.start})*${FLIGHT.rise/FLIGHT.run},0.0,${RISE});
+    if (p.x>${FLIGHT.right}) rise = -rise;
+    rise += ${FLOOR}*floor((p.y-rise+0.06)/${FLOOR});
+    float h = p.y-rise, edge = h+0.015*grain(at*5.0)+0.006*grain(at*36.0);
+    float flakes = cloud(at*vec2(4.0,6.0))*0.64+0.36*cloud(at*32.0);
+    if (edge<1.51) {
+      paint *= edge>1.48 || h<0.12 ? vec3(0.04,0.12,0.08) : vec3(0.075,0.48,0.29);
+      rough = 0.57;
+    }
+    float chip = smoothstep(0.677,0.704,flakes+0.09*(1.0-smoothstep(0.0,0.55,h)));
+    paint = mix(paint,vec3(0.31,0.26,0.19)*(0.6+0.8*grain(at*50.0)),chip);
+    paint *= 0.45+0.55*smoothstep(0.0,0.45,h);
+    paint *= 0.68+0.42*cloud(at*vec2(3.4,0.55));
+    // Smoke curled up from two adjacent letter slots.
+    if (p.y<2.77 && p.x>0.5 && p.z<-4.15 && p.z>-4.4) {
+      float smoke = abs(p.x-1.35+0.12*sin(p.y*4.0)) + 0.52*abs(p.y-1.62);
+      float soot = 1.0-smoothstep(0.58,1.3,smoke+0.65*(cloud(at*5.0)-0.5));
+      paint *= mix(vec3(1.0),vec3(0.032,0.022,0.018),soot);
+    }` });
+  const slab = interior({ map:'concrete_pavement_02.jpg',normal:'concrete_pavement_02_nor.jpg',size:1.8,rough:0.78,age:`
+    vec2 joint = abs(fract(at/0.4)-0.5);
+    if (vOut.y>0.9 && abs(vSpot.y-${BASE})<0.01) paint *= 0.61+0.39*smoothstep(0.002,0.012,min(joint.x,joint.y));
+    paint *= 0.65+0.48*cloud(at*2.7);` });
+  const paint = interior({ rough:0.6,age:`
+    float rust = smoothstep(0.595,0.68,cloud(at*9.0)*0.65+cloud(at*47.0)*0.35);
+    paint = mix(paint,vec3(0.16,0.063,0.027),rust);
+    paint *= 0.64+0.62*grain(at*38.0);` });
+  const vinyl = interior({ rough:0.56,age:`
+    vec2 stitch = abs(fract(vec2(at.x*5.0+at.y*3.3,at.x*5.0-at.y*3.3))-0.5);
+    paint *= (0.58+0.48*smoothstep(0.0,0.09,min(stitch.x,stitch.y)))*(0.8+0.36*grain(at*145.0));
+    paint = mix(vec3(0.4,0.26,0.115),paint,smoothstep(0.035,0.055,length(stitch)));` });
+  const bulb = surface({ indoor:true,rough:0.32,extra:true,age:`glow = vec3(5.5,3.3,1.25)*vExtra.x*max(0.0,power[${ENTRY.line}]);` });
+  const glass = interior({ transparent:true,opacity:0.14,depthWrite:false,rough:0.32,age:`
+    float streak = grain(at*vec2(90.0,2.0))*cloud(at*vec2(14.0,1.0));
+    diffuseColor.a *= 0.32+streak*2.0;
+    glow += vec3(0.15,0.17,0.19)*(1.0-dusk);` });
+  glass.userData.noShadow = true;
+  const mat = interior({ rough:1,age:`
+    vec2 border = abs(vFace-0.5);
+    float binding = max(border.x,border.y);
+    paint *= 0.6+0.5*grain(at*135.0);
+    if (binding>0.415 && binding<0.46) paint *= 2.1;
+    else paint *= 0.72+0.36*step(0.45,fract(vFace.y*22.0));` });
+  return { wall,slab,paint,vinyl,glass,mat,bulb,mail:mailFaces(),numbers:numberPlates() };
+}
+
+export function stairwell(kit) {
+  const { scene,stock } = kit;
+  stock.at(ENTRY.x,ENTRY.z,0,BASE);
+  for (const s of [-1,1]) {
+    stock.box('oldpaint',[s*(JAMB-0.03),1.11,0.36],[0.07,2.22,0.76],brown);
+    stock.bar('metal',[s*0.68,0.94,0.65],[s*0.68,1.2,0.65],0.035,'#92856a');
+    stock.box('metal',[s*JAMB,1.12,-0.025],[0.055,2.24,0.1],iron);
+  }
+  board(kit,[1.08,1.72,0.025],[0.48,0.55],(c,w,h)=>{
+    c.fillStyle = '#1f435a'; c.fillRect(0,0,w,h); c.strokeStyle = c.fillStyle = '#eee6cd'; c.lineWidth = 3; c.strokeRect(5,5,w-10,h-10);
+    c.textAlign = 'center'; c.font = font(h*0.56); c.fillText('3',w/2,h*0.61); c.font = font(h*0.14); c.fillText('73 – 108',w/2,h*0.84);
+  });
+
+  const room = new Stock(materials()).at(ENTRY.x,ENTRY.z,0,BASE);
+  room.box('slab',[0,-0.095,-BACK/2],[2*HALF,0.2,BACK],'#9c9180');
+  room.box('slab',[0,ceiling,-BACK/2],[2*HALF,0.18,BACK],'#b9ad96');
+  room.box('wall',[0,ceiling/2,-BACK-0.05],[2*HALF,ceiling,0.1],plaster);
+  for (const s of [-1,1]) {
+    // End at the return wall so the painted edge stays behind the neighbouring flat's window.
+    room.box('wall',[s*(HALF+0.05),ceiling/2,-(BACK+1.25)/2],[0.1,ceiling,BACK-1.25],plaster);
+    room.box('wall',[s*(HALF+JAMB)/2,1.39,-1.27],[HALF-JAMB,2.78,0.07],'#e5d9be');
+    room.box('wall',[s*(JAMB-0.01),1.12,-0.65],[0.032,2.24,1.3],'#d3c9ae');
+  }
+  room.box('wall',[0,2.51,-1.27],[JAMB*2,0.54,0.07],'#e5d9be');
+  room.box('wall',[(HALF+FLIGHT.right)/2,1.32,FLIGHT.start-0.06],[HALF-FLIGHT.right,2.64,0.12],'#e5d9be');
+  mailboxes(room);
+  stairStack(room);
+  room.at(ENTRY.x,ENTRY.z,0,BASE);
+  // A fuse box with surface-mounted conduit on the way out.
+  for (const x of [-1.61,-1.54,-1.47]) room.bar('paint',[x,2.78,-1.36],[x,1.94,-1.36],0.032,'#958c74');
+  room.box('paint',[-1.54,1.64,-1.4],[0.59,0.66,0.19],iron);
+  room.box('paint',[-1.54,1.64,-1.51],[0.56,0.63,0.04],'#858878');
+  for (let i=0;i<4;i++) room.box('paint',[-1.54,1.88-i*0.028,-1.536],[0.28,0.014,0.014],'#231c16');
+  room.add('ball','paint',[-1.33,1.57,-1.55],[0.04,0.04,0.04],iron);
+  // A porcelain socket on a length of flex. The same line feeds the flats above it.
+  const [x,y,z] = lamp;
+  room.bar('paint',[x,2.64,z],[x,y+0.12,z],0.016,'#23211f');
+  room.bar('paint',[x,y+0.17,z],[x,y+0.06,z],0.078,'#d2c7af','tube');
+  room.add('ball','bulb',lamp,[0.107,0.15,0.107],'#c1a991',undefined,[1,0,0,0]);
+  const light = new THREE.PointLight('#ffcb86',0,5.6,1.85);
+  light.position.set(ENTRY.x+x,BASE+y,ENTRY.z+z);
+  scene.add(light); room.build(scene);
+  return light;
+}
+
+// One atlas of stencilled numbers for the surviving doors.
+function mailFaces() {
+  const map = makeTex(1024,768,c=>{
+    c.fillStyle = '#fff'; c.fillRect(0,0,1024,768); c.fillStyle = '#262623'; c.font = font(45);
+    for (let i=0;i<16;i++) c.fillText(73+i,256*(i%4)+19,192*Math.floor(i/4)+151);
+  });
+  return surface({ indoor:true,extra:true,rough:0.62,metal:0.18,uniforms:{ labels:{ value:map } },declare:'uniform sampler2D labels;',age:`
+    if (vOut.z>0.7) paint *= texture2D(labels,(vFace+vExtra.xy)/4.0).rgb;
+    float peel = cloud(at*14.0)*0.67+grain(at*100.0)*0.33;
+    paint = mix(paint,vec3(0.19,0.075,0.024),smoothstep(0.56,0.65,peel));
+    vec2 d = at-vec2(${ENTRY.x+1.32},${BASE+1.4});
+    paint *= 0.04+0.96*smoothstep(0.22,0.69,length(d)+0.5*(peel-0.5));` });
+}
+
+function mailboxes(room) {
+  const pick = seeded(733), z = FLIGHT.start+0.19, ash = '#201d19';
+  room.box('paint',[1.38,1.3,z-0.1],[1.52,1.16,0.2],ash);
+  for (let i=0;i<16;i++) {
+    const col = i%4, row = Math.floor(i/4), x = 0.825+col*0.37, y = 1.72-row*0.28;
+    if (i===5 || i===6) {
+      room.box('paint',[x,y,z+0.007],[0.35,0.26,0.014],'#080706');
+      room.box('paint',[x,y-0.12,z+0.088],[0.35,0.024,0.18],ash,[0.18,0.02,0]);
+      if (i===5) room.box('mail',[x-0.08,y-0.05,z+0.16],[0.35,0.26,0.018],ash,[0.12,-1.1,-0.25],[col,3-row,0,0]);
+      continue;
+    }
+    room.box('mail',[x,y,z+0.016],[0.36,0.27,0.023],['#7d938a','#97a9a2','#77898c'][i%3],[0,0,0.04*(pick()-0.5)],[col,3-row,0,0]);
+    room.box('paint',[x,y+0.05,z+0.03],[0.29,0.034,0.01],'#100e0c');
+    room.box('paint',[x,y+0.074,z+0.04],[0.31,0.013,0.03],iron,[0.28,0,0]);
+    room.add('thin','paint',[x+0.11,y-0.06,z+0.032],[0.036,0.015,0.036],'#c7ae7c',[Math.PI/2,0,0]);
+    if (i===3 || i===12) room.box('slab',[x,y+0.075,z+0.066],[0.22,0.084,0.005],'#e5d7b6',[0.87,0,-0.12]);
+  }
+  for (let i=0;i<28;i++) room.box('paint',[0.9+0.98*pick(),0.006,z+0.8*pick()],[0.02+pick()*0.065,0.008,0.04],i%5 ? ash : '#c7b899',[0,pick()*6,0]);
+}
+
+function stairStack(room) {
+  const { start,right } = FLIGHT;
+  // Both risers pass through the flat landings, against the wall before the first tread.
+  const pipeX = -HALF+0.12;
+  for (const z of [start+0.32,start+0.55]) {
+    room.bar('paint',[pipeX,0,z],[pipeX,ceiling,z],0.11,green,'tube');
+    for (let y=0.42;y<ceiling;y+=RISE) {
+      room.bar('paint',[pipeX,y,z],[pipeX,y+0.085,z],0.15,iron,'tube');
+      room.box('paint',[-HALF+0.06,y+0.04,z],[0.12,0.055,0.065],iron);
+    }
+  }
+  room.box('wall',[(HALF+right)/2,0.64,(start+END)/2],[HALF-right,1.28,start-END],iron);
+  for (let floor=0;floor<LEVELS;floor++) {
+    const base = BASE+floor*FLOOR;
+    room.at(ENTRY.x,ENTRY.z,0,base);
+    if (floor) {
+      room.box('slab',[0,-0.08,(start-WINDOW.depth)/2],[2*HALF,0.16,-start-WINDOW.depth],'#9c9180');
+      windowBay(room,floor);
+      fixture(room,windowLamp,0.48);
+    }
+    flight(room,false);
+    room.at(ENTRY.x,ENTRY.z,0,base+RISE);
+    room.box('slab',[0,-0.08,(END-BACK)/2],[2*HALF,0.16,BACK+END],'#918877');
+    fixture(room,rearLamp,0.84);
+    flight(room,true);
+    if (floor===LEVELS-1) {
+      // The upper stair is behind a locked steel grille.
+      for (let x=right;x<=HALF;x+=0.117) room.bar('paint',[x,0,END],[x,2.69,END],0.025,iron);
+      for (const y of [0.07,0.9,2.12,2.64]) room.box('paint',[(HALF+right)/2,y,END],[HALF-right,0.05,0.05],iron);
+      room.box('paint',[right+0.17,1,END-0.036],[0.17,0.23,0.04],brown);
+      // The next flight's underside must rise with the stairs below it.
+      room.box('slab',[(right-HALF)/2,RISE*1.5-0.08,(END+start)/2],
+        [HALF+right,0.16,Math.hypot(start-END,RISE)],'#b9ad96',[Math.atan(RISE/(start-END)),0,0]);
+      room.box('wall',[0,2.1,start],[HALF*2,RISE,0.08],plaster);
+    }
+    apartments(room,floor,base+RISE);
+  }
+  // Ceiling over the highest window.
+  room.at(ENTRY.x,ENTRY.z,0,BASE+LEVELS*FLOOR);
+  room.box('slab',[0,-0.08,(start-WINDOW.depth)/2],[2*HALF,0.16,-start-WINDOW.depth],'#b9ad96');
+}
+
+// Both flights are open underneath. A sloping stringer carries the treads.
+function flight(room,back) {
+  const { start,run,count,rise,right } = FLIGHT, dir = back ? 1 : -1, z0 = back ? END : start;
+  const width = (back ? HALF-right : HALF+right)-0.065, x = back ? HALF-width/2 : width/2-HALF;
+  const rail = right+dir*0.11;
+  room.box('slab',[x,RISE/2-0.095,(start+END)/2],[width,0.16,Math.hypot(start-END,RISE)],'#918876',[-dir*Math.atan(rise/run),0,0]);
+  for (let i=0;i<count;i++) {
+    const z = z0+dir*run*i, h = (i+1)*rise;
+    room.box('slab',[x,h-0.109,z+dir*run/2],[width,0.218,run],'#888175');
+    room.box('slab',[x,h-0.024,z+dir*0.014],[width,0.046,0.074],'#b7ac96');
+  }
+  for (let i=0;i<=count;i++) {
+    const z = z0+dir*run*i;
+    room.bar('paint',[rail,i*rise,z],[rail,i*rise+1,z],i%3 ? 0.023 : 0.048,iron);
+  }
+  for (const h of [0.34,0.96,1.02]) room.bar('paint',[rail,h,z0],[rail,h+RISE,z0+dir*count*run],h>1 ? 0.077 : 0.035,h>1 ? brown : iron);
+}
+
+function fixture(room,position,strength) {
+  const [x,y,z] = position;
+  room.bar('paint',[x,2.66,z],[x,y+0.12,z],0.022,iron);
+  room.add('cone','paint',[x,y+0.1,z],[0.26,0.11,0.26],'#aa9981');
+  room.add('ball','bulb',position,[0.135,0.16,0.135],'#c1a991',undefined,[strength,0,0,0]);
+}
+
+function windowBay(room,floor) {
+  const frame = '#cdc4ab', { half,depth } = WINDOW, pane = -depth+0.05;
+  // Continue the landing into the stair bay. Only the thin facade panel surrounds the glass.
+  for (const s of [-1,1]) {
+    room.box('wall',[s*(HALF+half)/2,1.4,-1.28],[HALF-half,FLOOR,0.06],plaster);
+    room.box('wall',[s*(half+0.03),1.4,-(1.31+depth)/2],[0.06,FLOOR,1.31-depth],plaster);
+    room.box('wall',[s*(half+0.75)/2,1.4,-depth-0.03],[half-0.75,FLOOR,0.06],plaster);
+  }
+  room.box('wall',[0,0.39,-depth-0.03],[1.5,0.78,0.06],plaster);
+  room.box('wall',[0,2.49,-depth-0.03],[1.5,0.62,0.06],plaster);
+  for (const x of [-0.73,0.17,0.73]) room.box('paint',[x,1.48,pane],[0.075,1.4,0.13],frame);
+  for (const y of [0.8,1.86,2.15]) room.box('paint',[0,y,pane],[1.5,0.067,0.135],frame);
+  room.box('glass',[0,1.48,pane],[1.47,1.36,0.008],'#94a09d');
+  room.box('slab',[0,0.77,pane-0.17],[1.75,0.07,0.38],frame);
+  // Someone has left a geranium on the sill.
+  if (floor===1) {
+    const x = 0.52, z = pane-0.24, pick = seeded(73);
+    room.add('cone','paint',[x,0.9,z],[0.22,0.19,0.22],'#a35732',[Math.PI,0,0]);
+    room.add('tube','paint',[x,0.98,z],[0.24,0.045,0.24],'#b66540');
+    room.add('tube','paint',[x,1.005,z],[0.2,0.01,0.2],'#30251d');
+    for (let i=0;i<12;i++) {
+      const tip = [x+0.35*(pick()-0.5),1.06+0.22*pick(),z+0.18*(pick()-0.5)];
+      room.bar('paint',[x,1,z],tip,0.008,'#476138');
+      room.add('ball','paint',tip,[0.11,0.015,0.09],i%2 ? '#526330' : '#3c5b32',[pick(),i,pick()]);
+    }
+  }
+  // Cast iron radiator underneath the window.
+  for (let i=0;i<10;i++) room.box('paint',[-0.49+i*0.108,0.39,pane-0.21],[0.079,0.47,0.14],floor===1 ? '#849380' : '#a8987b');
+  for (const y of [0.22,0.55]) room.bar('paint',[-0.55,y,pane-0.21],[half,y,pane-0.21],0.054,iron);
+}
+
+// Brass numbers and the blue enamel storey markers share one texture.
+function numberPlates() {
+  const map = makeTex(1024,768,(c)=>{
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let i=0;i<16;i++) {
+      const flat = i<12, x = (i%4)*256, y = Math.floor(i/4)*192;
+      c.fillStyle = flat ? '#c5a970' : '#24455b'; c.fillRect(x,y,256,192);
+      c.strokeStyle = c.fillStyle = flat ? '#241e14' : '#f0eadb';
+      c.lineWidth = 6; c.strokeRect(x+9,y+9,238,174);
+      c.font = font(flat ? 135 : 120);
+      c.fillText(flat ? 73+i : i-11,x+128,y+(flat ? 105 : 82));
+      if (!flat) {
+        c.font = font(33);
+        const first = 73+(i-12)*4;
+        c.fillText(first+' – '+(first+3),x+128,y+153);
+      }
+    }
+  });
+  return interior({ extra:true,rough:0.45,uniforms:{ labels:{ value:map } },declare:'uniform sampler2D labels;',
+    age:`paint = texture2D(labels,(vExtra.xy+0.012+vFace*0.976)/4.0).rgb*(0.7+0.5*grain(at*39.0));` });
+}
+
+function apartments(room,floor,y) {
+  const plate = (i,at,w,h) => room.box('numbers',at,[w,h,0.008],'#ffffff',undefined,[i%4,3-Math.floor(i/4),0,0]);
+  plate(12+floor,[0,1.73,-BACK+0.023],0.38,0.37);
+  const finishes = ['#633928','#404b45','#775038','#65312a','#334249','#704133','#8a6745','#483125','#63544a','#514636','#632f27','#425646'];
+  const doors = [[-HALF,-8.15,Math.PI/2],[-1.02,-BACK,0],[1.02,-BACK,0],[HALF,-8.15,-Math.PI/2]];
+  doors.forEach(([dx,dz,turn],index)=>{
+    const i = floor*4+index, tone = finishes[i], hinge = i%2 ? 1 : -1;
+    room.at(ENTRY.x+dx,ENTRY.z+dz,turn,y);
+    room.box('paint',[0,1.09,0.04],[1.16,2.18,0.1],iron);
+    room.box(i%3===1 ? 'paint' : 'vinyl',[0,1.05,0.1],[1.02,2.09,0.08],tone);
+    if (i%3===1) for (const h of [0.52,1.51]) {
+      room.box('paint',[0,h,0.149],[0.78,0.81,0.025],'#292520');
+      room.box('paint',[0,h,0.161],[0.74,0.77,0.017],tone);
+    }
+    plate(i,[0,1.81,0.178],0.158,0.094);
+    room.add('ball','paint',[0,1.53,0.174],[0.043,0.043,0.028],'#c5ae78');
+    room.box('paint',[hinge*0.42,0.94,0.152],[0.085,0.22,0.02],'#c4a16a');
+    room.bar('paint',[hinge*0.42,0.99,0.2],[hinge*0.28,0.99,0.2],0.034,'#b2a082');
+    room.box('paint',[hinge*0.69,1.36,0.03],[0.085,0.12,0.05],'#ccc5b0');
+    room.add('ball','paint',[hinge*0.69,1.36,0.06],[0.042,0.042,0.031],'#30261b');
+    if (i%4!==2) room.box('mat',[0,0.009,0.51],[0.88,0.018,0.48],['#58402b','#514637','#62332a'][i%3],[0,0.04*hinge,0]);
+    if (i%3!==2) room.box('bulb',[0,0.01,0.145],[1.02,0.006,0.006],'#201811',undefined,[0.12,0,0,0]);
+  });
+}

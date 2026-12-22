@@ -1,11 +1,22 @@
 // Rain and snow in a box that goes along with the camera. Every drop keeps its place in the world, so one walks through them.
 import * as THREE from 'three';
+import { ENTRY, HALF, BACK } from './stair-plan.js';
 
 const R = 20, H = 16, N = 20000, wrap = (v,size) => v-size*Math.floor(v/size);
-const PLACE = `
+// Use the final world position, including wind and wrapping, for every outdoor particle.
+export const SHELTER = `
+  bool sheltered(vec3 p) {
+    vec3 q = p-vec3(${ENTRY.x},0.0,${ENTRY.z.toFixed(1)});
+    bool inside = abs(q.x)<${HALF+0.15} && q.z<=0.1 && q.z>=-${BACK+0.1};
+    bool porch = abs(q.x)<1.5 && q.z<=1.75 && q.z>=0.0 && p.y<3.45;
+    return inside || porch;
+  }`;
+const PLACE = SHELTER+`
   uniform vec3 around, gone; varying float vSeen;
   vec3 falling() { return mod(position-gone-vec3(around.x,0.0,around.z)+vec3(${R}.0,0.0,${R}.0),vec3(${2*R}.0,${H}.0,${2*R}.0))-vec3(${R}.0,0.0,${R}.0)+vec3(around.x,0.0,around.z); }
-  float seen(vec3 p) { float d = distance(p,around); return smoothstep(1.3,2.4,d)*(1.0-smoothstep(${(R*0.7).toFixed(1)},${R}.0,d)); }`;
+  float seen(vec3 p) {
+    if (sheltered(p)) return 0.0;
+    float d = distance(p,around); return smoothstep(1.3,2.4,d)*(1.0-smoothstep(${(R*0.7).toFixed(1)},${R}.0,d)); }`;
 
 export function createFall(scene) {
   const make = (Kind,ends,vertexShader,fragmentShader) => {
@@ -25,7 +36,7 @@ export function createFall(scene) {
     void main() { vec3 p = falling(); vSeen = seen(p); p += tip*vec3(-slant,1.0,-0.4*slant)*0.27; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.0); }`,
     'void main() { gl_FragColor = vec4(tone,0.32*vSeen); }');
   const snow = make(THREE.Points,1,`attribute float tip; uniform float now, pixels;
-    void main() { vec3 p = falling(); vSeen = seen(p); p.xz += 0.35*vec2(sin(now*0.7+tip*40.0),cos(now*0.5+tip*61.0)); vec4 q = viewMatrix*vec4(p,1.0);
+    void main() { vec3 p = falling(); p.xz += 0.35*vec2(sin(now*0.7+tip*40.0),cos(now*0.5+tip*61.0)); vSeen = seen(p); vec4 q = viewMatrix*vec4(p,1.0);
       gl_Position = projectionMatrix*q; gl_PointSize = clamp((0.022+0.026*tip)*pixels*projectionMatrix[1][1]/max(0.1,-q.z),1.5,30.0); }`,
     'void main() { gl_FragColor = vec4(tone,0.9*vSeen*smoothstep(0.5,0.12,distance(gl_PointCoord,vec2(0.5)))); }');
   rain.mesh.name = 'rain'; snow.mesh.name = 'snow';

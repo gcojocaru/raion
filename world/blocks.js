@@ -1,35 +1,49 @@
 // The housing: panel blocks with loggias, a brick five-storey one with balconies, and the shapes on the horizon.
 import { seeded } from './geom.js';
+import { ENTRY, BASE, WINDOW, PORCH, JAMB, HALF, FLOOR, LEVELS, TOP, stairWalls } from './stair-plan.js';
 
-const BAY = 3, FLOOR = 2.8, BASE = 0.9;
+const BAY = 3;
 const PATCH = ['#a87f42','#8d5a30','#b9ae94','#71848a','#c0b79f','#9a8f78','#5f7b78','#7a4a33','#cbbf9d','#87906f'];
 const LINEN = ['#d9d4c6','#c7ccd0','#a9b7bd','#c79f98','#d3c79c','#8595a4'];
 
-// One block faces +z. Every section of six bays has its own stairwell. Returns the doors in world space.
-export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone,seed,brick = false }) {
+// One block faces +z. Every section of six bays has its own stairwell. Notes the doors in world space. `line` is the power line of its first stairwell.
+export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone,seed,line,brick = false }) {
   const pick = seeded(seed), any = list => list[Math.floor(pick()*list.length)], wall = brick ? 'stone' : 'panel';
   const plan = brick ? 'LWSWL' : 'LWSWLL', bays = sections*plan.length, long = bays*BAY, tall = BASE+floors*FLOOR;
   const depth = 12, face = depth/2, back = brick ? face-0.3 : face-1.25, deep = face-back;
   stock.at(x,z,turn);
   const shade = () => { const k = 0.94+0.12*pick(); return '#'+tone.match(/\w\w/g).map(v=>Math.min(255,Math.round(parseInt(v,16)*k)).toString(16).padStart(2,'0')).join(''); };
-  stock.box(wall,[0,tall/2,(back-face)/2],[long,tall,depth-deep],tone);
+  const open = turn===0 && z+face===ENTRY.z, centre = ENTRY.x-x;
+  if (open) {
+    // Leave space for the stairwell behind the open door.
+    const gap = HALF+0.06;
+    for (const [a,b,h] of [[-long/2,centre-gap,0],[centre+gap,long/2,0],[centre-gap,centre+gap,BASE+TOP+FLOOR]]) {
+      stock.box(wall,[(a+b)/2,(tall+h)/2,(back-face)/2],[b-a,tall-h,depth-deep],tone);
+    }
+  } else stock.box(wall,[0,tall/2,(back-face)/2],[long,tall,depth-deep],tone);
   stock.box('plaster',[0,BASE/2,back+deep/2],[long,BASE,deep],'#777168');
   for (let b=0;b<bays;b++) {
-    const kind = plan[b%plan.length], cx = (b+0.5)*BAY-long/2;
+    const kind = plan[b%plan.length], on = line+Math.floor(b/plan.length), cx = (b+0.5)*BAY-long/2;
+    const enter = open && cx===centre;
     for (let f=0;f<floors;f++) {
-      const y = BASE+f*FLOOR, colour = shade(), mid = back+deep/2;
+      const y = BASE+f*FLOOR, colour = shade(), window = enter && f>0 && f<LEVELS;
+      const thickness = window ? WINDOW.depth : deep, mid = face-thickness/2;
       const hole = (w,h,sill,k) => {
-        stock.box(wall,[cx,y+sill/2,mid],[BAY,sill,deep],colour);
-        stock.box(wall,[cx,y+(sill+h+FLOOR)/2,mid],[BAY,FLOOR-sill-h,deep],colour);
-        for (const s of [-1,1]) stock.box(wall,[cx+s*(BAY+w)/4,y+sill+h/2,mid],[(BAY-w)/2,h,deep],colour);
-        stock.box('pane',[cx,y+sill+h/2,face-0.2],[w,h,0.05],'#ffffff',undefined,[pick(),k,w,h]);
+        stock.box(wall,[cx,y+sill/2,mid],[BAY,sill,thickness],colour);
+        stock.box(wall,[cx,y+(sill+h+FLOOR)/2,mid],[BAY,FLOOR-sill-h,thickness],colour);
+        for (const s of [-1,1]) stock.box(wall,[cx+s*(BAY+w)/4,y+sill+h/2,mid],[(BAY-w)/2,h,thickness],colour);
+        const seed = pick();
+        if (!window) stock.box('pane',[cx,y+sill+h/2,face-0.2],[w,h,0.05],'#ffffff',undefined,[seed,k+10*on,w,h]);
         stock.box('metal',[cx,y+sill,face+0.02],[w+0.1,0.03,0.24],'#8c8a84',[0.12,0,0]);
       };
       if (kind==='S') {
-        if (f) hole(1.5,0.95,0.1,1);
+        if (window) hole(1.5,1.4,0.78,1);
+        else if (f) hole(1.5,0.95,0.1,1);
         else {
           stock.box(wall,[cx,y+(2.25+FLOOR)/2,mid],[BAY,FLOOR-2.25,deep],colour);
-          for (const s of [-1,1]) stock.box(wall,[cx+s*1.1,y+1.12,mid],[0.8,2.26,deep],colour);
+          const gap = enter ? JAMB : 0.7;
+          for (const s of [-1,1]) stock.box(wall,[cx+s*(BAY/2+gap)/2,y+1.12,mid],[BAY/2-gap,2.26,deep],colour);
+          if (enter) continue;
           stock.box('oldpaint',[cx-0.35,y+1.1,face-0.2],[0.72,2.2,0.06],'#5b3a26'); stock.box('oldpaint',[cx+0.36,y+1.1,face-0.16],[0.7,2.2,0.06],'#61402a');
           for (const s of [-0.09,0.1]) stock.bar('metal',[cx+s,y+0.95,face-0.1],[cx+s,y+1.25,face-0.1],0.03,'#a29a88');
         }
@@ -45,7 +59,7 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
           stock.box('front',[cx,cy+0.5,face+0.98],[2.7,0.95,0.05],paint,undefined,[s,0,0,0]);
           for (const e of [-1,1]) stock.box('front',[cx+e*1.33,cy+0.5,out],[0.05,0.95,0.96],paint,undefined,[s,0,0,0]);
           if (pick()<0.35) {
-            stock.box('pane',[cx,cy+1.65,face+0.97],[2.66,1.35,0.04],'#ffffff',undefined,[pick(),3,2.66,1.35]);
+            stock.box('pane',[cx,cy+1.65,face+0.97],[2.66,1.35,0.04],'#ffffff',undefined,[pick(),3+10*on,2.66,1.35]);
             for (const e of [-1,1]) stock.box('front',[cx+e*1.33,cy+1.65,out],[0.05,1.35,0.96],paint,undefined,[s,0,0,0]);
             stock.box('sheet',[cx,cy+2.36,out],[2.8,0.06,1.1],'#8a8378');
           } else washing(stock,cx,cy+1.9,face+0.8,pick,any);
@@ -54,12 +68,12 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
         // A loggia is a room without a front wall. Some are glazed with whatever could be found.
         stock.box('panel',[cx,y+0.02,mid],[BAY,0.16,deep],'#9b9484');
         for (const s of [-1,1]) stock.box('panel',[cx+s*(BAY/2-0.05),y+FLOOR/2,mid],[0.12,FLOOR,deep],colour);
-        stock.box('pane',[cx-0.45,y+1.58,back+0.02],[1.3,1.4,0.05],'#ffffff',undefined,[pick(),0,1.3,1.4]);
-        stock.box('pane',[cx+0.75,y+1.18,back+0.02],[0.72,2.15,0.05],'#ffffff',undefined,[pick(),2,0.72,2.15]);
+        stock.box('pane',[cx-0.45,y+1.58,back+0.02],[1.3,1.4,0.05],'#ffffff',undefined,[pick(),0+10*on,1.3,1.4]);
+        stock.box('pane',[cx+0.75,y+1.18,back+0.02],[0.72,2.15,0.05],'#ffffff',undefined,[pick(),2+10*on,0.72,2.15]);
         const paint = pick()<0.55 ? any(PATCH) : '#a69d89', s = pick();
         stock.box('front',[cx,y+0.6,face-0.05],[BAY-0.14,1.06,0.07],paint,undefined,[s,0,0,0]);
         stock.box('metal',[cx,y+1.15,face-0.05],[BAY-0.12,0.05,0.1],'#77736a');
-        if (pick()<0.42) stock.box('pane',[cx,y+1.95,face-0.07],[BAY-0.16,1.55,0.04],'#ffffff',undefined,[pick(),3,BAY-0.16,1.55]);
+        if (pick()<0.42) stock.box('pane',[cx,y+1.95,face-0.07],[BAY-0.16,1.55,0.04],'#ffffff',undefined,[pick(),3+10*on,BAY-0.16,1.55]);
         else {
           washing(stock,cx,y+2.35,face-0.35,pick,any);
           if (pick()<0.3) stock.box('wood',[cx+(pick()-0.5)*1.6,y+0.95,back+0.35],[0.5,1.7,0.35],any(['#6c4a2c','#8a7a62','#4d5a5c']));
@@ -68,10 +82,11 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
     }
     // Tarred joints between the panels.
     if (!brick && kind!=='L') for (let f=0;f<=floors;f++) {
-      stock.box('tar',[cx,BASE+f*FLOOR,face+0.004],[BAY,0.035+0.035*pick(),0.012],'#4b463e');
+      const seam = 0.035+0.035*pick();
+      if (!enter || f) stock.box('tar',[cx,BASE+f*FLOOR,face+0.004],[BAY,seam,0.012],'#4b463e');
       if (f<floors) for (const s of [-1,1]) stock.box('tar',[cx+s*BAY/2,BASE+(f+0.5)*FLOOR,face+0.004],[0.035+0.03*pick(),FLOOR,0.012],'#4b463e');
     }
-    if (kind==='S') entrance(stock,cx,face,Math.floor(b/plan.length)+1,pick);
+    if (kind==='S') entrance(stock,cx,face,Math.floor(b/plan.length)+1,pick,on);
   }
   if (!brick) for (const s of [-1,1]) {
     for (let f=0;f<=floors;f++) stock.box('tar',[s*(long/2+0.004),BASE+f*FLOOR,-0.3],[0.012,0.06+0.05*pick(),depth-0.7],'#4b463e');
@@ -85,7 +100,8 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
   }
   for (const s of [-1,1]) stock.bar('metal',[s*(long/2-0.2),0.2,face+0.1],[s*(long/2-0.2),tall+0.4,face+0.1],0.13,'#7f7b71');
   const c = Math.cos(turn), n = Math.sin(turn);
-  solids.push({ x,z,w:long,d:depth,turn,tall:true });
+  if (open) solids.push(...stairWalls(x-long/2,x+long/2,z-face));
+  else solids.push({ x,z,w:long,d:depth,turn,tall:true });
   for (let s=0;s<sections;s++) { const dx = (s*plan.length+2.5)*BAY-long/2, dz = face+1; doors.push([x+c*dx+n*dz,z-n*dx+c*dz]); }
 }
 
@@ -94,17 +110,20 @@ function washing(stock,x,y,z,pick,any) {
   for (let k=0,at=-1.1;at<1;k++) { const w = 0.3+0.5*pick(), h = 0.4+0.5*pick(); stock.box('linen',[x+at+w/2,y-h/2,z],[w,h,0.02],any(LINEN),[0.05*(pick()-0.5),0,0],[pick(),0,0,0]); at += w+0.05+0.25*pick(); }
 }
 
-function entrance(stock,x,face,number,pick) {
+function entrance(stock,x,face,number,pick,line) {
   const y = BASE;
   stock.box('concrete',[x,y+2.42,face+0.8],[3,0.16,1.9],'#8b867b'); stock.box('roof',[x,y+2.51,face+0.8],[3.06,0.03,1.96],'#2e2c2a');
   for (const s of [-1,1]) stock.bar('oldpaint',[x+s*1.35,0,face+1.6],[x+s*1.35,y+2.36,face+1.6],0.08,'#4d6a6b');
-  for (let k=0;k<5;k++) stock.box('concrete',[x,(y-0.18*k)/2,face+0.75+0.3*k],[2.3,y-0.18*k,k ? 0.32 : 1.5],'#948f84');
+  for (let i=0;i<PORCH.count;i++) {
+    const end = PORCH.start-i*PORCH.run, w = i===PORCH.count-1 ? end : PORCH.run, h = (i+1)*PORCH.rise;
+    stock.box('concrete',[x,h/2,face+end-w/2],[2.3,h,w],'#948f84');
+  }
   for (const s of [-1,1]) {
     stock.bar('oldpaint',[x+s*1.12,y+0.85,face+0.3],[x+s*1.12,y+0.85,face+1.3],0.045,'#4d6a6b'); stock.bar('oldpaint',[x+s*1.12,y+0.85,face+1.3],[x+s*1.12,0.9,face+2.15],0.045,'#4d6a6b');
     stock.bar('oldpaint',[x+s*1.12,0,face+2.15],[x+s*1.12,0.9,face+2.15],0.045,'#4d6a6b');
   }
-  stock.box('metal',[x,y+2.3,face+0.35],[0.2,0.05,0.2],'#444'); stock.add('ball','bulb',[x,y+2.22,face+0.35],[0.13,0.16,0.13],'#ffe9c4');
-  stock.box('paint',[x+1.02,y+1.7,face+0.02],[0.3,0.4,0.02],'#c9c2ae');
+  stock.box('metal',[x,y+2.3,face+0.35],[0.2,0.05,0.2],'#444'); stock.add('ball','bulb',[x,y+2.22,face+0.35],[0.13,0.16,0.13],'#ffe9c4',undefined,[line,0,0,0]);
+  if (line!==ENTRY.line) stock.box('paint',[x+1.02,y+1.7,face+0.02],[0.3,0.4,0.02],'#c9c2ae');
   for (let k=0;k<4;k++) stock.box('linen',[x-1.05+0.13*(pick()-0.5)*2,y+1.2+0.45*pick(),face+0.012+0.002*k],[0.14+0.08*pick(),0.2,0.004],k%2 ? '#d8d2bf' : '#c3bda5',[0,0,0.2*(pick()-0.5)],[0.1,0,0,0]);
 }
 

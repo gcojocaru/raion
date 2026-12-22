@@ -1,6 +1,6 @@
 // What the neighbourhood is made of. `age` is how each surface has weathered: rain streaks, rust, chipped paint, moss.
 import { photo, surface } from './stock.js';
-
+import { SHOP, CITY } from './power.js';
 
 const STREAKS = `
   float run = grain(vec2(at.x*5.0,at.y*0.35))*grain(vec2(at.x*1.3,at.y*0.12)), blot = cloud(at*0.45);
@@ -58,9 +58,10 @@ export function makeMaterials() {
       paint = edge>0.9 ? vec3(0.06,0.012,0.012) : edge>0.72 ? mix(vec3(0.33,0.21,0.09),vec3(0.05,0.03,0.06),step(0.5,fract((vFace.x+vFace.y)*17.0))) : paint;
       if (edge<=0.72) { paint = mix(paint,vec3(0.34,0.24,0.12),step(petal,0.42)); paint = mix(paint,vec3(0.03,0.035,0.08),step(petal,0.3)); paint = mix(paint,vec3(0.34,0.24,0.12),step(star,0.13)+step(0.94,fract(star*3.1))); }
       paint *= 0.75+0.35*grain(at*160.0);` }),
-    glassware:surface({ rough:0.12,metal:0.1,extra:true,age:'glow = paint*0.35*dusk; rough = 0.1; paint = mix(paint,vec3(0.6),step(abs(vFace.y-0.42),0.16));' }),
-    bulb:surface({ rough:0.4,age:'glow = vec3(1.0,0.62,0.27)*7.0*dusk;' }),
-    // Windows. extra: seed, kind (0 flat, 1 stairwell, 2 door, 3 balcony glazing, 4 shop), width, height.
+    glassware:surface({ rough:0.12,metal:0.1,extra:true,age:'glow = paint*0.35*dusk*max(0.0,power['+SHOP+']); rough = 0.1; paint = mix(paint,vec3(0.6),step(abs(vFace.y-0.42),0.16));' }),
+    // extra: the line it hangs on (power.js).
+    bulb:surface({ rough:0.4,extra:true,age:'glow = vec3(1.0,0.62,0.27)*7.0*dusk*max(0.0,power[int(vExtra.x+0.5)]);' }),
+    // Windows. extra: seed, kind (0 flat, 1 stairwell, 2 door, 3 balcony glazing, 4 shop) and ten times the line it hangs on, width, height.
     pane:surface({ rough:0.1,extra:true,age:PANE }),
     // Blocks too far away to walk to: the windows are only painted on.
     far:surface({ rough:0.95,extra:true,age:FAR }),
@@ -70,7 +71,7 @@ export function makeMaterials() {
 }
 
 const PANE = `
-  float seed = vExtra.x, kind = vExtra.y; vec2 metres = vFace*vExtra.zw, far2 = vExtra.zw-metres;
+  float seed = vExtra.x, kind = mod(vExtra.y,10.0), live = power[int(vExtra.y*0.1+0.01)]; vec2 metres = vFace*vExtra.zw, far2 = vExtra.zw-metres;
   float side = min(metres.x,far2.x), top = far2.y, low = metres.y, px = max(fwidth(metres.x),fwidth(metres.y));
   #define NEAR(d,w) smoothstep(w+px,w-px,abs(d))
   // Old wooden frames, painted many times.
@@ -92,13 +93,16 @@ const PANE = `
   vec3 inside = mix(mix(room,cloth*0.5,cover),vec3(0.02,0.05,0.015),plant);
   paint = mix(inside,wood,bars); rough = mix(0.05+0.05*grain(metres*3.0),0.75,bars); shine = 0.0;
   // Evening. Bulbs of different strengths, a blue television here and there.
-  float home = kind>3.5 ? 1.0 : kind>0.5 && kind<1.5 ? 0.85 : step(kind>2.5 ? 0.8 : 0.5,hash2(vec2(seed,12.0)));
+  float home = kind>3.5 ? 1.0 : kind>0.5 && kind<1.5 ? 0.85 : step(kind>2.5 ? 0.86 : 0.6,hash2(vec2(seed,12.0)));
   float hue = hash2(vec2(seed,13.0)); vec3 lamp = hue>0.93 ? vec3(0.16,0.32,0.62)*(0.8+0.3*grain(vec2(now*5.0,seed*90.0))) : mix(vec3(1.0,0.5,0.17),vec3(1.0,0.72,0.36),hue);
   if (kind>0.5 && kind<1.5) lamp = vec3(0.75,0.72,0.42)*0.55;
   if (kind>3.5) lamp = vec3(0.86,0.95,0.86)*0.8;
   vec2 mid = vFace-vec2(0.5,0.78); float fall = 0.42+0.75*exp(-dot(mid,mid)*4.5);
   vec3 lit = lamp*fall*mix(vec3(0.62,0.52,0.42)*(0.75+0.4*grain(metres*1.6+seed*17.0)),(0.4+cloth*1.3),cover)*(1.0-0.85*plant);
-  glow = home*smoothstep(0.25,0.9,dusk*1.25-0.35*hash2(vec2(seed,14.0)))*lit*(1.0-bars)*(kind>3.5 ? 0.5 : 1.25);
+  glow = home*smoothstep(0.25,0.9,dusk*1.25-0.35*hash2(vec2(seed,14.0)))*lit*(1.0-bars)*(kind>3.5 ? 0.5 : 1.25)*max(live,0.0);
+  // The power is gone. Here and there somebody finds a candle and stands it on the sill.
+  if (kind<0.5 && live<0.0) { float late = hash2(vec2(seed,15.0)), d = length((metres-vec2(vExtra.z*(0.25+0.5*hash2(vec2(seed,16.0))),0.24))*vec2(1.0,0.75));
+    glow += smoothstep(late*2.6,late*2.6+0.12,-live)*dusk*(1.0-bars)*vec3(1.0,0.42,0.1)*(1.5*exp(-60.0*d*d)+0.3*exp(-2.6*d)*(0.5+cloth))*(0.78+0.3*grain(vec2(now*3.5,seed*70.0))); }
 `;
 const FAR = `
   float side = abs(vOut.y)>0.5 ? 0.0 : 1.0; vec2 cell = vec2(at.x/3.1,(vSpot.y-1.0)/2.8), id = floor(cell), f = fract(cell);
@@ -116,7 +120,7 @@ const FAR = `
   float glazed = hole*rail*step(0.4,f.y)*step(f.y,0.95)*step(0.6,hash2(id+21.0)), bars3 = max(step(abs(fract(f.x*4.0)-0.5),0.06),step(abs(f.y-0.93),0.025)); paint = mix(paint,mix(vec3(0.06,0.07,0.075),vec3(0.36,0.34,0.3),bars3),glazed);
   // A shaded edge under each loggia roof.
   paint *= 1.0-0.5*hole*rail*smoothstep(0.86,0.95,f.y);
-  float lit = step(0.6,hash2(id+vExtra.x*11.0))*hole*pane2; glow = lit*(1.0-0.9*frame)*smoothstep(0.3,0.95,dusk)*mix(vec3(1.0,0.5,0.18),vec3(1.0,0.75,0.42),h1)*(0.35+0.6*hash2(id+3.0));
+  float lit = step(0.68,hash2(id+vExtra.x*11.0))*hole*pane2; glow = lit*(1.0-0.9*frame)*smoothstep(0.3,0.95,dusk)*mix(vec3(1.0,0.5,0.18),vec3(1.0,0.75,0.42),h1)*(0.35+0.6*hash2(id+3.0))*max(0.0,power[${CITY}]);
 `;
 
 // The ground of the yard is one sheet. A painted plan says what lies where: asphalt, trodden earth or slabs. The rest is grass.
@@ -129,11 +133,11 @@ export function groundMaterial(plan,size) {
     float broad = cloud(at*0.13), mid2 = cloud(at*0.7+5.0), small = cloud(at*4.0);
     vec2 bent = at+0.5*(vec2(grain(at*1.7),grain(at*1.7+9.0))-0.5)+0.12*(vec2(grain(at*9.0),grain(at*9.0+4.0))-0.5);
     vec4 what = texture2D(plan,bent/${size.toFixed(1)}+0.5);
-    // Tired October grass, with bare patches where people cut across.
-    paint *= mix(vec3(0.21,0.17,0.085),vec3(0.115,0.13,0.06),smoothstep(0.35,0.65,broad)); paint *= 0.7+0.5*mid2;
-    float earth = max(smoothstep(0.28,0.72,what.g+0.5*(small-0.5)),0.75*smoothstep(0.58,0.72,mid2*0.6+0.4*broad));
-    vec3 soil = vec3(0.155,0.108,0.07)*(0.62+0.75*small)*(0.8+0.35*grain(at*38.0));
-    float damp = smoothstep(0.5,0.68,cloud(at*0.32+21.0));
+    // Dead November grass, with bare patches where people cut across.
+    paint *= mix(vec3(0.165,0.142,0.093),vec3(0.098,0.1,0.064),smoothstep(0.35,0.65,broad)); paint *= 0.7+0.5*mid2;
+    float earth = max(smoothstep(0.28,0.72,what.g+0.5*(small-0.5)),0.85*smoothstep(0.5,0.64,mid2*0.6+0.4*broad));
+    vec3 soil = vec3(0.118,0.09,0.066)*(0.62+0.75*small)*(0.8+0.35*grain(at*38.0));
+    float damp = smoothstep(0.36,0.6,cloud(at*0.32+21.0));
     paint = mix(paint,soil*(1.0-0.45*damp),earth); rough = mix(rough,mix(0.92,0.55,damp*wet),earth);
     float hard = smoothstep(0.42,0.58,what.r+0.28*(small-0.5)), flag = smoothstep(0.45,0.55,what.b+0.16*(small-0.5));
     vec3 road = vec3(0.115,0.113,0.11)*mix(vec3(1.0),texture2D(asphaltMap,at/3.0).rgb/max(asphaltMean,vec3(0.02)),0.9)*(0.72+0.5*mid2);
@@ -146,7 +150,7 @@ export function groundMaterial(plan,size) {
     paint = mix(paint,slab,flag); rough = mix(rough,0.86,flag);
     // Rain stands in the dips. Mud washes to the edges of the asphalt.
     float edgeMud = hard*smoothstep(0.98,0.55,what.r); paint = mix(paint,soil,0.55*edgeMud);
-    float dip = cloud(at*0.42+33.0)+0.09*(small-0.5), full = 0.085*clamp(wet*2.0-1.0,0.0,1.0), pool = smoothstep(0.585-full,0.6-full,dip)*wet*max(hard,0.8*earth*(1.0-flag)), rim = smoothstep(0.52-full,0.585-full,dip)*wet*max(hard,earth);
+    float dip = cloud(at*0.42+33.0)+0.09*(small-0.5), full = 0.03+0.07*clamp(wet*2.0-1.0,0.0,1.0), pool = smoothstep(0.585-full,0.6-full,dip)*wet*max(hard,0.8*earth*(1.0-flag)), rim = smoothstep(0.52-full,0.585-full,dip)*wet*max(hard,earth);
     paint *= 1.0-0.42*rim; rough = mix(rough,0.5,rim*0.7);
     paint = mix(paint,vec3(0.028,0.026,0.022),pool*0.9); rough = mix(rough,0.035,pool); still = max(pool,0.55*hard); tread = max(hard,max(0.55*flag,0.8*smoothstep(0.35,0.7,what.g)));` });
 }
