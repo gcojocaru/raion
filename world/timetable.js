@@ -1,5 +1,5 @@
 // When the trolleybus comes. It keeps right, so it comes from +x, waits at the stop and leaves towards -x.
-export const STOP = 14, REACH = 200;
+export const STOP = 14, REACH = 200, LANE = 49.4;
 const FAST = 9, SLOW = 24, WAIT = 9, PAUSE = 26, RUN = REACH-STOP-SLOW, OUT = REACH+STOP-SLOW, EASE = 2*SLOW/FAST;
 export const ROUND = RUN/FAST+EASE+WAIT+EASE+OUT/FAST+PAUSE;
 // Where it is after so many seconds and its speed, or null between two of them.

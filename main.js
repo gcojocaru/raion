@@ -7,12 +7,14 @@ import { buildDistrict, YARD, START } from './world/district.js';
 import { createLight, flow } from './world/light.js';
 import { WEATHERS } from './world/weather.js';
 import { photosReady } from './world/stock.js';
+import { createSound } from './world/sound.js';
+import { flowUniforms } from './world/world-kit.js';
 import { rankFade } from './world/geom.js';
 import { createLook } from './look.js';
 import { steer, isWalkKey, stepWalker, chase, turnTo } from './walk.js';
 import { FIRST, RESIDENTS, stranger } from './people.js';
 
-const SAVED = 'raion-character-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', $ = id => document.getElementById(id);
+const SAVED = 'raion-character-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', $ = id => document.getElementById(id);
 const store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } },set(key,value) { try { localStorage.setItem(key,value); } catch { /* private window */ } } };
 const canvas = $('view');
 let renderer;
@@ -20,7 +22,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas,antialias:false,reversedDepthB
 catch (error) { $('loading').textContent = 'This page needs WebGL, which this browser has switched off.'; throw error; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30,1,0.1,700);
-const light = createLight(renderer,scene), look = createLook(renderer,scene,camera), district = buildDistrict(scene);
+const light = createLight(renderer,scene), look = createLook(renderer,scene,camera), district = buildDistrict(scene), sound = createSound(district.doors);
 
 let value = FIRST;
 try { const json = store.get(SAVED); if (json) value = parseCharacter(json); } catch { /* an unreadable save starts over */ }
@@ -65,12 +67,16 @@ let sky = 'overcast';
 function setWeather(kind,smooth = true) { sky = WEATHERS.some(w=>w.kind===kind) ? kind : 'overcast'; light.weather(sky,smooth); store.set(WEATHER,sky); for (const el of document.querySelectorAll('[data-weather]')) el.value = sky; }
 for (const el of document.querySelectorAll('[data-weather]')) { el.append(...WEATHERS.map(w=>new Option(w.label,w.kind))); el.onchange = () => { setWeather(el.value); if (mode==='walk') canvas.focus({ preventScroll:true }); }; }
 for (const el of document.querySelectorAll('[data-time]')) el.onclick = () => setEvening(el.dataset.time==='evening');
+function setSound(on) { sound.set(on); store.set(SOUND,on ? '1' : '0'); for (const el of document.querySelectorAll('[data-sound]')) el.setAttribute('aria-pressed',on); }
+for (const el of document.querySelectorAll('[data-sound]')) el.onclick = () => setSound(!sound.on);
+if (store.get(SOUND)==='0') setSound(false);
+for (const type of ['pointerup','keydown']) addEventListener(type,sound.wake);
 setEvening(store.get(EVENING)==='1',false); setWeather(store.get(WEATHER),false); showClose(); setMode('create');
 
 addEventListener('keydown',e=>{
   if (mode!=='walk' || e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.('select')) return;
   if (isWalkKey(e.code) || e.key==='Shift') { held.add(e.key==='Shift' ? 'Shift' : e.code); if (e.key!=='Shift') e.preventDefault(); }
-  else if (e.code==='KeyC') setMode('create'); else if (e.code==='KeyT') setEvening(!isEvening());
+  else if (e.code==='KeyC') setMode('create'); else if (e.code==='KeyT') setEvening(!isEvening()); else if (e.code==='KeyM') setSound(!sound.on);
   else if (e.code==='KeyE') setWeather(WEATHERS[(WEATHERS.findIndex(w=>w.kind===sky)+1)%WEATHERS.length].kind);
 });
 const isEvening = () => document.querySelector('[data-time=evening]').getAttribute('aria-pressed')==='true';
@@ -108,12 +114,13 @@ function frame(delta) {
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for (const c of everyone) { ball.center.copy(c.root.position).setY(0.9); if (c.root.visible = sight.intersectsSphere(ball)) c.advance(delta,{ speed:0 }); }
   light.step(delta,k>0.5 ? walker.x : START[0]+(walker.x-START[0]),walker.z,k>0.02 ? 30 : 22); lightLamps(); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
+  sound.step(delta,{ camera,air:light.air,dusk:flow.dusk.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley });
   // While walking, the shadows are drawn on every second frame.
-  renderer.shadowMap.autoUpdate = k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:1-glide(k),rain:0.16*light.rain*glide(k),flash:light.flash,now:flow.now.value });
+  renderer.shadowMap.autoUpdate = k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:1-glide(k),rain:0.16*light.air.rain*glide(k),flash:light.flash,now:flow.now.value });
 }
 
 // For looking around from the console and for checks.
-window.raion = { renderer,scene,camera,look,light,flow,walker,hero,district,frame,setMode,setEvening,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
+window.raion = { renderer,scene,camera,look,light,sound,flow,walker,hero,district,frame,setMode,setEvening,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
 let last = 0;
 renderer.setAnimationLoop(now=>{
   const delta = Math.min(0.05,Math.max(0,(now-last)/1000)), real = now-last; last = now;

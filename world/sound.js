@@ -1,0 +1,94 @@
+// What the yard sounds like. Rain, thunder, birds, children and the street are recordings, the wind and the trolleybus are made here.
+import { LANE } from './timetable.js';
+
+const FILES = ['rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5'];
+// The loops repeat after so many seconds. Their files hold a little more on both ends, so an mp3 decoder may add silence without a gap.
+const LOOPS = { rain:18,gutter:13,street:48,children:42 }, PAD = 0.25;
+// Birds that are heard now and then: where one may end in the recording (or how long a piece of it to take), how far away and how high they sit.
+const BIRDS = { crow:{ ends:[0.95,2,3.2],far:[18,60],high:16,loud:0.75 },sparrow:{ piece:[2,5],of:10.6,far:[7,22],high:4,loud:0.6 },pigeon:{ ends:[2.1,4.3,6.8],far:[10,28],high:12,loud:0.3 } };
+// Another yard's playground, behind the limestone block.
+const ELSEWHERE = [-82,2,26];
+
+// How loud everything is in this air, 0 to 1, and how many times a minute each bird calls. `gust` is how far the trees lean right now.
+export function mixOf({ rain,snow,storm },dusk,gust) {
+  const day = 1-dusk, dry = Math.max(0,1-rain*1.6), hush = 1-0.55*snow;
+  return { rain:rain**0.9,gutter:rain,street:(0.5-0.18*dusk)*hush*(1-0.35*rain),children:0.55*day*dry*(1-storm)*hush,wind:0.5*gust**1.3,leaves:0.2*gust**1.8*(1-0.75*snow)*(1-0.4*rain),
+    // Snow lies on the ground like felt.
+    dull:snow ? 9000*(1-0.8*snow) : 9000,crow:4*day*(1-0.75*rain)*(1-storm),sparrow:5*day*dry*(1-0.6*snow),pigeon:1.5*day*dry*(1-snow) };
+}
+// Light arrives at once and sound at 340 m/s: the later the thunder, the softer and the duller it is.
+export const thunderAt = metres => ({ wait:metres/340,loud:Math.min(1,1.15-metres/2600),bright:Math.max(260,9000*Math.exp(-metres/520)) });
+
+export function createSound(doors) {
+  const spots = doors.map(([x,z])=>[x,1.6,z]), between = ([a,b]) => a+(b-a)*Math.random(), any = list => list[Math.floor(Math.random()*list.length)];
+  let on = true, ctx, out, noise, wait = 0, struck = 0, level = {}, wind, bus, road; const tape = {}, places = {};
+  const ease = (param,value,slow = 0.25) => param.setTargetAtTime(value,ctx.currentTime,slow);
+  const filter = (type,frequency,Q = 0.7) => new BiquadFilterNode(ctx,{ type,frequency,Q });
+  const place = ([x,y,z],near) => new PannerNode(ctx,{ panningModel:'HRTF',distanceModel:'inverse',refDistance:near,positionX:x,positionY:y,positionZ:z });
+  const move = (to,[x,y,z]) => { ease(to.positionX,x,0.08); ease(to.positionY,y,0.08); ease(to.positionZ,z,0.08); };
+  const chain = (...nodes) => { nodes.reduce((a,b)=>a.connect(b)); return nodes.at(-1); };
+  const hiss = () => { const s = new AudioBufferSourceNode(ctx,{ buffer:noise,loop:true }); s.start(0,Math.random()*5); return s; };
+
+  function build() {
+    ctx = new AudioContext(); out = new GainNode(ctx,{ gain:0 }); ease(out.gain,1,0.8);
+    chain(out,new DynamicsCompressorNode(ctx,{ threshold:-9,ratio:8,attack:0.004,release:0.3 }),ctx.destination);
+    noise = new AudioBuffer({ numberOfChannels:2,length:ctx.sampleRate*6,sampleRate:ctx.sampleRate });
+    for (const c of [0,1]) { const d = noise.getChannelData(c); for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*0.5; }
+    for (const name of ['rain','gutter','street','children','wind','leaves']) level[name] = new GainNode(ctx,{ gain:0 });
+    places.gutter = place(spots[0],6); places.children = place(ELSEWHERE,30); places.dull = filter('lowpass',9000);
+    chain(level.rain,out); chain(level.gutter,places.gutter,out); chain(level.street,places.dull,out); chain(level.children,filter('lowpass',2600),places.children,out);
+    wind = filter('bandpass',220,0.5); chain(hiss(),wind,level.wind,out);
+    chain(hiss(),filter('highpass',1900),filter('lowpass',6500),level.leaves,out);
+    // The motor sings higher the faster it turns, and the tyres hiss on the road.
+    const motor = filter('lowpass',1500); road = filter('bandpass',650,0.5);
+    bus = { at:place([200,1,LANE],9),hum:new GainNode(ctx,{ gain:0 }),tyres:new GainNode(ctx,{ gain:0 }) };
+    bus.tones = [[1,0.5,'sawtooth'],[2.01,0.35,'triangle'],[5.03,0.12,'triangle']].map(([k,gain,type])=>{ const o = new OscillatorNode(ctx,{ type,frequency:40 }); chain(o,new GainNode(ctx,{ gain }),motor); o.start(); return [o,k]; });
+    chain(motor,bus.hum,bus.at,out); chain(hiss(),road,bus.tyres,bus.at);
+    for (const name of FILES) load(name);
+  }
+  async function load(name) {
+    try {
+      const got = await fetch(new URL(`../sounds/${name}.mp3`,import.meta.url)); if (!got.ok) throw new Error(got.status);
+      tape[name] = await ctx.decodeAudioData(await got.arrayBuffer());
+      if (LOOPS[name]) { const s = new AudioBufferSourceNode(ctx,{ buffer:tape[name],loop:true,loopStart:PAD,loopEnd:PAD+LOOPS[name] }); s.connect(level[name]); s.start(0,PAD+Math.random()*LOOPS[name]); }
+    } catch (error) { console.warn('No sound for',name,error); }
+  }
+  // Part of a recording, once, with soft ends.
+  function once(name,to,{ from = 0,long,loud,wait = 0,rate = 1 }) {
+    if (!tape[name]) return;
+    const s = new AudioBufferSourceNode(ctx,{ buffer:tape[name],playbackRate:rate }), g = new GainNode(ctx,{ gain:0 }), t = ctx.currentTime+wait, end = t+(long ?? tape[name].duration-from)/rate;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(loud,t+0.03); g.gain.setValueAtTime(loud,end-0.2); g.gain.linearRampToValueAtTime(0,end);
+    chain(s,g,to).connect(out); s.start(t,from); s.stop(end); s.onended = () => to.disconnect();
+  }
+  function bird(name,ear) {
+    const { ends,piece,of,far,high,loud } = BIRDS[name], long = ends ? any(ends) : between(piece), a = Math.random()*2*Math.PI, d = between(far);
+    once(name,place([ear.x+d*Math.cos(a),high*between([0.7,1.4]),ear.z+d*Math.sin(a)],12),{ from:ends ? 0 : Math.random()*(of-long),long,loud,rate:between([0.94,1.06]) });
+  }
+  function thunder() {
+    const { wait,loud,bright } = thunderAt(between([250,1900])), to = filter('lowpass',bright);
+    once('thunder-'+(1+Math.floor(Math.random()*5)),to,{ wait,loud,rate:between([0.86,1.04]) });
+  }
+  function wake() { if (!on || document.hidden) return; if (!ctx) build(); if (ctx.state!=='running') ctx.resume(); }
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) ctx?.suspend(); else if (ctx) wake(); });
+  return {
+    // Browsers only let a page be heard after a click or a key.
+    wake,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
+    step(delta,{ camera,air,dusk,gust,strikes,trolley }) {
+      if (ctx?.state!=='running') { struck = strikes; return; }
+      if (strikes!==struck) { struck = strikes; thunder(); }
+      const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
+      // Firefox has no other way to turn the listener.
+      l.setPosition(ear.x,ear.y,ear.z); l.setOrientation(-e[8],-e[9],-e[10],e[4],e[5],e[6]);
+      if ((wait -= delta)>0) return; wait += 0.1;
+      const mix = mixOf(air,dusk,gust);
+      for (const name in LOOPS) ease(level[name].gain,mix[name]);
+      ease(places.dull.frequency,mix.dull); ease(level.wind.gain,mix.wind*(0.75+0.5*Math.random()),0.5); ease(wind.frequency,130+330*gust,0.6); ease(level.leaves.gain,mix.leaves*(0.4+1.2*Math.random()),0.12);
+      // Water runs down beside the nearest door.
+      move(places.gutter,spots.reduce((a,b)=>Math.hypot(a[0]-ear.x,a[2]-ear.z)<Math.hypot(b[0]-ear.x,b[2]-ear.z) ? a : b));
+      const [x,speed] = trolley ?? [200,0], v = trolley ? speed/9 : 0; move(bus.at,[x,1,LANE]); ease(bus.hum.gain,0.3*Math.min(1,v*2)*(0.5+0.5*v)); ease(bus.tyres.gain,v**1.5*(0.8+0.8*air.rain));
+      for (const [o,k] of bus.tones) ease(o.frequency,(34+230*v)*k,0.1); ease(road.frequency,650+1500*air.rain);
+      for (const name in BIRDS) if (Math.random()<mix[name]/600) bird(name,ear);
+    }
+  };
+}

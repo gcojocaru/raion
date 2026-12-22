@@ -5,7 +5,7 @@ import { extname,normalize,sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
-const types = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.jpg':'image/jpeg','.webp':'image/webp','.md':'text/plain; charset=utf-8' };
+const types = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.jpg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.md':'text/plain; charset=utf-8' };
 createServer(async (req,res)=>{
   try {
     const path = normalize(root+decodeURIComponent(req.url.split('?')[0])), type = types[extname(path)];

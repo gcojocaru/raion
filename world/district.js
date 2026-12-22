@@ -28,9 +28,10 @@ export function buildDistrict(scene) {
   const beyond = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200).rotateX(-Math.PI/2),snowy(new THREE.MeshStandardMaterial({ color:'#4b4a3c',roughness:1 })));
   beyond.position.y = -0.06; scene.add(ground,beyond);
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene);
-  return { solids,doors,lamps,step(delta,camera) {
+  // `trolley` is where the trolleybus is and how fast it goes.
+  return { solids,doors,lamps,trolley:null,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
-    trees.forEach(update=>update(camera.position.x,camera.position.z)); leaves(camera); smoke(camera); meadow(camera); trolley(flow.now.value+22);
+    trees.forEach(update=>update(camera.position.x,camera.position.z)); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22);
   } };
 }
 

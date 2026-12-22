@@ -4,9 +4,8 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 import { surface } from './stock.js';
 import { board, font } from './board.js';
 import { seeded } from './geom.js';
-import { STOP, trolleyAt } from './timetable.js';
+import { STOP, LANE, trolleyAt } from './timetable.js';
 
-const LANE = 49.4;
 const at = (g,x,y,z,ry = 0,rx = 0,rz = 0) => g.rotateZ(rz).rotateX(rx).rotateY(ry).translate(x,y,z);
 const box = (w,h,d,x,y,z,...turn) => at(new THREE.BoxGeometry(w,h,d),x,y,z,...turn);
 const drum = (r,w,x,y,z,n = 28) => at(new THREE.CylinderGeometry(r,r,w,n),x,y,z,0,Math.PI/2);
@@ -105,7 +104,7 @@ export function trolleyLine(kit) {
   for (const x of posts) { stock.add('cone','concrete',[x,3.7,53.4],[0.3,7.4,0.3],'#a19c90'); stock.bar('metal',[x,6.5,53.4],[x,6.1,LANE-0.6],0.05,'#4c4a45'); stock.bar('tar',[x,7.2,53.4],[x,6.15,LANE],0.018,'#222'); for (const s of [-0.3,0.3]) stock.bar('tar',[x,6.12,LANE+s],[x,y,LANE+s],0.03,'#222'); }
   for (let i=1;i<posts.length;i++) for (const s of [-0.3,0.3]) { const mid = (posts[i-1]+posts[i])/2; stock.bar('tar',[posts[i-1],y,LANE+s],[mid,y-0.07,LANE+s],0.022,'#1c1b1a'); stock.bar('tar',[mid,y-0.07,LANE+s],[posts[i],y,LANE+s],0.022,'#1c1b1a'); }
   shelter(kit,STOP,42.6);
-  return seconds => { const now = trolleyAt(seconds); bus.visible = !!now; if (now) bus.position.set(now[0],0.0013*Math.sin(seconds*9)*now[1],LANE); };
+  return seconds => { const now = trolleyAt(seconds); bus.visible = !!now; if (now) bus.position.set(now[0],0.0013*Math.sin(seconds*9)*now[1],LANE); return now; };
 }
 
 // A concrete stop with a mosaic on its back wall, as they stand all over the country: a sun, vines and grapes.

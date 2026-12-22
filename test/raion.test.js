@@ -8,6 +8,7 @@ import { readCharacter, updateCharacter, serializeCharacter, parseCharacter, JAC
 import { gaitPose } from '../character/runner-stride.js';
 import { strideRate } from '../character/cadence.js';
 import { WEATHERS, airOf, ease } from '../world/weather.js';
+import { mixOf, thunderAt } from '../world/sound.js';
 import { pushOut, freeWay } from '../world/solid.js';
 import { stepWalker, steer, chase, WALK, JOG } from '../walk.js';
 import { FIRST, RESIDENTS, stranger } from '../people.js';
@@ -87,6 +88,22 @@ test('the page only loads files that match their hashes, and every texture is cr
   for (const [path,hash] of Object.entries(map.integrity)) assert.equal('sha384-'+createHash('sha384').update(readFileSync(path)).digest('base64'),hash,path);
   const credits = readFileSync('textures/README.md','utf8');
   for (const file of readdirSync('textures').filter(f=>f!=='README.md')) assert.ok(credits.includes(file),file);
+});
+
+test('every recording is there and credited, and nothing else lies around',()=>{
+  const names = JSON.parse(readFileSync('world/sound.js','utf8').match(/FILES = (\[.*?\])/)[1].replaceAll("'",'"')).map(n=>n+'.mp3'), credits = readFileSync('sounds/README.md','utf8');
+  assert.deepEqual(readdirSync('sounds').filter(f=>f!=='README.md').sort(),names.sort());
+  for (const file of names) assert.ok(credits.includes('`'+file+'`'),file);
+});
+
+test('every weather and hour has its own sound',()=>{
+  const at = (kind,dusk = 0) => { const air = airOf(kind); return mixOf(air,dusk,Math.min(1,air.wind*1.17)); };
+  for (const { kind } of WEATHERS) for (const dusk of [0,0.5,1]) for (const [key,v] of Object.entries(at(kind,dusk))) assert.ok(v>=0 && (v<=1 || ['dull','crow','sparrow','pigeon'].includes(key)),`${kind} ${key} ${v}`);
+  assert.ok(at('storm').rain>at('rain').rain && at('rain').rain>0 && at('overcast').rain===0 && at('snow').rain===0);
+  assert.ok(at('storm').wind>at('clear').wind && at('storm').leaves>at('fog').leaves);
+  assert.ok(at('snow').dull<4000 && at('snow').street<at('overcast').street);
+  for (const kind of ['rain','storm']) assert.equal(at(kind).children,0); for (const key of ['children','crow','sparrow','pigeon']) assert.equal(at('clear',1)[key],0);
+  const near = thunderAt(250), far = thunderAt(1900); assert.ok(near.wait<1 && far.wait>5 && near.loud>far.loud && far.loud>0.3 && near.bright>5*far.bright);
 });
 
 test('the trolleybus stops at its stop and never jumps',()=>{

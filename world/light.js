@@ -53,7 +53,7 @@ export function createLight(renderer,scene) {
   room.add(new THREE.Mesh(dome.geometry,dome.material));
   scene.fog = new THREE.FogExp2(0xffffff,0.004);
   const fall = createFall(scene), air = airOf('overcast'), white = c('#ffffff'), calm = matchMedia('(prefers-reduced-motion:reduce)');
-  let reflections, now = -1, to = 0, drawn = [], reach = 34, goal = airOf('overcast'), flash = 0, next = 3;
+  let reflections, now = -1, to = 0, drawn = [], reach = 34, goal = airOf('overcast'), flash = 0, next = 3, strikes = 0;
   const mix = (key,k) => typeof DAY[key]==='number' ? DAY[key]+(DUSK[key]-DAY[key])*k : DAY[key].clone().lerp(DUSK[key],k);
   function show(k,force) {
     now = flow.dusk.value = k; for (const key of ['wet','snow','haze','wind']) flow[key].value = air[key];
@@ -75,13 +75,15 @@ export function createLight(renderer,scene) {
     sun,sky,
     // Lightning, 0 to 1.
     get flash() { return flash*(0.7+0.3*Math.cos(flash*12)); },
-    get rain() { return air.rain; },
+    // How many times it has struck so far. It still does when flashes are unwelcome, only without the light.
+    get strikes() { return strikes; },
+    air,
     set(evening,glide = true) { to = evening ? 1 : 0; if (!glide) show(to,true); },
     weather(kind,glide = true) { goal = airOf(kind); if (!glide) { Object.assign(air,goal); show(to,true); } },
     // Keep the shadows around whoever we follow, in steps of a texel so that edges do not crawl.
     step(delta,x,z,wide) {
       flow.now.value += delta; flash = flash>0.02 ? flash*Math.exp(-7*delta) : 0;
-      if (air.storm===1 && !calm.matches && (next -= delta)<0) { flash = 1; next = 4+12*Math.random(); }
+      if (air.storm===1 && (next -= delta)<0) { strikes++; flash = calm.matches ? 0 : 1; next = 4+12*Math.random(); }
       if (ease(air,goal,delta/3.2) || now!==to) show(to>now ? Math.min(to,now+delta/3.2) : Math.max(to,now-delta/3.2));
       if (wide!==reach) reach = wide;
       const cam = shadow.camera; if (cam.right!==reach) { Object.assign(cam,{ left:-reach,right:reach,top:reach,bottom:-reach,near:1,far:190 }); cam.updateProjectionMatrix(); shadow.normalBias = 0.008+reach*0.0004; }
