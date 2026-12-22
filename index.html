@@ -29,6 +29,7 @@ body{margin:0;height:100vh;overflow:hidden;background:#1a1b1a;color:var(--paper)
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;cursor:grab;opacity:0;transition:opacity 1.2s}
 canvas:active{cursor:grabbing}.ready canvas{opacity:1}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--quiet);transition:opacity .6s}.ready #loading{opacity:0;visibility:hidden}
+[data-mode=walk] :is(canvas,#loading){transition-duration:.35s}
 button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:11px 15px;cursor:pointer;border-radius:3px}
 select{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:11px 10px;cursor:pointer;border-radius:3px}option{color:#1b1c1b;background:#fff}select:hover,button:hover{background:#ffffff14}button[aria-pressed=true]{background:#ffffff24}:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
 h1{position:fixed;left:34px;top:26px;margin:0;font-size:30px;font-weight:800;letter-spacing:-.8px;pointer-events:none;text-shadow:0 1px 14px #0006}
@@ -45,6 +46,7 @@ h1+p{position:fixed;left:35px;top:63px;margin:0;pointer-events:none;text-shadow:
 #panel,#bar,#hud,h1,h1+p{transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .5s}
 :is([data-mode=walk],[data-mode=build]) #panel{transform:translateX(100%)}:is([data-mode=walk],[data-mode=build]) :is(#bar,h1,h1+p){opacity:0;pointer-events:none}[data-mode=walk] #hud{opacity:1;pointer-events:auto}
 [data-mode=walk].quiet #hud:not(:has(:focus-visible)){opacity:0}
+#fps{position:fixed;left:8px;top:4px;z-index:9;margin:0;font:12px/1.4 ui-monospace,Menlo,monospace;pointer-events:none;text-shadow:0 1px 3px #000}
 #near,#talk{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px}
 #near{margin:0;padding:9px 15px;font-weight:600}#near:empty{display:none}
 #talk{width:min(620px,calc(100vw - 24px));padding:18px 20px 12px}#talk h2{margin:0 0 6px;font-size:14px;color:#ee9a63}#talk p{margin:0 0 12px;font-size:18px;white-space:pre-line}#talk button{display:block;width:100%;text-align:left}
@@ -66,6 +68,7 @@ h1+p{position:fixed;left:35px;top:63px;margin:0;pointer-events:none;text-shadow:
 <div class="group"><select data-weather aria-label="Weather"></select></div>
 <div class="group"><button data-sound aria-pressed="true">Sound</button></div>
 <p>WASD or arrows to walk, Shift to jog, drag to look around, T for the time, E for the weather, M for the sound</p></div>
+<p id="fps" hidden></p>
 <p id="near" lang="ro" role="status"></p><section id="talk" lang="ro" aria-label="Conversație" aria-live="polite" hidden></section>
 <script type="module" src="./main.js"></script>
 </body></html>

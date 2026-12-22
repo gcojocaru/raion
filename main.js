@@ -4,7 +4,8 @@ import { createCharacter } from './character/character-three.js';
 import { mountEditor } from './character/character-editor.js';
 import { serializeCharacter, parseCharacter } from './character/character.js';
 import { buildDistrict, YARD, START } from './world/district.js';
-import { ENTRY, stairAt, porchCeiling } from './world/stair-plan.js';
+import { ENTRY, HOME, stairAt, porchCeiling } from './world/stair-plan.js';
+import { flatSolids, atDoor, INSIDE, LANDING } from './world/flat-plan.js';
 import { createLight, flow } from './world/light.js';
 import { WEATHERS } from './world/weather.js';
 import { photosReady } from './world/stock.js';
@@ -96,8 +97,24 @@ async function build() {
   builder ??= (await import('./tools/editor.js')).createEditor({ canvas,camera,places,folk,props:district.props,solids:district.solids,talk,story,play:()=>setMode('walk') });
   setMode('build');
 }
-// Offer a talk with whoever stands close.
-function meet(who) { if (who===near) return; near = who; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
+// The hero's own flat is built while one climbs the stairs for the first time. On every way through its door the picture is dark.
+const DOOR = {}; let flat = null, making = null;
+async function makeFlat() {
+  const { buildFlat } = await import('./world/flat.js'), next = buildFlat(); next.visible = false;
+  await Promise.all([photosReady(),renderer.compileAsync(next,camera,scene)]); scene.add(next); flat = next;
+}
+async function pass() {
+  const inside = stairAt(walker.x,walker.z,walker.height).home; held.clear(); meet(null);
+  ready = false; $('loading').textContent = inside ? '' : 'Opening the door…'; document.body.classList.remove('ready');
+  await new Promise(done=>setTimeout(done,350));
+  try {
+    await (making ??= makeFlat());
+    // The way back to the character may have been taken meanwhile.
+    if (mode==='walk') { Object.assign(walker,inside ? LANDING : INSIDE,{ speed:0 }); yaw = walker.heading; pitch = 0.08; }
+  } catch (error) { making = null; throw error; } finally { ready = true; document.body.classList.add('ready'); }
+}
+// Offer a talk with whoever stands close, or the way through the hero's own door.
+function meet(who) { if (who===near) return; near = who; if (who===DOOR) return $('near').textContent = stairAt(walker.x,walker.z,walker.height).home ? 'F – ieși pe scară' : 'F – intră acasă, ap. 79'; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
 const editor = mountEditor($('editor'),{ value:hero.value,onChange(next) { hero.setAppearance(next,{ glide:true }); store.set(SAVED,serializeCharacter(hero.value)); },
   onSectionChange(section) { close = section!=='body' && section!=='outfit'; showClose(); } });
 function showClose() { $('close').setAttribute('aria-pressed',close); $('full').setAttribute('aria-pressed',!close); }
@@ -119,9 +136,11 @@ setEvening(store.get(EVENING)==='1',false); setWeather(store.get(WEATHER),false)
 const typing = e => e.composedPath()[0].matches?.('select,textarea,input:not([type=range],[type=checkbox],[type=color])');
 addEventListener('keydown',e=>{
   if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+  if (e.code==='KeyP') return $('fps').hidden = !$('fps').hidden;
   if (talk.person) return talk.key(e);
   if (e.code==='KeyB') return mode==='build' ? setMode('walk') : build();
   if (mode==='create') return;
+  if (e.code==='KeyF' && near===DOOR) return ready && pass();
   if (e.code==='KeyF' && near) { held.clear(); talk.start(near); return meet(null); }
   if (isWalkKey(e.code) || e.key==='Shift') { held.add(e.key==='Shift' ? 'Shift' : e.code); if (e.key!=='Shift') e.preventDefault(); }
   else if (e.code==='KeyC') setMode('create'); else if (e.code==='KeyT') setEvening(!isEvening()); else if (e.code==='KeyM') setSound(!sound.on);
@@ -144,7 +163,7 @@ let evening = 0;
 function lightLamps(delta,stairs,spot) {
   evening = flow.dusk.value>0.95 && mode==='walk' ? evening+delta : 0; flow.power.value = powerAt(evening,calm.matches);
   const near = district.lamps.map(p=>({ p,d:Math.hypot(p[0]-spot.x,p[2]-spot.z) })).sort((x,y)=>x.d-y.d), weigh = rankFade(near.map(n=>n.d),bulbs.length);
-  bulbs.forEach((bulb,i)=>{ bulb.position.set(...near[i].p); bulb.intensity = 34*flow.dusk.value*weigh[i]*lit(near[i].p[3])*(near[i].p[1]<4 ? 0.35 : 1); });
+  bulbs.forEach((bulb,i)=>{ bulb.position.set(...near[i].p); bulb.intensity = (stairs.home ? 0 : 34)*flow.dusk.value*weigh[i]*lit(near[i].p[3])*(near[i].p[1]<4 ? 0.35 : 1); });
   district.lamp.intensity = 4.2*lit(ENTRY.line);
   portrait.position.set(walker.x-1.5,2.1,walker.z+1.9); portrait.intensity = mode==='build' ? 0 : 4.2*flow.dusk.value*(1-k);
   // While walking, the light of a lamp somewhere to the left draws an edge around the hero.
@@ -154,20 +173,21 @@ function lightLamps(delta,stairs,spot) {
 let stepped = 0, quiet = 0;
 for (const type of ['pointermove','pointerdown','focusin']) addEventListener(type,()=>{ quiet = Math.min(quiet,0); });
 function frame(delta) {
+  const indoors = stairAt(walker.x,walker.z,walker.height).home;
   zoom += ((close ? 1 : 0)-zoom)*(1-Math.exp(-delta*5)); k = Math.max(0,Math.min(1,k+(mode==='walk' ? 1 : -1)*delta/1.7));
-  if (mode==='walk') { if (k>0.35) stepWalker(walker,delta,{ aim:talk.person ? [0,0] : steer(held),yaw,jog:held.has('Shift'),solids:district.solids,yard:YARD }); }
+  if (mode==='walk') { if (k>0.35) stepWalker(walker,delta,{ aim:talk.person ? [0,0] : steer(held),yaw,jog:held.has('Shift'),solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : YARD }); }
   else { walker.speed = 0; walker.heading = turnTo(walker.heading,Math.PI+turn,delta*9); if (drag) walker.heading = Math.PI+turn; }
   // While building, everything happens around the spot the editor looks at.
   const building = mode==='build', spot = building ? builder.spot : walker, stairs = building ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
-  hero.root.visible = !building && stairs.close<0.81;
-  if (mode==='walk' && !talk.person) meet(stairs.height>0 ? null : folk.near(walker.x,walker.z));
+  hero.root.visible = !building && stairs.close<0.81; if (flat) flat.visible = !!stairs.home; else if (mode==='walk' && stairs.height>0) making ??= makeFlat();
+  if (mode==='walk' && !talk.person) meet(stairs.height>0 ? atDoor(walker) ? DOOR : null : folk.near(walker.x,walker.z));
   hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.y = walker.heading;
   hero.advance(delta,{ speed:walker.speed });
   // Two steps in every stride.
   const foot = Math.floor(hero.motion.phase*2);
   if (foot!==stepped) {
     stepped = foot;
-    if (walker.speed>0.3) sound.foot(stairs.height>0 ? 'stone' : footing(district.ground(walker.x,walker.z),district.leafy(walker.x,walker.z),light.air.snow),walker.speed);
+    if (walker.speed>0.3) sound.foot(stairs.home ? 'floor' : stairs.height>0 ? 'stone' : footing(district.ground(walker.x,walker.z),district.leafy(walker.x,walker.z),light.air.snow),walker.speed);
   }
   // The buttons leave the picture when nobody has touched the mouse for a while.
   quiet += delta; document.body.classList.toggle('quiet',quiet>4);
@@ -179,7 +199,7 @@ function frame(delta) {
   } else camera.fov = 30;
   if (!stairs.inside && !building) eye.y = Math.min(eye.y,porchCeiling(eye.x,eye.z));
   camera.updateProjectionMatrix(); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
-  // A neighbour is a hundred thousand triangles, so only those in view (or just outside, for their shadow) are drawn.
+  // A neighbour is a hundred thousand triangles, so only those in view (or just outside, for their shadow) are drawn, and none from the flat, which looks the other way.
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for (const one of folk.all.values()) {
     const { character:c,person } = one;
@@ -187,22 +207,24 @@ function frame(delta) {
     ball.center.copy(c.root.position).setY(0.9); const inView = sight.intersectsSphere(ball);
     // People come and go behind the walker's back, never before their eyes.
     if (mode==='create' || mode==='walk' && !inView && talk.person!==person) folk.settle(one);
-    if (c.root.visible = one.here && inView) folk.live(one,delta,mode==='walk' && walker);
+    if (c.root.visible = one.here && inView && !stairs.home) folk.live(one,delta,mode==='walk' && walker);
   }
   light.step(delta,spot.x,spot.z,building || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
   breath(delta,[hero,...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:0.5+0.5*k,lamps:lit(STREET) });
-  sound.step(delta,{ camera,talking:!!talk.person,cover:stairs.cover,air:light.air,dusk:flow.dusk.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value });
+  sound.step(delta,{ camera,talking:!!talk.person,cover:stairs.cover,echo:!stairs.home,air:light.air,dusk:flow.dusk.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value });
   // While walking, the shadows are drawn on every second frame.
   renderer.shadowMap.autoUpdate = k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:building ? 0 : 1-glide(k),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value });
 }
 
 // For looking around from the console and for checks.
 window.raion = { renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,after(seconds) { evening = seconds; },setEvening,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
-let last = 0;
+let last = 0, frames = 0, since = 0;
 renderer.setAnimationLoop(now=>{
   const delta = Math.min(0.05,Math.max(0,(now-last)/1000)), real = now-last; last = now;
   if (!ready || document.hidden) return;
   frame(delta);
+  // The pixel ratio stands beside the rate, because the page lowers it to keep the rate up.
+  frames++; if (now-since>500) { $('fps').textContent = `${Math.round(frames*1000/(now-since))} fps, ${ratio}x pixels`; frames = 0; since = now; }
   // Draw fewer pixels while the machine cannot keep up, and try more again after a good while, each time a longer one.
   const late = real>27 && real<400; slow = late ? slow+1 : Math.max(0,slow-0.5); good = late ? 0 : good+1;
   if (slow>50 && ratio>0.75) { ratio = Math.max(0.75,ratio-0.25); slow = good = 0; resize(); }

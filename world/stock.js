@@ -42,7 +42,7 @@ const WORLD_VERTEX = `
   vSpot = (modelMatrix*spot).xyz; vOut = normalize(mat3(modelMatrix)*out3);`;
 
 // A surface: paint times a photo, and `age` in GLSL for how it has weathered. It may change `paint`, `rough` and `metal`.
-export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal = 0,age = '',depth = 1,indoor = false,extra = false,uniforms = {},declare = '',...options }) {
+export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal = 0,age = '',depth = 1,indoor = false,extra = false,once = false,uniforms = {},declare = '',...options }) {
   const material = new THREE.MeshStandardMaterial({ roughness:rough,metalness:metal,...options });
   const colour = map && photo(map), bump = normal && photo(normal,false);
   material.userData.extra = extra;
@@ -54,8 +54,8 @@ export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal =
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec3 paint = diffuseColor.rgb; float rough = roughness, shine = metalness, still = 0.0, tread = 0.0; vec3 glow = vec3(0.0); vec2 at = flat2(vSpot,vOut);
         ${colour ? `vec3 shot = texture2D(photoMap,at/${size.toFixed(2)}).rgb/max(photoMean,vec3(0.02));
-        // The same photo again at another size breaks up its repeat.
-        shot = mix(shot,texture2D(photoMap,at/${(size*3.7).toFixed(2)}+0.37).rgb/max(photoMean,vec3(0.02)),0.35);
+        // The same photo again at another size breaks up its repeat, unless it is a pattern.
+        ${once ? '' : `shot = mix(shot,texture2D(photoMap,at/${(size*3.7).toFixed(2)}+0.37).rgb/max(photoMean,vec3(0.02)),0.35);`}
         paint *= mix(vec3(1.0),shot,${strength.toFixed(2)});` : ''}
         ${age}
         ${indoor ? '' : `
@@ -76,7 +76,7 @@ export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal =
       reflectedLight.indirectDiffuse *= 0.16;
       reflectedLight.indirectSpecular *= 0.1;`);
   };
-  material.customProgramCacheKey = () => [map,normal,size,strength,depth,indoor,extra,declare,age].join();
+  material.customProgramCacheKey = () => [map,normal,size,strength,depth,indoor,extra,once,declare,age].join();
   return material;
 }
 

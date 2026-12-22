@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { mixOf, shelter } from '../world/sound.js';
 import { airOf } from '../world/weather.js';
 import { stepWalker, chase } from '../walk.js';
-import { ENTRY, BASE, BACK, FLIGHT, FLOOR, LEVELS, RISE, stairAt, porchCeiling } from '../world/stair-plan.js';
+import { ENTRY, BASE, BACK, FLIGHT, FLOOR, LEVELS, RISE, HOME, stairAt, porchCeiling } from '../world/stair-plan.js';
+import { ROOMS, DEEP, INSIDE, LANDING, atDoor, flatSolids, place } from '../world/flat-plan.js';
 
 import { block } from '../world/blocks.js';
 import { STAIRS } from '../world/power.js';
@@ -119,4 +120,42 @@ test('both upper landings reach the shallow window sill and keep the walker abov
     assert.equal(who.height,height);
     assert.ok(who.z<ENTRY.z-2);
   }
+});
+
+const roomAt = ({ x,z }) => Object.keys(ROOMS).find(name=>{ const [a0,a1,b0,b1] = ROOMS[name], a = x-HOME.left, b = HOME.near-z; return a>a0 && a<a1 && b>b0 && b<b1; });
+function stride(who,a,b,seconds) {
+  const [x,z] = place(a,b);
+  for (let i=0;i<seconds*20 && Math.hypot(x-who.x,z-who.z)>0.08;i++) {
+    const yaw = who.heading = Math.atan2(who.x-x,who.z-z);
+    stepWalker(who,0.05,{ aim:[0,1],yaw,jog:false,solids:flatSolids,yard:HOME });
+    assert.equal(who.height,HOME.height);
+  }
+  assert.ok(Math.hypot(x-who.x,z-who.z)<=0.08,`reaches ${a}, ${b}, not ${who.x-HOME.left}, ${HOME.near-who.z}`);
+}
+
+test('climb to flat 79, go through its door, reach every room and leave again',()=>{
+  const who = { x:ENTRY.x,z:ENTRY.z+3,speed:0 };
+  walk(who,0,6); walk(who,-Math.PI/2,2); walk(who,Math.PI,4); walk(who,Math.PI/2,2);
+  assert.ok(!atDoor(who)); walk(who,0,5); assert.ok(!atDoor(who),'nor from the door beside it');
+  walk(who,-Math.PI/2,1); assert.ok(atDoor(who),JSON.stringify(who));
+  Object.assign(who,INSIDE); assert.ok(atDoor(who)); assert.equal(roomAt(who),'hall');
+  const trip = [[2.2,1.32],[1.65,1.3],[1.2,1.1,'bath'],[1.65,1.3],[2.2,1.35],[2.2,2.5,'hall'],[2.2,3.2],[1.3,4.2,'kitchen'],[2.2,3.2],[2.2,1.75],[3.3,1.75,'living'],[4.6,3.5,'living'],[4.6,2.15],[6.5,2.15,'bedroom'],[7.2,4.6,'bedroom'],[6.5,2.15],[4.6,1.75],[2.2,1.72],[2.2,0.6,'hall']];
+  for (const [a,b,room] of trip) { stride(who,a,b,6); if (room) assert.equal(roomAt(who),room); assert.equal(stairAt(who.x,who.z,who.height).home,true); }
+  assert.ok(atDoor(who)); Object.assign(who,LANDING);
+  assert.deepEqual(stairAt(who.x,who.z,who.height),{ height:HOME.height,inside:true,cover:1,close:1 });
+  walk(who,Math.PI/2,1); walk(who,-Math.PI/2,1); assert.equal(who.height,HOME.height);
+});
+
+test('the walls and the furniture of the flat hold from every side',()=>{
+  for (const [name,[a0,a1,b0,b1]] of Object.entries(ROOMS)) if (name!=='store') for (let i=0;i<16;i++) {
+    const [x,z] = place(name==='bath' ? 1.2 : name==='kitchen' ? 1.3 : name==='bedroom' ? 6.9 : (a0+a1)/2,name==='bath' ? 1.1 : Math.min(b1-1.2,(b0+b1)/2)), who = { x,z,height:HOME.height,speed:0,heading:i*Math.PI/8 };
+    for (let n=0;n<120;n++) stepWalker(who,0.05,{ aim:[0,1],yaw:who.heading,jog:true,solids:flatSolids,yard:HOME });
+    const a = who.x-HOME.left, b = HOME.near-who.z;
+    assert.ok(a>0.27 && a<8.53 && b>0.27 && b<DEEP-0.27,name+' '+a+' '+b);
+    for (const s of flatSolids) { const c = Math.cos(s.turn), n = Math.sin(s.turn), dx = who.x-s.x, dz = who.z-s.z; assert.ok(Math.hypot(Math.max(0,Math.abs(c*dx-n*dz)-s.w/2),Math.max(0,Math.abs(n*dx+c*dz)-s.d/2))>0.2,name+' into something'); }
+  }
+});
+
+test('only flat 79 opens',()=>{
+  for (let floor=0;floor<LEVELS;floor++) for (const [x,z] of [[-1.7,-8.15],[-1.02,-9.2],[1.02,-9.2],[1.7,-8.15]]) assert.equal(atDoor({ x:ENTRY.x+x,z:ENTRY.z+z,height:BASE+RISE+floor*FLOOR }),floor===1 && x===1.02);
 });

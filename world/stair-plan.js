@@ -9,12 +9,15 @@ export const PORCH = { start:2.7,count:5,rise:0.18,run:0.3 };
 export const LEVELS = 3, FLOOR = 2.8, RISE = FLOOR/2;
 export const FLIGHT = { start:-4.25,count:9,rise:RISE/9,run:0.3,right:0.45 };
 export const END = FLIGHT.start-FLIGHT.count*FLIGHT.run, TOP = (LEVELS-1)*FLOOR+RISE;
+// Flat 79 is a place of its own behind the block, level with its landing. One goes there through the door (flat-plan.js).
+export const HOME = { door:ENTRY.x+1.02,height:BASE+FLOOR+RISE,left:ENTRY.x-1.23,right:ENTRY.x+7.57,near:-38,far:-43.4,floorAt:stairAt };
 const porchHeight = z => PORCH.rise*Math.min(PORCH.count,Math.max(0,(PORCH.start-z)/PORCH.run+0.5));
 const smooth = v => { const t = Math.max(0,Math.min(1,v)); return t*t*(3-2*t); };
 
 // Left flights climb inwards to the flats, right flights climb outwards to the windows.
 // At the same x,z several treads overlap. Follow the one nearest the last footfall.
 export function stairAt(x,z,previous = BASE) {
+  if (x>=HOME.left && x<=HOME.right && z>=HOME.far && z<=HOME.near) return { height:HOME.height,inside:true,home:true,cover:1,close:1 };
   const side = Math.abs(x-ENTRY.x), out = z-ENTRY.z;
   const inside = side<HALF && out<=0 && out>=-BACK;
   const porch = side<1.12 && out>0 && out<PORCH.start+PORCH.run/2;

@@ -1,0 +1,44 @@
+// Flat 79, the hero's own. Its place in the world is HOME (stair-plan.js), right behind the block, because the block has no room for it inside.
+// Seen from the front door: `a` runs to the right, `b` towards the windows. Metres.
+import { HOME, ENTRY, BACK } from './stair-plan.js';
+
+export const TALL = 2.6, HEAD = 2.05, DEEP = 5.4;
+export const ROOMS = { hall:[1.7,2.8,0,2.8],store:[0,1.6,2,2.8],bath:[0,1.6,0,1.9],kitchen:[0,2.8,2.9,DEEP],living:[2.9,6.1,0,DEEP],bedroom:[6.2,8.8,1.5,DEEP] };
+export const WINDOWS = [1.4,4.5,7.5], GLASS = { half:0.775,sill:0.85,top:2.3 };
+// Holes in the walls: a0, a1, b0, b1, bottom, top.
+export const DOORS = [[1.6,1.7,2,2.8,0,2.1],[1.6,1.7,0.95,1.7,0,HEAD],[2.8,2.9,1.3,2.15,0,HEAD],[1.85,2.65,2.8,2.9,0,HEAD],[6.1,6.2,1.75,2.55,0,HEAD]];
+const GAPS = [...DOORS,...WINDOWS.map(a=>[a-GLASS.half,a+GLASS.half,DEEP,DEEP+0.3,GLASS.sill,GLASS.top])];
+
+// Which way a thing looks: into the flat, back at the front door, right or left.
+const IN = Math.PI, OUT = 0, RIGHT = Math.PI/2, LEFT = -Math.PI/2;
+// What stands on the floor: a, b, width, depth, way.
+export const THINGS = {
+  coats:[1.02,2.13,1.1,0.26,IN],
+  tub:[0.8,0.35,1.6,0.7,IN],toilet:[0.31,1.35,0.38,0.62,RIGHT],basin:[1.08,1.71,0.5,0.38,OUT],
+  stove:[0.3,3.8,0.5,0.58,RIGHT],sink:[0.28,4.37,0.6,0.55,RIGHT],dining:[2.49,4.6,0.95,0.6,LEFT],stool:[2.5,3.84,0.34,0.34,OUT],
+  sofa:[3.36,3.75,1.95,0.9,RIGHT],table:[3.85,0.26,0.95,0.46,IN],
+  bed:[8.06,2.49,1.44,1.96,IN],wardrobe:[8.51,4.68,1.3,0.56,LEFT]
+};
+
+// Every room has walls of its own, half as thick as the partition, so that each side has its own wallpaper.
+export const WALLS = Object.entries(ROOMS).flatMap(([room,[a0,a1,b0,b1]])=>{
+  const list = [];
+  for (const [across,at,way,from,to] of [[true,a0,-1,b0,b1],[true,a1,1,b0,b1],[false,b0,-1,a0,a1],[false,b1,1,a0,a1]]) {
+    const deep = [at,at+way*(at===DEEP ? 0.3 : 0.05)].sort((x,y)=>x-y);
+    const put = (s,e,...y) => { if (e>s && y[1]>y[0]) list.push({ room,a:across ? deep : [s,e],b:across ? [s,e] : deep,y }); };
+    const gaps = GAPS.map(g=>across ? g : [g[2],g[3],g[0],g[1],g[4],g[5]]).filter(([c0,c1,g0,g1])=>at>=c0 && at<=c1 && g0<to && g1>from);
+    let s = from;
+    for (const [,,g0,g1,low,high] of gaps.sort((x,y)=>x[2]-y[2])) { put(s,g0,0,TALL); put(g0,g1,0,low); put(g0,g1,high,TALL); s = g1; }
+    put(s,to,0,TALL);
+  }
+  return list;
+});
+
+export const place = (a,b) => [HOME.left+a,HOME.near-b];
+const solid = (a,b,w,d,turn = 0) => { const [x,z] = place(a,b); return { x,z,w,d,turn,tall:true }; };
+export const flatSolids = [...WALLS.filter(w=>!w.y[0]).map(({ a,b })=>solid((a[0]+a[1])/2,(b[0]+b[1])/2,a[1]-a[0],b[1]-b[0])),...Object.values(THINGS).map(t=>solid(...t))];
+
+// Both sides of the front door: where one stands after coming through and which way one looks.
+const sill = { x:HOME.door,z:ENTRY.z-BACK };
+export const INSIDE = { x:HOME.door,z:HOME.near-0.6,height:HOME.height,heading:0 }, LANDING = { x:sill.x,z:sill.z+0.6,height:HOME.height,heading:Math.PI };
+export const atDoor = ({ x,z,height }) => Math.abs((height ?? 0)-HOME.height)<0.1 && Math.min(Math.hypot(x-sill.x,z-sill.z),Math.hypot(x-HOME.door,z-HOME.near))<0.85;

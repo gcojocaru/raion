@@ -12,11 +12,16 @@ npm test
 
 WASD or arrows walk, Shift jogs, drag looks around, C returns to the character, T switches day and evening,
 E changes the weather, M turns the sound off and on. The sound starts with the first click or key.
+P shows the frame rate and the pixel ratio, for debugging.
 
 Walk across the yard and a little to the right to find the blue **3** on the long block. Go up the steps and
 through the open doors. The camera moves to eye level inside. Turn right at the first apartment landing and
-follow the stairs toward the window. The flights double back up to floor 3, with four closed flats on
-each floor (73–84). Try Rain at dusk and listen from the landing.
+follow the stairs toward the window. The flights double back up to floor 3, with four flats on
+each floor (73–84), all closed but one. Try Rain at dusk and listen from the landing.
+
+The blue door with the horseshoe on the second landing, **79**, is home. Stand before it and press F to go in, and press F
+at the same door inside to leave. The bathroom is on the left, the living room on the right with the bedroom behind it, and
+the kitchen straight ahead. Stay in for an evening until the power goes.
 
 ## The editor
 
@@ -47,7 +52,7 @@ A new kind of prop is one more entry in `world/props.js`.
 - `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric) and
   walking. It started as a copy of character-creation-sdk 0.8.0.
 - `world/` is the neighbourhood: `places.js` says who and what stands where, `props.js` draws what can be moved, `district.js` builds the rest, `blocks.js` builds the panel and limestone blocks,
-  `stairwell.js` the inside of entrance 3, `street.js` the car, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `light.js` the day and
+  `stairwell.js` the inside of entrance 3, `flat-plan.js` and `flat.js` the hero's flat (its plan, and what is in it), `street.js` the car, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `light.js` the day and
   the evening, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive),
   `sound.js` what one hears.
 - `look.js` is the film look, `walk.js` the walking and the camera, `people.js` ready-made looks, `folk.js` the
