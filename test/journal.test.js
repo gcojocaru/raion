@@ -33,8 +33,8 @@ test('every errand can be finished, and the chapter is over with the last, told 
 
 test('a hint waits for its moment and goes once it is learned',()=>{
   const known = new Set(), seen = unseen(), now = () => lesson(known,seen)?.id;
-  assert.equal(now(),'walk'); seen.walked = 3; assert.equal(now(),'look'); seen.talking = true; assert.equal(now(),'reply');
-  seen.replies = 1; assert.equal(now(),undefined); seen.talking = false; seen.turned = 1; assert.equal(now(),undefined);
+  assert.equal(now(),'walk'); seen.walked = 3; assert.equal(now(),'look'); seen.turned = 1; assert.equal(now(),'door'); seen.home = false; seen.talking = true; assert.equal(now(),'reply');
+  seen.replies = 1; assert.equal(now(),undefined); seen.talking = false; assert.equal(now(),undefined);
   seen.notes = 1; assert.equal(now(),'journal'); seen.opened = 1; assert.equal(now(),'jog'); seen.jogged = 5; assert.equal(now(),undefined);
   assert.equal(known.size,LESSONS.length);
 });

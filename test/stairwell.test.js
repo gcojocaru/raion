@@ -6,7 +6,7 @@ import { mixOf, shelter } from '../world/sound.js';
 import { airOf } from '../world/weather.js';
 import { stepWalker, chase } from '../walk.js';
 import { ENTRY, BASE, BACK, FLIGHT, FLOOR, LEVELS, RISE, HOME, stairAt, porchCeiling } from '../world/stair-plan.js';
-import { ROOMS, DEEP, INSIDE, LANDING, atDoor, flatSolids, place } from '../world/flat-plan.js';
+import { ROOMS, DEEP, INSIDE, LANDING, BEDSIDE, atDoor, flatSolids, place } from '../world/flat-plan.js';
 
 import { block } from '../world/blocks.js';
 import { STAIRS } from '../world/power.js';
@@ -144,6 +144,12 @@ test('climb to flat 79, go through its door, reach every room and leave again',(
   assert.ok(atDoor(who)); Object.assign(who,LANDING);
   assert.deepEqual(stairAt(who.x,who.z,who.height),{ height:HOME.height,inside:true,cover:1,close:1 });
   walk(who,Math.PI/2,1); walk(who,-Math.PI/2,1); assert.equal(who.height,HOME.height);
+});
+
+test('the game begins beside the bed, and from there one gets to the front door',()=>{
+  const who = { ...BEDSIDE,speed:0 }; assert.equal(roomAt(who),'bedroom');
+  for (const [a,b] of [[6.5,2.15],[4.6,1.75],[2.2,1.72],[2.2,0.6]]) stride(who,a,b,6);
+  assert.ok(atDoor(who));
 });
 
 test('the walls and the furniture of the flat hold from every side',()=>{

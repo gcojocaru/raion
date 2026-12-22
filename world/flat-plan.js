@@ -38,6 +38,10 @@ export const place = (a,b) => [HOME.left+a,HOME.near-b];
 const solid = (a,b,w,d,turn = 0) => { const [x,z] = place(a,b); return { x,z,w,d,turn,tall:true }; };
 export const flatSolids = [...WALLS.filter(w=>!w.y[0]).map(({ a,b })=>solid((a[0]+a[1])/2,(b[0]+b[1])/2,a[1]-a[0],b[1]-b[0])),...Object.values(THINGS).map(t=>solid(...t))];
 
+// Where the game begins: beside the bed, with the way to the front door ahead.
+const [bedX,bedZ] = place(6.85,3.7);
+export const BEDSIDE = { x:bedX,z:bedZ,height:HOME.height,heading:2.7,yaw:2.7,pitch:0.08 };
+
 // Both sides of the front door: where one stands after coming through and which way one looks.
 const sill = { x:HOME.door,z:ENTRY.z-BACK };
 export const INSIDE = { x:HOME.door,z:HOME.near-0.6,height:HOME.height,heading:0 }, LANDING = { x:sill.x,z:sill.z+0.6,height:HOME.height,heading:Math.PI };

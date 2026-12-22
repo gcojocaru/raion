@@ -1,6 +1,6 @@
 # Raion: Chișinău, 1990s
 
-A small neighbourhood of Chișinău in November, some year in the nineties. Make a character, step outside, walk around.
+A small neighbourhood of Chișinău in November, some year in the nineties. Make a character, wake up at home, walk around.
 Chapter 1 is four small errands between the neighbours, and shows how to play as it goes. A report closes it. Chapter 2 is only announced.
 
 Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
@@ -14,7 +14,8 @@ WASD or arrows walk, Shift jogs, drag looks around, C returns to the character, 
 E changes the weather, M turns the sound off and on, J opens the journal. The sound starts with the first click or key.
 P shows the frame rate and the pixel ratio, for debugging.
 
-Walk across the yard and a little to the right to find the blue **3** on the long block. Go up the steps and
+The game begins at home, in flat 79. Leave by the front door and take the stairs down to the yard. To find the way back, walk
+across the yard and a little to the right to the blue **3** on the long block. Go up the steps and
 through the open doors. The camera moves to eye level inside. Turn right at the first apartment landing and
 follow the stairs toward the window. The flights double back up to floor 3, with four flats on
 each floor (73–84), all closed but one. Try Rain at dusk and listen from the landing.

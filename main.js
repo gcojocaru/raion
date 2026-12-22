@@ -5,7 +5,7 @@ import { mountEditor } from './character/character-editor.js';
 import { serializeCharacter, parseCharacter } from './character/character.js';
 import { buildDistrict, YARD, START } from './world/district.js';
 import { ENTRY, HOME, stairAt, porchCeiling } from './world/stair-plan.js';
-import { flatSolids, atDoor, INSIDE, LANDING } from './world/flat-plan.js';
+import { flatSolids, atDoor, INSIDE, LANDING, BEDSIDE } from './world/flat-plan.js';
 import { createLight, flow } from './world/light.js';
 import { WEATHERS } from './world/weather.js';
 import { photosReady } from './world/stock.js';
@@ -61,7 +61,7 @@ const breath = createBreath(scene), folk = createFolk(scene,district.solids,stor
   });
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
-let builder = null, near = null; $('again').onclick = () => { flags.clear(); stats = fresh(); known.clear(); did = unseen(); news = null; journal.toggle(false); tell(); }; tell();
+let builder = null, near = null; $('again').onclick = () => { flags.clear(); stats = fresh(); known.clear(); did = unseen(); news = null; paused = BEDSIDE; journal.toggle(false); tell(); }; tell();
 
 // Four lamps really light the yard: the nearest ones. Another warms the portrait in the evening.
 const bulbs = Array.from({ length:4 },()=>{ const l = new THREE.PointLight('#ffb468',0,26,1.55); scene.add(l); return l; });
@@ -83,8 +83,8 @@ function portraitView() {
   eye.set(walker.x+side,y-0.1*d*0.6-down,walker.z+d); aim.set(walker.x+side,y-down,walker.z); eye.y = Math.max(0.35,eye.y);
 }
 
-// The portrait camera needs several metres of space. Keep the walker's place on the stairs.
-let paused;
+// The portrait camera needs several metres of space. Keep the walker's place on the stairs or at home, where the game begins.
+let paused = BEDSIDE;
 function setMode(next) {
   const from = mode; talk.end(); meet(null);
   if (from==='build' && next!=='build') builder.close();
@@ -112,21 +112,32 @@ async function build() {
   builder ??= (await import('./tools/editor.js')).createEditor({ canvas,camera,places,folk,props:district.props,solids:district.solids,talk,story,play:()=>setMode('walk') });
   setMode('build');
 }
-// The hero's own flat is built while one climbs the stairs for the first time. On every way through its door the picture is dark.
+// The hero's own flat. On every way into it or out of it the picture is dark.
 const DOOR = {}; let flat = null, making = null;
 async function makeFlat() {
   const { buildFlat } = await import('./world/flat.js'), next = buildFlat(); next.visible = false;
   await Promise.all([photosReady(),renderer.compileAsync(next,camera,scene)]); scene.add(next); flat = next;
 }
-async function pass() {
-  const inside = stairAt(walker.x,walker.z,walker.height).home; held.clear(); meet(null);
-  ready = false; $('loading').textContent = inside ? '' : 'Opening the door…'; document.body.classList.remove('ready');
+async function through(says,move) {
+  held.clear(); meet(null);
+  ready = false; $('loading').textContent = says; document.body.classList.remove('ready');
   await new Promise(done=>setTimeout(done,350));
   try {
     await (making ??= makeFlat());
+    move();
+  } catch (error) { making = null; throw error; } finally { ready = true; document.body.classList.add('ready'); }
+}
+function pass() {
+  const inside = stairAt(walker.x,walker.z,walker.height).home;
+  return through(inside ? '' : 'Opening the door…',()=>{
     // The way back to the character may have been taken meanwhile.
     if (mode==='walk') { Object.assign(walker,inside ? LANDING : INSIDE,{ speed:0 }); yaw = walker.heading; pitch = 0.08; }
-  } catch (error) { making = null; throw error; } finally { ready = true; document.body.classList.add('ready'); }
+  });
+}
+function go() {
+  if (!paused || !stairAt(paused.x,paused.z,paused.height).home) return setMode('walk');
+  // Without the flat there is still the yard.
+  if (ready) through('Waking up…',()=>setMode('walk')).catch(error=>{ paused = null; setMode('walk'); throw error; });
 }
 // Offer a talk with whoever stands close, or the way through the hero's own door.
 function meet(who) { if (who===near) return; near = who; if (who===DOOR) return $('near').textContent = stairAt(walker.x,walker.z,walker.height).home ? 'F – ieși pe scară' : 'F – intră acasă, ap. 79'; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
@@ -136,7 +147,7 @@ function showClose() { $('close').setAttribute('aria-pressed',close); $('full').
 function setEvening(on,smooth = true) { light.set(on,smooth); store.set(EVENING,on ? '1' : '0'); for (const el of document.querySelectorAll('[data-time]')) el.setAttribute('aria-pressed',(el.dataset.time==='evening')===on); }
 $('full').onclick = () => { close = false; showClose(); }; $('close').onclick = () => { close = true; showClose(); };
 $('random').onclick = () => { hero.setAppearance(stranger()); editor.setValue(hero.value); store.set(SAVED,serializeCharacter(hero.value)); };
-$('go').onclick = () => setMode('walk'); $('back').onclick = () => setMode('create'); $('edit').onclick = build;
+$('go').onclick = go; $('back').onclick = () => setMode('create'); $('edit').onclick = build;
 let sky = 'overcast';
 function setWeather(kind,smooth = true) { sky = WEATHERS.some(w=>w.kind===kind) ? kind : 'overcast'; light.weather(sky,smooth); store.set(WEATHER,sky); for (const el of document.querySelectorAll('[data-weather]')) el.value = sky; }
 for (const el of document.querySelectorAll('[data-weather]')) { el.append(...WEATHERS.map(w=>new Option(w.label,w.kind))); el.onchange = () => { setWeather(el.value); if (mode==='walk') canvas.focus({ preventScroll:true }); }; }
@@ -193,6 +204,7 @@ let stepped = 0, quiet = 0, trod = [0,0];
 function follow(delta) {
   const step = Math.hypot(walker.x-trod[0],walker.z-trod[1]), run = held.has('Shift'); trod = [walker.x,walker.z];
   if (mode!=='walk') return;
+  did.home = !!stairAt(walker.x,walker.z,walker.height).home;
   // Anything longer is a way through a door, not a step.
   if (step<1) { did.walked += step; if (run) did.jogged += step; }
   if (counting()) { stats.seconds += delta; if (step<1) { stats.metres += step; if (run) stats.jogged += step; } if ((saved += delta)>5) { saved = 0; keep(); } }
@@ -208,7 +220,7 @@ function frame(delta) {
   else { walker.speed = 0; walker.heading = turnTo(walker.heading,Math.PI+turn,delta*9); if (drag) walker.heading = Math.PI+turn; }
   // While building, everything happens around the spot the editor looks at.
   const building = mode==='build', spot = building ? builder.spot : walker, stairs = building ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
-  hero.root.visible = !building && stairs.close<0.81; if (flat) flat.visible = !!stairs.home; else if (mode==='walk' && stairs.height>0) making ??= makeFlat();
+  hero.root.visible = !building && stairs.close<0.81; if (flat) flat.visible = !!stairs.home;
   if (mode==='walk' && !talk.person) meet(stairs.height>0 ? atDoor(walker) ? DOOR : null : folk.near(walker.x,walker.z));
   hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.y = walker.heading;
   hero.advance(delta,{ speed:walker.speed });
@@ -264,6 +276,8 @@ renderer.setAnimationLoop(now=>{
 await photosReady(); light.set(isEvening(),false);
 await renderer.compileAsync(scene,camera); ready = true;
 document.body.classList.add('ready');
+// The game begins in the flat, so it is built while the player looks at the character. If that fails, `go` tries again.
+making = makeFlat(); making.catch(()=>{ making = null; });
 // The neighbours arrive one at a time so that the page never stalls for long.
 for (let i=1;i<=places.people.length;i++) {
   await new Promise(done=>setTimeout(done,260));

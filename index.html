@@ -47,7 +47,8 @@ h1+p{position:fixed;left:35px;top:63px;margin:0;pointer-events:none;text-shadow:
 :is([data-mode=walk],[data-mode=build]) #panel{transform:translateX(100%)}:is([data-mode=walk],[data-mode=build]) :is(#bar,h1,h1+p){opacity:0;pointer-events:none}[data-mode=walk] #hud{opacity:1;pointer-events:auto}
 [data-mode=walk].quiet #hud:not(:has(:focus-visible)){opacity:0}
 :is([data-mode=create],[data-mode=build]) :is(#track,#journal,#hint){display:none}#hint:empty{display:none}
-#hint{position:fixed;left:50%;top:26px;transform:translateX(-50%);margin:0;padding:9px 15px;max-width:calc(100vw - 24px);font-weight:600;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px}
+#hint{position:fixed;left:50%;top:26px;transform:translateX(-50%);margin:0;padding:9px 15px;max-width:max(300px,calc(100vw - 720px));font-weight:600;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px}
+@media(max-width:1030px){#hint{top:150px}}
 /* While someone speaks, the hint stands below the replies in place of the buttons. */
 body:has(#talk:not([hidden])) #hint{top:auto;bottom:46px}body:has(#talk:not([hidden])) #hud{opacity:0;pointer-events:none}
 #track{position:fixed;left:32px;top:26px;width:min(300px,calc(100vw - 64px));padding:8px 12px;border-radius:5px;background:#1b1c1ba6;transition:opacity .5s;pointer-events:none}#track b{display:block;color:#ee9a63}.quiet #track{opacity:0}
@@ -76,7 +77,7 @@ body:has(#talk:not([hidden])) #hint{top:auto;bottom:46px}body:has(#talk:not([hid
 <div class="group"><button data-sound aria-pressed="true">Sound</button></div>
 <div class="group" role="group" aria-label="Framing"><button id="full">Full</button><button id="close">Close</button></div>
 <div class="group"><button id="random">Random</button></div><div class="group" hidden><button id="again">Start the story again</button></div><div class="group" hidden><button id="edit">Edit the yard</button></div></div>
-<aside id="panel" aria-label="Character"><div id="editor"></div><button id="go">Step outside</button></aside>
+<aside id="panel" aria-label="Character"><div id="editor"></div><button id="go">Play</button></aside>
 <div id="hud"><div class="group"><button id="back">Change character</button></div><div class="group" role="group" aria-label="Time of day"><button data-time="day">Day</button><button data-time="evening">Evening</button></div>
 <div class="group"><select data-weather aria-label="Weather"></select></div>
 <div class="group"><button data-sound aria-pressed="true">Sound</button></div><div class="group" lang="ro"><button id="notes">Jurnal</button></div>

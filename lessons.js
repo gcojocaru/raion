@@ -1,9 +1,10 @@
 // How to play, one hint at a time. Each stays until the player has done it once. `seen` counts what the player does.
-export const unseen = () => ({ walked:0,turned:0,jogged:0,replies:0,notes:0,opened:0,talking:false });
+export const unseen = () => ({ walked:0,turned:0,jogged:0,replies:0,notes:0,opened:0,talking:false,home:true });
 export const LESSONS = [
   { id:'reply',says:'1, 2, 3 – alegi ce zici · Esc – pleci',when:s=>s.talking,learned:s=>s.replies>0 },
-  { id:'walk',says:'W A S D – mergi. Marcel îți face cu mîna, n-are ce face altceva.',when:s=>!s.talking,learned:s=>s.walked>2 },
+  { id:'walk',says:'W A S D – mergi. Încet, că apartamentu’ se termină repede.',when:s=>!s.talking,learned:s=>s.walked>2 },
   { id:'look',says:'Trage cu mausu’ – te uiți în jur.',when:s=>!s.talking,learned:s=>s.turned>0.5 },
+  { id:'door',says:'Ușa-i în hol: F – ieși. Marcel te așteaptă în ogradă, n-are ce face altceva.',when:s=>s.home,learned:s=>!s.home },
   { id:'journal',says:'J – jurnalu’. Acolo-i scris ce-ai promis.',when:s=>!s.talking && s.notes>0,learned:s=>s.opened>0 },
   { id:'jog',says:'Shift – fugi. Nu te grăbește nimeni, da’ îi frig.',when:s=>!s.talking && s.notes>0,learned:s=>s.jogged>3 }
 ];
