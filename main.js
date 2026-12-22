@@ -95,7 +95,7 @@ async function build() {
   setMode('build');
 }
 // Offer a talk with whoever stands close.
-function meet(who) { if (who===near) return; near = who; $('near').textContent = who ? `F to talk to ${who.name}` : ''; }
+function meet(who) { if (who===near) return; near = who; $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
 const editor = mountEditor($('editor'),{ value:hero.value,onChange(next) { hero.setAppearance(next,{ glide:true }); store.set(SAVED,serializeCharacter(hero.value)); },
   onSectionChange(section) { close = section!=='body' && section!=='outfit'; showClose(); } });
 function showClose() { $('close').setAttribute('aria-pressed',close); $('full').setAttribute('aria-pressed',!close); }

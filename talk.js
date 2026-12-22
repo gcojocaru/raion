@@ -13,7 +13,7 @@ export function mountTalk(el,story,onEnd) {
     if (!line) return end();
     says.textContent = line.says || '…';
     const open = line.replies.filter(r=>holds(r.if,story));
-    replies.replaceChildren(...(open.length ? open : [{ says:'Leave' }]).map((reply,i)=>{
+    replies.replaceChildren(...(open.length ? open : [{ says:'Hai, pa.' }]).map((reply,i)=>{
       const b = document.createElement('button'); b.textContent = `${i+1}. ${reply.says || '…'}`; b.onclick = () => { if (reply.set) story.set(reply.set); show(lineAt(person.talk,reply.to)); }; return b;
     }));
     replies.firstChild.focus({ preventScroll:true });
