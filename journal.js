@@ -2,6 +2,7 @@
 // finishes the errand. Everything here follows from the flags that are set, so nothing else has to be kept.
 
 import { el, button } from './tools/dom.js';
+import { fold } from './paper.js';
 
 // The errands begun so far. `notes` stand in the order of the flags, and the last one is what to do now. `at` is when that one came.
 export function quests(flags,set) {
@@ -21,23 +22,28 @@ export function current(flags,set) {
   return { note:all.length ? 'Deocamdată nică. Da’ Marcel știe cine mai are nevoie de ceva.' : 'Nimeni nu te-a rugat nimic. Întreabă-l pe Marcel, el tăte le știe.' };
 }
 
-// `page` is the notebook, `track` the note in the corner. `onNews` hears the name of an errand with a new note.
-export function mountJournal({ page,track,flags,set,over,onNews,onReport }) {
+// What has changed between two lists of errands: those with a new note, and whether that note finished them.
+export const changes = (before,after) => after.filter(q=>{ const old = before.find(o=>o.name===q.name); return !old || old.notes.at(-1)!==q.notes.at(-1) || q.done && !old.done; })
+  .map(q=>({ name:q.name,done:q.done && !before.find(o=>o.name===q.name)?.done }));
+
+// `page` is the notebook, `track` the note in the corner. `onNews` hears what `changes` finds, and how many errands are done, `onFold` whether the paper opens or closes.
+export function mountJournal({ page,track,flags,set,over,onNews,onReport,onFold }) {
   let known = null;
-  const latest = () => new Map(quests(flags(),set).map(q=>[q.name,q.notes.at(-1)]));
   return {
     get open() { return !page.hidden; },
-    toggle(open = page.hidden) { page.hidden = !open; this.draw(); },
+    toggle(open = page.hidden) {
+      if (open!==page.hidden) return;
+      onFold(open); if (open) { page.hidden = false; this.draw(); fold(page,true); } else { fold(page,false); page.hidden = true; this.draw(); }
+    },
     draw() {
-      const now = latest(), news = known && [...now].find(([name,note])=>known.get(name)!==note); known = now;
-      const list = quests(flags(),set), { name,note } = current(flags(),set);
+      const list = quests(flags(),set), news = known ? changes(known,list) : [], count = `${list.filter(q=>q.done).length} din ${countQuests(flags())}`, { name,note } = current(flags(),set); known = list;
       track.replaceChildren(el('b',{ textContent:name ?? 'Jurnal' }),el('span',{ textContent:note })); track.hidden = over() || !page.hidden;
       if (!page.hidden) page.replaceChildren(
-        el('h2',{ textContent:'Capitolul 1: Ograda' }),el('p',{ textContent:`${list.filter(q=>q.done).length} din ${countQuests(flags())}` }),
-        ...[...list].sort((a,b)=>a.done-b.done || b.at-a.at).map(q=>el('section',{},el('h3',{ textContent:(q.done ? '✓ ' : '')+q.name }),
+        el('h2',{ textContent:'Capitolul 1: Ograda' }),el('p',{ textContent:count }),
+        ...[...list].sort((a,b)=>a.done-b.done || b.at-a.at).map(q=>el('section',{},el('h3',{},q.name,...(q.done ? [el('em',{ className:'stamp',textContent:'gata' })] : [])),
           ...q.notes.map((text,i)=>el('p',{},el(i<q.notes.length-1 ? 's' : 'span',{ textContent:text }))))),
         ...(over() ? [button('Vezi tabelu’ →',onReport)] : name ? [] : [el('p',{ textContent:note })]));
-      if (news) onNews(news[0]);
+      for (const one of news) onNews(one,count);
     }
   };
 }

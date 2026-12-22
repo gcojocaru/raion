@@ -24,5 +24,6 @@ the hero's flat, where one stands close to them. `_nor` files are the matching n
 | `wallpaper001a.jpg`, `wallpaper001a_nor.jpg` | ambientCG [Wallpaper001A](https://ambientcg.com/view?id=Wallpaper001A) |
 | `walnut_veneer.jpg`, `walnut_veneer_nor.jpg` | [walnut_veneer](https://polyhaven.com/a/walnut_veneer) |
 | `wool_boucle.jpg`, `wool_boucle_nor.jpg` | [wool_boucle](https://polyhaven.com/a/wool_boucle) |
+| `paper-folded.jpg` | made for this game: a sheet drawn by a program, with its folds and creases |
 | `broadleaf-bough.webp`, `broadleaf-distant.webp`, `tree-bark.jpg` | cropped or rendered from [Tree Small 02](https://polyhaven.com/a/tree_small_02) |
 | `fir-bough.webp`, `fir-distant.webp` | cropped or rendered from [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) |

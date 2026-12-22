@@ -2,7 +2,7 @@
 
 All recordings are in the public domain and come from Wikimedia Commons. They are cut, filtered to take out rumble, and set to
 the same loudness. The five loops are faded into themselves, with a quarter of a second more on both ends. The wind, the
-leaves and the trolleybus are made in `world/sound.js`.
+leaves, the trolleybus, the light switches, the match, the paper of the journal, the pencil and the little tunes of a finished errand are made in `world/sound.js`.
 
 | File | Recording | By |
 |---|---|---|

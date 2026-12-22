@@ -19,8 +19,8 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
   return {
     gait,look:[play.yaw+(toward-play.yaw)*care,play.pitch*(1-care)],blink:idle.blink,effort:breath.expression*gait.run,lift:idle.breath+breath.lift,
     sweat:moisture ?? 0.4*gait.run*blend,
-    lean:play.lean+0.008*idle.breath-blend*(0.062+0.019*speed+0.12*worn)*(0.35+0.65*gait.run),
-    turn:-0.072*up*(1-blend)**2+(0.12+0.033*gait.sprint)*blend*Math.cos(TAU*(phase+0.108)),
+    lean:play.lean+0.008*idle.breath-blend*(0.062+0.019*speed+0.12*worn)*(1.5-0.5*gait.run),
+    turn:-0.072*up*(1-blend)**2+gait.twist*Math.cos(TAU*(phase+0.108)),
     roll:(0.026+0.04*worn)*blend*Math.sin(TAU*phase)+up*(0.033*(1-blend)**2-0.055*play.shift),
     // Brow tension follows sustained effort while the jaw follows each breath.
     tension:focus ?? gait.run*blend*Math.min(1,0.22+0.72*gait.sprint+0.38*worn)*(1-0.65*smile),

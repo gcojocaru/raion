@@ -10,9 +10,10 @@ npm run dev     # then open http://localhost:5190
 npm test
 ```
 
-WASD or arrows walk, Shift jogs, drag looks around, C returns to the character, T switches day and evening,
-E changes the weather, M turns the sound off and on, J opens the journal. The sound starts with the first click or key.
-P shows the frame rate and the pixel ratio, for debugging.
+WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal.
+At home F also works the light switch one looks at.
+Esc opens the menu: day or evening (T), the weather (E), the sound (M), the frame rate with the pixel ratio (P), and the version, which
+comes from `package.json`. The letters also work without the menu. The sound starts with the first click or key.
 
 The game begins at home, in flat 79. Leave by the front door and take the stairs down to the yard. To find the way back, walk
 across the yard and a little to the right to the blue **3** on the long block. Go up the steps and
@@ -69,11 +70,11 @@ A new kind of prop is one more entry in `world/props.js`.
 - `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric) and
   walking. It started as a copy of character-creation-sdk 0.8.0.
 - `world/` is the neighbourhood: `places.js` says who and what stands where, `props.js` draws what can be moved, `district.js` builds the rest, `blocks.js` builds the panel and limestone blocks,
-  `stairwell.js` the inside of entrance 3, `flat-plan.js` and `flat.js` the hero's flat (its plan, and what is in it), `street.js` the car, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `light.js` the day and
+  `stairwell.js` the inside of entrance 3, `flat-plan.js`, `flat.js`, `fittings.js` and `candles.js` the hero's flat (its plan, what is in it, the shapes of its radiators, sink and stove, and the candles for when the power goes), `street.js` the car, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `light.js` the day and
   the evening, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive),
   `sound.js` what one hears.
 - `look.js` is the film look, `walk.js` the walking and the camera, `people.js` ready-made looks, `folk.js` the
-  residents, `talk.js` the conversations, `journal.js` the journal, `lessons.js` the hints for new players, `report.js` the end of the chapter, `main.js` the page. `tools/` has the dev server and the editor.
+  residents, `talk.js` the conversations, `journal.js` the journal, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `main.js` the page. `tools/` has the dev server and the editor.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, credited in
 `textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel

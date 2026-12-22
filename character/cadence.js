@@ -2,10 +2,10 @@
 export const cadence = v => v>0.3 ? 120*(1.09+0.097*v) : 0;
 
 // Stride cycles a second for the animation, shared by the runner and its ghost (two steps a cycle).
-// Below 1.9 m/s the figure walks, at about 108 steps a minute for 1.3 m/s.
+// Below 1.9 m/s the figure walks, at about 115 steps a minute for 1.3 m/s.
 const ease = (v,a,b) => { const t = Math.min(1,Math.max(0,(v-a)/(b-a))); return t*t*(3-2*t); };
 export const running = v => ease(v,1.8,2.5);
-export const strideRate = v => v<=0 ? 0 : (0.52+0.29*v)*(1-running(v))+running(v)*cadence(Math.max(v,0.31))/120;
+export const strideRate = v => v<=0 ? 0 : (0.55+0.31*v)*(1-running(v))+running(v)*cadence(Math.max(v,0.31))/120;
 
 // Absolute samples support replays. Incremental samples integrate the
 // current speed over this frame only, so changing speed cannot rewind time.
@@ -25,7 +25,8 @@ export function advanceMotion(frame,delta,options = {}) {
   const focus = Object.hasOwn(options,'focus') ? options.focus : frame.focus;
   const dt = limited(delta,Number.MAX_SAFE_INTEGER);
   const pace = limited(speed,10);
-  return motionFrame({ seconds:frame.seconds+dt,speed:pace,phase:frame.phase+dt*strideRate(pace),fatigue,moisture,smile,focus,act,heed });
+  // Whoever sets off begins with a foot leaving the ground.
+  return motionFrame({ seconds:frame.seconds+dt,speed:pace,phase:(frame.speed ? frame.phase : 0.6)+dt*strideRate(pace),fatigue,moisture,smile,focus,act,heed });
 }
 
 // Eases a flat list of numbers towards a target: quick to follow a dragged slider, gentle at

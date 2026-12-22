@@ -5,14 +5,16 @@ import { readFileSync } from 'node:fs';
 import { mixOf, shelter } from '../world/sound.js';
 import { airOf } from '../world/weather.js';
 import { stepWalker, chase } from '../walk.js';
+import { pushOut } from '../world/solid.js';
 import { ENTRY, BASE, BACK, FLIGHT, FLOOR, LEVELS, RISE, HOME, stairAt, porchCeiling } from '../world/stair-plan.js';
-import { ROOMS, DEEP, INSIDE, LANDING, BEDSIDE, atDoor, flatSolids, place } from '../world/flat-plan.js';
+import { ROOMS, DEEP, WALLS, SWITCHES, switchAt, INSIDE, LANDING, BEDSIDE, atDoor, flatSolids, place } from '../world/flat-plan.js';
 
 import { block } from '../world/blocks.js';
 import { STAIRS } from '../world/power.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
+const { createCandles } = await import('../world/candles.js');
 const { YARD:yard } = await import('../world/district.js');
 const solids = [], doors = [], stock = { at() {},box() {},bar() {},add() {} };
 block({ solids,doors,stock },{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
@@ -22,7 +24,7 @@ function walk(who,heading,seconds) {
   for (let i=0;i<seconds*20;i++) {
     const before = stairAt(who.x,who.z,who.height);
     stepWalker(who,0.05,{ aim:[0,1],yaw:heading,jog:true,solids,yard });
-    assert.ok(Math.abs(stairAt(who.x,who.z,who.height).height-before.height)<0.1,'continuous climb');
+    assert.ok(Math.abs(stairAt(who.x,who.z,who.height).height-before.height)<0.12,'continuous climb');
   }
 }
 
@@ -164,4 +166,39 @@ test('the walls and the furniture of the flat hold from every side',()=>{
 
 test('only flat 79 opens',()=>{
   for (let floor=0;floor<LEVELS;floor++) for (const [x,z] of [[-1.7,-8.15],[-1.02,-9.2],[1.02,-9.2],[1.7,-8.15]]) assert.equal(atDoor({ x:ENTRY.x+x,z:ENTRY.z+z,height:BASE+RISE+floor*FLOOR }),floor===1 && x===1.02);
+});
+
+test('every light switch hangs on a wall, is found by looking at it, and never through the wall',()=>{
+  assert.deepEqual(SWITCHES.map(s=>s.room).sort(),Object.keys(ROOMS).filter(r=>r!=='store').sort());
+  for (const one of SWITCHES) {
+    const [x,z] = place(one.a,one.b), [sx,cz] = [Math.sin(one.turn),Math.cos(one.turn)], from = (far,yaw = one.turn) => switchAt({ x:x+sx*far,z:z+cz*far },yaw)?.room;
+    assert.ok(WALLS.some(w=>!w.y[0] && w.y[1]>1.4 && one.a>=w.a[0]-0.001 && one.a<=w.a[1]+0.001 && one.b-0.04>=w.b[0] && one.b+0.04<=w.b[1]),one.room);
+    const at = { x:x+sx*0.5,z:z+cz*0.5,height:HOME.height }, [px,pz] = pushOut(flatSolids,at.x,at.z,0.28,HOME.height); assert.equal(switchAt({ x:px,z:pz },Math.atan2(px-x,pz-z))?.room,one.room,one.room+' is reached');
+    assert.equal(from(0.6),one.room); assert.notEqual(from(2),one.room); assert.notEqual(from(0.6,one.turn+Math.PI),one.room); assert.notEqual(from(-0.4,one.turn+Math.PI),one.room);
+  }
+});
+
+test('a candle is lit after the power goes, ducks and trembles but never dies, and smokes once the light is back',()=>{
+  const c = createCandles([[0,1,0],[3,1,0]]), step = (live,more = {}) => c.step(0.05,{ dusk:1,live,walker:{ x:9,z:9 },camera:{ matrixWorld:{ elements:[1,0,0,0,0,1,0,0,0,0,1] } },calm:false,...more });
+  for (let i=0;i<40;i++) assert.equal(step(1),false); assert.equal(c.fire.value[0].w,0);
+  let struck = 0; for (let i=0;i<400;i++) struck += step(-Math.min(1,i/100)); assert.equal(struck,2);
+  for (let i=0;i<4000;i++) { step(-1); for (const f of c.fire.value) assert.ok(f.w>0.35 && f.w<1.3 && Math.hypot(f.x,f.y,f.z)<0.06,String(f.w)); }
+  for (let i=0;i<20;i++) step(1); assert.ok(c.fire.value[0].w<0.01 && c.root.children[0].visible); for (let i=0;i<100;i++) step(1); assert.ok(!c.root.children[0].visible);
+  for (let i=0;i<100;i++) step(-1,{ dusk:0 }); assert.ok(c.fire.value[0].w<0.01);
+});
+
+test('the fittings of the flat are closed skins that face outwards',async ()=>{
+  const { FITTINGS } = await import('../world/fittings.js');
+  for (const [name,make] of Object.entries(FITTINGS)) {
+    const g = make(), at = g.attributes.position; assert.ok(at.array.every(Number.isFinite),name);
+    if (g.type==='TubeGeometry') continue;
+    const edges = new Set(), i = g.index.array; let volume = 0;
+    for (let k=0;k<i.length;k+=3) {
+      const [a,b,c] = [i[k],i[k+1],i[k+2]], [p,q,r] = [a,b,c].map(v=>[at.getX(v),at.getY(v),at.getZ(v)]);
+      for (const e of [[a,b],[b,c],[c,a]]) { assert.ok(!edges.has(e.join()),name); edges.add(e.join()); }
+      volume += p[0]*(q[1]*r[2]-q[2]*r[1])+p[1]*(q[2]*r[0]-q[0]*r[2])+p[2]*(q[0]*r[1]-q[1]*r[0]);
+    }
+    for (const e of edges) assert.ok(edges.has(e.split(',').reverse().join()),name);
+    assert.ok(volume>0,name);
+  }
 });

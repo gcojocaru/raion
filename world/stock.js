@@ -102,7 +102,8 @@ const shapes = {
 const p = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), tint = new THREE.Color();
 
 export class Stock {
-  constructor(materials) { this.materials = materials; this.batches = new Map(); this.base = new THREE.Matrix4(); }
+  // `more` adds shapes of one's own to the few above.
+  constructor(materials,more = {}) { this.materials = materials; this.shapes = { ...shapes,...more }; this.batches = new Map(); this.base = new THREE.Matrix4(); }
   // Everything added until the next call stands at x, z and is turned by quarter turns or any angle.
   at(x = 0,z = 0,turn = 0,y = 0) { this.base.makeRotationY(turn).setPosition(x,y,z); return this; }
   add(shape,material,[x,y,z],[w,h,d],colour = '#ffffff',[rx,ry,rz] = [0,0,0],extra) {
@@ -121,7 +122,7 @@ export class Stock {
   }
   build(scene) {
     for (const [key,list] of this.batches) {
-      const [shape,material] = key.split(' '), g = shapes[shape](), kind = this.materials[material];
+      const [shape,material] = key.split(' '), g = this.shapes[shape](), kind = this.materials[material];
       const mesh = new THREE.InstancedMesh(g,kind,list.length);
       mesh.name = 'stock_'+shape+'_'+material;
       const extra = kind.userData.extra && new Float32Array(4*list.length);
