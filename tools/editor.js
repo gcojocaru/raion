@@ -56,8 +56,8 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     if (!name || name!==gesture) { past.push(JSON.stringify(places)); if (past.length>200) past.shift(); }
     gesture = name; edit(); dirty = true; message = ''; show();
   }
-  function show() { folk.show(places.people,true); props.show(places.props,true); drawThings(); drawPage(); mark(); }
-  function undo() { if (!past.length) return; Object.assign(places,JSON.parse(past.pop())); gesture = null; dirty = true; message = ''; if (!item()) chosen = null; show(); drawFlags(); drawDetail(); }
+  function show() { folk.show(places.people,open); props.show(places.props,open); drawThings(); drawPage(); mark(); }
+  function undo() { if (!past.length) return; delete places.voice; Object.assign(places,JSON.parse(past.pop())); gesture = null; dirty = true; message = ''; if (!item()) chosen = null; show(); drawFlags(); drawDetail(); }
   function choose(next) { chosen = next; gesture = null; drawThings(); drawDetail(); drawPage(); mark(); }
 
   function add(kind,x,z) {
@@ -263,7 +263,7 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
   return {
     spot,fly,tell,
     open() { open = true; sounds.list(); show(); drawFlags(); drawDetail(); canvas.focus({ preventScroll:true }); },
-    close() { open = false; sounds.quiet(); kind = drag = null; mark(); folk.show(places.people); props.show(places.props); }
+    close() { open = false; sounds.quiet(); sounds.stop(); kind = drag = null; mark(); folk.show(places.people); props.show(places.props); }
   };
 }
 

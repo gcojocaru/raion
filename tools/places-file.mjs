@@ -5,6 +5,11 @@ const need = (ok,what) => { if (!ok) throw new TypeError(what); };
 const text = v => typeof v==='string', list = Array.isArray;
 export const isSound = v => text(v) && /^[a-z0-9-]+\.(mp3|m4a|ogg|wav)$/.test(v);
 const sound = v => v===undefined || isSound(v);
+// How a text is said, for the voice only: a few words, which are sent in square brackets.
+const tone = v => v===undefined || text(v) && /^[^[\]]{1,100}$/.test(v);
+// The ID of a voice at ElevenLabs.
+export const isVoice = v => text(v) && /^[A-Za-z0-9]{1,64}$/.test(v);
+const voiceOf = (who,v) => need(v===undefined || isVoice(v),`the voice of ${who} is not an ID from ElevenLabs`);
 
 // The name under which a sound file is kept: plain letters, so that it works in any address.
 export function soundName(file) {
@@ -14,7 +19,7 @@ export function soundName(file) {
 
 export function checkPlaces(data) {
   need(list(data?.people) && list(data.props) && list(data.flags ?? []),'needs people, props and flags');
-  need(data.lore===undefined || text(data.lore),'the lore is a text');
+  need(data.lore===undefined || text(data.lore),'the lore is a text'); voiceOf('the player',data.voice);
   const { flags = [] } = data, known = id => id===undefined || flags.some(f=>f.id===id), condition = c => c===undefined || (text(c) && known(c.replace(/^!/,'')));
   for (const [kind,items] of [['person',data.people],['prop',data.props],['flag',flags]]) {
     need(items.every(i=>text(i?.id) && i.id) && new Set(items.map(i=>i.id)).size===items.length,`every ${kind} needs its own id`);
@@ -25,11 +30,12 @@ export function checkPlaces(data) {
     else for (const i of items) need([i.x,i.z,i.turn].every(Number.isFinite),`${kind} ${i.id} needs x, z and turn`);
   }
   for (const p of data.props) need(text(p.kind) && (p.colour===undefined || /^#[0-9a-f]{6}$/i.test(p.colour)),`prop ${p.id} needs a kind and a plain colour`);
-  for (const { id,name,look,act,notes,talk = [],if:when } of data.people) {
+  for (const { id,name,look,act,notes,voice,talk = [],if:when } of data.people) {
+    voiceOf(name,voice);
     need(condition(when) && (act===undefined || text(act) && Object.hasOwn(ACTS,act)) && text(name) && (notes===undefined || text(notes)) && look && typeof look==='object',`person ${id} needs a name, a look, something to do and flags that exist`);
-    need(list(talk) && talk.every(l=>text(l?.id) && text(l.says) && sound(l.sound) && condition(l.if) && list(l.replies) && l.replies.every(r=>text(r?.says) && sound(r.sound) && known(r.set) && condition(r.if) && (r.to===undefined || talk.some(o=>o.id===r.to)))),`person ${id} says something broken`);
+    need(list(talk) && talk.every(l=>text(l?.id) && text(l.says) && sound(l.sound) && tone(l.tone) && condition(l.if) && list(l.replies) && l.replies.every(r=>text(r?.says) && sound(r.sound) && tone(r.tone) && known(r.set) && condition(r.if) && (r.to===undefined || talk.some(o=>o.id===r.to)))),`person ${id} says something broken`);
   }
   return data;
 }
 
-export const printPlaces = ({ lore = '',flags = [],people,props }) => `// Who and what stands in the yard. Written by the editor: npm run dev, then press B.\nexport default ${JSON.stringify({ lore,flags,people,props },null,2)};\n`;
+export const printPlaces = ({ lore = '',voice,flags = [],people,props }) => `// Who and what stands in the yard. Written by the editor: npm run dev, then press B.\nexport default ${JSON.stringify({ lore,voice,flags,people,props },null,2)};\n`;

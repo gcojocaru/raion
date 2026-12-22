@@ -40,6 +40,17 @@ sound beside it: drop a file on a text, or drop several and drag each one to its
 stay there when a sound is taken off. In a talk the reply is heard first, then the person, from where they stand. The files
 are part of the published page, so commit them, and use only recordings you may share.
 
+**Generate**, beside a text, has [ElevenLabs](https://elevenlabs.io) say it. Put a key in a file named `.env` here, which git
+ignores, as `ELEVENLABS_API_KEY=…`, and start `npm run dev` again. On the Sounds page give each person a voice, and the player one:
+the ID that ElevenLabs copies from the menu of a voice. Listen, then **Keep** it or **Try again**; every try costs credits,
+and what is not kept is gone when the page is closed. Voices from their library need a paid plan, and so does publishing
+without naming them.
+
+**Generate the … without a sound** does this for everyone at once, or for one person after a click on their name, and gives each
+text its sound without asking. **Stop** ends it, and the next time it takes up what is still silent. Listen, then generate the bad ones
+again one by one. The field beside a text is how it is said, in English: `whispering`, `tired, sighs`. Only the voice gets it, players never
+see it. A new text starts without one.
+
 A flag can also write in the player's journal: open the line under it and give it an **errand** and a **note**. The notes of an
 errand follow the order of the flags, the last one set is what to do now, and one that **finishes the errand** ticks it off. A
 note without an errand stands by itself. When every errand is finished, the flag `yard_known` sets itself, and `chapter_one`
