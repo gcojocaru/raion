@@ -77,5 +77,5 @@ A new kind of prop is one more entry in `world/props.js`.
   residents, `talk.js` the conversations, `journal.js` the journal, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `main.js` the page. `tools/` has the dev server and the editor.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, credited in
-`textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
+`textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, which were made with [ElevenLabs](https://elevenlabs.io). The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
 Bastioni, Data Collection AB, Joel Palmius and Jonas Hauquier.

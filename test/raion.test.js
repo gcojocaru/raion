@@ -8,7 +8,7 @@ import { readCharacter, updateCharacter, serializeCharacter, parseCharacter, JAC
 import { gaitPose, pivotHeight, outflow, idlePose, runningBreath } from '../character/runner-stride.js';
 import { strideRate } from '../character/cadence.js';
 import { WEATHERS, airOf, ease } from '../world/weather.js';
-import { mixOf, thunderAt, footing } from '../world/sound.js';
+import { mixOf, thunderAt, footing, voiceGain } from '../world/sound.js';
 import { pushOut, freeWay } from '../world/solid.js';
 import { stepWalker, steer, chase, trail, WALK, JOG } from '../walk.js';
 import { FIRST, stranger } from '../people.js';
@@ -107,6 +107,12 @@ test('every recording is there and credited, and nothing else lies around',()=>{
   const names = JSON.parse(readFileSync('world/sound.js','utf8').match(/FILES = (\[.*?\])/)[1].replaceAll("'",'"')).map(n=>n+'.mp3'), credits = readFileSync('sounds/README.md','utf8');
   assert.deepEqual(readdirSync('sounds').filter(f=>f!=='README.md' && f!=='talk').sort(),names.sort());
   for (const file of names) assert.ok(credits.includes('`'+file+'`'),file);
+});
+
+test('a quiet voice is turned up and a loud one down, but never past its peaks',()=>{
+  const near = (a,b) => assert.ok(Math.abs(a-b)<1e-6,`${a} is not ${b}`), flat = v => new Float32Array(100).fill(v);
+  near(voiceGain(flat(0.04)),2); near(voiceGain(flat(0.1)),0.8); near(voiceGain(flat(0.001)),4); assert.equal(voiceGain(flat(0)),1);
+  const click = flat(0.02); click[3] = 0.5; assert.ok(voiceGain(click)*0.5<=1.000001);
 });
 
 test('every weather and hour has its own sound',()=>{

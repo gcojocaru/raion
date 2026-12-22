@@ -29,6 +29,12 @@ export const footing = ([asphalt,,slab],leafy,snow) => snow>0.3 ? 'snow' : Math.
 // Light arrives at once and sound at 340 m/s: the later the thunder, the softer and the duller it is.
 export const thunderAt = metres => ({ wait:metres/340,loud:Math.min(1,1.15-metres/2600),bright:Math.max(260,9000*Math.exp(-metres/520)) });
 
+// How much to turn a voice up or down, so that all are about as loud as each other and none is cut off at its peaks.
+export function voiceGain(samples) {
+  let sum = 0, peak = 0; for (const v of samples) { sum += v*v; peak = Math.max(peak,Math.abs(v)); }
+  return peak ? Math.min(Math.max(0.5,Math.min(4,0.08/Math.sqrt(sum/samples.length))),1/peak) : 1;
+}
+
 export function createSound(doors,failing) {
   const spots = doors.map(([x,z])=>[x,1.6,z]), between = ([a,b]) => a+(b-a)*Math.random(), any = list => list[Math.floor(Math.random()*list.length)];
   let on = true, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road; const tape = {}, places = {};
@@ -141,7 +147,7 @@ export function createSound(doors,failing) {
     const tapes = list.map(([name])=>recording(name));
     for (const [i,[,at]] of list.entries()) {
       const buffer = await tapes[i]; if (saying!==now) return; if (!buffer) continue;
-      now.tape = new AudioBufferSourceNode(ctx,{ buffer }); now.gain = new GainNode(ctx); const end = at ? place(at,3) : now.gain;
+      now.tape = new AudioBufferSourceNode(ctx,{ buffer }); now.gain = new GainNode(ctx,{ gain:voiceGain(buffer.getChannelData(0)) }); const end = at ? place(at,3) : now.gain;
       chain(now.tape,now.gain,...(at ? [end] : [])).connect(out); now.tape.start();
       await new Promise(done=>{ now.tape.onended = done; }); end.disconnect(); if (saying!==now) return;
     }
