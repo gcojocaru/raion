@@ -6,7 +6,8 @@ import places from '../world/places.js';
 import { checkPlaces, printPlaces, soundName } from '../tools/places-file.mjs';
 import { holds, opening } from '../talk.js';
 import { heard, stories } from '../tools/story-map.js';
-import { spare, textsOf } from '../tools/sound-sheet.js';
+import { spare, spoken, textsOf } from '../tools/sound-sheet.js';
+import { speak } from '../tools/voice.mjs';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
@@ -37,6 +38,28 @@ test('a sound is kept under a plain name, and a line can only ask for such a nam
   for (const bad of ['','a.js','mp3']) assert.throws(()=>soundName(bad),TypeError);
   const yard = (sound,answer) => () => checkPlaces({ people:[{ id:'1',name:'Ana',x:0,z:0,turn:0,look:{},talk:[{ id:'1',says:'',sound,replies:[{ says:'',sound:answer }] }] }],props:[] });
   assert.doesNotThrow(yard('a-1.mp3','b.wav')); for (const bad of ['../a.mp3','a.js','',3]) { assert.throws(yard(bad),TypeError); assert.throws(yard(undefined,bad),TypeError); }
+});
+
+test('how a text is said goes to the voice in brackets, and cannot bring its own',()=>{
+  assert.deepEqual([spoken({ says:'Da.',tone:'tired, sighs' }),spoken({ says:'Da.' })],['[tired, sighs] Da.','Da.']);
+  const yard = (tone,answer) => () => checkPlaces({ people:[{ id:'1',name:'Ana',x:0,z:0,turn:0,look:{},talk:[{ id:'1',says:'',tone,replies:[{ says:'',tone:answer }] }] }],props:[] });
+  assert.doesNotThrow(yard('tired','laughs')); for (const bad of ['','a] b','a'.repeat(101),3]) { assert.throws(yard(bad),TypeError); assert.throws(yard(undefined,bad),TypeError); }
+});
+
+test('people and the player can have a voice, which is saved with the yard',()=>{
+  const yard = (voice,player) => ({ voice:player,people:[{ id:'1',name:'Ana',x:0,z:0,turn:0,look:{},voice }],props:[] });
+  assert.match(printPlaces(checkPlaces(yard('a1B2','c3D4'))),/"voice": "c3D4"[^]*"voice": "a1B2"/); assert.doesNotMatch(printPlaces(checkPlaces(yard())),/voice/);
+  for (const bad of ['','../a',3]) { assert.throws(()=>checkPlaces(yard(bad)),TypeError); assert.throws(()=>checkPlaces(yard(undefined,bad)),TypeError); }
+});
+
+test('a text is said by the voice asked for, and what goes wrong is told',async t=>{
+  let answer = new Response('mp3'); const asked = t.mock.method(globalThis,'fetch',async()=>answer), hello = { voice:'a1',text:'Bună!' };
+  assert.equal(String(await speak(hello,'key')),'mp3');
+  const [,{ headers,body }] = asked.mock.calls[0].arguments; assert.equal(headers['xi-api-key'],'key'); assert.deepEqual(JSON.parse(body).inputs,[{ text:'Bună!',voice_id:'a1' }]);
+  for (const [bad,key] of [[hello],[{ ...hello,voice:'../a' },'key'],[{ ...hello,text:' ' },'key'],[{ ...hello,text:'a'.repeat(2001) },'key']]) await assert.rejects(speak(bad,key),TypeError);
+  assert.equal(asked.mock.callCount(),1);
+  answer = Response.json({ detail:{ message:'no credits left' } },{ status:401 }); await assert.rejects(speak(hello,'key'),/401: no credits left/);
+  answer = new Response('<html>',{ status:502,statusText:'Bad Gateway' }); await assert.rejects(speak(hello,'key'),/502: Bad Gateway/);
 });
 
 test('the sheet has every line with its replies below it, and knows which files nobody uses',()=>{
