@@ -61,7 +61,9 @@ export function createMap({ places,story,pick,write,close,change }) {
       }
     }
     const none = text => [el('p',{ textContent:text })];
+    const { quest,note,ends } = places.flags.find(f=>f.id===id);
     return el('div',{ className:'card'+(story.has(id) ? ' on' : '') },el('h3',{ textContent:nameOf(id)+(story.has(id) ? ' ✓' : '') }),
+      ...(note ? [el('h4',{ textContent:'Journal'+(quest ? `: ${quest}${ends ? ', finished' : ''}` : '') }),el('p',{ textContent:quote(note) })] : []),
       el('h4',{ textContent:'Happens when' }),...(causes.length ? causes : none('Nothing sets this yet.')),el('h4',{ textContent:'Then' }),...(effects.length ? effects : none('Nothing changes yet.')));
   }
   const overview = () => [

@@ -18,7 +18,10 @@ export function checkPlaces(data) {
   const { flags = [] } = data, known = id => id===undefined || flags.some(f=>f.id===id), condition = c => c===undefined || (text(c) && known(c.replace(/^!/,'')));
   for (const [kind,items] of [['person',data.people],['prop',data.props],['flag',flags]]) {
     need(items.every(i=>text(i?.id) && i.id) && new Set(items.map(i=>i.id)).size===items.length,`every ${kind} needs its own id`);
-    if (kind==='flag') need(items.every(f=>text(f.name) && f.id[0]!=='!'),'every flag needs a name');
+    if (kind==='flag') {
+      need(items.every(f=>text(f.name) && f.id[0]!=='!'),'every flag needs a name');
+      for (const f of items) need((f.note===undefined || text(f.note)) && (f.quest===undefined || text(f.quest) && text(f.note)) && (f.ends===undefined || f.ends===true),`flag „${f.name}” needs a note for its errand`);
+    }
     else for (const i of items) need([i.x,i.z,i.turn].every(Number.isFinite),`${kind} ${i.id} needs x, z and turn`);
   }
   for (const p of data.props) need(text(p.kind) && (p.colour===undefined || /^#[0-9a-f]{6}$/i.test(p.colour)),`prop ${p.id} needs a kind and a plain colour`);

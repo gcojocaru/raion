@@ -20,8 +20,11 @@ import { createFolk } from './folk.js';
 import { low } from './character/acts.js';
 import { mountTalk } from './talk.js';
 import places from './world/places.js';
+import { mountJournal, quests, finished } from './journal.js';
+import { lesson, unseen } from './lessons.js';
+import { mountReport, fresh } from './report.js';
 
-const SAVED = 'raion-character-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', $ = id => document.getElementById(id);
+const SAVED = 'raion-character-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', STATS = 'raion-stats-v1', LEARNED = 'raion-learned-v1', $ = id => document.getElementById(id);
 const store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } },set(key,value) { try { localStorage.setItem(key,value); } catch { /* private window */ } } };
 const canvas = $('view');
 let renderer;
@@ -38,14 +41,26 @@ scene.add(hero.root);
 // What has happened so far: the flags that replies have set, without those the yard no longer knows.
 const flags = new Set();
 try { for (const id of JSON.parse(store.get(STORY)) ?? []) if (places.flags.some(f=>f.id===id)) flags.add(id); } catch { /* an unreadable story starts over */ }
-const story = { has:id=>flags.has(id),set(id,on = true) { if (on) flags.add(id); else flags.delete(id); tell(); } };
-function tell() { store.set(STORY,JSON.stringify([...flags])); $('again').parentElement.hidden = !flags.size; builder?.tell(); }
-const breath = createBreath(scene), folk = createFolk(scene,district.solids,story), talk = mountTalk($('talk'),story,()=>canvas.focus({ preventScroll:true }),
+// What the player did in the chapter, and which hints are no longer needed.
+let stats = fresh(), known = new Set(), did = unseen(), ended = false, news = null, saved = 0;
+try { stats = { ...stats,...JSON.parse(store.get(STATS)) }; known = new Set(JSON.parse(store.get(LEARNED))); } catch { /* unreadable: count and explain anew */ }
+const counting = () => mode==='walk' && (ended || !flags.has('chapter_one')), keep = () => { store.set(STATS,JSON.stringify(stats)); store.set(LEARNED,JSON.stringify([...known])); };
+const story = { has:id=>flags.has(id),set(id,on = true) { if (on) flags.add(id); else flags.delete(id); if (on && id==='chapter_one' && mode==='walk') ended = true; tell(); } };
+const report = mountReport($('report')), showReport = () => { held.clear(); report.show(stats,new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')); };
+const journal = mountJournal({ page:$('journal'),track:$('track'),flags:()=>places.flags,set:flags,over:()=>flags.has('chapter_one'),onReport:showReport,onNews(name) { news = { name,left:7 }; quiet = -5; } });
+function tell() {
+  if (finished(places.flags,flags) && places.flags.some(f=>f.id==='yard_known')) flags.add('yard_known');
+  did.notes = quests(places.flags,flags).length; journal.draw(); keep(); store.set(STORY,JSON.stringify([...flags])); $('again').parentElement.hidden = !flags.size; builder?.tell();
+}
+const breath = createBreath(scene), folk = createFolk(scene,district.solids,story), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (ended) { ended = false; keep(); showReport(); } },
   // The player is heard first, close by, and then the person from where they are. In the editor the camera may be anywhere, so all is close by.
-  (line,reply)=>sound.say([[reply?.sound],[line?.sound,line && mode==='walk' && [talk.person.x,1.6,talk.person.z]]].filter(([name])=>name)));
+  (line,reply)=>{
+    if (reply && counting()) { stats.replies++; did.replies++; }
+    sound.say([[reply?.sound],[line?.sound,line && mode==='walk' && [talk.person.x,1.6,talk.person.z]]].filter(([name])=>name));
+  });
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
-let builder = null, near = null; $('again').onclick = () => { flags.clear(); tell(); }; tell();
+let builder = null, near = null; $('again').onclick = () => { flags.clear(); stats = fresh(); known.clear(); did = unseen(); news = null; journal.toggle(false); tell(); }; tell();
 
 // Four lamps really light the yard: the nearest ones. Another warms the portrait in the evening.
 const bulbs = Array.from({ length:4 },()=>{ const l = new THREE.PointLight('#ffb468',0,26,1.55); scene.add(l); return l; });
@@ -118,21 +133,24 @@ setEvening(store.get(EVENING)==='1',false); setWeather(store.get(WEATHER),false)
 // The character controls live in a shadow root, so ask for the element inside it.
 const typing = e => e.composedPath()[0].matches?.('select,textarea,input:not([type=range],[type=checkbox],[type=color])');
 addEventListener('keydown',e=>{
-  if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || report.open) return;
   if (talk.person) return talk.key(e);
   if (e.code==='KeyB') return mode==='build' ? setMode('walk') : build();
   if (mode==='create') return;
-  if (e.code==='KeyF' && near) { held.clear(); talk.start(near); return meet(null); }
+  if (mode==='walk' && (e.code==='KeyJ' || e.key==='Escape' && journal.open)) return openJournal();
+  if (e.code==='KeyF' && near) { if (counting()) stats.talks[near.name] = (stats.talks[near.name] ?? 0)+1; held.clear(); talk.start(near); return meet(null); }
   if (isWalkKey(e.code) || e.key==='Shift') { held.add(e.key==='Shift' ? 'Shift' : e.code); if (e.key!=='Shift') e.preventDefault(); }
   else if (e.code==='KeyC') setMode('create'); else if (e.code==='KeyT') setEvening(!isEvening()); else if (e.code==='KeyM') setSound(!sound.on);
   else if (e.code==='KeyE') setWeather(WEATHERS[(WEATHERS.findIndex(w=>w.kind===sky)+1)%WEATHERS.length].kind);
 });
+function openJournal() { journal.toggle(); did.opened++; if (news) news.left = 0; }
+$('notes').onclick = () => { openJournal(); canvas.focus({ preventScroll:true }); };
 const isEvening = () => document.querySelector('[data-time=evening]').getAttribute('aria-pressed')==='true';
 addEventListener('keyup',e=>held.delete(e.key==='Shift' ? 'Shift' : e.code)); addEventListener('blur',()=>held.clear());
 let drag = null;
 canvas.onpointerdown = e => { if (mode==='build') return; drag = [e.clientX,e.clientY]; canvas.setPointerCapture(e.pointerId); };
 canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
-canvas.onpointermove = e => { if (!drag) return; const dx = e.clientX-drag[0], dy = e.clientY-drag[1]; drag = [e.clientX,e.clientY]; if (mode==='create') turn += dx*0.009; else { yaw -= dx*0.0052; pitch = Math.max(-0.32,Math.min(1.1,pitch+dy*0.004)); } };
+canvas.onpointermove = e => { if (!drag) return; const dx = e.clientX-drag[0], dy = e.clientY-drag[1]; drag = [e.clientX,e.clientY]; if (mode==='create') turn += dx*0.009; else { did.turned += Math.abs(dx)*0.0052; yaw -= dx*0.0052; pitch = Math.max(-0.32,Math.min(1.1,pitch+dy*0.004)); } };
 
 const SHARP = Math.min(devicePixelRatio,1.5); let odd = false, ratio = SHARP, slow = 0, good = 0, patience = 400;
 function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth,innerHeight,false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth,innerHeight,ratio); }
@@ -151,7 +169,18 @@ function lightLamps(delta,stairs,spot) {
   rim.position.set(walker.x-0.35*Math.sin(yaw)-1.6*Math.cos(yaw),2.5,walker.z-0.35*Math.cos(yaw)+1.6*Math.sin(yaw)); rim.intensity = 11*flow.dusk.value*k*lit(STREET)*(1-stairs.close);
 }
 
-let stepped = 0, quiet = 0;
+let stepped = 0, quiet = 0, trod = [0,0];
+// Counts what the player does outside, and shows the hint that is due, or that the journal has something new.
+function follow(delta) {
+  const step = Math.hypot(walker.x-trod[0],walker.z-trod[1]), run = held.has('Shift'); trod = [walker.x,walker.z];
+  if (mode!=='walk') return;
+  // Anything longer is a way through a door, not a step.
+  if (step<1) { did.walked += step; if (run) did.jogged += step; }
+  if (counting()) { stats.seconds += delta; if (step<1) { stats.metres += step; if (run) stats.jogged += step; } if ((saved += delta)>5) { saved = 0; keep(); } }
+  did.talking = !!talk.person; const hint = lesson(known,did); if (news && !did.talking && (news.left -= delta)<0) news = null;
+  const text = news && !did.talking ? `Jurnal: ${news.name}${known.has('journal') ? '' : ' · J – deschide'}` : hint?.says ?? '';
+  if ($('hint').textContent!==text) $('hint').textContent = text;
+}
 for (const type of ['pointermove','pointerdown','focusin']) addEventListener(type,()=>{ quiet = Math.min(quiet,0); });
 function frame(delta) {
   zoom += ((close ? 1 : 0)-zoom)*(1-Math.exp(-delta*5)); k = Math.max(0,Math.min(1,k+(mode==='walk' ? 1 : -1)*delta/1.7));
@@ -163,6 +192,7 @@ function frame(delta) {
   if (mode==='walk' && !talk.person) meet(stairs.height>0 ? null : folk.near(walker.x,walker.z));
   hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.y = walker.heading;
   hero.advance(delta,{ speed:walker.speed });
+  follow(delta);
   // Two steps in every stride.
   const foot = Math.floor(hero.motion.phase*2);
   if (foot!==stepped) {

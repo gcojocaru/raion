@@ -1,7 +1,7 @@
 # Raion: Chișinău, 1990s
 
 A small neighbourhood of Chișinău in November, some year in the nineties. Make a character, step outside, walk around.
-There is little gameplay yet: neighbours to talk to, and a few small errands between them.
+Chapter 1 is four small errands between the neighbours, and shows how to play as it goes. A report closes it. Chapter 2 is only announced.
 
 Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
 
@@ -11,7 +11,7 @@ npm test
 ```
 
 WASD or arrows walk, Shift jogs, drag looks around, C returns to the character, T switches day and evening,
-E changes the weather, M turns the sound off and on. The sound starts with the first click or key.
+E changes the weather, M turns the sound off and on, J opens the journal. The sound starts with the first click or key.
 
 Walk across the yard and a little to the right to find the blue **3** on the long block. Go up the steps and
 through the open doors. The camera moves to eye level inside. Turn right at the first apartment landing and
@@ -34,6 +34,11 @@ sound beside it: drop a file on a text, or drop several and drag each one to its
 stay there when a sound is taken off. In a talk the reply is heard first, then the person, from where they stand. The files
 are part of the published page, so commit them, and use only recordings you may share.
 
+A flag can also write in the player's journal: open the line under it and give it an **errand** and a **note**. The notes of an
+errand follow the order of the flags, the last one set is what to do now, and one that **finishes the errand** ticks it off. A
+note without an errand stands by itself. When every errand is finished, the flag `yard_known` sets itself, and `chapter_one`
+opens the report, so keep those two.
+
 **Story map** shows how it all hangs together, drawn from the yard itself: which flags follow from which, who sets them and
 what they change. Click a person to see their conversation as a chart, and a line in it to write. Lore has two places: the
 notes of each person, and the lore of the yard on the map. Players do not see either, but both are in `world/places.js` and
@@ -51,7 +56,7 @@ A new kind of prop is one more entry in `world/props.js`.
   the evening, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive),
   `sound.js` what one hears.
 - `look.js` is the film look, `walk.js` the walking and the camera, `people.js` ready-made looks, `folk.js` the
-  residents, `talk.js` the conversations, `main.js` the page. `tools/` has the dev server and the editor.
+  residents, `talk.js` the conversations, `journal.js` the journal, `lessons.js` the hints for new players, `report.js` the end of the chapter, `main.js` the page. `tools/` has the dev server and the editor.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, credited in
 `textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel

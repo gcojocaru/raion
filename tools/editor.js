@@ -181,7 +181,11 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
       const tick = el('input',{ type:'checkbox',ariaLabel:'Set now: '+flag.name,title:'Set now' }), name = el('input',{ value:flag.name,ariaLabel:'Name of the flag' });
       tick.onchange = () => story.set(flag.id,tick.checked); ticks.push(()=>{ tick.checked = story.has(flag.id); });
       name.oninput = () => { change('flag'+flag.id,()=>{ flag.name = name.value; }); for (const o of detail.querySelectorAll('option[data-lead]')) if (o.value.replace('!','')===flag.id) o.textContent = o.dataset.lead+flag.name; };
-      return el('div',{ className:'flag' },tick,name,button('✕',()=>removeFlag(flag.id),{ ariaLabel:'Delete flag '+flag.name }));
+      // What the player's journal says once it is set (journal.js).
+      const text = (tag,key,label) => { const input = el(tag,{ value:flag[key] ?? '',placeholder:label,ariaLabel:`${label}: ${flag.name}` }); input.oninput = () => change(key+flag.id,()=>{ if (input.value) flag[key] = input.value; else delete flag[key]; }); return input; };
+      const ends = el('input',{ type:'checkbox',checked:!!flag.ends }); ends.onchange = () => change(null,()=>{ if (ends.checked) flag.ends = true; else delete flag.ends; });
+      return el('div',{},el('div',{ className:'flag' },tick,name,button('✕',()=>removeFlag(flag.id),{ ariaLabel:'Delete flag '+flag.name })),
+        el('details',{},el('summary',{ textContent:flag.quest ? 'Journal: '+flag.quest : flag.note ? 'Journal' : 'Not in the journal' }),text('input','quest','Errand'),text('textarea','note','Note'),el('label',{},ends,'Finishes the errand')));
     }),button('Add a flag',()=>{ change(null,newFlag); nameFlag(); }));
     tell();
   }

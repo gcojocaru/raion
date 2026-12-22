@@ -1,42 +1,104 @@
 // Who and what stands in the yard. Written by the editor: npm run dev, then press B.
 export default {
-  "lore": "Chișinău, a November in the nineties.\nThe light goes out some evenings, usually when there is something good on television.\nThe heating is on “only in the newspaper”.\nThe shop: bread at four, and black only. Sugar on Thursday, but nobody is supposed to know.\nTrolleybus 7 goes to the centre.\nMany have left or talk of leaving: Italy, Moscow, Canada.\nThe letter for Liuba was meant for entrance 3; Galina was looking at entrance 2.",
+  "lore": "Chișinău, a November in the nineties.\nThe light goes out some evenings, usually when there is something good on television.\nThe heating is on “only in the newspaper”.\nThe shop: bread at four, and black only. Sugar on Thursday, but nobody is supposed to know.\nTrolleybus 7 goes to the centre.\nMany have left or talk of leaving: Italy, Moscow, Canada.\nThe letter for Liuba was meant for entrance 3; Galina was looking at entrance 2.\nChapter 1 is over when all four errands are done and Marcel has had the last word.",
   "flags": [
     {
+      "id": "key_heard",
+      "name": "Heard about Vasile’s car",
+      "quest": "Cliuciu’ de 13",
+      "note": "Bădia Vasile se sfădește cu mașina, la al doilea podiezd. Mașina tace."
+    },
+    {
       "id": "key_wanted",
-      "name": "Vasile needs his 13 key"
+      "name": "Vasile needs his 13 key",
+      "quest": "Cliuciu’ de 13",
+      "note": "Lu’ bădia Vasile îi trebuie cliuciu’ de 13. Îi la Sandu, la garaje, după ploșceadcă. L-a luat în septembrie, pe-o oră."
     },
     {
       "id": "key_found",
-      "name": "Sandu gave back the 13 key"
+      "name": "Sandu gave back the 13 key",
+      "quest": "Cliuciu’ de 13",
+      "note": "Cliuciu’ îi la mine. Șters. De dus la bădia Vasile, la al doilea podiezd."
     },
     {
       "id": "key_back",
-      "name": "Vasile has his key"
+      "name": "Vasile has his key",
+      "quest": "Cliuciu’ de 13",
+      "note": "S-a pornit din prima. A stins-o pe loc.",
+      "ends": true
+    },
+    {
+      "id": "letter_heard",
+      "name": "Heard that Galina rings at the wrong doors",
+      "quest": "Scrisoarea",
+      "note": "Galina, poștărița, sună la uși străine, la al doilea podiezd."
     },
     {
       "id": "letter",
-      "name": "Galina has a letter for Liuba"
+      "name": "Galina has a letter for Liuba",
+      "quest": "Scrisoarea",
+      "note": "Galina are o scrisoare de la Moscova pentru tanti Liuba. Liuba șede pe scameică, la podiezdu’ trei."
     },
     {
       "id": "letter_told",
-      "name": "Liuba knows about the letter"
+      "name": "Liuba knows about the letter",
+      "quest": "Scrisoarea",
+      "note": "Vine băietu’ de Anul Nou. Cu apelsine.",
+      "ends": true
+    },
+    {
+      "id": "andrei_heard",
+      "name": "Heard about the boy at the stop",
+      "quest": "O oră la ostanofcă",
+      "note": "Un băiet stă la ostanofcă de la amiază și se uită urît la ceas."
     },
     {
       "id": "andrei",
-      "name": "Andrei is waiting for Ira"
+      "name": "Andrei is waiting for Ira",
+      "quest": "O oră la ostanofcă",
+      "note": "Andrei o așteaptă pe Ira. Podrugile ei îs la magazin. El îi foarte spocoinîi."
     },
     {
       "id": "ira_told",
-      "name": "Ira went to the stop"
+      "name": "Ira went to the stop",
+      "quest": "O oră la ostanofcă",
+      "note": "El la ostanofcă, ea la magazin. O oră. Amu merg la kino.",
+      "ends": true
+    },
+    {
+      "id": "pillowcase_lost",
+      "name": "Valentina is missing a pillowcase",
+      "quest": "Navolocica",
+      "note": "Lu’ tanti Valentina îi lipsește o navolocică cu floricele albastre. Își numără rufele lîngă sfoară. Vîntu’ nu ia și cîrligele."
     },
     {
       "id": "pillowcase",
-      "name": "Sandu has the pillowcase"
+      "name": "Sandu has the pillowcase",
+      "quest": "Navolocica",
+      "note": "Sandu șterge motoru’ cu o navolocică cu floricele. Tanti Valentina își numără rufele. De zis ori de tăcut?"
     },
     {
       "id": "pillowcase_told",
-      "name": "Valentina knows who has it"
+      "name": "Valentina knows who has it",
+      "quest": "Navolocica",
+      "note": "I-am zis. Sandu a mîncat zeamă în picioare.",
+      "ends": true
+    },
+    {
+      "id": "pillowcase_quiet",
+      "name": "Kept quiet about the pillowcase",
+      "quest": "Navolocica",
+      "note": "N-am văzut nică. Nici Sandu n-a văzut nică.",
+      "ends": true
+    },
+    {
+      "id": "yard_known",
+      "name": "Every errand is finished (sets itself)",
+      "note": "Tăte-s gata. Marcel vrea să zică ceva. Marcel tătdeauna vrea să zică ceva."
+    },
+    {
+      "id": "chapter_one",
+      "name": "Chapter 1 is over"
     }
   ],
   "people": [
@@ -115,11 +177,13 @@ export default {
           "replies": [
             {
               "says": "Da’ ce are mașina?",
-              "to": "4"
+              "to": "4",
+              "set": "key_heard"
             },
             {
               "says": "Care băiet?",
-              "to": "5"
+              "to": "5",
+              "set": "andrei_heard"
             },
             {
               "says": "Spasibo, Marcel."
@@ -133,7 +197,8 @@ export default {
           "replies": [
             {
               "says": "Da’ la ostanofcă cine-i?",
-              "to": "5"
+              "to": "5",
+              "set": "andrei_heard"
             },
             {
               "says": "Mă duc să văd."
@@ -147,13 +212,107 @@ export default {
           "replies": [
             {
               "says": "Da’ mașina ce are?",
-              "to": "4"
+              "to": "4",
+              "set": "key_heard"
             },
             {
               "says": "Mă duc să văd."
             }
           ],
           "sound": "elevenlabs-2026-12-22t20-05-46-iulian-engaging-natural-pvc-s.mp3"
+        },
+        {
+          "id": "6",
+          "says": "S-a pornit! Tăt raionu’ a auzit. Amu, dacă tot îmbli: Galina sună la uși străine, și Valentina își numără rufele a treia oară.",
+          "if": "key_back",
+          "replies": [
+            {
+              "says": "Da’ Galina ce caută?",
+              "to": "7",
+              "if": "!letter_told",
+              "set": "letter_heard"
+            },
+            {
+              "says": "Da’ Valentina ce-a pierdut?",
+              "to": "8",
+              "if": "!pillowcase_told",
+              "set": "pillowcase_lost"
+            },
+            {
+              "says": "Da’ la ostanofcă cine-i?",
+              "to": "5",
+              "if": "!ira_told",
+              "set": "andrei_heard"
+            },
+            {
+              "says": "Mai tîrziu, Marcel."
+            }
+          ]
+        },
+        {
+          "id": "7",
+          "says": "Pe cineva cu o scrisoare de la Moscova. În podiezdu’ doi nu-i. Du-te, pînă nu-i îngheață degetu’ pe sonerie.",
+          "replies": [
+            {
+              "says": "Da’ Valentina ce-a pierdut?",
+              "to": "8",
+              "if": "!pillowcase_told",
+              "set": "pillowcase_lost"
+            },
+            {
+              "says": "Mă duc să văd."
+            }
+          ]
+        },
+        {
+          "id": "8",
+          "says": "O navolocică, de la nuntă. Numa’ nu-i zi că ți-am zis eu, că pe urmă numără și oamenii.",
+          "replies": [
+            {
+              "says": "Da’ Galina ce caută?",
+              "to": "7",
+              "if": "!letter_told",
+              "set": "letter_heard"
+            },
+            {
+              "says": "Mă duc să văd."
+            }
+          ]
+        },
+        {
+          "id": "9",
+          "says": "Cliuci, scrisoare, dragoste, navolocică. La primărie pentru atîta dau medalie. Ori pensie, da’ nu pe amîndouă.",
+          "if": "yard_known",
+          "replies": [
+            {
+              "says": "Și amu?",
+              "to": "10"
+            },
+            {
+              "says": "Mai bine pensie.",
+              "to": "10"
+            }
+          ]
+        },
+        {
+          "id": "10",
+          "says": "Amu ești de-ai noștri. Adică o să te caute tăți.",
+          "replies": [
+            {
+              "says": "Mersi, parcă.",
+              "set": "chapter_one"
+            }
+          ]
+        },
+        {
+          "id": "11",
+          "says": "Nică nou. Așa arată cînd îi bine.",
+          "if": "chapter_one",
+          "replies": [
+            {
+              "says": "Hai, noroc, Marcel."
+            }
+          ]
         }
       ],
       "act": "wave",
@@ -1613,7 +1772,8 @@ export default {
           "replies": [
             {
               "says": "Da’ ce lipsește?",
-              "to": "2"
+              "to": "2",
+              "set": "pillowcase_lost"
             },
             {
               "says": "Navolocica-i la Sandu. Șterge motoru’ cu dînsa.",
@@ -1633,6 +1793,12 @@ export default {
             {
               "says": "Poate a luat-o vîntu’.",
               "to": "3"
+            },
+            {
+              "says": "N-am văzut nică.",
+              "to": "8",
+              "if": "pillowcase",
+              "set": "pillowcase_quiet"
             },
             {
               "says": "Navolocica-i la Sandu. Șterge motoru’ cu dînsa.",
@@ -1699,6 +1865,28 @@ export default {
           "replies": [
             {
               "says": "Da, da, sigur."
+            }
+          ]
+        },
+        {
+          "id": "8",
+          "says": "Da’ de ce te-ai înroșit?",
+          "replies": [
+            {
+              "says": "De frig."
+            }
+          ]
+        },
+        {
+          "id": "9",
+          "says": "Tăt n-o găsesc. Da’ de undeva miroase a soliarcă.",
+          "if": "pillowcase_quiet",
+          "replies": [
+            {
+              "says": "De la magazin, poate."
+            },
+            {
+              "says": "Eu nu simt nică."
             }
           ]
         }
@@ -1935,6 +2123,39 @@ export default {
           ]
         },
         {
+          "id": "11",
+          "says": "Auzi, tu n-ai văzut nică, da? Nici eu.",
+          "if": "pillowcase_quiet",
+          "replies": [
+            {
+              "says": "Da’ ce era de văzut?",
+              "to": "12"
+            },
+            {
+              "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
+              "to": "4",
+              "if": "key_wanted"
+            },
+            {
+              "says": "Nică."
+            }
+          ]
+        },
+        {
+          "id": "12",
+          "says": "Vot. Maladeț.",
+          "replies": [
+            {
+              "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
+              "to": "4",
+              "if": "key_wanted"
+            },
+            {
+              "says": "Odihnește-te, Sandu."
+            }
+          ]
+        },
+        {
           "id": "5",
           "says": "Da’ el încă-i supărat?",
           "if": "key_found",
@@ -1947,6 +2168,11 @@ export default {
               "says": "Da’ tanti Valentina?",
               "to": "9",
               "if": "pillowcase_told"
+            },
+            {
+              "says": "Da’ navolocica?",
+              "to": "11",
+              "if": "pillowcase_quiet"
             },
             {
               "says": "Întreabă-l singur."

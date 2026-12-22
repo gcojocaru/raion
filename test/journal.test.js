@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import places from '../world/places.js';
+import { checkPlaces } from '../tools/places-file.mjs';
+import { quests, countQuests, current, finished } from '../journal.js';
+import { LESSONS, lesson, unseen } from '../lessons.js';
+import { fresh, rowsOf, titleOf } from '../report.js';
+
+const { flags } = places, ends = flags.filter(f=>f.ends).map(f=>f.id);
+
+test('an errand opens, moves on and finishes, in whatever order one hears of it',()=>{
+  const at = (...set) => quests(flags,new Set(set))[0];
+  assert.equal(quests(flags,new Set()).length,0);
+  assert.deepEqual([at('key_heard').notes.length,at('key_heard','key_wanted').notes.length,at('key_wanted').done,at('key_wanted','key_back').done],[1,2,false,true]);
+  // Marcel tells of the car after Vasile has already asked: what to do now stays the same.
+  assert.equal(at('key_wanted','key_heard').notes.at(-1),flags.find(f=>f.id==='key_wanted').note);
+  assert.equal(current(flags,new Set(['key_wanted','andrei'])).name,'O oră la ostanofcă');
+  assert.equal(current(flags,new Set(['key_wanted','andrei','key_found'])).name,'Cliuciu’ de 13');
+  assert.equal(current(flags,new Set(['key_back'])).name,undefined);
+});
+
+test('every errand can be finished, and the chapter is over with the last, told or kept quiet',()=>{
+  assert.equal(countQuests(flags),4); assert.equal(new Set(flags.filter(f=>f.ends).map(f=>f.quest)).size,4);
+  for (const secret of ['pillowcase_told','pillowcase_quiet']) {
+    const set = new Set(ends.filter(id=>!id.startsWith('pillowcase'))); assert.equal(finished(flags,set),false);
+    assert.equal(finished(flags,set.add(secret)),true);
+  }
+  assert.equal(finished([],new Set()),false);
+  // Whatever finishes an errand is really said by someone, and so is the end.
+  const said = places.people.flatMap(p=>p.talk ?? []).flatMap(l=>l.replies.map(r=>r.set));
+  for (const id of [...flags.filter(f=>f.quest).map(f=>f.id),'chapter_one']) assert.ok(said.includes(id),id);
+});
+
+test('a hint waits for its moment and goes once it is learned',()=>{
+  const known = new Set(), seen = unseen(), now = () => lesson(known,seen)?.id;
+  assert.equal(now(),'walk'); seen.walked = 3; assert.equal(now(),'look'); seen.talking = true; assert.equal(now(),'reply');
+  seen.replies = 1; assert.equal(now(),undefined); seen.talking = false; seen.turned = 1; assert.equal(now(),undefined);
+  seen.notes = 1; assert.equal(now(),'journal'); seen.opened = 1; assert.equal(now(),'jog'); seen.jogged = 5; assert.equal(now(),undefined);
+  assert.equal(known.size,LESSONS.length);
+});
+
+test('the report counts in words and finds a fitting title',()=>{
+  const stats = { ...fresh(),seconds:840,metres:1234,jogged:400,replies:48,talks:{ Marcel:3,Lena:1 } }, much = rowsOf(stats,15,false).map(r=>r[1]);
+  assert.deepEqual(much,['14 minute','1,2 km','2 din 15','48 de vorbe','Marcel','Ai zis','0 lei']);
+  assert.deepEqual(rowsOf({ ...stats,seconds:20,replies:101,metres:996 },15,true).map(r=>r[1]).filter((_,i)=>[0,1,3,5].includes(i)),['Un minut','1,0 km','101 vorbe','Ai tăcut']);
+  assert.deepEqual([titleOf(stats,2,true),titleOf({ ...stats,jogged:900 },15,true),titleOf(stats,15,true),titleOf(stats,15,false)],['Gura ogrăzii','Sportivu’','Mormînt','Om de-al nostru']);
+  assert.equal(rowsOf(fresh(),15,false).length,6);
+});
+
+test('a flag with a broken note is not saved',()=>{
+  const save = more => () => checkPlaces({ people:[],props:[],flags:[{ id:'f',name:'F',...more }] });
+  for (const good of [{},{ note:'a' },{ quest:'Q',note:'a',ends:true }]) assert.doesNotThrow(save(good));
+  for (const bad of [{ quest:'Q' },{ note:1 },{ quest:1,note:'a' },{ note:'a',ends:'yes' }]) assert.throws(save(bad),TypeError);
+});

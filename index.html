@@ -45,6 +45,19 @@ h1+p{position:fixed;left:35px;top:63px;margin:0;pointer-events:none;text-shadow:
 #panel,#bar,#hud,h1,h1+p{transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .5s}
 :is([data-mode=walk],[data-mode=build]) #panel{transform:translateX(100%)}:is([data-mode=walk],[data-mode=build]) :is(#bar,h1,h1+p){opacity:0;pointer-events:none}[data-mode=walk] #hud{opacity:1;pointer-events:auto}
 [data-mode=walk].quiet #hud:not(:has(:focus-visible)){opacity:0}
+:is([data-mode=create],[data-mode=build]) :is(#track,#journal,#hint){display:none}#hint:empty{display:none}
+#hint{position:fixed;left:50%;top:26px;transform:translateX(-50%);margin:0;padding:9px 15px;max-width:calc(100vw - 24px);font-weight:600;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px}
+/* While someone speaks, the hint stands below the replies in place of the buttons. */
+body:has(#talk:not([hidden])) #hint{top:auto;bottom:46px}body:has(#talk:not([hidden])) #hud{opacity:0;pointer-events:none}
+#track{position:fixed;left:32px;top:26px;width:min(300px,calc(100vw - 64px));padding:8px 12px;border-radius:5px;background:#1b1c1ba6;transition:opacity .5s;pointer-events:none}#track b{display:block;color:#ee9a63}.quiet #track{opacity:0}
+#journal,#report{background:#efe9d8 linear-gradient(90deg,#0000 43px,#c4473a99 43px,#c4473a99 45px,#0000 45px);color:#23366f;color-scheme:light;border:0;border-radius:3px;box-shadow:0 10px 50px #000a;overflow:auto}
+#journal::before,#report::before{content:'';position:absolute;inset:0;height:200%;pointer-events:none;background:repeating-linear-gradient(#0000 0 19px,#5b7fb52e 19px 20px),repeating-linear-gradient(90deg,#0000 0 19px,#5b7fb52e 19px 20px)}
+#journal{position:fixed;left:24px;top:22px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 120px);padding:20px 20px 24px 60px}
+:is(#journal,#report) :is(h2,h3,p,dl){position:relative;margin:0}:is(#journal,#report) h2{font-size:21px;letter-spacing:-.3px}#journal h3{margin:20px 0 4px;font-size:16px}#journal section p{margin:4px 0;font-style:italic}#journal s{opacity:.5}
+:is(#journal,#report) button{position:relative;border:1px solid #23366f66;margin-top:18px}:is(#journal,#report) button:hover{background:#23366f1a}:is(#journal,#report) :focus-visible{outline-color:#23366f}
+#report{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:26px 28px 26px 66px}#report::backdrop{background:#0b0c0be0}
+#report dl{margin:18px 0}#report dl div{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid #23366f33}#report dd{margin:0}#report dd b{display:block;font-size:17px}#report i{opacity:.8}
+#report .title{font-size:17px}#report strong{font-size:23px;color:#b0382b}.ways{position:relative;display:flex;gap:10px;flex-wrap:wrap}#report .ways button:first-child{background:#23366f;color:#fff}
 #near,#talk{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px}
 #near{margin:0;padding:9px 15px;font-weight:600}#near:empty{display:none}
 #talk{width:min(620px,calc(100vw - 24px));padding:18px 20px 12px}#talk h2{margin:0 0 6px;font-size:14px;color:#ee9a63}#talk p{margin:0 0 12px;font-size:18px;white-space:pre-line}#talk button{display:block;width:100%;text-align:left}
@@ -64,8 +77,9 @@ h1+p{position:fixed;left:35px;top:63px;margin:0;pointer-events:none;text-shadow:
 <aside id="panel" aria-label="Character"><div id="editor"></div><button id="go">Step outside</button></aside>
 <div id="hud"><div class="group"><button id="back">Change character</button></div><div class="group" role="group" aria-label="Time of day"><button data-time="day">Day</button><button data-time="evening">Evening</button></div>
 <div class="group"><select data-weather aria-label="Weather"></select></div>
-<div class="group"><button data-sound aria-pressed="true">Sound</button></div>
-<p>WASD or arrows to walk, Shift to jog, drag to look around, T for the time, E for the weather, M for the sound</p></div>
+<div class="group"><button data-sound aria-pressed="true">Sound</button></div><div class="group" lang="ro"><button id="notes">Jurnal</button></div>
+<p>WASD or arrows to walk, Shift to jog, drag to look around, J for the journal, T for the time, E for the weather, M for the sound</p></div>
 <p id="near" lang="ro" role="status"></p><section id="talk" lang="ro" aria-label="Conversație" aria-live="polite" hidden></section>
+<p id="hint" lang="ro" role="status"></p><div id="track" lang="ro"></div><section id="journal" lang="ro" aria-label="Jurnal" hidden></section><dialog id="report" lang="ro" aria-label="Capitolul 1"></dialog>
 <script type="module" src="./main.js"></script>
 </body></html>
