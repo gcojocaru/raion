@@ -9,7 +9,7 @@ const LOOPS = { rain:18,gutter:13,street:48,children:42,waltz:40 }, PAD = 0.25;
 const BIRDS = { crow:{ ends:[0.95,2,3.2],far:[18,60],high:16,loud:0.75 },sparrow:{ piece:[2,5],of:10.6,far:[7,22],high:4,loud:0.6 },pigeon:{ ends:[2.1,4.3,6.8],far:[10,28],high:12,loud:0.3 } };
 // Sounds laid out in one file, one after the other: how many and how many seconds apart. Snow is dry leaves, slower and duller.
 const SHEETS = { 'step-leaves':[7,0.5],'step-earth':[12,0.5],'step-stone':[14,0.5],door:[2,2],cough:[3,1.6],thud:[1,0.8] };
-const STEPS = { stone:['step-stone',0.3,7000,1],earth:['step-earth',0.34,2600,0.85],leaves:['step-leaves',0.32,8000,1],snow:['step-leaves',0.4,2400,0.6] };
+const STEPS = { stone:['step-stone',0.3,7000,1],earth:['step-earth',0.34,2600,0.85],leaves:['step-leaves',0.32,8000,1],snow:['step-leaves',0.4,2400,0.6],floor:['step-stone',0.17,1300,0.85] };
 // Another yard's playground, behind the limestone block.
 const ELSEWHERE = [-82,2,26];
 
@@ -118,7 +118,7 @@ export function createSound(doors,failing) {
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
-    step(delta,{ camera,talking,cover = 0,air,dusk,gust,strikes,trolley,power }) {
+    step(delta,{ camera,talking,cover = 0,echo:hollow = true,air,dusk,gust,strikes,trolley,power }) {
       if (ctx?.state!=='running') { struck = strikes; return; }
       if (strikes!==struck) { struck = strikes; thunder(); }
       const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
@@ -126,7 +126,7 @@ export function createSound(doors,failing) {
       l.setPosition(ear.x,ear.y,ear.z); l.setOrientation(-e[8],-e[9],-e[10],e[4],e[5],e[6]);
       if ((wait -= delta)>0) return; wait += 0.1;
       const mix = mixOf(air,dusk,gust), room = shelter(cover,talking);
-      ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level,0.3); ease(echo.gain,0.23*cover,0.08);
+      ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level,0.3); ease(echo.gain,hollow ? 0.23*cover : 0,0.08);
       mix.gutter *= room.gutter;
       // With the power gone the radio stops, the relays drop and the hum of the city sinks.
       mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 ? 0.6 : 0;

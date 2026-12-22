@@ -7,6 +7,8 @@ import { seeded } from './geom.js';
 import { ENTRY, BASE, HALF, BACK, JAMB, WINDOW, FLIGHT, LEVELS, END, RISE, FLOOR, TOP } from './stair-plan.js';
 
 const lamp = [0.28,2.29,-3.06], green = '#327954', iron = '#3b4940', brown = '#683723';
+// Which of the flats is the hero's: 79.
+const MINE = 6;
 const plaster = '#e5d9be', ceiling = TOP+FLOOR;
 const rearLamp = [0,2.36,-8.14], windowLamp = [0,2.36,-2.98];
 
@@ -284,14 +286,14 @@ function numberPlates() {
 function apartments(room,floor,y) {
   const plate = (i,at,w,h) => room.box('numbers',at,[w,h,0.008],'#ffffff',undefined,[i%4,3-Math.floor(i/4),0,0]);
   plate(12+floor,[0,1.73,-BACK+0.023],0.38,0.37);
-  const finishes = ['#633928','#404b45','#775038','#65312a','#334249','#704133','#8a6745','#483125','#63544a','#514636','#632f27','#425646'];
+  const finishes = ['#633928','#404b45','#775038','#65312a','#334249','#704133','#2f79a0','#483125','#63544a','#514636','#632f27','#425646'];
   const doors = [[-HALF,-8.15,Math.PI/2],[-1.02,-BACK,0],[1.02,-BACK,0],[HALF,-8.15,-Math.PI/2]];
   doors.forEach(([dx,dz,turn],index)=>{
-    const i = floor*4+index, tone = finishes[i], hinge = i%2 ? 1 : -1;
+    const i = floor*4+index, mine = i===MINE, panelled = i%3===1 || mine, tone = finishes[i], hinge = i%2 ? 1 : -1;
     room.at(ENTRY.x+dx,ENTRY.z+dz,turn,y);
     room.box('paint',[0,1.09,0.04],[1.16,2.18,0.1],iron);
-    room.box(i%3===1 ? 'paint' : 'vinyl',[0,1.05,0.1],[1.02,2.09,0.08],tone);
-    if (i%3===1) for (const h of [0.52,1.51]) {
+    room.box(panelled ? 'paint' : 'vinyl',[0,1.05,0.1],[1.02,2.09,0.08],tone);
+    if (panelled) for (const h of [0.52,1.51]) {
       room.box('paint',[0,h,0.149],[0.78,0.81,0.025],'#292520');
       room.box('paint',[0,h,0.161],[0.74,0.77,0.017],tone);
     }
@@ -301,6 +303,11 @@ function apartments(room,floor,y) {
     room.bar('paint',[hinge*0.42,0.99,0.2],[hinge*0.28,0.99,0.2],0.034,'#b2a082');
     room.box('paint',[hinge*0.69,1.36,0.03],[0.085,0.12,0.05],'#ccc5b0');
     room.add('ball','paint',[hinge*0.69,1.36,0.06],[0.042,0.042,0.031],'#30261b');
+    // Home: painted blue, with a horseshoe over the number and a runner from the village at the threshold.
+    if (mine) {
+      for (let k=0;k<7;k++) { const a = -0.75+k*0.775; room.box('paint',[0.075*Math.cos(a),1.985-0.085*Math.sin(a),0.155],[0.032,0.066,0.016],'#a9a49a',[0,0,-a]); }
+      ['#231c1a','#8c2a26','#b98a34','#2f5a3a','#8c2a26','#d8cba9','#231c1a'].forEach((stripe,k)=>room.box('slab',[-0.39+0.13*k,0.009,0.51],[0.13,0.018,0.5],stripe));
+    }
     if (i%4!==2) room.box('mat',[0,0.009,0.51],[0.88,0.018,0.48],['#58402b','#514637','#62332a'][i%3],[0,0.04*hinge,0]);
     if (i%3!==2) room.box('bulb',[0,0.01,0.145],[1.02,0.006,0.006],'#201811',undefined,[0.12,0,0,0]);
   });

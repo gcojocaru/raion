@@ -1,10 +1,10 @@
 # Textures
 
-All photos are from [Poly Haven](https://polyhaven.com) and released under
-[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain), shrunk to 512 × 512 px. `_nor` files are
-the matching normal maps.
+All photos are from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) and released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain), shrunk to 512 × 512 px, or up to 2048 px for
+the hero's flat, where one stands close to them. `_nor` files are the matching normal maps.
 
-| File | Poly Haven asset |
+| File | Asset |
 |---|---|
 | `asphalt_02.jpg` | [asphalt_02](https://polyhaven.com/a/asphalt_02) |
 | `concrete_pavement_02.jpg`, `concrete_pavement_02_nor.jpg` | [concrete_pavement_02](https://polyhaven.com/a/concrete_pavement_02) |
@@ -13,5 +13,16 @@ the matching normal maps.
 | `grass_ground.jpg`, `grass_ground_nor.jpg` | [grass_ground](https://polyhaven.com/a/grass_ground) |
 | `plastered_wall_02.jpg`, `plastered_wall_02_nor.jpg` | [plastered_wall_02](https://polyhaven.com/a/plastered_wall_02) |
 | `yellow_brick.jpg`, `yellow_brick_nor.jpg` | [yellow_brick](https://polyhaven.com/a/yellow_brick) |
+| `beige_wall_001.jpg`, `beige_wall_001_nor.jpg` | [beige_wall_001](https://polyhaven.com/a/beige_wall_001) |
+| `brown_leather.jpg`, `brown_leather_nor.jpg` | [brown_leather](https://polyhaven.com/a/brown_leather) |
+| `floral_jacquard.jpg`, `floral_jacquard_nor.jpg` | [floral_jacquard](https://polyhaven.com/a/floral_jacquard), turned upright and made grey, as wallpaper |
+| `herringbone_parquet.jpg`, `herringbone_parquet_nor.jpg` | [herringbone_parquet](https://polyhaven.com/a/herringbone_parquet) |
+| `old_linoleum_flooring_01.jpg`, `old_linoleum_flooring_01_nor.jpg` | [old_linoleum_flooring_01](https://polyhaven.com/a/old_linoleum_flooring_01) |
+| `patterned_terracotta_tiling.jpg`, `patterned_terracotta_tiling_nor.jpg` | [patterned_terracotta_tiling](https://polyhaven.com/a/patterned_terracotta_tiling) |
+| `rough_linen.jpg`, `rough_linen_nor.jpg` | [rough_linen](https://polyhaven.com/a/rough_linen) |
+| `tiles036.jpg`, `tiles036_nor.jpg` | ambientCG [Tiles036](https://ambientcg.com/view?id=Tiles036) |
+| `wallpaper001a.jpg`, `wallpaper001a_nor.jpg` | ambientCG [Wallpaper001A](https://ambientcg.com/view?id=Wallpaper001A) |
+| `walnut_veneer.jpg`, `walnut_veneer_nor.jpg` | [walnut_veneer](https://polyhaven.com/a/walnut_veneer) |
+| `wool_boucle.jpg`, `wool_boucle_nor.jpg` | [wool_boucle](https://polyhaven.com/a/wool_boucle) |
 | `broadleaf-bough.webp`, `broadleaf-distant.webp`, `tree-bark.jpg` | cropped or rendered from [Tree Small 02](https://polyhaven.com/a/tree_small_02) |
 | `fir-bough.webp`, `fir-distant.webp` | cropped or rendered from [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) |
