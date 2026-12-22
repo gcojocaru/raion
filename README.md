@@ -10,7 +10,7 @@ npm run dev     # then open http://localhost:5190
 npm test
 ```
 
-WASD or arrows walk, Shift jogs, drag looks around, C returns to the character, T switches day and evening,
+WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, T switches day and evening,
 E changes the weather, M turns the sound off and on, J opens the journal. The sound starts with the first click or key.
 P shows the frame rate and the pixel ratio, for debugging.
 

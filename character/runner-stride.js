@@ -122,50 +122,60 @@ export function stridePose(phase,speed,scale,worn = 0,width = 1,stanceBias = 0) 
   }
   // The pelvis crosses towards the planted foot at mid-stance.
   const sway = rest*0.028*width-(0.022-0.007*sprint)*blend*support;
-  return { hip, blend, sprint, sway, pelvis, tilt, rate, stance, left:step(0,-1), right:step(0.5,1) };
+  return { hip, blend, sprint, twist:(0.12+0.033*sprint)*blend, sway, pelvis, tilt, rate, stance, left:step(0,-1), right:step(0.5,1) };
 }
 
-// How high the ankle stands when the pitched shoe rests on its heel or on its ball.
-const BALL = -0.112, HEEL = 0.056;
-const standing = pitch => ANKLE*Math.cos(pitch)+Math.max(HEEL*Math.sin(pitch),BALL*Math.sin(pitch));
+// Where the ankle is over a shoe pitched on the ground, [height, distance behind the sole's own origin]: it rolls over the heel or the toe without sliding.
+function rolling(pitch) {
+  const c = Math.cos(pitch), s = Math.sin(pitch);
+  let y = 0, back = 0;
+  for (const [z,lift] of OUTSOLE) { const d = ANKLE-lift/1000, h = d*c+z/1000*s; if (h>y) { y = h; back = z/1000*(1-c)+d*s; } }
+  return [y,back];
+}
 const eased = (x,a,b) => { const t = Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
+const hermite = (s,a,b,ta,tb) => a*(1+2*s)*(1-s)**2+ta*s*(1-s)**2+b*s*s*(3-2*s)+tb*s*s*(s-1);
 
-// A walk: one foot always on the ground, landing on the heel, rolling over the ball, the arms hanging.
+// A walk: one foot always on the ground, landing on the heel, rolling over the toe, the arms hanging.
+// The planted leg follows its foot. The free one swings from the hip, the knee folding and opening again, as people do.
 export function walkPose(phase,speed,scale,width = 1,stanceBias = 0) {
   const blend = Math.min(1,speed/0.7), rate = strideRate(speed), stride = rate ? speed/(rate*scale) : 0;
-  const stance = 0.62, reach = stance*stride/2, long = Math.min(1,stride/1.35);
-  const rest = stanceBias*(1-blend)**2, strike = 0.3*long*blend, off = -0.92*long*blend;
-  // Highest over the standing leg and lowest with both feet down.
-  const hip = 0.979-0.004*Math.abs(rest)-blend*long*(0.05+0.017*Math.cos(2*TAU*phase))-0.012*blend;
-  const support = Math.cos(TAU*(phase-stance/2)), pelvis = -0.1*blend*long*Math.cos(TAU*(phase+0.02));
-  const tilt = -0.055*blend*support+Math.asin(0.006*rest/(0.09*width));
+  const stance = 0.62, long = Math.min(1,stride/1.35), rest = stanceBias*(1-blend)**2;
+  // The foot lands a little closer to the body than it leaves.
+  const reach = 0.41*stance*stride, strike = 0.33*long*blend, off = -1.15*long*blend;
+  const pitchAt = t => strike*(1-eased(t,0,0.13))+off*eased(t,0.31,stance+0.08)**1.5;
+  // Tall over the standing leg, and just low enough for the other heel to reach the ground.
+  const high = 0.979-0.004*Math.abs(rest)-0.01*blend, [heelY,heelZ] = rolling(strike);
+  const dip = Math.max(0,high-heelY-Math.sqrt((LEG-0.001)**2-(reach-heelZ-0.0108*blend*long)**2))/(1+Math.cos(2*TAU*0.055));
+  const hipAt = p => high-dip*(1+Math.cos(2*TAU*(p-0.055)));
+  const supportAt = p => Math.cos(TAU*(p-stance/2)), pelvisAt = p => -0.12*blend*long*Math.cos(TAU*(p+0.02));
+  const tiltAt = p => -0.045*blend*supportAt(p)+Math.asin(0.006*rest/(0.09*width));
   function step(offset,side) {
-    const hipZ = -side*0.09*width*Math.sin(pelvis), hipY = hip+side*0.09*width*Math.sin(tilt), t = (phase+offset)%1;
-    const pitchAt = t => strike*(1-eased(t,0,0.13))+off*eased(t,0.34,stance+0.05)**1.4;
-    // The sole rolls without sliding: the ankle moves over whichever edge is down.
-    const ankleZ = (t,pitch) => { const c = pitch>0 ? HEEL : BALL; return t*stride-reach+c*(1-Math.cos(pitch))+ANKLE*Math.sin(pitch); };
-    const start = Math.min(0,side*rest)*0.097;
-    let pitch, z, y, lift = 0;
-    if (t<stance) { pitch = pitchAt(t); z = ankleZ(t,pitch); y = standing(pitch); }
-    else {
-      const s = (t-stance)/(1-stance), from = pitchAt(stance), m = stride*(1-stance), e = 1e-3;
-      const slope = (pitchAt(stance)-pitchAt(stance-e))/e*(1-stance);
-      const hermite = (a,b,ta,tb) => a*(1+2*s)*(1-s)**2+ta*s*(1-s)**2+b*s*s*(3-2*s)+tb*s*s*(s-1);
-      pitch = hermite(from,strike,slope,0.12*blend); lift = Math.sin(Math.PI*s)**2*blend;
-      const leave = (ankleZ(stance,from)-ankleZ(stance-e,pitchAt(stance-e)))/e*(1-stance);
-      z = hermite(ankleZ(stance,from),ankleZ(0,strike),leave,m);
-      y = standing(pitch)+0.022*lift*long;
+    const start = Math.min(0,side*rest)*0.097, t = (phase+offset)%1;
+    const hipOf = t => [hipAt(t-offset)+side*0.09*width*Math.sin(tiltAt(t-offset)),-side*0.09*width*Math.sin(pelvisAt(t-offset))];
+    // Thigh forward of vertical, and knee, for a foot on the ground.
+    function planted(t) {
+      const [hipY,hipZ] = hipOf(t), [y,back] = rolling(pitchAt(t)), down = hipY-y, dz = t*stride-reach+back+start-hipZ;
+      const knee = 2*Math.acos(Math.min(1,Math.hypot(down,dz)/LEG));
+      return [Math.atan2(-dz,down)+knee/2,knee];
     }
-    z += start;
-    const dz = z-hipZ, limit = hipY-Math.sqrt((LEG-0.003)**2-dz*dz);
-    y = Math.max(y,limit);
-    const dy = y-hipY, length = Math.hypot(dy,dz), bend = Math.sqrt(Math.max(0,LEG**2-length**2))/(2*length);
-    const kneeZ = (hipZ+z)/2+dy*bend, kneeY = (hipY+y)/2-dz*bend;
-    const swing = Math.cos(TAU*(t+0.03)), drive = 0.5*blend*long*swing;
-    return { z,y,pitch,t,lift,hipY,hipZ,kneeZ,kneeY,swing,drive,shoulderZ:0.016*drive-0.012*Math.abs(rest),shoulderY:-0.007*Math.abs(rest),
+    const [hipY,hipZ] = hipOf(t), e = 1e-3;
+    let thigh, knee, pitch, lift = 0;
+    if (t<stance) { [thigh,knee] = planted(t); pitch = pitchAt(t); }
+    else {
+      const s = (t-stance)/(1-stance), leave = planted(stance), before = planted(stance-e), land = planted(0), after = planted(e), per = (1-stance)/e;
+      const fold = leave[1]+Math.max(0,0.72+0.36*long-leave[1])*blend, top = 0.3, high = 0.62, reachOut = land[0]+0.05*long*blend;
+      thigh = s<high ? hermite(s/high,leave[0],reachOut,Math.max(0,leave[0]-before[0])*per*high,0) : hermite((s-high)/(1-high),reachOut,land[0],0,0);
+      knee = s<top ? hermite(s/top,leave[1],fold,(leave[1]-before[1])*per*top,0) : hermite((s-top)/(1-top),fold,land[1],0,0);
+      pitch = hermite(s,pitchAt(stance),strike,(pitchAt(stance)-pitchAt(stance-e))*per,0);
+      lift = Math.sin(Math.PI*s)**2*blend;
+    }
+    const kneeY = hipY-LEG/2*Math.cos(thigh), kneeZ = hipZ-LEG/2*Math.sin(thigh);
+    const y = kneeY-LEG/2*Math.cos(thigh-knee), z = kneeZ-LEG/2*Math.sin(thigh-knee);
+    const swing = Math.cos(TAU*(t-0.02)), drive = 0.5*blend*long*swing;
+    return { z,y,pitch,t,lift,hipY,hipZ,kneeZ,kneeY,swing,drive,shoulderZ:0.03*drive-0.012*Math.abs(rest),shoulderY:-0.007*Math.abs(rest),
       arm:side*rest*0.048-0.18+0.1*blend-0.72*drive,armYaw:side*0.16,armSpread:side*0.135,elbow:0.355+0.036*side*rest-0.03*blend-0.32*drive };
   }
-  return { hip,blend:0.34*blend,sprint:0,sway:rest*0.028*width-0.02*blend*support,pelvis,tilt,rate,stance,left:step(0,-1),right:step(0.5,1) };
+  return { hip:hipAt(phase),blend:0.34*blend,sprint:0,twist:0.12*blend*long,sway:rest*0.028*width-0.02*blend*supportAt(phase),pelvis:pelvisAt(phase),tilt:tiltAt(phase),rate,stance,left:step(0,-1),right:step(0.5,1) };
 }
 
 // Legs folded under hips at this height, the feet flat and this far ahead of them.

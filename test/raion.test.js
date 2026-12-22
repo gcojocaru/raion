@@ -5,12 +5,12 @@ import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { readCharacter, updateCharacter, serializeCharacter, parseCharacter, JACKETS, TOPS, BOTTOMS, FOOTWEAR, HAIR_STYLES } from '../character/character.js';
-import { gaitPose, outflow, idlePose, runningBreath } from '../character/runner-stride.js';
+import { gaitPose, pivotHeight, outflow, idlePose, runningBreath } from '../character/runner-stride.js';
 import { strideRate } from '../character/cadence.js';
 import { WEATHERS, airOf, ease } from '../world/weather.js';
 import { mixOf, thunderAt, footing } from '../world/sound.js';
 import { pushOut, freeWay } from '../world/solid.js';
-import { stepWalker, steer, chase, WALK, JOG } from '../walk.js';
+import { stepWalker, steer, chase, trail, WALK, JOG } from '../walk.js';
 import { FIRST, stranger } from '../people.js';
 import places from '../world/places.js';
 
@@ -50,6 +50,10 @@ test('walking keeps a foot on the ground, never sinks and never overstretches a 
       }
       assert.ok(pose.left.t<0.62 || pose.right.t<0.62);
     }
+    // Upright, not crouching: the standing leg is nearly straight, and the shoe clears the ground as the knee folds past it.
+    const bend = ({ y,z,hipY,hipZ }) => 2*Math.acos(Math.min(1,Math.hypot(y-hipY,z-hipZ)/0.89))*180/Math.PI;
+    assert.ok(bend(gaitPose(0.35,speed,1,0,1,1).left)<20,`crouches at ${speed}`); assert.ok(speed<0.7 || bend(gaitPose(0.74,speed,1,0,1,1).left)>45,`stiff knee at ${speed}`);
+    for (let p=0;p<1;p+=0.01) { const { y,pitch } = gaitPose(p,speed,1,0,1,1).left; assert.ok(y-pivotHeight(-pitch)>-0.007,`through the ground at ${speed}, ${p}`); }
   }
 });
 
@@ -75,6 +79,14 @@ test('the keys walk, jog and stop',()=>{
   for (let i=0;i<120;i++) stepWalker(who,1/60,{ ...options,aim:[0,1],jog:true });
   assert.ok(Math.abs(who.speed-JOG)<0.05); for (let i=0;i<90;i++) stepWalker(who,1/60,{ ...options,aim:[0,0] });
   assert.equal(who.speed,0);
+});
+
+test('turning back is quick and tight, and the camera comes round behind the walker',()=>{
+  const who = { x:0,z:0,heading:0,speed:WALK }, options = { solids:[],yard:{ left:-99,right:99,far:-99,near:99 } }; let wide = 0;
+  for (let i=0;i<30;i++) { stepWalker(who,1/60,{ ...options,aim:[0,-1.001],yaw:0.01 }); wide = Math.max(wide,Math.abs(who.x)); }
+  assert.ok(wide<0.2 && Math.cos(who.heading)<-0.99,`${wide} ${who.heading}`);
+  let yaw = 0; const right = { heading:-Math.PI/2,speed:WALK }; for (let i=0;i<360;i++) yaw = trail(yaw,right,1/60); assert.ok(Math.abs(yaw+Math.PI/2)<0.05);
+  assert.equal(trail(0.3,{ heading:2,speed:0 },1),0.3); assert.ok(trail(0,{ heading:1.5,speed:0 },0.1,1)>0.1,'at eye level a wall does not stop the view'); assert.ok(Math.abs(trail(0,{ heading:Math.PI,speed:WALK },1))<1e-9,'and does not spin when walked towards');
 });
 
 test('the camera stops at a wall behind the walker',()=>{

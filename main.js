@@ -15,7 +15,7 @@ import { createSound, footing } from './world/sound.js';
 import { flowUniforms } from './world/world-kit.js';
 import { rankFade } from './world/geom.js';
 import { createLook } from './look.js';
-import { steer, isWalkKey, stepWalker, chase, turnTo } from './walk.js';
+import { steer, isWalkKey, stepWalker, chase, trail, turnTo } from './walk.js';
 import { FIRST, stranger } from './people.js';
 import { createFolk } from './folk.js';
 import { low } from './character/acts.js';
@@ -216,10 +216,12 @@ for (const type of ['pointermove','pointerdown','focusin']) addEventListener(typ
 function frame(delta) {
   const indoors = stairAt(walker.x,walker.z,walker.height).home;
   zoom += ((close ? 1 : 0)-zoom)*(1-Math.exp(-delta*5)); k = Math.max(0,Math.min(1,k+(mode==='walk' ? 1 : -1)*delta/1.7));
-  if (mode==='walk') { if (k>0.35) stepWalker(walker,delta,{ aim:talk.person ? [0,0] : steer(held),yaw,jog:held.has('Shift'),solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : YARD }); }
+  const way = talk.person ? [0,0] : steer(held);
+  if (mode==='walk') { if (k>0.35) stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift'),solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : YARD }); }
   else { walker.speed = 0; walker.heading = turnTo(walker.heading,Math.PI+turn,delta*9); if (drag) walker.heading = Math.PI+turn; }
   // While building, everything happens around the spot the editor looks at.
   const building = mode==='build', spot = building ? builder.spot : walker, stairs = building ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
+  if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   hero.root.visible = !building && stairs.close<0.81; if (flat) flat.visible = !!stairs.home;
   if (mode==='walk' && !talk.person) meet(stairs.height>0 ? atDoor(walker) ? DOOR : null : folk.near(walker.x,walker.z));
   hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.y = walker.heading;
