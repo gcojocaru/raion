@@ -61,7 +61,7 @@ select{font:inherit;font-weight:600;color:inherit;background:none;border:0;paddi
 #hud button{white-space:nowrap}#hud p{margin:0 0 0 auto;color:#e9e2d2c4;text-shadow:0 1px 8px #000c}
 #panel,#bar,#hud,#place,#place+p{transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .5s}
 body:is(:not([data-mode=create]),.flying) #panel{transform:translateX(100%)}body:is(:not([data-mode=create]),.flying) :is(#bar,#place,#place+p){opacity:0;pointer-events:none}[data-mode=walk] #hud{opacity:1;pointer-events:auto}
-[data-mode=walk].quiet #hud:not(:has(:focus-visible)){opacity:0}
+[data-mode=walk].quiet #hud:not(:has(:focus-visible)){opacity:0}.waking{background:#000}.waking :is(#hud,#hint,#track){visibility:hidden}
 body:not([data-mode=walk]) :is(#track,#journal,#pockets,#buletin,#hint,#done,#got){display:none}:is(#hint,#got):empty{display:none}
 #hint{position:fixed;left:50%;top:26px;transform:translateX(-50%);margin:0;padding:9px 15px;max-width:max(300px,calc(100vw - 720px));font-weight:600;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px}
 @media(max-width:1030px){#hint{top:150px}}

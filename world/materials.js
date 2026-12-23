@@ -34,6 +34,8 @@ export function makeMaterials() {
       paint *= 1.0-0.45*smoothstep(0.32,0.6,run); paint = mix(paint,vec3(0.06,0.055,0.045),0.6*foot);` }),
     paint:surface({ rough:0.55,age:CHIPPED(0.02,RUST) }),
     oldpaint:surface({ rough:0.62,age:CHIPPED(0.1,RUST) }),
+    // Doors painted over every few years: under the paint is grey wood.
+    doorpaint:surface({ rough:0.5,age:CHIPPED(0.03,'vec3(0.2,0.155,0.11)*(0.6+0.7*grain(vec2(at.x*70.0,at.y*3.0)))') }),
     sheet:surface({ map:'corrugated_iron_02.jpg',size:2.7,strength:0.75,rough:0.7,metal:0.1,age:`${CHIPPED(0.09,RUST)} paint *= 1.0-0.4*smoothstep(0.3,0.6,grain(vec2(at.x*6.0,at.y*0.3)));` }),
     // Balcony fronts: every family has patched its own.
     front:surface({ rough:0.85,extra:true,age:`

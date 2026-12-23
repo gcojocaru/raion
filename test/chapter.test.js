@@ -4,6 +4,7 @@ import places from '../world/places.js';
 import { CHAPTERS, chapterAt, flagsOf, letterOf } from '../chapter.js';
 import { WEATHERS } from '../world/weather.js';
 import { fresh, turnPage } from '../report.js';
+import { waking, YAWN, UP } from '../wake.js';
 
 test('every chapter ends on a flag of its own, and has a day, a weather that exists and a place to begin',()=>{
   assert.equal(new Set(CHAPTERS.map(c=>c.done)).size,CHAPTERS.length);
@@ -33,4 +34,15 @@ test('the letter home says only what happened, and one thing about the pillowcas
   const one = CHAPTERS[0], all = (...set) => letterOf(one,id=>set.includes(id)), told = all('clothes','radio','pillowcase_told'), quiet = all('clothes','radio','pillowcase_quiet');
   assert.equal(told.length,one.letter.length-1); assert.deepEqual(told.filter(l=>!quiet.includes(l)),['Am zis adevăru’, și un om a mîncat zeamă.']);
   assert.ok(!all().some(l=>/geacă|radio/.test(l))); assert.match(all().at(-1),/Al matale, știi tu cine\.$/);
+});
+
+test('whoever wakes up opens their eyes, shuts them for the yawn, and only then gets out of bed',()=>{
+  const at = t => waking(t), start = at(0), end = at(UP);
+  assert.deepEqual([start,end],[{ open:0,sit:0,turn:0,stand:0 },{ open:1,sit:1,turn:1,stand:1 }]);
+  assert.ok(at(1.1).open>0.3 && at(YAWN+1).open===0 && at(YAWN+1).sit===0); let before = start;
+  for (let t=0;t<=UP;t+=0.05) { const now = at(t); assert.ok(now.sit>=before.sit && now.stand>=before.stand && now.open>=0 && now.open<=1 && now.stand<=now.turn && now.turn<=now.sit); before = now; }
+});
+
+test('the calendar in the hall can read the day of every chapter, and the clock its hour',()=>{
+  for (const c of CHAPTERS) { assert.match(c.day,/^[^ ,]+, \d+ [^ ]+$/); assert.ok(c.clock>=0 && c.clock<24); }
 });

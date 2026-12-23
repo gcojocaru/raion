@@ -23,6 +23,8 @@ export const THINGS = {
 // The light switches: a, b and the way each looks. The one for the bath is outside its door, as in every flat. The alcove with the coats is lit from the hall.
 export const SWITCHES = [['hall',2.8,0.35,LEFT],['bath',1.7,1.88,RIGHT],['kitchen',2.8,3.15,LEFT],['living',2.9,2.38,RIGHT],['bedroom',6.2,1.595,RIGHT]].map(([room,a,b,turn])=>({ room,a,b,turn }));
 
+// The clock, across from the bed: whoever sits up in it sees the time.
+export const CLOCK = { a:6.2,b:3.74,turn:RIGHT,y:1.72 };
 // The posters over the bed, none quite straight: which picture of posters.jpg, a, b, way, height of the middle, width, height, tilt, and whether pins hold it or tape.
 export const POSTERS = [['bruce',0,8.8,2.8,LEFT,1.6,0.62,0.8,0.02,true],['nirvana',1,7.72,1.5,IN,1.6,0.53,0.8,-0.026,false],['boys',2,8.38,1.5,IN,1.64,0.6,0.92,0.014,false]]
   .map(([id,n,a,b,turn,y,w,h,tilt,pins])=>({ id,n,a,b,turn,y,w,h,tilt,pins }));
@@ -61,6 +63,12 @@ export const switchAt = (who,yaw) => seenAt(SWITCHES,who,yaw,1.3,0.75);
 // The bed keeps one away from the posters, so they are seen from further off, but only from the bedroom.
 export const posterAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] ? seenAt(POSTERS,who,yaw,2.7,0.9) : null;
 
+// What the hero looks at half asleep, for eggs.js: the side of the bed one gets out on, the clock and the calendar in the hall. Each only from its own room, the bed only by looking down, because a poster hangs over it, and the calendar only by not looking down, because the switch is under it.
+export const CALENDAR = { a:1.7,b:1.8825,turn:RIGHT,y:1.73 };
+export function drowsyAt(who,yaw,pitch) {
+  const a = who.x-HOME.left; return a<ROOMS.hall[1]+0.1 ? pitch<0.2 && seenAt([CALENDAR],who,yaw,1.35,0.8) ? 'calendar' : null : a>ROOMS.bedroom[0] ? seenAt([{ ...CLOCK,id:'clock' },...(pitch>0.25 ? [{ id:'bed',a:7.35,b:2.7,turn:LEFT }] : [])],who,yaw,1.6,0.8)?.id ?? null : null;
+}
+
 // The doors of the wardrobe, for who stands before it in the bedroom.
 const [closetA,closetB,,closetD,closetTurn] = THINGS.wardrobe, CLOSET = { a:closetA-closetD/2,b:closetB,turn:closetTurn };
 export const closetAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] && !!seenAt([CLOSET],who,yaw,1.3,0.75);
@@ -83,6 +91,8 @@ export const bathAt = (who,yaw) => { const a = who.x-HOME.left, b = HOME.near-wh
 
 // Where the game begins: beside the bed, with the way to the front door ahead.
 const [bedX,bedZ] = place(6.85,3.7);
+// Where the head lies on the pillow, and where it is once the hero sits up: x, height over the floor, z.
+export const PILLOW = [[7.72,0.84,1.85],[7.62,1.2,2.35]].map(([a,y,b])=>{ const [x,z] = place(a,b); return [x,HOME.height+y,z]; });
 export const BEDSIDE = { x:bedX,z:bedZ,height:HOME.height,heading:2.7,yaw:2.7,pitch:0.08 };
 
 // Where the character is made: before the wardrobe, facing the corner by the door. The camera comes in at the window and goes around them into that corner.

@@ -5,6 +5,7 @@ import { Stock, surface, snowy } from './stock.js';
 import { makeMaterials, groundMaterial } from './materials.js';
 import { ENTRY, BACK, HALF, HOME, stairAt } from './stair-plan.js';
 import { stairwell } from './stairwell.js';
+import { DOORWAY, streetFrame, streetLeaf } from './doors.js';
 import { block, horizon } from './blocks.js';
 import { renderRoadsideTrees } from './roadside-trees.js';
 import { flowUniforms, makeTex } from './world-kit.js';
@@ -28,7 +29,7 @@ export const YARD_SIDE = 2;
 const NOTICES = [[1.05,1.72,'SCHIMB','pianină „Octombrie Roșu”','pe sobă. Urgent.'],[1.55,1.6,'DUC COLETE','la Moscova. Plec LUNI.','Vitalik, la garaje'],[1.12,1.36,'CUMPĂR PĂR','de la 30 cm.','Plătesc pe loc.']];
 
 export function buildDistrict(scene) {
-  const stock = new Stock(makeMaterials()), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene };
+  const stock = new Stock(makeMaterials(),DOORWAY), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene };
   block(kit,{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
   block(kit,{ x:-58,z:12,turn:Math.PI/2,sections:4,floors:5,tone:'#cbb98f',seed:31,line:STAIRS+4,brick:true });
   block(kit,{ x:70,z:4,turn:-Math.PI/2,sections:4,floors:9,tone:'#a9a396',seed:203,line:STAIRS+8 });
@@ -98,8 +99,10 @@ function shop(kit) {
   }
   // White double door, one leaf standing open on the dark.
   stock.box('tar',[door,top/2,f-0.32],[2,top,0.04],'#080706');
-  stock.box('oldpaint',[door-0.5,1.18,f-0.1],[0.98,2.3,0.06],'#d9d3c3'); stock.box('oldpaint',[door+0.98,1.18,f+0.36],[0.06,2.3,0.92],'#d9d3c3');
-  stock.box('pane',[door,2.68,f-0.12],[1.96,0.66,0.05],'#ffffff',undefined,[0.4,4+10*SHOP,1.96,0.66]);
+  const behind = (at,[w,h,d]) => stock.box('pane',at,[w,h,d],'#ffffff',undefined,[0.4,4+10*SHOP,w,h]), white = '#d9d3c3';
+  streetFrame(stock,[door,0,f-0.02],0.97,2.32,white); streetLeaf(stock,-1,[door-0.97,0.02,f-0.02],white,behind,'shop');
+  stock.at(X-f+0.02,Z+door+0.97,turn+1.75); streetLeaf(stock,1,[0,0.02,0],white,behind,'shop'); stock.at(X,Z,turn);
+  stock.box('pane',[door,2.715,f-0.12],[1.96,0.67,0.05],'#ffffff',undefined,[0.4,4+10*SHOP,1.96,0.67]);
   stock.box('concrete',[door,0.09,f+0.9],[4,0.18,1.8],'#9a9487'); stock.box('concrete',[door,0.045,f+1.95],[4.6,0.09,0.5],'#8f897d');
   // A white canopy along the front carries the name.
   stock.box('plaster',[0,H-0.1,f+0.75],[W+0.8,0.52,1.7],'#d7d2c4'); stock.box('metal',[0,H+0.19,-0.1],[W+0.9,0.06,D+3.4],'#77746b');
@@ -128,8 +131,14 @@ function garages({ stock,solids }) {
   for (let i=0;i<8;i++) {
     const x = (i-3.5)*3.12, h = 2.25+0.18*pick(), tone = tones[Math.floor(pick()*6)], f = 2.75+0.15*pick();
     stock.box('sheet',[x,h/2,f-2.8],[3.05,h,5.5],tone); stock.box('oldpaint',[x,h+0.05,f-2.75],[3.14,0.1,5.7],'#4a4640',[0.02,0,0]);
-    for (const s of [-1,1]) { stock.box('sheet',[x+s*0.66,h/2-0.02,f+0.0],[1.28,h-0.2,0.07],tone); for (const y of [0.45,h-0.5]) stock.box('metal',[x+s*1.2,y,f+0.05],[0.16,0.1,0.05],'#3d3a35'); }
-    stock.box('metal',[x+0.05,1.05,f+0.06],[0.24,0.2,0.05],'#3a3733');
+    for (const s of [-1,1]) { stock.box('sheet',[x+s*0.66,h/2-0.02,f+0.0],[1.28,h-0.2,0.07],tone);
+      // Angle iron welded around each leaf and across it, and hinges as thick as a wrist.
+      const tall = h-0.24, mid = h/2-0.02; for (const e of [-1,1]) stock.box('metal',[x+s*0.66+e*0.605,mid,f+0.045],[0.05,tall,0.02],'#4b4841'); for (const y of [mid-tall/2+0.025,mid,mid+tall/2-0.025]) stock.box('metal',[x+s*0.66,y,f+0.044],[1.2,0.05,0.02],'#4b4841');
+      for (const y of [0.42,h-0.46]) { stock.bar('metal',[x+s*1.315,y-0.09,f+0.06],[x+s*1.315,y+0.09,f+0.06],0.05,'#3d3a35','tube'); stock.box('metal',[x+s*1.2,y,f+0.058],[0.2,0.06,0.012],'#3d3a35'); }
+      for (let k=0;k<5;k++) stock.box('tar',[x+s*0.66+(k-2)*0.05,h-0.5,f+0.036],[0.022,0.09,0.003],'#0b0a09');
+    }
+    // A bar across both leaves, and the padlock under half a tin against the rain.
+    stock.box('metal',[x,1.12,f+0.066],[0.52,0.05,0.012],'#3a3733'); stock.box('metal',[x+0.12,1.03,f+0.085],[0.075,0.07,0.03],'#6a5d3c'); stock.add('ring','metal',[x+0.12,1.085,f+0.085],[0.075,0.09,0.05],'#77746c'); stock.box('metal',[x+0.12,1.15,f+0.09],[0.15,0.01,0.06],'#6d6a62',[0.3,0,0]);
   }
 }
 

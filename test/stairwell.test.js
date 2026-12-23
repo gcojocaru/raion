@@ -7,14 +7,14 @@ import { airOf } from '../world/weather.js';
 import { stepWalker, chase } from '../walk.js';
 import { pushOut } from '../world/solid.js';
 import { ENTRY, BASE, BACK, FLIGHT, FLOOR, LEVELS, RISE, HOME, stairAt, porchCeiling } from '../world/stair-plan.js';
-import { ROOMS, DEEP, WALLS, SWITCHES, switchAt, INSIDE, LANDING, BEDSIDE, WARDROBE, VIEW, atDoor, flatSolids, place, earshot, DOORS } from '../world/flat-plan.js';
+import { ROOMS, DEEP, WALLS, SWITCHES, switchAt, INSIDE, LANDING, BEDSIDE, PILLOW, CLOCK, THINGS, WARDROBE, VIEW, atDoor, flatSolids, place, earshot, DOORS } from '../world/flat-plan.js';
 
-import { block } from '../world/blocks.js';
 import { STAIRS } from '../world/power.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
 const { createCandles } = await import('../world/candles.js');
+const { block } = await import('../world/blocks.js');
 const { YARD:yard } = await import('../world/district.js');
 const solids = [], doors = [], stock = { at() {},box() {},bar() {},add() {} };
 block({ solids,doors,stock },{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
@@ -200,6 +200,20 @@ test('a candle is lit after the power goes, ducks and trembles but never dies, a
   for (let i=0;i<100;i++) step(-1,{ dusk:0 }); assert.ok(c.fire.value[0].w<0.01);
 });
 
+test('the blanket is thrown back over itself, and nothing of the bed reaches past its place on the plan',async ()=>{
+  const { BEDDING, folded } = await import('../world/bed.js'), [,,w,d] = THINGS.bed; assert.deepEqual(folded(-0.6,0.5),[-0.6,0.5,0]);
+  const [s,z,up] = folded(0.9,-0.35); assert.ok(s<0.6 && z>0.4 && up>0.03,'the corner lies on top, further down the bed');
+  for (const [name,make] of Object.entries(BEDDING)) {
+    const g = make(); assert.ok(g.attributes.position.array.every(Number.isFinite) && g.attributes.uv,name); g.computeBoundingBox(); const { min,max } = g.boundingBox;
+    assert.ok(max.x-min.x<w+0.13 && max.z-min.z<d+0.01 && min.y>(name.includes('pillow') || name==='slept' ? -0.2 : -0.001),`${name} ${min.toArray()} ${max.toArray()}`);
+  }
+});
+
+test('the clock tells the time, and is seen from the bed',async ()=>{
+  const { handsAt } = await import('../world/clock.js'), [h,m,s] = handsAt(5*3600+30*60+15).map(a=>a/2/Math.PI*12); assert.ok(Math.abs(h-5.504)<0.001 && Math.abs(m-6.05)<0.001 && Math.abs(s-3)<0.001);
+  const [x,z] = place(CLOCK.a,CLOCK.b), [,[px,,pz]] = PILLOW; assert.equal(roomAt({ x:x+0.1,z,height:HOME.height }),'bedroom'); assert.ok(Math.hypot(px-x,pz-z)<2.5);
+});
+
 test('the fittings of the flat are closed skins that face outwards',async ()=>{
   const { FITTINGS } = await import('../world/fittings.js');
   for (const [name,make] of Object.entries(FITTINGS)) {
@@ -214,4 +228,16 @@ test('the fittings of the flat are closed skins that face outwards',async ()=>{
     for (const e of edges) assert.ok(edges.has(e.split(',').reverse().join()),name);
     assert.ok(volume>0,name);
   }
+});
+
+test('every door is a solid piece of its own size, and the leaves fit their doorways',async () => {
+  const { DOORWAY, LEAF } = await import('../world/doors.js'), { DOORS, HEAD } = await import('../world/flat-plan.js');
+  for (const [name,make] of Object.entries(DOORWAY)) {
+    const g = make(), p = g.attributes.position; let volume = 0; assert.ok(p.array.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite),name);
+    for (let i=0;i<p.count;i+=3) { const [a,b,c] = [i,i+1,i+2].map(k=>[p.getX(k),p.getY(k),p.getZ(k)]); volume += a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]); }
+    assert.ok(volume>0,name); g.computeBoundingBox(); const { min,max } = g.boundingBox, size = LEAF[name.replace('Leaf','')];
+    if (name.endsWith('Leaf')) { assert.ok(Math.abs(max.x-min.x-size[0])<1e-6 && Math.abs(max.y-size[1])<1e-6 && Math.abs(min.y)<1e-6,name); assert.ok(max.z-min.z<size[2]+0.01,name); }
+  }
+  const gaps = DOORS.filter(d=>d[5]===HEAD).map(([a0,a1,b0,b1])=>Math.max(a1-a0,b1-b0));
+  ['bath','living','glazed','plain'].forEach((kind,i)=>{ const spare = gaps[i]-0.048-LEAF[kind][0]; assert.ok(spare>0 && spare<0.03,kind); assert.ok(DOORWAY['casing'+Math.round(100*gaps[i])],kind); });
 });

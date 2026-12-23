@@ -33,8 +33,8 @@ export function createPuffs(scene,name,{ count,life,size,rise }) {
 export function createBreath(scene) {
   const { uniforms,puff } = createPuffs(scene,'breath',{ count:320,life:1.9,size:[0.03,0.25],rise:0.05 }), lungs = new WeakMap();
   return (delta,people,{ camera,air,cover,height,share,lamps }) => {
-    // It takes the colour of the sky, and after dark it catches the light of the lamps.
-    uniforms.tone.value.copy(scene.fog.color).multiplyScalar(1.5+0.8*flow.dusk.value).lerp(lamplight,0.3*flow.dusk.value*lamps); uniforms.thick.value = share*(0.08+0.04*air.snow); uniforms.pixels.value = height/2;
+    // It takes the colour of the sky, and after dark it catches the light of the lamps. On the stairs that looked like a lamp before the face, so there is none indoors.
+    uniforms.tone.value.copy(scene.fog.color).multiplyScalar(1.5+0.8*flow.dusk.value).lerp(lamplight,0.3*flow.dusk.value*lamps); uniforms.thick.value = share*(1-cover)*(0.08+0.04*air.snow); uniforms.pixels.value = height/2;
     for (const who of people) {
       const { motion,root } = who, out = outflow(motion);
       if (!out || !root.visible || root.position.distanceTo(camera.position)>FAR) continue;

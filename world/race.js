@@ -35,7 +35,7 @@ export function createRace({ scene,folk,solids,yard,sound,done }) {
   function stop() { for (const { one,was } of team) { one.runs = undefined; does(one,was.act); one.person = was; } team = []; order = []; t = null; sumca.removeFromParent(); }
 
   function run(m,delta,hero) {
-    const { plan,one } = m, { at } = one, leg = plan.legs?.[m.leg]; if (!hero || !leg || t<plan.after) return;
+    const { plan,one } = m, { at } = one, leg = plan.legs[m.leg]; if (!hero || !leg || t<plan.after) return;
     const throws = plan.bag && thrown!==null && thrown<1.3, others = [...solids.filter(s=>s!==one.solid),{ x:hero.x,z:hero.z,r:BODY }];
     if (throws) one.person.act = { beat:Math.min(1,Math.max(0,(thrown-0.3)/(THROW.arm-0.3))),on:Math.min(1,thrown/0.3,(1.3-thrown)/0.4) };
     else if (typeof one.person.act==='object') does(one,plan.act);
@@ -60,12 +60,12 @@ export function createRace({ scene,folk,solids,yard,sound,done }) {
   function step(delta,walker) {
     if (t===null) return;
     if (t<0 && t+delta>=0) sound.hinge();
-    t += delta; toss(delta,Math.min(far(walker),...team.filter(m=>m.plan.legs).map(m=>far(m.one.at))));
+    t += delta; toss(delta,Math.min(far(walker),...team.map(m=>far(m.one.at))));
     if (order.includes('bag') && !order.includes('me') && atDoorstep(walker)) { order.push('me'); done([...order]); }
   }
   return { start,stop,step,
-    // Whether everybody who runs is there yet: they arrive one at a time while the page loads.
-    get ready() { return cast().every(({ plan,one })=>one || !plan.legs); },
+    // Whether everybody who runs has a body yet: they are made one at a time while the page loads.
+    get ready() { return RUNNERS.every(plan=>[...folk.all.values()].some(o=>o.person.name===plan.name)); },
     // The player stands still until the bolt is heard, and talks to nobody before the door.
     get waiting() { return t!==null && t<0; },get on() { return t!==null && !order.includes('me'); },get order() { return order; },
     // Where the one stands whom the player has to beat.

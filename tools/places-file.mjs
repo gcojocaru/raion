@@ -31,8 +31,9 @@ export function checkPlaces(data) {
     else for (const i of items) need([i.x,i.z,i.turn].every(Number.isFinite),`${kind} ${i.id} needs x, z and turn`);
   }
   for (const p of data.props) need(text(p.kind) && (p.colour===undefined || /^#[0-9a-f]{6}$/i.test(p.colour)),`prop ${p.id} needs a kind and a plain colour`);
-  for (const { id,name,look,act,walk,way,notes,voice,talk = [],if:when } of data.people) {
+  for (const { id,name,look,act,walk,way,notes,voice,chapter,height,talk = [],if:when } of data.people) {
     voiceOf(name,voice);
+    need((chapter===undefined || Number.isInteger(chapter) && chapter>0) && (height===undefined || Number.isFinite(height)),`the chapter of person ${id} is a number from 1, and the height a number`);
     need(condition(when) && (act===undefined || text(act) && Object.hasOwn(ACTS,act)) && text(name) && (notes===undefined || text(notes)) && look && typeof look==='object',`person ${id} needs a name, a look, something to do and flags that exist`);
     need(walk===undefined || !low(act) && list(walk) && walk.length>0 && walk.every(s=>[s?.x,s?.z,s?.turn,s?.wait ?? 0].every(Number.isFinite)),`person ${id} needs x, z and turn for every stop of their walk, and stands`);
     need(way===undefined || !low(act) && list(way) && way.length>0 && way.every(s=>[s?.x,s?.z].every(Number.isFinite)),`person ${id} needs x and z for every point of their way, and stands`);

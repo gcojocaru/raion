@@ -6,7 +6,7 @@ import places from './world/places.js';
 import { CHAPTERS } from './chapter.js';
 import { ENTRY, BASE, RISE, FLOOR, BACK, HALF, FLIGHT } from './world/stair-plan.js';
 import { STOP } from './world/timetable.js';
-import { posterAt, bathAt } from './world/flat-plan.js';
+import { posterAt, bathAt, drowsyAt } from './world/flat-plan.js';
 
 const prop = kind => { const { x,z } = places.props.find(p=>p.kind===kind) ?? { x:NaN,z:NaN }; return [x,z]; };
 // The doors around the three landings. 79 is home, so it opens by itself (main.js).
@@ -14,7 +14,7 @@ const RING = { 73:'„Dacă-i iar poșta, nu-s eu!”',74:'Liniște. După ușă
   77:'„Nu cumpăr nică!” Nici n-ai apucat să vinzi.',78:'„Pensia?” – „Nu.” – „Atunci nu-s acasă.”',80:'Îs în Italia din primăvară. Sună frumos, a gol.',81:'Un cîine. După voce, mare. După cum fuge de la ușă, mic.',
   82:'Cineva se uită în glazok. Te uiți și tu. Remiză.',83:'„La voi îi lumină?” – „Îi.” – „Atunci numai la mine nu-i.”',84:'Soneria nu merge. Bați în ușă. Nici ușa nu merge.' };
 // Whose voice answers behind a door (people of world/places.js), and how. Number 81 is a dog, and the bell of 84 is dead.
-export const BEHIND = { 73:['Iurii','irritated, shouting through a closed door'],75:['Tanti Liuba','suspicious, through a closed door'],77:['Bădia Vasile','annoyed, shouting through a closed door'],78:['Moș Grigore','hopeful, then flat'],83:['Natașa','worried, through a closed door'] };
+export const BEHIND = { 73:['Iurii','irritated, shouting through a closed door'],75:['Tanti Liuba','suspicious, through a closed door'],77:['Bădia Vasile','annoyed, shouting through a closed door'],78:['Moș Grigore','hopeful, then flat'],83:['Natașa','worried, through a closed door'],79:['Tanti Liuba','impatient, shouting through a closed door'] };
 const doors = Object.entries(RING).map(([flat,says])=>{
   const n = flat-73, [dx,dz] = [[-HALF,-8.15],[-1.02,-BACK],[1.02,-BACK],[HALF,-8.15]][n%4];
   return { id:'doors',does:`sună la ${flat}`,at:[ENTRY.x+dx,ENTRY.z+dz],y:BASE+RISE+FLOOR*Math.floor(n/4),reach:0.85,sound:{ 81:'bark',84:'knock' }[flat] ?? 'bell',door:flat,says:[says] };
@@ -52,6 +52,21 @@ export const washAt = (who,yaw,dirty) => { const id = bathAt(who,yaw)?.id; retur
 export const RADIO = { put:{ does:'pune radiou’ pe masă' },off:{ does:'stinge radiou’' },next:{ does:'alt post' },
   on:{ does:'dă drumu’ la radio',says:['„Pînă duminică, fără precipitații.” Genunchii lu’ tanti Liuba zic altfel.','„Leul este stabil.” Corpu’ care stă, tăt stă.'],lost:'Vals. Același ca la vecinii de la întîi. Amu-i stereo.' } };
 
+// Before dawn, in a chapter that begins `asleep`: not small finds either, because the first chapter does not have them. The bed and the clock are only offered until somebody opens the door.
+export const DROWSY = {
+  bed:{ id:'bed',does:'culcă-te la loc',says:['Încă cinci minute. Numai că soneria nu le are.','Perna-i încă caldă. Ea măcar nu te cheamă nicăieri.'] },
+  clock:{ id:'clock',does:'uită-te la ceas',says:['Cinci. Va să zică, există și cinci dimineața, nu numai seara.','Te uiți iar. Tăt cinci. Nici ceasu’ nu s-a trezit.'] },
+  calendar:{ id:'calendar',does:'rupe foaia',sound:['paper'],says:['Calendaru’ a rămas la luni, treișpe. Rupi opt zile deodată. Așa trec ele, cînd nu te uiți.','Douăzeci și unu, marți. Marțea nu se începe nică. Decît rîndu’.'] }
+};
+// Each says what it has once and is then left alone. Once the page is torn off there is only the date to look at.
+export function drowsy(who,yaw,pitch,found,ringing) {
+  const id = drowsyAt(who,yaw,pitch), one = DROWSY[id], times = found[id] ?? 0; if (!one || times>=one.says.length || !ringing && id!=='calendar') return null;
+  return id==='calendar' && times ? LOOK : one;
+}
+const LOOK = { ...DROWSY.calendar,does:'uită-te la dată' };
+// Whoever rings gives up on the bell: what is heard through the hero's own door, and after how many seconds.
+export const SHOUTS = [[14,'„Știu că ești acasă! N-ai unde fi!”'],[34,'„Dormi, da? Te aud eu că dormi!”']];
+
 // These two come by themselves: the light goes out, and one has stood about for a minute.
 export const BLACKOUT = { id:'blackout',says:['S-a stins. Tăt blocu’ a zis același cuvînt deodată.'],back:'S-a dat lumina! Undeva, la etaju’ patru, un copil strigă „ura”.' };
 export const IDLE = { id:'idle',says:['Ai stat un minut întreg și n-ai făcut nică. Sandu ar fi mîndru.','Iar ai stat. Corpu’ care stă, tăt stă.'] };
@@ -76,4 +91,4 @@ export function heard(says,door) {
   let turn = 0; return [...says.matchAll(/„([^”]*)”|[^„”]+/g)].map(([all,quote])=>[quote!==undefined && turn++%2===0 ? door : 'me',(quote ?? all).trim()]).filter(([,text])=>/\p{L}/u.test(text));
 }
 // Everything there is to voice.
-export const ALOUD = [...FINDS.flatMap(e=>[...e.says,...(e.back ? [e.back] : [])].flatMap(says=>heard(says,e.door))),...[...RADIO.on.says,RADIO.on.lost].flatMap(says=>heard(says)),...heard(SNOW),...CHAPTERS.flatMap(c=>c.letter).flatMap(l=>heard(l.says))];
+export const ALOUD = [...FINDS.flatMap(e=>[...e.says,...(e.back ? [e.back] : [])].flatMap(says=>heard(says,e.door))),...[...RADIO.on.says,RADIO.on.lost].flatMap(says=>heard(says)),...heard(SNOW),...Object.values(DROWSY).flatMap(e=>e.says).flatMap(says=>heard(says)),...SHOUTS.flatMap(([,says])=>heard(says,79)),...CHAPTERS.flatMap(c=>[...c.letter.map(l=>l.says),...Object.values(c.thinks ?? {})]).flatMap(says=>heard(says))];

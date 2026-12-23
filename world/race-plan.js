@@ -39,16 +39,13 @@ export function puddleAhead({ x,z,heading,speed },done) {
 export const sill = (x,z) => Math.abs(z-DOOR.z)<2 && x>36.8 && x<39 ? SILL*Math.min(1,(x-36.8)/0.5) : 0;
 
 // `at` is where they wait, with the way they look: the backs to the shop. They set off `after` so many seconds and go by the points of each of the `legs`; at the end of one they do its `act`
-// for `wait` seconds, but whoever `sees` the player run past goes on at once, and a leg may have a `pace` of its own. `grip` is how well they stand in mud (walk.js). Whoever has no legs stays where they are.
+// for `wait` seconds, but whoever `sees` the player run past goes on at once, and a leg may have a `pace` of its own. `grip` is how well they stand in mud (walk.js). Everybody else stays where they are.
 const PORTER = 1000, USED = 2.5, points = list => list.map(([x,z])=>({ x,z }));
 export const RUNNERS = [
   { name:'Vitalik',at:[-26.8,-7.2,1.2],act:'pockets',after:0.1,pace:4.8,grip:USED,legs:[{ way:[{ x:1.5,z:4.1,turn:1.2 }],act:'talk',wait:8.5,sees:true },{ way:[...points([[13,4.9],[31,15.5],[36.4,16.8]]),{ x:38.5,z:17.4,turn:1.57 }],act:'pockets',pace:4.4 }] },
   { name:'Bădia Vasile',at:[-28.4,-6.4,1.9],act:'behind',after:0.9,pace:2.2,grip:PORTER,legs:[{ way:[...points([[13,4.6],[32,16.8],[36.4,21.9]]),{ x:38.5,z:21.9,turn:1.57 }],act:'hips' }] },
   { name:'Marcel',at:[-26.4,-9.4,2.4],act:'pockets',after:0,pace:4.6,grip:USED,legs:[{ way:[...ROUND.slice(1,7).map(([x,z])=>({ x,z:z+0.3 })),{ x:31.4,z:4.6,turn:-1.5 }],act:'point' }] },
-  { name:'Tanti Valentina',at:[-30.6,-7.6,0.6],act:'stand',after:0.5,pace:2.5,grip:USED,bag:true,legs:[{ way:[...points(ROUND.slice(1,11)),{ x:36.4,z:22.9,turn:-1.57 }],act:'cross' }] },
-  { name:'Sandu',at:[37.7,20.6,1.57],act:'squat' },
-  // They stand before the door in chapter 1, and here only make room.
-  { name:'Ira',at:[36.2,25.4,1.2],act:'warm' },{ name:'Natașa',at:[35.8,26.6,0.6],act:'smoke' },{ name:'Lena',at:[36.9,26.8,0.9],act:'seeds' }
+  { name:'Tanti Valentina',at:[-30.6,-7.6,0.6],act:'stand',after:0.5,pace:2.5,grip:USED,bag:true,legs:[{ way:[...points(ROUND.slice(1,11)),{ x:36.4,z:22.9,turn:-1.57 }],act:'cross' }] }
 ];
 
 // Valentina throws once anybody is this near the door. Even Vitalik needs longer for the rest than the bag.

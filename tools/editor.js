@@ -30,7 +30,8 @@ body:not([data-mode=build]) .build{display:none}
 const round = v => Math.round(v*100)/100, nextId = list => String(1+Math.max(0,...list.map(i=>+i.id || 0)));
 const KINDS = { people:'Person',...Object.fromEntries(Object.entries(PROPS).map(([k,p])=>[k,p.label])) };
 
-export function createEditor({ canvas,camera,places,folk,props,solids,talk,story,play }) {
+// `cast` lists the people of the chapter being played, and `part` is its number: only they stand in the yard.
+export function createEditor({ canvas,camera,places,folk,cast,part,props,solids,talk,story,play }) {
   document.head.append(el('style',{ textContent:STYLE+MAP_STYLE+SHEET_STYLE }));
   const things = document.body.appendChild(el('aside',{ className:'build things',ariaLabel:'Everything in the yard' }));
   const [tools,flags,lists] = [el('div'),el('div'),el('div')]; things.append(tools,flags,lists);
@@ -57,13 +58,13 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     if (!name || name!==gesture) { past.push(JSON.stringify(places)); if (past.length>200) past.shift(); }
     gesture = name; edit(); dirty = true; message = ''; show();
   }
-  function show() { folk.show(places.people,open); props.show(places.props,open); drawThings(); drawPage(); mark(); }
+  function show() { folk.show(cast(),open); props.show(places.props,open); drawThings(); drawPage(); mark(); }
   function undo() { if (!past.length) return; delete places.voice; Object.assign(places,JSON.parse(past.pop())); gesture = null; dirty = true; message = ''; if (!item()) chosen = null; show(); drawFlags(); drawDetail(); }
   function choose(next) { chosen = next; gesture = null; drawThings(); drawDetail(); drawPage(); mark(); }
 
   function add(kind,x,z) {
     const list = kind==='people' ? 'people' : 'props', id = nextId(places[list]);
-    change(null,()=>places[list].push(kind==='people' ? { id,name:'Neighbour '+id,x,z,turn:round(angle(spot.yaw+Math.PI)),look:stranger() } : { id,kind,x,z,turn:0 }));
+    change(null,()=>places[list].push(kind==='people' ? { id,name:'Neighbour '+id,x,z,turn:round(angle(spot.yaw+Math.PI)),...(part()>1 && { chapter:part() }),look:stranger() } : { id,kind,x,z,turn:0 }));
     choose({ list,id });
   }
   function duplicate() { const i = item(); if (!i) return; const { list } = chosen, id = nextId(places[list]); change(null,()=>places[list].push({ ...structuredClone(i),id,x:round(i.x+1),z:round(i.z+1) })); choose({ list,id }); }
@@ -168,7 +169,7 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
       el('p',{ role:'status',textContent:message || (kind ? `Click the ground to put down: ${KINDS[kind]}. Hold Shift for several, Esc to stop.` : 'Drag to look, WASD to move, scroll to zoom. Drag a thing to move it, R turns it. T changes the time, E the weather.') }),
       el('h2',{ textContent:'Add' }),el('div',{ className:'row' },...Object.entries(KINDS).map(([k,label])=>button(label,()=>{ kind = kind===k ? null : k; drawThings(); },{ ariaPressed:kind===k }))));
     lists.replaceChildren(
-      el('h2',{ textContent:'People' }),el('div',{ className:'list' },...places.people.map(p=>pick('people',p,p.name+(p.talk?.length ? ' · talks' : '')+(p.if ? ' · comes and goes' : '')))),
+      el('h2',{ textContent:'People' }),el('div',{ className:'list' },...cast().map(p=>pick('people',p,p.name+(p.talk?.length ? ' · talks' : '')+(p.if ? ' · comes and goes' : '')))),
       el('h2',{ textContent:'Props' }),el('div',{ className:'list' },...places.props.map(p=>pick('props',p,`${KINDS[p.kind] ?? p.kind} ${p.id}`))));
     // The buttons are new ones, so give the keyboard its place back.
     things.scrollTop = top; if (held>=0) things.querySelectorAll('button')[held]?.focus({ preventScroll:true });
@@ -270,7 +271,7 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
   return {
     spot,fly,tell,
     open() { open = true; sounds.list(); show(); drawFlags(); drawDetail(); canvas.focus({ preventScroll:true }); },
-    close() { open = false; sounds.quiet(); sounds.stop(); kind = drag = null; mark(); folk.show(places.people); props.show(places.props); }
+    close() { open = false; sounds.quiet(); sounds.stop(); kind = drag = null; mark(); folk.show(cast()); props.show(places.props); }
   };
 }
 

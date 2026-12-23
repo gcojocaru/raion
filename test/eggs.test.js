@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import places from '../world/places.js';
-import { PINUPS, pinupAt, BATHROOM, washAt, FINDS, EGGS, IDLE, BLACKOUT, ALOUD, BEHIND, heard, eggAt, tally } from '../eggs.js';
+import { PINUPS, pinupAt, BATHROOM, washAt, FINDS, EGGS, IDLE, BLACKOUT, ALOUD, BEHIND, heard, eggAt, tally, count, drowsy, DROWSY } from '../eggs.js';
 import voices from '../world/find-voices.js';
 import { fresh, rowsOf, titleOf } from '../report.js';
 import { offered } from '../talk.js';
 import { settled } from '../journal.js';
 import { pushOut } from '../world/solid.js';
-import { atDoor, POSTERS, BATHING, THINGS, RADIO, radioAt, switchAt, flatSolids, place } from '../world/flat-plan.js';
+import { atDoor, POSTERS, BATHING, THINGS, RADIO, radioAt, switchAt, flatSolids, place, CLOCK, CALENDAR } from '../world/flat-plan.js';
 import { ENTRY, stairAt } from '../world/stair-plan.js';
 import { STAIRS } from '../world/power.js';
 
@@ -112,4 +112,15 @@ test('the carpet gives way to a blow, holds on to its bar, and hangs still again
   const blows = [{ at:0,x:0,h:0.8,way:-1 }]; let last = billow(0,0.8,blows,0), deep = 0; assert.equal(last,0);
   for (let t=1/60;t<6;t+=1/60) { const z = billow(0,0.8,blows,t); assert.ok(Math.abs(z-last)<0.05,String(t)); last = z; deep = Math.min(deep,z); assert.equal(Math.abs(billow(0.3,0,blows,t)),0); }
   assert.ok(deep<-0.08 && Math.abs(last)<0.01); assert.ok(Math.abs(stroke(0)-1)<1e-9 && stroke(0.42)<0.05 && stroke(HIT)===1);
+});
+
+test('half asleep one can look at the bed, the clock and the calendar, each line once, and after the door only at the calendar',()=>{
+  const at = (a,b) => { const [x,z] = place(a,b); return { x,z }; }, spots = { bed:[at(7,2.7),-Math.PI/2,0.5],clock:[at(CLOCK.a+0.8,CLOCK.b),Math.PI/2,0],calendar:[at(CALENDAR.a+0.8,CALENDAR.b),Math.PI/2,0.1] };
+  for (const [id,[who,yaw,pitch]] of Object.entries(spots)) {
+    assert.equal(drowsy(who,yaw,pitch,{},true)?.id,id); assert.equal(drowsy(who,yaw+Math.PI,pitch,{},true),null,id); assert.equal(drowsy(who,yaw,pitch,{ [id]:DROWSY[id].says.length },true),null,id);
+    assert.equal(drowsy(who,yaw,pitch,{},false)?.id,id==='calendar' ? id : undefined);
+  }
+  assert.notEqual(drowsy(...spots.calendar,{ calendar:1 },true).does,DROWSY.calendar.does);
+  assert.deepEqual([drowsy(...spots.bed.slice(0,2),0.1,{},true),drowsy(...spots.calendar.slice(0,2),0.5,{},true)],[null,null],'the poster over the bed and the switch under the calendar');
+  assert.equal(count({ bed:1,clock:1,calendar:1 }),0,'they are not small finds');
 });

@@ -15,7 +15,8 @@ export function createFolk(scene,solids,story,yard) {
   // Two entries with one name are one person in two places: they turn up in the second once they have left the first.
   const leaving = (one,name) => one.here && one.person.name===name && !holds(one.person.if,story);
   const due = ({ person }) => holds(person.if,story) && !(person.if && [...all.values()].some(o=>leaving(o,person.name)));
-  const home = ({ x,z,turn }) => ({ x,z,heading:turn,speed:0,height:stairAt(x,z).height,stop:0,wait:10,pace:0 });
+  // Somebody on the stairs has a `height`, because the flights lie over each other.
+  const home = ({ x,z,turn,height }) => ({ x,z,heading:turn,speed:0,height:stairAt(x,z,height).height,stop:0,wait:10,pace:0 });
   // Whoever has to leave the first place for the second goes there on foot. This is the entry they go to.
   const next = one => one.here && one.person.if && !holds(one.person.if,story) && [...all.values()].find(o=>o!==one && o.person.name===one.person.name && holds(o.person.if,story)) || null;
   // There it takes over their body, so nothing jumps. Everybody who changes places waits for the last one: Andrei does not know that Ira comes before she is there.
@@ -42,13 +43,14 @@ export function createFolk(scene,solids,story,yard) {
     await pause();
     if (step?.done && !all.has(id)) grown.set(id,step.value);
   }
-  // `everyone` also shows those who are away, for the editor.
+  // `everyone` also shows those who are away, for the editor. Whoever is no longer among the `people` hands their body to an entry of the same name: in the next chapter they are the same person.
   function show(people,everyone = false) {
-    for (const [id,one] of all) if (!people.some(p=>p.id===id)) { settle(one,false); one.character.dispose(); all.delete(id); }
+    const gone = [...all].filter(([id])=>!people.some(p=>p.id===id)); for (const [id,one] of gone) { settle(one,false); all.delete(id); }
     for (const person of people) {
       let one = all.get(person.id);
       if (!one) {
-        one = { character:grown.get(person.id) ?? createCharacter(person.look,{ shadows:true }),solid:{ r:0.26 },here:false,toward:0,raise:0,care:0,age:all.size*41.3,smile:0,brow:0,open:0,wide:0.5 };
+        const i = gone.findIndex(([,o])=>o.person.name===person.name), before = i<0 ? null : gone.splice(i,1)[0][1];
+        one = { character:before?.character ?? grown.get(person.id) ?? createCharacter(person.look,{ shadows:true }),held:before?.held,solid:{ r:0.26 },here:false,toward:0,raise:0,care:0,age:all.size*41.3,smile:0,brow:0,open:0,wide:0.5 };
         one.character.advance(all.size*41.3,{ speed:0 }); scene.add(one.character.root); all.set(person.id,one); grown.delete(person.id);
       }
       one.person = person;
@@ -56,6 +58,7 @@ export function createFolk(scene,solids,story,yard) {
       if (everyone || !one.at) one.at = home(person);
       one.character.setAppearance(person.look); one.held = hold(one.character,one.held,person.act); stand(one); settle(one,everyone || undefined);
     }
+    for (const [,one] of gone) one.character.dispose();
   }
   function stand({ character:{ root },at:{ x,z,height,heading },solid }) { root.position.set(x,Math.max(height,sill(x,z)),z); root.rotation.y = heading; Object.assign(solid,{ x,z }); }
   // Goes on with their round, in sight or not. In the race (world/race.js) they run instead.
@@ -94,9 +97,9 @@ export function createFolk(scene,solids,story,yard) {
     advance(delta,{ speed:at.speed,act:person.act ?? 'stand',heed:[one.toward,one.care,one.raise],smile:one.smile*(1-0.4*one.open)+0.7*(one.wide-0.5)*Math.min(1,3*one.open),focus:one.brow,jaw:one.open });
   }
   // Whoever still has something to say and stands within reach.
-  function near(x,z,reach = 2) {
+  function near(x,z,height = 0,reach = 2) {
     let best = null;
-    for (const { person,here,at } of all.values()) { const d = Math.hypot(at.x-x,at.z-z); if (here && d<reach && person.talk?.length && opening(person,story)) { best = person; reach = d; } }
+    for (const { person,here,at } of all.values()) { const d = Math.hypot(at.x-x,at.z-z); if (here && d<reach && Math.abs(at.height-height)<0.5 && person.talk?.length && opening(person,story)) { best = person; reach = d; } }
     return best;
   }
   return { all,grow,show,settle,stand,go,next,live,near,where:person=>all.get(person.id).at };
