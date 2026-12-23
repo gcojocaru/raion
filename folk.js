@@ -5,6 +5,7 @@ import { createCharacter, growCharacter } from './character/character-three.js';
 import { hold } from './character/held.js';
 import { low } from './character/acts.js';
 import { stairAt } from './world/stair-plan.js';
+import { sill } from './world/race-plan.js';
 import { holds, opening } from './talk.js';
 import { moodOf } from './mood.js';
 import { stroll, headFor, STROLL, JOG, BODY } from './walk.js';
@@ -29,7 +30,7 @@ export function createFolk(scene,solids,story,yard) {
   // Whoever is away neither shows nor stands in the way.
   function settle(one,here = due(one)) {
     // The story began anew while they were on their way.
-    if (one.at.leg!==undefined && !next(one)) { one.at = home(one.person); one.ready = false; stand(one); }
+    if (one.at.leg!==undefined && !one.runs && !next(one)) { one.at = home(one.person); one.ready = false; stand(one); }
     if (one.here===here) return;
     one.here = one.character.root.visible = here;
     if (here) solids.push(one.solid); else solids.splice(solids.indexOf(one.solid),1);
@@ -56,10 +57,11 @@ export function createFolk(scene,solids,story,yard) {
       one.character.setAppearance(person.look); one.held = hold(one.character,one.held,person.act); stand(one); settle(one,everyone || undefined);
     }
   }
-  function stand({ character:{ root },at:{ x,z,height,heading },solid }) { root.position.set(x,height,z); root.rotation.y = heading; Object.assign(solid,{ x,z }); }
-  // Goes on with their round, in sight or not.
+  function stand({ character:{ root },at:{ x,z,height,heading },solid }) { root.position.set(x,Math.max(height,sill(x,z)),z); root.rotation.y = heading; Object.assign(solid,{ x,z }); }
+  // Goes on with their round, in sight or not. In the race (world/race.js) they run instead.
   function go(one,delta,walker,talking) {
     const { person,at,solid } = one, stops = person.walk ? [person,...person.walk] : [person], to = next(one); if (!one.here) return;
+    if (one.runs) { one.runs(delta,walker); return stand(one); }
     if (to) {
       const { way = [] } = to.person, others = solids.filter(s=>s!==solid); if (walker) others.push({ x:walker.x,z:walker.z,r:BODY });
       one.ready = headFor(at,delta,[...way,to.person],{ talking,walker,pace:way.length ? JOG : STROLL,solids:others,yard }); stand(one); return arrive();
@@ -97,5 +99,5 @@ export function createFolk(scene,solids,story,yard) {
     for (const { person,here,at } of all.values()) { const d = Math.hypot(at.x-x,at.z-z); if (here && d<reach && person.talk?.length && opening(person,story)) { best = person; reach = d; } }
     return best;
   }
-  return { all,grow,show,settle,go,next,live,near,where:person=>all.get(person.id).at };
+  return { all,grow,show,settle,stand,go,next,live,near,where:person=>all.get(person.id).at };
 }

@@ -2,28 +2,38 @@
 import { pushOut, freeWay } from './world/solid.js';
 
 export const WALK = 1.35, JOG = 3.6, BODY = 0.28;
+// Mud slows whoever runs in it (`HEAVY`), and their body follows the legs only so quickly, per second. Whoever walks there has their usual hold.
+const RUN = 1.6, HEAVY = 0.85, MUD = 0.9, HOLD = 8;
 const KEYS = { KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0] };
 export const isWalkKey = code => code in KEYS;
 export const steer = held => { let x = 0, y = 0; for (const code of held) if (KEYS[code]) { x += KEYS[code][0]; y += KEYS[code][1]; } const l = Math.hypot(x,y); return l ? [x/l,y/l] : [0,0]; };
 const between = (from,to) => ((to-from+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 export const turnTo = (from,to,most) => from+Math.max(-most,Math.min(most,between(from,to)));
 
-// One step of the walker { x,z,heading,speed }. Heading 0 looks along -z, `yaw` is where the camera looks.
+// One step of the walker { x,z,heading,speed }. Heading 0 looks along -z, `yaw` is where the camera looks. Where the yard is `muddy` whoever runs slides: `slide` is how the
+// body moves, while `speed` and `heading` stay those of the legs. `grip` is for those who do that better than the hero.
 export function stepWalker(who,delta,{ aim,yaw,jog,pace = jog ? JOG : WALK,solids,yard }) {
   const [ax,ay] = aim, going = ax || ay, off = going ? between(who.heading,yaw-Math.atan2(ax,ay)) : 0;
   // Turn on the spot rather than walk an arc.
-  const goal = going ? pace*Math.max(0.15,Math.cos(off)) : 0;
+  const x0 = who.x, z0 = who.z, mud = !!yard.muddy?.(x0,z0), goal = going ? pace*(mud && pace>RUN ? HEAVY : 1)*Math.max(0.15,Math.cos(off)) : 0;
   who.speed += (goal-who.speed)*(1-Math.exp(-delta*(goal>who.speed ? 6 : 9)));
   if (who.speed<0.03 && !going) who.speed = 0;
   if (going) who.heading += off*(1-Math.exp(-delta*12));
-  const step = who.speed*delta, x0 = who.x, z0 = who.z;
-  let [x,z] = pushOut(solids,x0-Math.sin(who.heading)*step,z0-Math.cos(who.heading)*step,BODY,who.height);
+  const legs = [-Math.sin(who.heading)*who.speed,-Math.cos(who.heading)*who.speed];
+  const [vx,vz] = mud || who.slide ? slip(who,legs,mud,delta) : legs, step = Math.hypot(vx,vz)*delta;
+  let [x,z] = pushOut(solids,x0+vx*delta,z0+vz*delta,BODY,who.height);
   x = Math.max(yard.left,Math.min(yard.right,x)); z = Math.max(yard.farAt?.(x) ?? yard.far,Math.min(yard.near,z));
   who.x = x; who.z = z;
   if (yard.floorAt) who.height = yard.floorAt(x,z,who.height).height;
   // Against a wall the legs slow down with the body.
-  if (delta>0 && step>0) who.speed = Math.min(who.speed,Math.max(0.0,Math.hypot(x-x0,z-z0)/delta*1.05+0.05));
+  const moved = Math.hypot(x-x0,z-z0), hit = who.slide && Math.hypot(x-x0-vx*delta,z-z0-vz*delta)>1e-6;
+  if (delta>0 && step>0 && (!who.slide || hit)) who.speed = Math.min(who.speed,Math.max(0.0,moved/delta*1.05+0.05));
+  if (delta>0 && hit) who.slide = [(x-x0)/delta,(z-z0)/delta];
   return who;
+}
+function slip(who,legs,mud,delta) {
+  const body = who.slide ?? legs, runs = Math.max(who.speed,Math.hypot(...body))>RUN, k = 1-Math.exp(-delta*(mud && runs ? who.grip ?? MUD : HOLD));
+  const next = body.map((v,i)=>v+(legs[i]-v)*k); who.slide = mud || Math.hypot(next[0]-legs[0],next[1]-legs[1])>0.05 ? next : undefined; return next;
 }
 
 // A neighbour for a moment: `who` is { x,z,heading,speed,height,stop,wait,pace }. Whoever has more than one of the `stops` { x,z,turn,wait } goes round them and

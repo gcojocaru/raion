@@ -22,11 +22,12 @@ const CENTIMETRES = {
   drop:[3.2,4.5,4.6,3.1,1.1,0,0,0.5,1,1.8,3.2,4.5,4.6,3.1,1.1,0,0,0.5,1,1.8],
   sway:[2.9,2.2,0.7,-0.9,-1.8,-2.2,-2.6,-2.9,-3.1,-3,-2.9,-2.2,-0.7,0.9,1.8,2.2,2.6,2.9,3.1,3]
 };
-const rows = {};
-for (const [table,unit] of [[DEGREES,Math.PI/180],[CENTIMETRES,0.01]]) for (const key in table) rows[key] = table[key].map(v=>v*unit);
-
-// A smooth curve through the row, in radians or metres. `t` counts strides.
-export function recorded(key,t) {
-  const row = rows[key], n = row.length, u = (t-Math.floor(t))*n, i = Math.floor(u), s = u-i, [a,b,c,d] = [i+n-1,i,i+1,i+2].map(k=>row[k%n]);
-  return b+s*((c-a)/2+s*(a-2.5*b+2*c-d/2+s*(1.5*(b-c)+(d-a)/2)));
+// Smooth curves through the rows of such tables, in radians or metres: (key,t), where `t` counts strides.
+export function curves(degrees,centimetres) {
+  const rows = {}; for (const [table,unit] of [[degrees,Math.PI/180],[centimetres,0.01]]) for (const key in table) rows[key] = table[key].map(v=>v*unit);
+  return (key,t) => {
+    const row = rows[key], n = row.length, u = (t-Math.floor(t))*n, i = Math.floor(u), s = u-i, [a,b,c,d] = [i+n-1,i,i+1,i+2].map(k=>row[k%n]);
+    return b+s*((c-a)/2+s*(a-2.5*b+2*c-d/2+s*(1.5*(b-c)+(d-a)/2)));
+  };
 }
+export const recorded = curves(DEGREES,CENTIMETRES);

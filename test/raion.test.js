@@ -41,7 +41,7 @@ test('walking keeps a foot on the ground, never sinks and never overstretches a 
   for (const speed of [0.4,0.9,WALK,1.7]) {
     const rate = strideRate(speed);
     for (let i=0;i<200;i++) {
-      const p = i/200, pose = gaitPose(p,speed,1,0,1,1), next = gaitPose(p+0.001,speed,1,0,1,1);
+      const p = i/200, pose = gaitPose(p,speed,1,1,1), next = gaitPose(p+0.001,speed,1,1,1);
       for (const side of ['left','right']) {
         const a = pose[side], b = next[side], reach = Math.hypot(a.y-a.hipY,a.z-a.hipZ);
         assert.ok(reach<=0.8901,`leg ${reach} at ${speed}, ${p}`);
@@ -56,10 +56,10 @@ test('walking keeps a foot on the ground, never sinks and never overstretches a 
     }
     // Upright, not crouching: the standing leg is nearly straight, and the shoe clears the ground as the knee folds past it.
     const bend = ({ y,z,hipY,hipZ }) => 2*Math.acos(Math.min(1,Math.hypot(y-hipY,z-hipZ)/0.89))*180/Math.PI;
-    assert.ok(bend(gaitPose(0.35,speed,1,0,1,1).left)<20,`crouches at ${speed}`); assert.ok(speed<0.7 || bend(gaitPose(0.74,speed,1,0,1,1).left)>45,`stiff knee at ${speed}`);
+    assert.ok(bend(gaitPose(0.35,speed,1,1,1).left)<20,`crouches at ${speed}`); assert.ok(speed<0.7 || bend(gaitPose(0.74,speed,1,1,1).left)>45,`stiff knee at ${speed}`);
     // As the other heel lands, this leg trails behind the hip instead of folding under it.
-    const last = gaitPose(0.499,speed,1,0,1,1).left; assert.ok(bend(last)<22,`folds before the step at ${speed}`); assert.ok(speed<WALK || Math.atan2(last.kneeZ-last.hipZ,last.hipY-last.kneeY)>0.17,`no push-off at ${speed}`);
-    for (let p=0;p<1;p+=0.01) { const { y,pitch } = gaitPose(p,speed,1,0,1,1).left; assert.ok(y-pivotHeight(-pitch)>-0.007,`through the ground at ${speed}, ${p}`); }
+    const last = gaitPose(0.499,speed,1,1,1).left; assert.ok(bend(last)<22,`folds before the step at ${speed}`); assert.ok(speed<WALK || Math.atan2(last.kneeZ-last.hipZ,last.hipY-last.kneeY)>0.17,`no push-off at ${speed}`);
+    for (let p=0;p<1;p+=0.01) { const { y,pitch } = gaitPose(p,speed,1,1,1).left; assert.ok(y-pivotHeight(-pitch)>-0.007,`through the ground at ${speed}, ${p}`); }
   }
 });
 
@@ -72,6 +72,20 @@ test('a walk moves as recorded: the hips drop, sway and sink, the chest stays qu
   // While the left foot carries, the hips are over it and the right one hangs.
   assert.ok(at[35].gait.tilt<-0.03 && at[35].gait.sway<-0.02);
   for (let i=0;i<100;i++) assert.ok(Math.abs(at[i].gait.hip-at[(i+1)%100].gait.hip)<0.005,`the hips jump at ${i}`);
+});
+
+test('a run moves as recorded: both feet leave the ground, the knee folds and lands bent, and the foot on the ground stays there',()=>{
+  const bend = ({ hipY,hipZ,kneeY,kneeZ,y,z }) => (Math.atan2(hipZ-kneeZ,hipY-kneeY)-Math.atan2(kneeZ-z,kneeY-y))*180/Math.PI;
+  for (const speed of [2.6,3.6,4.5,4.8]) for (const scale of [0.93,1.05]) {
+    const at = p => gaitPose(p,speed,scale,1,1), { stance,rate } = at(0), knees = Array.from({ length:100 },(_,i)=>bend(at(i/100).left)), stride = speed/(rate*scale);
+    assert.ok(stance<0.5 && Math.max(...knees)>65 && Math.max(...knees)<130 && Math.min(...knees)>1 && knees[0]>15,`${speed}: ${Math.min(...knees)} to ${Math.max(...knees)}, lands at ${knees[0]}`);
+    for (let p=0;p<1;p+=0.01) {
+      const { left:{ y,pitch } } = at(p); assert.ok(y-pivotHeight(-pitch)>-0.008,`through the ground at ${speed}, ${p}`);
+      const [a,b,c] = [0,1,2].map(i=>bend(at(p+0.002*i).left)); assert.ok(Math.abs(a-2*b+c)<0.9,`the knee jerks at ${speed}, ${p}`);
+    }
+    // While the foot is flat it goes back under the body as fast as the body goes forwards.
+    const [a,b] = [0.1,0.14].map(p=>at(p).left.z); assert.ok(Math.abs((b-a)/(0.04*stride)-1)<0.25,`slides at ${speed}: ${(b-a)/(0.04*stride)}`);
+  }
 });
 
 test('nobody walks through walls',()=>{

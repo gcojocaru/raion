@@ -158,6 +158,16 @@ export default {
       "chapter": 2
     },
     {
+      "id": "tin",
+      "name": "First in the race after the bag: the last tin (sets itself)",
+      "chapter": 2
+    },
+    {
+      "id": "tin_lost",
+      "name": "Vitalik has the last tin (sets itself)",
+      "chapter": 2
+    },
+    {
       "id": "seeds",
       "name": "Took sunflower seeds from Lena",
       "gives": "Coji de răsărită. Lena a zis în buzunar, îs în buzunar."

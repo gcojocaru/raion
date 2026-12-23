@@ -1,4 +1,5 @@
 // What the yard sounds like. Rain, thunder, birds, children and the street are recordings, the wind and the trolleybus are made here.
+import { ROUND } from '../tap.js';
 import { LANE } from './timetable.js';
 import { HOME } from './stair-plan.js';
 import { RADIO, earshot } from './flat-plan.js';
@@ -211,9 +212,32 @@ export function createSound(doors,failing) {
   // A blow on a carpet, and the dust.
   const beat = awake(()=>{ once('thud',filter('lowpass',1100),{ long:0.6,loud:0.55,rate:1.15,destination:steps }); grains(0.5,[[0.02,0.012,0.6],[0.03,0.09,0.12]],filter('lowpass',3200),new GainNode(ctx,{ gain:0.22 })); });
   // A foot against a concrete wall. The second time somebody below answers on the heating pipe.
+  const splash = awake(()=>{ once('splatter',filter('lowpass',2400),{ from:0.4,long:0.7,loud:0.9,rate:0.75,destination:steps }); once('thud',filter('lowpass',700),{ long:0.4,loud:0.5,rate:1.2,destination:steps }); });
   const kick = awake(()=>once('thud',filter('lowpass',900),{ long:0.6,loud:0.7,rate:0.95,destination:steps }));
   const pipe = awake(()=>{ kick(); for (const at of [0.9,1.12,1.34,1.75,1.97]) for (const [hz,loud,ring] of [[410,0.12,0.3],[1130,0.09,0.2],[2270,0.05,0.1]]) tone('sine',[[0,hz],[at+ring,hz]],[[0,0],[at,0],[at+0.003,loud],[at+0.3*ring,loud*0.3],[at+ring,0]],filter('lowpass',2600),steps); });
   // Two chords on an electric guitar that is only in one's head: root, fifth and octave through a small amplifier turned up too far.
+  // The tune of the race, made up for it: a guitar for every note that is hit, a dead string for a slip, and under it a drum and a bass.
+  const RIFF = [0,0,3,3,5,5,3,0,0,0,3,5,7,7,5,3,10,10,7,7,5,5,3,5,7,7,5,3,0,0,-2,0], BASS = [0,0,3,-5]; let fuzz;
+  const pluck = awake((slot,just)=>{
+    if (slot===null) return tone('square',[[0,70],[0.07,52]],[[0,0],[0.004,0.12],[0.08,0]],filter('lowpass',420),out);
+    if (!fuzz) { fuzz = new WaveShaperNode(ctx,{ curve:Float32Array.from({ length:257 },(_,i)=>Math.tanh((i/128-1)*5)),oversample:'2x' }); chain(fuzz,filter('highpass',110),filter('lowpass',2600),new GainNode(ctx,{ gain:0.13 }),out); }
+    const root = 164.8*2**(RIFF[slot%32]/12), long = just ? 0.42 : 0.24; for (const k of [1,1.498,2]) tone('sawtooth',[[0,root*k],[long,root*k]],[[0,0],[0.005,0.26],[0.6*long,0.12],[long,0]],fuzz);
+  });
+  const drum = awake(beat=>{
+    tone('sine',[[0,beat%2 ? 210 : 130],[0.1,beat%2 ? 150 : 44]],[[0,0],[0.003,beat%2 ? 0.1 : 0.34],[0.13,0]],out); if (beat<0) return;
+    const hz = 82.4*2**(BASS[Math.floor(beat/4)%4]/12); tone('triangle',[[0,hz],[0.26,hz]],[[0,0],[0.01,0.2],[0.2,0.1],[0.26,0]],filter('lowpass',500),out);
+  });
+  // The song of the race, if this computer has it: local/ is not in the repository, because the song belongs to somebody. Without it there is the tune above.
+  let record = null, spin = null;
+  const song = {
+    async prepare() { if (record || !ctx) return; try { const got = await fetch(new URL('../local/race.mp3',import.meta.url)); if (got.ok) record = await ctx.decodeAudioData(await got.arrayBuffer()); } catch { /* then the tune */ } },
+    start() { song.stop(); if (!record || ctx.state!=='running') return; const s = new AudioBufferSourceNode(ctx,{ buffer:record,loop:true,loopStart:ROUND[0],loopEnd:ROUND[1] }), g = new GainNode(ctx,{ gain:0.75 }); chain(s,g,out); s.start(); spin = { s,g,from:ctx.currentTime }; },
+    stop() { if (!spin) return; const { s,g } = spin; spin = null; g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0,ctx.currentTime,0.5); s.stop(ctx.currentTime+2.5); s.onended = () => g.disconnect(); },
+    // A miss takes the sound out of it for a moment.
+    miss() { if (!spin) return; const { gain } = spin.g, t = ctx.currentTime; gain.cancelScheduledValues(t); gain.setTargetAtTime(0.2,t,0.02); gain.setTargetAtTime(0.75,t+0.28,0.08); },
+    // How far it is for whoever listens, or null when it does not play.
+    get at() { return spin && ctx.state==='running' ? ctx.currentTime-spin.from-(ctx.outputLatency || 0) : null; }
+  };
   const strum = awake(()=>{
     const amp = new WaveShaperNode(ctx,{ curve:Float32Array.from({ length:257 },(_,i)=>Math.tanh((i/128-1)*7)),oversample:'2x' }); chain(amp,filter('highpass',90),filter('lowpass',2400),new GainNode(ctx,{ gain:0.13 }),out);
     for (const [at,root,long] of [[0,82.4,0.55],[0.6,82.4,0.25],[0.9,110,1.7]]) for (const [i,k] of [1,1.498,2].entries()) { const t = at+0.012*i; tone('sawtooth',[[0,root*k],[at+long,root*k]],[[0,0],[t,0],[t+0.006,0.3],[at+0.7*long,0.16],[at+long,0]],amp); }
@@ -279,7 +303,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,kick,pipe,strum,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },

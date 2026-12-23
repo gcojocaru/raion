@@ -3,6 +3,7 @@
 import { running, strideRate } from './cadence.js';
 import { doing, exhaling } from './acts.js';
 import { recorded } from './recorded-walk.js';
+import { recordedRun } from './recorded-run.js';
 
 const TAU = 2*Math.PI;
 const LEG = 0.89;
@@ -54,78 +55,6 @@ export function idlePose(seconds,speed) {
   return { breath,blink };
 }
 
-export function stridePose(phase,speed,scale,worn = 0,width = 1,stanceBias = 0) {
-  const blend = Math.min(1,speed/1.9), sprint = Math.min(1,Math.max(0,(speed-2.5)/4));
-  const rate = strideRate(speed);
-  // Shorter runners and tired legs leave the ground earlier. During contact the
-  // shoe travels one local stride per cycle, cancelling the runner's world speed.
-  const stride = rate ? speed/(rate*scale)*Math.min(1,speed/1.25) : 0;
-  const stance = Math.min(0.33,(0.61-0.09*worn)/Math.max(0.1,stride));
-  const reach = stance*stride/2;
-  const bounce = Math.cos(2*TAU*(phase-stance/2));
-  // Settle over one leg at rest. Stagger the unloaded foot as the hip
-  // drops, then blend into the symmetric gait on the first step.
-  const rest = stanceBias*(1-blend)**2;
-  const hip = 0.979-0.004*Math.abs(rest)-blend*(0.068+0.032*bounce+0.033*worn);
-  // The pelvis leads with the advancing leg while the chest turns the
-  // other way. The unloaded hip drops slightly in single-leg support.
-  const support = Math.cos(TAU*(phase-stance/2));
-  const pelvis = -blend*(0.10+0.055*sprint)*Math.cos(TAU*(phase+0.075));
-  const tilt = -blend*(0.047+0.027*worn)*support+Math.asin(0.006*rest/(0.09*width));
-  function step(offset,side) {
-    const hipZ = -side*0.09*width*Math.sin(pelvis);
-    const hipY = hip+side*0.09*width*Math.sin(tilt);
-    const t = (phase+offset)%1;
-    const swing = Math.max(0,(t-stance)/(1-stance));
-    const lift = Math.sin(Math.PI*swing)**2;
-    const back = Math.cos(Math.PI*swing);
-    // Follow through behind the hip, then fold the leg and drive the knee forward.
-    // Draw the foot back under the body before it lands. Match its
-    // horizontal velocity to the stance foot at the instant of contact.
-    const arc = blend*(0.13+0.06*sprint);
-    const land = Math.max(0,1-(1-swing)/0.17);
-    const pull = (stride*(1-stance)-arc*TAU*0.58)*(swing-1)*land**2;
-    const start = Math.min(0,side*rest)*0.097;
-    const z = start+(t < stance ? t*stride-reach
-      : reach*back + arc*Math.sin(TAU*swing)*(1+0.42*back)+pull);
-    // Roll over the toe late in stance and carry that angle into heel recovery.
-    const toeOff = Math.max(0,1-(t < stance ? (stance-t)/Math.min(0.115,stance*0.48) : swing/0.36));
-    const roll = blend*(0.31+0.18*sprint)*toeOff**2*(3-2*toeOff);
-    // Let the toes rise as the shin swings through, then flatten the foot
-    // for touchdown. The sole still rolls over its actual contact point.
-    const toeUp = Math.sin(Math.PI*Math.max(0,(swing-0.63)/0.37))**2;
-    const pitch = -roll-blend*lift*(0.85+0.35*sprint)*(1+0.6*back)+0.18*blend*toeUp;
-    const rise = pivotHeight(roll)+blend*lift*(0.29+0.14*sprint+0.145*back)*(1-0.35*worn);
-    // Limit extension before solving the two equal leg segments at the knee.
-    const dz = z-hipZ;
-    const limit = hipY-Math.sqrt((LEG-0.004)**2-dz*dz);
-    // Ease into full extension in flight to avoid a snap at the knee.
-    const ease = 0.04*blend*lift, overlap = Math.max(0,ease-Math.abs(rise-limit));
-    const y = Math.max(rise,limit)+(ease ? overlap**2/(4*ease) : 0);
-    const dy = y-hipY, length = Math.hypot(dy,dz);
-    const bend = Math.sqrt(Math.max(0,LEG**2-length**2))/(2*length);
-    const kneeZ = (hipZ+z)/2+dy*bend, kneeY = (hipY+y)/2-dz*bend;
-    // The clavicle follows the upper arm. The elbow opens on the
-    // backswing and folds as the hand rises towards the chest.
-    const swingPhase = TAU*(t+0.108), armSwing = Math.cos(swingPhase);
-    const drive = blend*armSwing*(1-0.25*worn);
-    const shoulderZ = 0.022*drive-0.012*Math.abs(rest);
-    const shoulderY = 0.009*drive**2-0.006*drive-0.012*worn*blend-0.007*Math.abs(rest);
-    const arm = side*rest*0.048-0.18*(1-blend)-blend*(0.24-0.14*worn)-(0.53+0.22*sprint)*drive;
-    const elbow = 0.25+0.105*(1-blend)+0.036*side*rest+blend*(1.49+0.09*sprint-0.27*Math.cos(swingPhase-0.34))*(1-0.27*worn);
-    // Swing inward in front of the ribs and widen the path around the hip.
-    const tBack = Math.min(1,Math.max(0,(armSwing+0.7)/1.16));
-    const clearHip = tBack*tBack*(3-2*tBack)*blend;
-    const armYaw = side*(0.32*blend-0.415*clearHip+0.16*(1-blend));
-    const armSpread = side*(0.126+0.004*blend+0.057*clearHip+0.075*worn);
-    return { z,y,pitch,t,lift:blend*lift, hipY,hipZ,kneeZ,kneeY,
-      swing:armSwing,drive,shoulderZ,shoulderY,arm,armYaw,armSpread,elbow };
-  }
-  // The pelvis crosses towards the planted foot at mid-stance.
-  const sway = rest*0.028*width-(0.022-0.007*sprint)*blend*support;
-  return { hip, blend, sprint, twist:(0.12+0.033*sprint)*blend, sway, pelvis, tilt, rate, stance, left:step(0,-1), right:step(0.5,1) };
-}
-
 // Where the ankle is over a shoe pitched on the ground, [height, distance behind the sole's own origin]: it rolls over the heel or the toe without sliding.
 function rolling(pitch) {
   const c = Math.cos(pitch), s = Math.sin(pitch);
@@ -136,14 +65,19 @@ function rolling(pitch) {
 const softMin = (a,b,k) => Math.min(a,b)-Math.max(0,k-Math.abs(a-b))**2/(4*k);
 const hermite = (s,a,b,ta,tb) => a*(1+2*s)*(1-s)**2+ta*s*(1-s)**2+b*s*s*(3-2*s)+tb*s*s*(s-1);
 
-// A walk, after a recording of a real one. One foot is always on the ground, and the planted leg follows it. The free leg swings as
+// A walk or a run, after a recording of a real one. The leg that stands follows its foot, which stays where it is on the ground. The free leg swings as
 // recorded, eased at both ends into the leg that stands. Shorter steps move everything less.
-export function walkPose(phase,speed,scale,width = 1,stanceBias = 0) {
+// `full` is the stride of the recording for this leg, `down` for how much of the stride a foot is on the ground, `ahead` how much of that way it lands before the hips,
+// `high` how far above those of somebody standing the hips come, and `ease` for how much of the swing the leg comes from and goes to the ground.
+// However long the steps, nothing moves more than `most` times as far as recorded.
+const WALKING = { recorded,full:1.64,down:()=>0.62,ahead:0.39,high:-0.006,ease:0.4,most:1.2 };
+const RUNNING = { recorded:recordedRun,full:2.76,down:stride=>Math.min(0.4,0.7/stride),ahead:0.24,high:0.01,ease:0.2,most:1.05 };
+function pose({ recorded,full,down,ahead,high:above,ease,most },phase,speed,scale,width = 1,stanceBias = 0) {
   const blend = Math.min(1,speed), rate = strideRate(speed), stride = rate ? speed/(rate*scale) : 0;
-  const stance = 0.62, long = Math.min(1.2,stride/1.64), rest = stanceBias*(1-blend)**2, much = long*blend;
+  const stance = down(stride), long = Math.min(most,stride/full), rest = stanceBias*(1-blend)**2, much = long*blend;
   // The foot lands a little closer to the body than it leaves.
-  const reach = 0.39*stance*stride, pitchAt = t => much*recorded('foot',t), pelvisAt = p => much*recorded('pelvis',p);
-  const tiltAt = p => much*recorded('tilt',p)+Math.asin(0.006*rest/(0.09*width)), still = 1-blend, high = 0.979+0.005*still-0.004*Math.abs(rest)-0.006*much;
+  const reach = ahead*stance*stride, pitchAt = t => much*recorded('foot',t), pelvisAt = p => much*recorded('pelvis',p);
+  const tiltAt = p => much*recorded('tilt',p)+Math.asin(0.006*rest/(0.09*width)), still = 1-blend, high = 0.979+0.005*still-0.004*Math.abs(rest)+above*much;
   // Where the ankle and the hip joint are over a foot on the ground: [ankle height, distance behind the hip, how far the hip joint is above the hips].
   function over(t,offset,side) {
     const p = t-offset, [y,back] = rolling(pitchAt(t));
@@ -170,8 +104,8 @@ export function walkPose(phase,speed,scale,width = 1,stanceBias = 0) {
     let thigh, knee, lift = 0;
     if (t<stance) [thigh,knee] = planted(t);
     else {
-      const s = (t-stance)/(1-stance), per = 0.4*(1-stance)/e, off = t => { const [thigh,knee] = planted(t); return [thigh-much*recorded('thigh',t),knee-much*recorded('knee',t)]; };
-      const before = off(stance-e), leave = off(stance), land = off(0), after = off(e), out = Math.min(1,s/0.4), back = Math.max(0,1-(1-s)/0.4);
+      const s = (t-stance)/(1-stance), per = ease*(1-stance)/e, off = t => { const [thigh,knee] = planted(t); return [thigh-much*recorded('thigh',t),knee-much*recorded('knee',t)]; };
+      const before = off(stance-e), leave = off(stance), land = off(0), after = off(e), out = Math.min(1,s/ease), back = Math.max(0,1-(1-s)/ease);
       [thigh,knee] = ['thigh','knee'].map((key,i)=>much*recorded(key,t)+hermite(out,leave[i],0,(leave[i]-before[i])*per,0)+hermite(back,0,land[i],0,(after[i]-land[i])*per));
       lift = Math.sin(Math.PI*s)**2*blend;
     }
@@ -188,7 +122,7 @@ export function walkPose(phase,speed,scale,width = 1,stanceBias = 0) {
     return { z,y,pitch,t,lift,hipY,hipZ,kneeZ,kneeY,swing,drive,shoulderZ:0.03*drive-0.012*Math.abs(rest),shoulderY:-0.007*Math.abs(rest)-0.01*blend,
       arm:side*rest*0.048-0.1*still+(1-0.08*side)*arm('arm'),armYaw:side*(0.16*still+arm('armYaw')),armSpread:side*(0.07*still+arm('armSpread')),elbow:0.036*side*rest+0.24*still+0.8*arm('elbow') };
   }
-  return { hip:hipAt(phase),blend:0.34*blend,sprint:0,twist:0,sway:rest*0.028*width+blend*recorded('sway',phase),pelvis:pelvisAt(phase),tilt:tiltAt(phase),rate,stance,left:step(0,-1),right:step(0.5,1) };
+  return { hip:hipAt(phase),blend:0.34*blend,sprint:0,sway:rest*0.028*width+blend*recorded('sway',phase),pelvis:pelvisAt(phase),tilt:tiltAt(phase),rate,stance,left:step(0,-1),right:step(0.5,1) };
 }
 
 // Legs folded under hips at this height, the feet flat and this far ahead of them. They may also hang: `lift` off the ground, the
@@ -200,14 +134,24 @@ export function foldLegs(gait,hip,foot,open,{ lift = 0,toes = 0,part = 1 } = {})
   for (const step of [gait.left,gait.right]) for (const key in legs) step[key] = to(step[key] ?? 0,legs[key]);
 }
 
+const walkPose = (...how) => pose(WALKING,...how);
+// Runners hold their elbows bent and swing the whole arm, and the faster they are the further.
+function runPose(phase,speed,...how) {
+  const gait = pose(RUNNING,phase,speed,...how), much = 0.6+0.4*Math.min(1.25,speed/3.6), sprint = Math.min(1,Math.max(0,(speed-2.5)/4));
+  for (const [step,side] of [[gait.left,-1],[gait.right,1]]) {
+    const at = key => recordedRun(key,step.t), drive = (-0.25-at('arm'))/0.38;
+    Object.assign(step,{ swing:drive,drive,shoulderZ:0.022*drive,shoulderY:0.009*drive**2-0.006*drive,arm:-0.25-0.38*much*drive,armYaw:side*at('armYaw'),armSpread:side*at('armSpread'),elbow:at('elbow') });
+  }
+  return { ...gait,blend:1,sprint };
+}
 // Walk, run, or the few moments between the two.
-export function gaitPose(phase,speed,scale,worn,width,stanceBias) {
-  const run = running(speed);
-  if (run<=0) return { ...walkPose(phase,speed,scale,width,stanceBias),run };
-  const to = stridePose(phase,speed,scale,worn,width,stanceBias);
+export function gaitPose(phase,speed,scale,width,stanceBias) {
+  const run = running(speed), walk = run<1 && walkPose(phase,speed,scale,width,stanceBias);
+  if (run<=0) return { ...walk,run };
+  const to = runPose(phase,speed,scale,width,stanceBias);
   if (run>=1) return { ...to,run };
   const mix = (a,b) => typeof a==='number' ? a+(b-a)*run : Object.fromEntries(Object.keys(a).map(k=>[k,mix(a[k],b[k])]));
-  return { ...mix(walkPose(phase,speed,scale,width,stanceBias),to),run };
+  return { ...mix(walk,to),run };
 }
 
 // Quadriceps absorb landing. Calf tension peaks later, as the heel

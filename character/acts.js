@@ -1,6 +1,6 @@
 // What people do while they stand about, squat or sit.
 export const ACTS = { stand:'Standing',smoke:'Smoking',warm:'Keeping warm',cross:'Arms crossed',hips:'Hands on hips',behind:'Hands behind the back',
-  pockets:'Hands in pockets',talk:'Talking with the hands',wave:'Waving',watch:'Checking a watch',scratch:'Scratching the head',
+  pockets:'Hands in pockets',talk:'Talking with the hands',wave:'Waving',watch:'Checking a watch',scratch:'Scratching the head',point:'Pointing the way',
   seeds:'Eating sunflower seeds',drink:'Drinking',read:'Reading a newspaper',squat:'Squatting','squat smoke':'Squatting, smoking',
   sit:'Sitting on a bench','sit read':'On a bench with a newspaper','sit seeds':'On a bench with sunflower seeds' };
 // Two words are a way to be down and what the hands do meanwhile.
@@ -39,6 +39,7 @@ const ARMS = {
   waveOut:{ male:[1.51,-0.42,0.7,1.72,-0.16,0.66,0.02,0],female:[1.6,-0.21,0.83,1.44,-0.13,0.58,0.09,0] },
   watch:{ male:[0.52,1.19,0.59,1.56,0.55,0.93,-0.32,0.3],female:[0.71,1.26,0.47,1.24,0.69,0.91,-0.23,0.3] },
   scratch:{ male:[1.79,0.52,0.93,1.88,0.17,-0.92,-0.03,0.25],female:[1.84,0.61,1.07,1.7,0.27,-1.04,-0.1,0.25] },
+  point:{ male:[1.5,0.05,0.1,0.12,0,0,0,0.2] },
   cup:{ male:[-0.08,0.82,0.27,1.61,-0.34,-1.2,-0.5,0.3],female:[0.09,0.82,0.21,1.37,-0.26,-1.2,-0.52,0.3] },
   pick:{ male:[-0.1,0.8,0.45,2.01,-0.43,0.14,-0.31,0.45],female:[0.14,0.79,0.25,1.9,-0.7,0.24,-0.35,0.45] },
   bottle:{ male:[-0.2,0.3,0.22,1.66,-0.02,-0.26,-0.2,0.8],female:[0.05,0.39,0.2,1.3,0.07,-0.32,0.23,0.8] },
@@ -99,6 +100,9 @@ export function perform(act,seconds,sex) {
   } else if (act==='scratch') {
     const t = seconds%11, up = during(t,2,5.2,0.8);
     play.right = mix(pose('rest'),pose('scratch'),up); play.right[4] += 0.16*up*Math.sin(2*Math.PI*3*t); play.pitch += (-0.12-play.pitch)*up; play.yaw *= 1-0.7*up;
+  } else if (act==='point') {
+    // Straight ahead, with a push now and then, for those who do not believe it.
+    const push = during(seconds%2.4,0,1.2,0.5); play.right = mix(pose('point'),pose('tell'),0.35*push); play.busy = 0;
   } else if (act==='seeds') {
     // From the palm to the mouth, one after another.
     const up = during(seconds%2.8,0.7,2.4,0.7);
