@@ -23,7 +23,7 @@ import { low } from './character/acts.js';
 import { mountTalk } from './talk.js';
 import places from './world/places.js';
 import { mountJournal, quests, countQuests, finished, settled } from './journal.js';
-import { drawPockets, pockets, purse, affords, lei } from './pockets.js';
+import { drawPockets, drawGift, pockets, purse, affords, lei } from './pockets.js';
 import { drawCard } from './buletin.js';
 import { mountPage } from './paper.js';
 import { lesson, unseen } from './lessons.js';
@@ -33,9 +33,10 @@ import { createPillowcase } from './world/pillowcase.js';
 import { createPlay } from './world/play.js';
 import { hold } from './character/held.js';
 import { mountReport, fresh } from './report.js';
+import { CHAPTER, letterOf } from './chapter.js';
 import { el } from './tools/dom.js';
 
-const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', STATS = 'raion-stats-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
+const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', HEARD = 'raion-heard-v1', STATS = 'raion-stats-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
 const TITLE = document.title, store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } },set(key,value) { try { localStorage.setItem(key,value); } catch { /* private window */ } } };
 const canvas = $('view');
 let renderer;
@@ -50,6 +51,8 @@ try { const json = store.get(SAVED); if (json) kept = parseCharacter(json); own 
 // What has happened so far: the flags that replies have set, without those the yard no longer knows.
 const flags = new Set();
 try { for (const id of JSON.parse(store.get(STORY)) ?? []) if (places.flags.some(f=>f.id===id)) flags.add(id); } catch { /* an unreadable story starts over */ }
+// The lines that were heard, as 'person:line', so that nobody begins with the same one again.
+let said = new Set(); try { said = new Set(JSON.parse(store.get(HEARD))); } catch { /* unreadable: they say it once more */ }
 // What the player did in the chapter, what was found on the way, and which hints are no longer needed.
 let stats = fresh(), known = new Set(), did = unseen(), ended = false, starts = false, news = [], saved = 0;
 try { stats = { ...stats,...JSON.parse(store.get(STATS)) }; known = new Set(JSON.parse(store.get(LEARNED))); } catch { /* unreadable: count and explain anew */ }
@@ -62,14 +65,17 @@ function wear(look) { hero.setAppearance(look); editor.setValue(hero.value); sav
 function save() { if (!begun()) own = clothesOf(hero.value); store.set(SAVED,serializeCharacter(hero.value)); store.set(OWN,JSON.stringify(own)); }
 save();
 const counting = () => mode==='walk' && (ended || !flags.has('chapter_one')), keep = () => { store.set(STATS,JSON.stringify(stats)); store.set(LEARNED,JSON.stringify([...known])); };
-const story = { has:id=>flags.has(id),over:id=>settled(places.flags,flags,id),affords:id=>affords(places.flags,flags,id),set(id,on = true) { if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id==='chapter_one') ended = true; if (id==='key_back') starts = true; } tell(); } };
-const report = mountReport($('report')), showReport = (first = false) => { held.clear();
+const story = { has:id=>flags.has(id),heard:(person,line)=>mode!=='build' && said.has(person+':'+line),over:id=>settled(places.flags,flags,id),affords:id=>affords(places.flags,flags,id),set(id,on = true) { const gift = on && mode==='walk' && !flags.has(id) && places.flags.find(f=>f.id===id && f.gives); if (gift) receive(gift); if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id==='chapter_one') ended = true; if (id==='key_back') starts = true; } tell(); } };
+const report = mountReport($('report'),lines=>sound.say(lines.map(text=>[VOICED['me: '+text],null,false,true]).filter(([name])=>name),0.6)), showReport = (first = false) => { held.clear();
   // Tanti Liuba’s knees have never lied.
   if (first) $('report').addEventListener('close',()=>{ setWeather('snow'); say(SNOW); },{ once:true });
-  sound[first ? 'chapter' : 'stamp'](0.5); report.show(stats,new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet'),purse(places.flags,flags)); };
+  sound[first ? 'chapter' : 'stamp'](0.5); report.show(stats,new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet'),purse(places.flags,flags),letterOf(id=>flags.has(id))); };
 const journal = mountJournal({ page:$('journal'),track:$('track'),flags:()=>places.flags,set:flags,over:()=>flags.has('chapter_one'),found:()=>stats.found,onReport:()=>showReport(),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
 let picture = '', money = purse(places.flags,flags);
 const bag = mountPage($('pockets'),()=>drawPockets(places.flags,flags),open=>sound.click(open)), card = mountPage($('buletin'),()=>drawCard(hero.value,picture),open=>sound.click(open));
+// What somebody has just handed over shows at once, while they still speak.
+let gone = 0;
+function receive(flag) { $('got').replaceChildren(...drawGift(flag)); sound.click(true); clearTimeout(gone); gone = setTimeout(()=>$('got').replaceChildren(),6000); }
 function tell() {
   if (finished(places.flags,flags) && places.flags.some(f=>f.id==='yard_known')) flags.add('yard_known');
   did.notes = quests(places.flags,flags).length; did.items = pockets(places.flags,flags).length; journal.draw(); bag.draw(); keep(); store.set(STORY,JSON.stringify([...flags])); builder?.tell();
@@ -78,13 +84,14 @@ function tell() {
 const breath = createBreath(scene), folk = createFolk(scene,district.solids,story,YARD), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (starts) { starts = false; sound.engine(nearestCar()); } if (ended) { ended = false; keep(); showReport(true); } },
   // The player is heard first, close by, and then the person from where they are. In the editor the camera may be anywhere, so all is close by.
   (line,reply)=>{
+    if (line && mode==='walk') { said.add(talk.person.id+':'+line.id); store.set(HEARD,JSON.stringify([...said])); }
     if (reply && counting()) { stats.replies++; did.replies++; }
     sound.say([[reply?.sound],[line?.sound,line && mode==='walk' && [folk.where(talk.person).x,1.6,folk.where(talk.person).z]]].filter(([name])=>name));
   });
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
 let builder = null, near = null; tell();
-function restart() { if (sky==='snow') setWeather('overcast'); flags.clear(); stats = fresh(); known.clear(); did = unseen(); news = []; tuned = false; tunings = station = 0; paused = BEDSIDE; show(); wear({ ...hero.value,...BASIC }); tell(); }
+function restart() { flags.clear(); obey(); remark = null; said.clear(); store.set(HEARD,'[]'); stats = fresh(); known.clear(); did = unseen(); news = []; tuned = false; tunings = station = 0; paused = BEDSIDE; show(); wear({ ...hero.value,...BASIC }); tell(); }
 
 // The car the walker stands beside.
 const nearestCar = () => places.props.filter(p=>p.kind==='car').sort((a,b)=>Math.hypot(a.x-walker.x,a.z-walker.z)-Math.hypot(b.x-walker.x,b.z-walker.z))[0];
@@ -164,7 +171,7 @@ function portraitView(home) {
 let paused = BEDSIDE;
 function setMode(next) {
   const from = mode; talk.end(); cut = 0; play.stop(); flat?.bath.stop(); glance = null; meet(null); closeDoor();
-  if (from==='build' && next!=='build') builder.close();
+  if (from==='build' && next!=='build') { builder.close(); said.clear(); } // to try the talks out anew
   const indoors = stairAt(walker.x,walker.z,walker.height).height>0;
   if (next==='create' && (indoors || from==='start') || next==='start' && from==='walk') {
     if (from==='walk' || !paused) paused = { ...walker,yaw,pitch }; k = 0;
@@ -173,7 +180,7 @@ function setMode(next) {
   }
   // The music of the start screen goes on while the character is made, if one comes from there.
   if (next!=='create') music = next==='start';
-  mode = next; held.clear(); document.body.dataset.mode = next; if (next!=='create') dressing = false; else arrange();
+  mode = next; if (from==='build') obey(); held.clear(); document.body.dataset.mode = next; if (next!=='create') dressing = false; else arrange();
   $('panel').inert = $('bar').inert = next!=='create'; $('hud').inert = next!=='walk'; $('start').inert = next!=='start';
   // The start screen is always seen at dusk, whatever the time of day in the game, and so is the room one flies into from there. It is cut to and from, not glided.
   if (next==='start' || next!=='create' && from!=='walk') light.set(next==='start' || isEvening(),false);
@@ -257,10 +264,10 @@ async function makeFlat() {
   const { buildFlat } = await import('./world/flat.js'), next = buildFlat({ sound,missed:()=>say(BATHROOM.toilet.back) }); next.root.visible = false;
   await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); flat = next;
 }
-async function through(says,move,dark = 350) {
-  held.clear(); meet(null);
-  ready = false; $('loading').textContent = says; document.body.classList.remove('ready');
-  await new Promise(done=>setTimeout(done,dark));
+async function through(says,move,dark = 350,card = false) {
+  held.clear(); meet(null); document.body.classList.toggle('titled',card);
+  ready = false; $('loading').replaceChildren(...[says].flat()); document.body.classList.remove('ready');
+  await new Promise(done=>{ setTimeout(done,dark); if (card) for (const type of ['keydown','pointerdown']) addEventListener(type,done,{ once:true }); });
   try {
     await (making ??= makeFlat());
     move();
@@ -299,14 +306,15 @@ function closeDoor() { crossing = null; district.door.rotation.y = 0; if (flat) 
 function go() {
   if (!paused || !stairAt(paused.x,paused.z,paused.height).home) return setMode('walk');
   // Without the flat there is still the yard.
-  if (ready) through(dressing ? '' : 'Te trezești…',()=>setMode('walk')).catch(error=>{ paused = null; setMode('walk'); throw error; });
+  const first = !begun(), says = first ? [el('b',{ textContent:CHAPTER.day }),el('span',{ textContent:CHAPTER.name }),el('i',{ textContent:CHAPTER.remark })] : dressing ? '' : 'Te trezești…';
+  if (ready) through(says,()=>setMode('walk'),first ? 4500 : 350,first).catch(error=>{ paused = null; setMode('walk'); throw error; });
 }
 // Offer a talk with whoever stands close, something to look at, a light switch, or the way through the hero's own door.
 function meet(who) { if (who?.room) { near = who; const says = flat.isOn(who.room) ? 'F – stinge lumina' : 'F – aprinde lumina'; if ($('near').textContent!==says) $('near').textContent = says; return; } if (who===near) return; near = who; if (who?.does) return $('near').textContent = `F – ${who.does}`+(who===RADIO.off ? `, R – ${RADIO.next.does} (${STATIONS[station].name})` : ''); if (who===DOOR) return $('near').textContent = stairAt(walker.x,walker.z,walker.height).home ? 'F – ieși pe scară' : 'F – intră acasă, ap. 79'; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
 const editor = mountEditor($('editor'),{ value:hero.value,bodies:['male'],onChange(next) { hero.setAppearance(next,{ glide:true }); save(); if (dressing) story.set('clothes_on',wears(hero.value,'clothes')); },
   onSectionChange(section) { close = section!=='body' && section!=='outfit'; showClose(); } });
 function showClose() { $('close').setAttribute('aria-pressed',close); $('full').setAttribute('aria-pressed',!close); }
-function setEvening(on,smooth = true) { light.set(on,smooth); store.set(EVENING,on ? '1' : '0'); for (const el of document.querySelectorAll('[data-time]')) el.setAttribute('aria-pressed',(el.dataset.time==='evening')===on); }
+function setEvening(on,smooth = true) { light.set(on || mode==='start',smooth); store.set(EVENING,on ? '1' : '0'); for (const el of document.querySelectorAll('[data-time]')) el.setAttribute('aria-pressed',(el.dataset.time==='evening')===on); }
 $('full').onclick = () => { close = false; showClose(); }; $('close').onclick = () => { close = true; showClose(); };
 $('random').onclick = () => wear({ ...stranger(Math.random,false),...clothesOf(hero.value) });
 $('go').onclick = $('continue').onclick = go; $('character').onclick = fly;
@@ -322,7 +330,7 @@ $('sound').onchange = e => setSound(e.target.checked);
 if (store.get(SOUND)==='0') setSound(false);
 function setFps(on) { $('fps').hidden = !on; $('show-fps').checked = on; store.set(FPS,on ? '1' : '0'); }
 $('show-fps').onchange = e => setFps(e.target.checked); setFps(store.get(FPS)==='1');
-const menu = $('menu'), openMenu = () => { held.clear(); const starting = mode==='start'; $('quit').hidden = starting; $('menu-title').textContent = starting ? 'Setări' : 'Meniu'; $('resume').textContent = starting ? 'Înapoi' : 'Înapoi în joc'; menu.showModal(); };
+const menu = $('menu'), openMenu = () => { held.clear(); const fixed = ruled(); $('fixed').hidden = !fixed; for (const el of document.querySelectorAll('[data-time],#weather')) el.disabled = fixed; const starting = mode==='start'; $('quit').hidden = starting; $('menu-title').textContent = starting ? 'Setări' : 'Meniu'; $('resume').textContent = starting ? 'Înapoi' : 'Înapoi în joc'; menu.showModal(); };
 for (const el of document.querySelectorAll('[data-menu]')) el.onclick = openMenu;
 menu.onclose = () => { if (mode==='walk') canvas.focus({ preventScroll:true }); };
 fetch('./package.json').then(r=>r.json()).then(({ version })=>{ $('version').textContent = version; }).catch(()=>{ $('version').textContent = 'necunoscută'; });
@@ -332,15 +340,19 @@ const hushed = () => document.body.classList.contains('hush'), unhush = () => { 
 addEventListener('pointerup',()=>{ unhush(); skip(); });
 // Any key or a click ends the flight at once.
 function skip() { if (flight) flight.t = OUT+IN; }
-setEvening(store.get(EVENING)==='1',false); setWeather(store.get(WEATHER),false); showClose(); setMode('start');
+setEvening(store.get(EVENING)==='1',false); setWeather(store.get(WEATHER),false); obey(); showClose(); setMode('start');
 
 // The character controls live in a shadow root, so ask for the element inside it.
 const typing = e => e.composedPath()[0].matches?.('select,textarea,input:not([type=range],[type=checkbox],[type=color])');
-const switches = { KeyT:()=>setEvening(!isEvening()),KeyM:()=>setSound(!sound.on),KeyP:()=>setFps($('fps').hidden),
-  KeyE:()=>setWeather(WEATHERS[(WEATHERS.findIndex(w=>w.kind===sky)+1)%WEATHERS.length].kind) };
+// Until its chapter is finished the story decides the time of day and the weather. The editor may try all of them.
+function ruled() { return mode!=='build' && !flags.has(CHAPTER.done); }
+function obey() { if (ruled()) { setEvening(CHAPTER.evening,false); setWeather(CHAPTER.weather,false); } }
+const switches = { KeyT:()=>ruled() || setEvening(!isEvening()),KeyM:()=>setSound(!sound.on),KeyP:()=>setFps($('fps').hidden),
+  KeyE:()=>ruled() || setWeather(WEATHERS[(WEATHERS.findIndex(w=>w.kind===sky)+1)%WEATHERS.length].kind) };
 addEventListener('keydown',e=>{
   if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || report.open || $('again').open) return;
   if (hushed()) { e.preventDefault(); return ready && unhush(); }
+  if (!ready && document.body.classList.contains('titled')) return e.preventDefault();
   if (document.body.classList.contains('flying')) { e.preventDefault(); return e.repeat || skip(); }
   if (menu.open || e.code==='KeyP') return switches[e.code]?.();
   if (talk.person) return talk.key(e);
@@ -477,11 +489,11 @@ function frame(delta) {
   // A neighbour is a hundred thousand triangles, so only those in view (or just outside, for their shadow) are drawn, and none from the flat, which looks the other way.
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for (const one of folk.all.values()) {
-    const { character:c,person } = one;
-    if (!building) folk.go(one,delta,mode==='walk' && walker,talk.person===person);
+    const { person } = one; if (!building) folk.go(one,delta,mode==='walk' && walker,talk.person===person);
+    const { character:c } = one;
     ball.center.copy(c.root.position).setY(0.9); const inView = sight.intersectsSphere(ball);
-    // People come and go behind the walker's back, never before their eyes.
-    if (mode==='create' || starting || mode==='walk' && !inView && talk.person!==person) folk.settle(one);
+    // People come and go behind the walker's back, never before their eyes. Whoever goes to another place walks there.
+    if (mode==='create' || starting || mode==='walk' && !inView && talk.person!==person && !folk.next(one)) folk.settle(one);
     if (c.root.visible = one.here && inView && !stairs.home) folk.live(one,delta,mode==='walk' && hero,talk.person===person && { tone:talk.line.tone,lips:sound.mouth() },talk.person && folk.all.get(talk.person.id));
   }
   light.step(delta,spot.x,spot.z,away || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); if (flat && stairs.home && liveIn(delta)) sound.match(); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);

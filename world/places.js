@@ -1,6 +1,6 @@
 // Who and what stands in the yard. Written by the editor: npm run dev, then press B.
 export default {
-  "lore": "Chișinău, a November in the nineties.\nThe light goes out some evenings, usually when there is something good on television.\nThe heating is on “only in the newspaper”.\nThe shop: bread at four, and black only. Sugar on Thursday, but nobody is supposed to know.\nTrolleybus 7 goes to the centre.\nMany have left or talk of leaving: Italy, Moscow, Canada.\nThe letter for Liuba was meant for entrance 3; Galina was looking at entrance 2.\nChapter 1 is over when all five errands are done and Marcel has had the last word.",
+  "lore": "Chișinău, a November in the nineties.\nThe light goes out some evenings, usually when there is something good on television.\nThe heating is on “only in the newspaper”.\nThe shop: bread at four, and black only. Sugar on Thursday, but nobody is supposed to know.\nTrolleybus 7 goes to the centre.\nMany have left or talk of leaving: Italy, Moscow, Canada.\nThe letter for Liuba was meant for entrance 3; Galina was looking at entrance 2.\nChapter 1 is over when all five errands are done and Marcel has had the last word.\nNobody begins with the same line twice: a line that was heard passes on to its next one, and at the end of the row a person has said it all. After the chapter everyone has one about the snow.",
   "voice": "Lh43EniPSWVSa09qnYAh",
   "flags": [
     {
@@ -220,7 +220,8 @@ export default {
             }
           ],
           "sound": "elevenlabs-2026-12-22t20-02-05-iulian-engaging-natural-pvc-s.mp3",
-          "tone": "calling out, cheerful"
+          "tone": "calling out, cheerful",
+          "next": "13"
         },
         {
           "id": "2",
@@ -348,7 +349,8 @@ export default {
             }
           ],
           "tone": "excited, gossiping",
-          "sound": "marcel-s-a-pornit-tat-raionu-a-auzit-amu-da.mp3"
+          "sound": "marcel-s-a-pornit-tat-raionu-a-auzit-amu-da.mp3",
+          "next": "14"
         },
         {
           "id": "7",
@@ -409,7 +411,8 @@ export default {
             }
           ],
           "tone": "laughs, proud",
-          "sound": "marcel-cliuci-scrisoare-dragoste-navolocica.mp3"
+          "sound": "marcel-cliuci-scrisoare-dragoste-navolocica.mp3",
+          "next": "10"
         },
         {
           "id": "10",
@@ -437,7 +440,8 @@ export default {
             }
           ],
           "tone": "content",
-          "sound": "marcel-nica-nou-asa-arata-cind-ii-bine.mp3"
+          "sound": "marcel-nica-nou-asa-arata-cind-ii-bine.mp3",
+          "next": "15"
         },
         {
           "id": "12",
@@ -450,6 +454,95 @@ export default {
           ],
           "sound": "marcel-isi-numara-elevii-copaci-is-opt-elevi.mp3",
           "tone": "gossiping, amused"
+        },
+        {
+          "id": "13",
+          "says": "Iar tu. Te-ai rătăcit, ori ți-i dor de mine?",
+          "replies": [
+            {
+              "says": "Cine-i pin ogradă azi?",
+              "to": "3",
+              "sound": "player-cine-i-pin-ograda-azi.mp3"
+            },
+            {
+              "says": "Mi-i dor, Marcel.",
+              "tone": "dry",
+              "sound": "player-mi-i-dor-marcel.mp3"
+            }
+          ],
+          "tone": "teasing, amused",
+          "sound": "marcel-iar-tu-te-ai-ratacit-ori-ti-i-dor-de-m.mp3"
+        },
+        {
+          "id": "14",
+          "says": "Nu, ce stai? Ograda singură nu se descurcă. Eu am încercat, am obosit.",
+          "replies": [
+            {
+              "says": "Da’ Galina ce caută?",
+              "to": "7",
+              "set": "letter_heard",
+              "if": "!letter_told",
+              "tone": "curious",
+              "sound": "player-da-galina-ce-cauta.mp3"
+            },
+            {
+              "says": "Da’ Valentina ce-a pierdut?",
+              "to": "8",
+              "set": "pillowcase_lost",
+              "if": "!pillowcase_told",
+              "tone": "curious",
+              "sound": "player-da-valentina-ce-a-pierdut.mp3"
+            },
+            {
+              "says": "Da’ la ostanofcă cine-i?",
+              "to": "5",
+              "set": "andrei_heard",
+              "if": "!ira_told",
+              "tone": "curious",
+              "sound": "player-da-la-ostanofca-cine-i.mp3"
+            },
+            {
+              "says": "Da’ Pavel Ivanovici ce face la mesteceni?",
+              "to": "12",
+              "set": "physics_heard",
+              "if": "!stand_up",
+              "tone": "curious",
+              "sound": "player-da-pavel-ivanovici-ce-face-la-mesteceni.mp3"
+            },
+            {
+              "says": "Mă duc să văd.",
+              "sound": "player-ma-duc-sa-vad.mp3"
+            }
+          ],
+          "tone": "gossiping, impatient",
+          "sound": "marcel-nu-ce-stai-ograda-singura-nu-se-descur.mp3"
+        },
+        {
+          "id": "15",
+          "says": "Că ninge, eu am zis primu’. Liuba a zis cu genunchii, eu am zis cu gura.",
+          "replies": [
+            {
+              "says": "Se pune și cu gura, Marcel.",
+              "tone": "dry, amused",
+              "sound": "player-se-pune-si-cu-gura-marcel.mp3"
+            }
+          ],
+          "tone": "smug, gossiping",
+          "next": "16",
+          "sound": "marcel-ca-ninge-eu-am-zis-primu-liuba-a-zis.mp3"
+        },
+        {
+          "id": "16",
+          "says": "Cineva a șters zăpada de pe scameica lu’ Liuba, și eu n-am văzut cine. Eu! N-am văzut!",
+          "replies": [
+            {
+              "says": "N-am văzut nică.",
+              "tone": "teasing",
+              "sound": "player-n-am-vazut-nica.mp3"
+            }
+          ],
+          "tone": "whispering, conspiratorial",
+          "sound": "marcel-cineva-a-sters-zapada-de-pe-scameica-lu.mp3"
         }
       ],
       "act": "wave",
@@ -674,7 +767,8 @@ export default {
             }
           ],
           "tone": "delighted, proud",
-          "sound": "badia-vasile-din-prima-s-a-pornit-sa-fi-auzit-cum-to.mp3"
+          "sound": "badia-vasile-din-prima-s-a-pornit-sa-fi-auzit-cum-to.mp3",
+          "next": "11"
         },
         {
           "id": "10",
@@ -688,6 +782,48 @@ export default {
           ],
           "tone": "content, chuckles",
           "sound": "badia-vasile-la-frate-meu-la-orhei-el-are-vin-eu-a.mp3"
+        },
+        {
+          "id": "11",
+          "says": "Motoru’ tace, da’ amu tace altfel. Tace mulțumit.",
+          "replies": [
+            {
+              "says": "Se aude diferența.",
+              "tone": "dry",
+              "sound": "player-se-aude-diferenta.mp3"
+            }
+          ],
+          "tone": "content, chuckles",
+          "next": "12",
+          "sound": "badia-vasile-motoru-tace-da-amu-tace-altfel-tace.mp3"
+        },
+        {
+          "id": "12",
+          "says": "Cliuciu’ îi la gît, pe șnur. Dacă mai vine Sandu după dînsu’, să mă ia cu tăt cu cliuci.",
+          "replies": [
+            {
+              "says": "Strașnic sistem, bădie.",
+              "tone": "amused",
+              "sound": "player-strasnic-sistem-badie.mp3"
+            }
+          ],
+          "tone": "proud, sly",
+          "sound": "badia-vasile-cliuciu-ii-la-git-pe-snur-daca-mai-vi.mp3"
+        },
+        {
+          "id": "13",
+          "says": "Zăpadă pe mașină. N-o șterg, că așa nu se vede rugina.",
+          "replies": [
+            {
+              "says": "Îi ca nouă, bădie.",
+              "tone": "warmly, amused",
+              "sound": "player-ii-ca-noua-badie.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "content, sly",
+          "next": "9",
+          "sound": "badia-vasile-zapada-pe-masina-n-o-sterg-ca-asa-nu-s.mp3"
         }
       ],
       "act": "hips",
@@ -763,7 +899,8 @@ export default {
             }
           ],
           "sound": "elevenlabs-2026-12-22t20-31-18-amalia-romanian-narrator-pvc.mp3",
-          "tone": "warmly, tender"
+          "tone": "warmly, tender",
+          "next": "13"
         },
         {
           "id": "2",
@@ -851,7 +988,8 @@ export default {
             }
           ],
           "tone": "overjoyed, close to tears",
-          "sound": "tanti-liuba-vine-de-anul-nou-cu-poiezdu-doua-zile.mp3"
+          "sound": "tanti-liuba-vine-de-anul-nou-cu-poiezdu-doua-zile.mp3",
+          "next": "9"
         },
         {
           "id": "7",
@@ -932,7 +1070,22 @@ export default {
               "sound": "player-ma-duc-amu.mp3"
             }
           ],
-          "sound": "tanti-liuba-du-te-si-te-schimba-da-pe-urma-sa-te-v.mp3"
+          "sound": "tanti-liuba-du-te-si-te-schimba-da-pe-urma-sa-te-v.mp3",
+          "next": "14"
+        },
+        {
+          "id": "15",
+          "says": "Geaca-i bună. Da’ fular ai? Nu-mi zice. Văd eu că n-ai.",
+          "replies": [
+            {
+              "says": "Am guler, tanti Liuba.",
+              "tone": "sheepish",
+              "sound": "player-am-guler-tanti-liuba.mp3"
+            }
+          ],
+          "if": "clothes_on",
+          "tone": "motherly, warm",
+          "sound": "tanti-liuba-geaca-i-buna-da-fular-ai-nu-mi-zice.mp3"
         },
         {
           "id": "12",
@@ -946,7 +1099,70 @@ export default {
               "sound": "player-stau-cit-trebuie.mp3"
             }
           ],
-          "sound": "tanti-liuba-din-spate-parca-i-el-nu-te-intoarce-in.mp3"
+          "sound": "tanti-liuba-din-spate-parca-i-el-nu-te-intoarce-in.mp3",
+          "next": "15"
+        },
+        {
+          "id": "13",
+          "says": "Iar ai venit. Șezi, că ți-am ținut locu’ cald.",
+          "replies": [
+            {
+              "says": "Galina are o scrisoare pentru mata. De la Moscova.",
+              "to": "4",
+              "set": "letter_told",
+              "if": "letter",
+              "tone": "gently",
+              "sound": "player-galina-are-o-scrisoare-pentru-mata-de-l.mp3"
+            },
+            {
+              "says": "Să nu răcești, tanti Liuba.",
+              "tone": "caring",
+              "sound": "player-sa-nu-racesti-tanti-liuba.mp3"
+            }
+          ],
+          "tone": "warmly, tender",
+          "sound": "tanti-liuba-iar-ai-venit-sezi-ca-ti-am-tinut-locu.mp3"
+        },
+        {
+          "id": "14",
+          "says": "Tăt în maicuța asta? Eu îs bătrînă, da’ nu-s oarbă.",
+          "replies": [
+            {
+              "says": "Mă duc amu.",
+              "tone": "smiling",
+              "sound": "player-ma-duc-amu.mp3"
+            }
+          ],
+          "tone": "stern, motherly",
+          "sound": "tanti-liuba-tat-in-maicuta-asta-eu-is-batrina-da.mp3"
+        },
+        {
+          "id": "16",
+          "says": "Vezi? Ninge. La radio au zis că nu. Da’ radiou’ n-are genunchi.",
+          "replies": [
+            {
+              "says": "Eu pe genunchii matale mă uit, nu la radio.",
+              "tone": "warmly, amused",
+              "sound": "player-eu-pe-genunchii-matale-ma-uit-nu-la-rad.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "proud, warm",
+          "next": "17",
+          "sound": "tanti-liuba-vezi-ninge-la-radio-au-zis-ca-nu-da.mp3"
+        },
+        {
+          "id": "17",
+          "says": "Amu număr zilele pînă la poiezd. Făină am găsit. Masa-i tăt pe cerdac.",
+          "replies": [
+            {
+              "says": "O cobor eu.",
+              "sound": "player-o-cobor-eu.mp3"
+            }
+          ],
+          "tone": "happy, hopeful",
+          "next": "12",
+          "sound": "tanti-liuba-amu-numar-zilele-pina-la-poiezd-faina-a.mp3"
         }
       ],
       "act": "sit",
@@ -1112,7 +1328,8 @@ export default {
             }
           ],
           "tone": "moved, sniffles",
-          "sound": "galina-postarita-i-am-dat-o-m-a-pus-sa-i-o-citesc-de-dou.mp3"
+          "sound": "galina-postarita-i-am-dat-o-m-a-pus-sa-i-o-citesc-de-dou.mp3",
+          "next": "8"
         },
         {
           "id": "7",
@@ -1126,6 +1343,48 @@ export default {
           ],
           "tone": "warmly, then brisk",
           "sound": "galina-postarita-cu-apelsine-amu-du-te-ca-mai-am-unspe.mp3"
+        },
+        {
+          "id": "8",
+          "says": "Unșpe facturi, unșpe uși. La a noua a deschis un cîine. Măcar dînsu’ n-a răcnit.",
+          "replies": [
+            {
+              "says": "Și a plătit?",
+              "tone": "curious, amused",
+              "sound": "player-si-a-platit.mp3"
+            }
+          ],
+          "tone": "tired, amused",
+          "next": "9",
+          "sound": "galina-postarita-unspe-facturi-unspe-usi-la-a-noua-a-de.mp3"
+        },
+        {
+          "id": "9",
+          "says": "Dacă mai vine ceva de la Moscova, îl duc singură. Să văd și eu o dată cum se bucură cineva cînd sun.",
+          "replies": [
+            {
+              "says": "Eu mă bucur, Galina.",
+              "tone": "warmly",
+              "sound": "player-eu-ma-bucur-galina.mp3"
+            }
+          ],
+          "tone": "wistful, warm",
+          "sound": "galina-postarita-daca-mai-vine-ceva-de-la-moscova-il-duc.mp3"
+        },
+        {
+          "id": "10",
+          "says": "Pe zăpadă măcar văd pe unde am fost deja. De azi nu mai sun de două ori la aceeași ușă.",
+          "replies": [
+            {
+              "says": "Vot asta-i progres.",
+              "tone": "dry, amused",
+              "sound": "player-vot-asta-i-progres.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "amused, tired",
+          "next": "6",
+          "sound": "galina-postarita-pe-zapada-macar-vad-pe-unde-am-fost-deja.mp3"
         }
       ],
       "act": "scratch",
@@ -1194,7 +1453,8 @@ export default {
             }
           ],
           "tone": "gossiping, excited",
-          "sound": "ira-si-i-a-dat-inelu-inapoi-drept-in-trol.mp3"
+          "sound": "ira-si-i-a-dat-inelu-inapoi-drept-in-trol.mp3",
+          "next": "7"
         },
         {
           "id": "2",
@@ -1281,7 +1541,41 @@ export default {
             }
           ],
           "tone": "hurried, dismissive",
-          "sound": "ira-ma-duc-ma-duc-numai-sa-termin-vorba.mp3"
+          "sound": "ira-ma-duc-ma-duc-numai-sa-termin-vorba.mp3",
+          "next": "8"
+        },
+        {
+          "id": "7",
+          "says": "Iar tu? Eu numa’ mă uit după troleibuz. Așa, în general.",
+          "replies": [
+            {
+              "says": "Andrei îngheață la ostanofcă.",
+              "to": "3",
+              "set": "ira_told",
+              "if": "andrei",
+              "sound": "player-andrei-ingheata-la-ostanofca.mp3"
+            },
+            {
+              "says": "Nu vă încurc.",
+              "tone": "awkward",
+              "sound": "player-nu-va-incurc.mp3"
+            }
+          ],
+          "tone": "nervous, defensive",
+          "sound": "ira-iar-tu-eu-numa-ma-uit-dupa-troleibuz.mp3"
+        },
+        {
+          "id": "8",
+          "says": "Nu te uita la mine! Cînd se uită cineva, eu nu pot pleca.",
+          "replies": [
+            {
+              "says": "Tăt, nu mă uit.",
+              "tone": "amused",
+              "sound": "player-tat-nu-ma-uit.mp3"
+            }
+          ],
+          "tone": "embarrassed, laughing",
+          "sound": "ira-nu-te-uita-la-mine-cind-se-uita-cineva.mp3"
         }
       ],
       "act": "talk",
@@ -1352,7 +1646,8 @@ export default {
             }
           ],
           "tone": "exhales smoke, deadpan",
-          "sound": "natasa-de-luni-ma-las-ce-te-uiti-asa-n-am-zis.mp3"
+          "sound": "natasa-de-luni-ma-las-ce-te-uiti-asa-n-am-zis.mp3",
+          "next": "7"
         },
         {
           "id": "2",
@@ -1423,7 +1718,8 @@ export default {
             }
           ],
           "tone": "laughing, gossiping",
-          "sound": "natasa-o-ora-ne-a-tot-zis-ca-ei-i-i-paralel-da.mp3"
+          "sound": "natasa-o-ora-ne-a-tot-zis-ca-ei-i-i-paralel-da.mp3",
+          "next": "9"
         },
         {
           "id": "6",
@@ -1437,6 +1733,62 @@ export default {
           ],
           "tone": "mischievously",
           "sound": "natasa-amu-eu-cu-lena-trebuie-sa-gasim-despre-c.mp3"
+        },
+        {
+          "id": "7",
+          "says": "Tăt frig, tăt luni, tăt țigara asta. Zi tu ceva, că eu am terminat.",
+          "replies": [
+            {
+              "says": "Nici eu n-am nică.",
+              "tone": "dry",
+              "sound": "player-nici-eu-n-am-nica.mp3"
+            }
+          ],
+          "tone": "deadpan, exhales smoke",
+          "next": "8",
+          "sound": "natasa-tat-frig-tat-luni-tat-tigara-asta-zi.mp3"
+        },
+        {
+          "id": "8",
+          "says": "Da’ tu de ce n-ai plecat? Tăți pleacă. Nu, nu-mi zice. Lasă-mă să mă gîndesc deseară la asta.",
+          "replies": [
+            {
+              "says": "Dacă afli, să-mi zici și mie.",
+              "tone": "quietly, wry",
+              "sound": "player-daca-afli-sa-mi-zici-si-mie.mp3"
+            }
+          ],
+          "tone": "curious, quietly",
+          "sound": "natasa-da-tu-de-ce-n-ai-plecat-tati-pleaca-n.mp3"
+        },
+        {
+          "id": "9",
+          "says": "Fără Ira îi liniște. Mi-am auzit gîndurile. Nu-mi trebuia.",
+          "replies": [
+            {
+              "says": "Se întoarce ea mîine.",
+              "tone": "warmly",
+              "sound": "player-se-intoarce-ea-miine.mp3"
+            }
+          ],
+          "tone": "dry, amused",
+          "next": "7",
+          "sound": "natasa-fara-ira-ii-liniste-mi-am-auzit-ginduri.mp3"
+        },
+        {
+          "id": "10",
+          "says": "Uite, ninge. Soră-mea la Padova are mandarine în copac. Da’ așa ceva n-are.",
+          "replies": [
+            {
+              "says": "Să-i zici cînd sună.",
+              "tone": "warmly",
+              "sound": "player-sa-i-zici-cind-suna.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "wistful, warm",
+          "next": "5",
+          "sound": "natasa-uite-ninge-sora-mea-la-padova-are-mand.mp3"
         }
       ],
       "act": "smoke",
@@ -1499,7 +1851,8 @@ export default {
             }
           ],
           "tone": "friendly, chewing",
-          "sound": "lena-da-palma-incoa-rasarita-bunica-o-praje.mp3"
+          "sound": "lena-da-palma-incoa-rasarita-bunica-o-praje.mp3",
+          "next": "5"
         },
         {
           "id": "2",
@@ -1549,6 +1902,61 @@ export default {
           ],
           "tone": "dry, amused",
           "sound": "lena-butilci-de-tate-culorile-piine-la-patr.mp3"
+        },
+        {
+          "id": "5",
+          "says": "Eu tăt cu răsărita. Bunica prăjește cu căldarea, da’ mănîncă numa’ hulubii și eu.",
+          "replies": [
+            {
+              "says": "Dă și mie oleacă.",
+              "to": "2",
+              "set": "seeds",
+              "tone": "friendly",
+              "sound": "player-da-si-mie-oleaca.mp3"
+            },
+            {
+              "says": "Da’ la magazin îi ceva?",
+              "to": "4",
+              "tone": "curious",
+              "sound": "player-da-la-magazin-ii-ceva.mp3"
+            },
+            {
+              "says": "Salutări la bunica.",
+              "tone": "warmly",
+              "sound": "player-salutari-la-bunica.mp3"
+            }
+          ],
+          "tone": "friendly, chewing",
+          "next": "6",
+          "sound": "lena-eu-tat-cu-rasarita-bunica-prajeste-cu-c.mp3"
+        },
+        {
+          "id": "6",
+          "says": "Natașa zice că eu vorbesc puțin. Eu nu vorbesc puțin. Eu mestec.",
+          "replies": [
+            {
+              "says": "Se aude.",
+              "tone": "dry",
+              "sound": "player-se-aude.mp3"
+            }
+          ],
+          "tone": "amused, chewing",
+          "sound": "lena-natasa-zice-ca-eu-vorbesc-putin-eu-nu-v.mp3"
+        },
+        {
+          "id": "7",
+          "says": "Zăpada a acoperit cojile. Prima dată cînd vînzătoarea-i mulțumită de noi.",
+          "replies": [
+            {
+              "says": "Pînă la primăvară.",
+              "tone": "dry",
+              "sound": "player-pina-la-primavara.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "content, amused",
+          "next": "1",
+          "sound": "lena-zapada-a-acoperit-cojile-prima-data-cin.mp3"
         }
       ],
       "act": "seeds",
@@ -1625,7 +2033,8 @@ export default {
             }
           ],
           "tone": "bored, deadpan",
-          "sound": "iurii-daca-ai-venit-dupa-piine-la-patru-daca.mp3"
+          "sound": "iurii-daca-ai-venit-dupa-piine-la-patru-daca.mp3",
+          "next": "6"
         },
         {
           "id": "2",
@@ -1694,6 +2103,53 @@ export default {
           ],
           "tone": "whispering, conspiratorial",
           "sound": "iurii-joi-da-nu-ti-am-zis-eu-si-ia-o-sumca.mp3"
+        },
+        {
+          "id": "6",
+          "says": "Dacă întrebi iar cît îi ceasu’: nu-i patru. Cînd o să fie patru, o să vezi coada, nu ceasu’.",
+          "replies": [
+            {
+              "says": "Da’ zahăr?",
+              "to": "5",
+              "tone": "curious",
+              "sound": "player-da-zahar.mp3"
+            },
+            {
+              "says": "Atunci la patru.",
+              "sound": "player-atunci-la-patru.mp3"
+            }
+          ],
+          "tone": "deadpan, bored",
+          "next": "7",
+          "sound": "iurii-daca-intrebi-iar-cit-ii-ceasu-nu-i-pat.mp3"
+        },
+        {
+          "id": "7",
+          "says": "Unu’ m-a întrebat dacă se vinde iașcicu’ gol. La noi și golu’ are cumpărător.",
+          "replies": [
+            {
+              "says": "Și cu cît l-ai dat?",
+              "tone": "curious, amused",
+              "sound": "player-si-cu-cit-l-ai-dat.mp3"
+            }
+          ],
+          "tone": "dry, deadpan",
+          "sound": "iurii-unu-m-a-intrebat-daca-se-vinde-iascicu.mp3"
+        },
+        {
+          "id": "8",
+          "says": "Amu o să ceară tăți lopeți. Lopeți nu-s. Lopeți au fost în iulie.",
+          "replies": [
+            {
+              "says": "Logic.",
+              "tone": "amused",
+              "sound": "player-logic.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "deadpan, weary",
+          "next": "1",
+          "sound": "iurii-amu-o-sa-ceara-tati-lopeti-lopeti-nu-s.mp3"
         }
       ],
       "act": "warm",
@@ -1859,7 +2315,26 @@ export default {
             }
           ],
           "tone": "anxious, flustered",
-          "sound": "andrei-nu-ai-gasit-o-nu-mi-zice-ba-nu-zi-mi.mp3"
+          "sound": "andrei-nu-ai-gasit-o-nu-mi-zice-ba-nu-zi-mi.mp3",
+          "next": "7"
+        },
+        {
+          "id": "7",
+          "says": "A mai trecut un șapte. Șoferu’ m-a întrebat dacă nu vreau să conduc eu.",
+          "replies": [
+            {
+              "says": "Unde s-o caut?",
+              "to": "4",
+              "sound": "player-unde-s-o-caut.mp3"
+            },
+            {
+              "says": "Încă o caut.",
+              "tone": "apologetic",
+              "sound": "player-inca-o-caut.mp3"
+            }
+          ],
+          "tone": "anxious, trying to joke",
+          "sound": "andrei-a-mai-trecut-un-sapte-soferu-m-a-intre.mp3"
         }
       ],
       "act": "watch",
@@ -1922,7 +2397,8 @@ export default {
             }
           ],
           "tone": "overjoyed, laughing",
-          "sound": "andrei-la-magazin-ea-era-la-magazin-un-cuvint.mp3"
+          "sound": "andrei-la-magazin-ea-era-la-magazin-un-cuvint.mp3",
+          "next": "4"
         },
         {
           "id": "2",
@@ -1949,6 +2425,47 @@ export default {
           ],
           "tone": "proud, sheepish",
           "sound": "andrei-i-am-cumparat-bilet-s-au-dus-tati-banii.mp3"
+        },
+        {
+          "id": "4",
+          "says": "Mi-a zis „durac” de șapte ori. La a șaptea a rîs. Amu șaptele-i număru’ nostru.",
+          "replies": [
+            {
+              "says": "Numa’ să și vină.",
+              "tone": "dry, amused",
+              "sound": "player-numa-sa-si-vina.mp3"
+            }
+          ],
+          "tone": "happy, laughing",
+          "next": "5",
+          "sound": "andrei-mi-a-zis-durac-de-sapte-ori-la-a-sapt.mp3"
+        },
+        {
+          "id": "5",
+          "says": "Să nu-i zici că m-am spălat pe cap cu apă rece. Să creadă că așa-s eu din naștere.",
+          "replies": [
+            {
+              "says": "Poneal.",
+              "sound": "player-poneal.mp3"
+            }
+          ],
+          "tone": "whispering, sheepish",
+          "sound": "andrei-sa-nu-i-zici-ca-m-am-spalat-pe-cap-cu-ap.mp3"
+        },
+        {
+          "id": "6",
+          "says": "Ninge, și șaptele nu vine. Să nu-i zici, da’ mie mi-i bine și așa.",
+          "replies": [
+            {
+              "says": "Atunci n-am văzut nici un troleibuz.",
+              "tone": "warmly, amused",
+              "sound": "player-atunci-n-am-vazut-nici-un-troleibuz.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "happy, softly",
+          "next": "1",
+          "sound": "andrei-ninge-si-saptele-nu-vine-sa-nu-i-zici.mp3"
         }
       ],
       "act": "pockets",
@@ -1962,6 +2479,20 @@ export default {
       "x": 20.6,
       "z": 43.5,
       "turn": 2.08,
+      "way": [
+        {
+          "x": 35.5,
+          "z": 20.4
+        },
+        {
+          "x": 30.4,
+          "z": 33.4
+        },
+        {
+          "x": 20.9,
+          "z": 41.4
+        }
+      ],
       "look": {
         "body": "female",
         "bodyHair": "smooth",
@@ -2012,7 +2543,8 @@ export default {
             }
           ],
           "tone": "laughing, tender",
-          "sound": "ira-o-ora-a-stat-aici-pe-frigu-ista-ii-du.mp3"
+          "sound": "ira-o-ora-a-stat-aici-pe-frigu-ista-ii-du.mp3",
+          "next": "4"
         },
         {
           "id": "2",
@@ -2039,6 +2571,48 @@ export default {
           ],
           "tone": "happy, dreamy",
           "sound": "ira-la-kino-in-centru-daca-vine-saptele-d.mp3"
+        },
+        {
+          "id": "4",
+          "says": "Natașei să-i zici că mi-i tăt una. Adică nu mi-i tăt una, da’ zi-i mai încet.",
+          "replies": [
+            {
+              "says": "Îi zic în șoaptă.",
+              "tone": "amused",
+              "sound": "player-ii-zic-in-soapta.mp3"
+            }
+          ],
+          "tone": "playful, tender",
+          "next": "5",
+          "sound": "ira-natasei-sa-i-zici-ca-mi-i-tat-una-adica.mp3"
+        },
+        {
+          "id": "5",
+          "says": "Data viitoare îi scriu pe mînă unde-l aștept. Cu pix. Pe amîndouă mîinile.",
+          "replies": [
+            {
+              "says": "Și adresa.",
+              "tone": "dry, amused",
+              "sound": "player-si-adresa.mp3"
+            }
+          ],
+          "tone": "laughing, playful",
+          "sound": "ira-data-viitoare-ii-scriu-pe-mina-unde-l-as.mp3"
+        },
+        {
+          "id": "6",
+          "says": "Are zăpadă pe sprîncene și nu știe. Nu-i zice, că-i stă bine.",
+          "replies": [
+            {
+              "says": "Eu tac.",
+              "tone": "amused",
+              "sound": "player-eu-tac.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "whispering, tender",
+          "next": "1",
+          "sound": "ira-are-zapada-pe-sprincene-si-nu-stie-nu-i.mp3"
         }
       ],
       "act": "talk",
@@ -2112,7 +2686,8 @@ export default {
             }
           ],
           "sound": "elevenlabs-2026-12-22t20-25-21-leon-ciobanu-nostalgic-and-re.mp3",
-          "tone": "reading slowly, skeptical"
+          "tone": "reading slowly, skeptical",
+          "next": "5"
         },
         {
           "id": "2",
@@ -2164,6 +2739,48 @@ export default {
           ],
           "sound": "elevenlabs-2026-12-22t20-28-42-leon-ciobanu-nostalgic-and-re.mp3",
           "tone": "deadpan"
+        },
+        {
+          "id": "5",
+          "says": "Am ajuns la ultima pagină și o iau de la capăt. Poate de data asta se termină altfel.",
+          "replies": [
+            {
+              "says": "Să-mi zici și mie cum.",
+              "tone": "warmly, amused",
+              "sound": "player-sa-mi-zici-si-mie-cum.mp3"
+            }
+          ],
+          "tone": "dry, thoughtful",
+          "next": "6",
+          "sound": "mos-grigore-am-ajuns-la-ultima-pagina-si-o-iau-de-la.mp3"
+        },
+        {
+          "id": "6",
+          "says": "Mat în trei mutări, scrie aici. Îl caut de marți. Regele încă nu știe nică.",
+          "replies": [
+            {
+              "says": "De la mine n-o să afle.",
+              "tone": "dry, amused",
+              "sound": "player-de-la-mine-n-o-sa-afle.mp3"
+            }
+          ],
+          "tone": "dry, sly",
+          "sound": "mos-grigore-mat-in-trei-mutari-scrie-aici-il-caut.mp3"
+        },
+        {
+          "id": "7",
+          "says": "Ziaru’ de ieri zice că azi nu ninge. Pe ista îl păstrez. Minciună curată, cu dată și cu semnătură.",
+          "replies": [
+            {
+              "says": "Înțelept.",
+              "tone": "respectful",
+              "sound": "player-intelept.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "proud, dry",
+          "next": "1",
+          "sound": "mos-grigore-ziaru-de-ieri-zice-ca-azi-nu-ninge-pe.mp3"
         }
       ],
       "act": "sit read",
@@ -2249,7 +2866,8 @@ export default {
             }
           ],
           "tone": "proud, nostalgic",
-          "sound": "pavel-ivanovici-mestecenii-istia-i-am-sadit-cu-clasa-a-s.mp3"
+          "sound": "pavel-ivanovici-mestecenii-istia-i-am-sadit-cu-clasa-a-s.mp3",
+          "next": "12"
         },
         {
           "id": "2",
@@ -2432,7 +3050,68 @@ export default {
             }
           ],
           "sound": "pavel-ivanovici-seara-dati-l-mai-incet-nu-pentru-vecini.mp3",
-          "tone": "dry, courteous"
+          "tone": "dry, courteous",
+          "next": "13"
+        },
+        {
+          "id": "12",
+          "says": "Stau și număr. Dacă mai stau mult, o să mă numere ei pe mine.",
+          "replies": [
+            {
+              "says": "Care copac îi cel mai bun?",
+              "to": "4",
+              "sound": "player-care-copac-ii-cel-mai-bun.mp3"
+            },
+            {
+              "says": "Seară bună, Pavel Ivanovici.",
+              "tone": "respectful",
+              "sound": "player-seara-buna-pavel-ivanovici.mp3"
+            }
+          ],
+          "tone": "thoughtful, wry",
+          "sound": "pavel-ivanovici-stau-si-numar-daca-mai-stau-mult-o-sa.mp3"
+        },
+        {
+          "id": "13",
+          "says": "Dacă se aude prost, bateți-l ușor din stînga. Din dreapta n-are efect. Și asta-i tot fizică.",
+          "replies": [
+            {
+              "says": "Din stînga. Am ținut minte.",
+              "tone": "warmly",
+              "sound": "player-din-stinga-am-tinut-minte.mp3"
+            }
+          ],
+          "tone": "dry, proud",
+          "next": "14",
+          "sound": "pavel-ivanovici-daca-se-aude-prost-bateti-l-usor-din-st.mp3"
+        },
+        {
+          "id": "14",
+          "says": "Azi i-am numărat iar. Au ieșit treizeci și doi. V-am pus și pe dumneavoastră, tinere.",
+          "replies": [
+            {
+              "says": "Atunci mai trebuie un copac.",
+              "tone": "quietly, warmly",
+              "sound": "player-atunci-mai-trebuie-un-copac.mp3"
+            }
+          ],
+          "tone": "warmly, moved",
+          "sound": "pavel-ivanovici-azi-i-am-numarat-iar-au-iesit-treizeci.mp3"
+        },
+        {
+          "id": "15",
+          "says": "Fiecare fulg are șase colțuri. Nici unul în plus. Vedeți, tinere, că se poate și cu ordine?",
+          "replies": [
+            {
+              "says": "La fulgi, da.",
+              "tone": "dry, amused",
+              "sound": "player-la-fulgi-da.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "calm, fondly",
+          "next": "11",
+          "sound": "pavel-ivanovici-fiecare-fulg-are-sase-colturi-nici-unul.mp3"
         }
       ],
       "act": "behind",
@@ -2506,7 +3185,8 @@ export default {
             }
           ],
           "tone": "stern, counting under her breath",
-          "sound": "tanti-valentina-nu-pune-mina-pe-nica-numar.mp3"
+          "sound": "tanti-valentina-nu-pune-mina-pe-nica-numar.mp3",
+          "next": "10"
         },
         {
           "id": "2",
@@ -2592,6 +3272,36 @@ export default {
           "sound": "tanti-valentina-las-ca-amu-o-sa-stie-pina-la-primavara.mp3"
         },
         {
+          "id": "12",
+          "says": "Lu’ Sandu să nu-i zici că i-am pus și carne în zeamă. Să creadă că așa a ieșit.",
+          "replies": [
+            {
+              "says": "Eu tac.",
+              "tone": "amused",
+              "sound": "player-eu-tac.mp3"
+            }
+          ],
+          "if": "pillowcase_told",
+          "tone": "whispering, stern",
+          "next": "9",
+          "sound": "tanti-valentina-lu-sandu-sa-nu-i-zici-ca-i-am-pus-si-ca.mp3"
+        },
+        {
+          "id": "11",
+          "says": "Am spălat-o de trei ori. Albastră-i la loc, da’ miroase ca un autobuz.",
+          "replies": [
+            {
+              "says": "Măcar îi acasă.",
+              "tone": "warmly",
+              "sound": "player-macar-ii-acasa.mp3"
+            }
+          ],
+          "if": "pillowcase_told",
+          "tone": "grumbling, dry",
+          "next": "12",
+          "sound": "tanti-valentina-am-spalat-o-de-trei-ori-albastra-i-la-l.mp3"
+        },
+        {
           "id": "6",
           "says": "A venit. Stătea cu șapca în mînă și zicea că o spală. Zic: cu ce, cu soliarcă?",
           "if": "pillowcase_told",
@@ -2608,7 +3318,8 @@ export default {
             }
           ],
           "tone": "sarcastic, satisfied",
-          "sound": "tanti-valentina-a-venit-statea-cu-sapca-in-mina-si-zice.mp3"
+          "sound": "tanti-valentina-a-venit-statea-cu-sapca-in-mina-si-zice.mp3",
+          "next": "11"
         },
         {
           "id": "7",
@@ -2637,6 +3348,35 @@ export default {
           "sound": "tanti-valentina-da-de-ce-te-ai-inrosit.mp3"
         },
         {
+          "id": "14",
+          "says": "Eu nu zic nică. Da’ sfoara asta a văzut tăt.",
+          "replies": [
+            {
+              "says": "Atunci să zică sfoara.",
+              "tone": "nervous, dry",
+              "sound": "player-atunci-sa-zica-sfoara.mp3"
+            }
+          ],
+          "if": "pillowcase_quiet",
+          "tone": "suspicious, deadpan",
+          "sound": "tanti-valentina-eu-nu-zic-nica-da-sfoara-asta-a-vazut.mp3"
+        },
+        {
+          "id": "13",
+          "says": "Am numărat iar. Tăt una lipsește. Da’ tu tăt roșu ești.",
+          "replies": [
+            {
+              "says": "De frig.",
+              "tone": "nervous",
+              "sound": "player-de-frig.mp3"
+            }
+          ],
+          "if": "pillowcase_quiet",
+          "tone": "suspicious, slow",
+          "next": "14",
+          "sound": "tanti-valentina-am-numarat-iar-tat-una-lipseste-da-tu.mp3"
+        },
+        {
           "id": "9",
           "says": "Tăt n-o găsesc. Da’ de undeva miroase a soliarcă.",
           "if": "pillowcase_quiet",
@@ -2653,7 +3393,59 @@ export default {
             }
           ],
           "tone": "suspicious, sniffs",
-          "sound": "tanti-valentina-tat-n-o-gasesc-da-de-undeva-miroase-a.mp3"
+          "sound": "tanti-valentina-tat-n-o-gasesc-da-de-undeva-miroase-a.mp3",
+          "next": "13"
+        },
+        {
+          "id": "10",
+          "says": "Șaptesprezece, optsprezece… Vezi? Din cauza ta iar îs la unu.",
+          "replies": [
+            {
+              "says": "Da’ ce lipsește?",
+              "to": "2",
+              "set": "pillowcase_lost",
+              "tone": "curious",
+              "sound": "player-da-ce-lipseste.mp3"
+            },
+            {
+              "says": "N-am văzut nică.",
+              "to": "8",
+              "set": "pillowcase_quiet",
+              "if": "pillowcase",
+              "tone": "teasing",
+              "sound": "player-n-am-vazut-nica.mp3"
+            },
+            {
+              "says": "Navolocica-i la Sandu. Șterge motoru’ cu dînsa.",
+              "to": "4",
+              "set": "pillowcase_told",
+              "if": "pillowcase",
+              "tone": "hesitant",
+              "sound": "player-navolocica-i-la-sandu-sterge-motoru-cu.mp3"
+            },
+            {
+              "says": "Nu pun, nu pun.",
+              "tone": "defensive",
+              "sound": "player-nu-pun-nu-pun.mp3"
+            }
+          ],
+          "tone": "annoyed, counting",
+          "sound": "tanti-valentina-saptesprezece-optsprezece-vezi-din-ca.mp3"
+        },
+        {
+          "id": "15",
+          "says": "Ninge pe rufe. Las’ să ningă. Zăpada măcar îi curată, nu ca unii.",
+          "replies": [
+            {
+              "says": "Nu pun, nu pun.",
+              "tone": "defensive",
+              "sound": "player-nu-pun-nu-pun.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "gruff, content",
+          "next": "6",
+          "sound": "tanti-valentina-ninge-pe-rufe-las-sa-ninga-zapada-mac.mp3"
         }
       ],
       "act": "cross",
@@ -2723,7 +3515,8 @@ export default {
             }
           ],
           "tone": "whispering, blissful",
-          "sound": "tamara-sss-auzi-nica-dau-multichi-la-televiz.mp3"
+          "sound": "tamara-sss-auzi-nica-dau-multichi-la-televiz.mp3",
+          "next": "6"
         },
         {
           "id": "2",
@@ -2788,6 +3581,48 @@ export default {
           ],
           "tone": "sighs, resigned",
           "sound": "tamara-tatdeauna-i-al-meu.mp3"
+        },
+        {
+          "id": "6",
+          "says": "Mai am unșpe minute. Nu vorbi. Șezi și taci cu mine.",
+          "replies": [
+            {
+              "says": "Tac.",
+              "tone": "whispering",
+              "sound": "player-tac.mp3"
+            }
+          ],
+          "tone": "whispering, blissful",
+          "next": "7",
+          "sound": "tamara-mai-am-unspe-minute-nu-vorbi-sezi-si-t.mp3"
+        },
+        {
+          "id": "7",
+          "says": "A venit unu’ să bea apă. M-a întrebat ce fac. Zic: nică. S-a speriat și a chemat-o pe Valentina.",
+          "replies": [
+            {
+              "says": "Răbdare, Tamara.",
+              "tone": "sympathetic",
+              "sound": "player-rabdare-tamara.mp3"
+            }
+          ],
+          "tone": "tired, deadpan",
+          "sound": "tamara-a-venit-unu-sa-bea-apa-m-a-intrebat-ce.mp3"
+        },
+        {
+          "id": "8",
+          "says": "Ninge. Amu ies tăți cinci deodată. Copii îs cinci, mănuși îs șase, și tăte de stînga.",
+          "replies": [
+            {
+              "says": "Se împart ei.",
+              "tone": "amused",
+              "sound": "player-se-impart-ei.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "tired, warm",
+          "next": "1",
+          "sound": "tamara-ninge-amu-ies-tati-cinci-deodata-copii.mp3"
         }
       ],
       "act": "sit seeds",
@@ -2847,7 +3682,8 @@ export default {
               "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
               "to": "4",
               "if": "key_wanted",
-              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de.mp3"
+              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de.mp3",
+              "set": "key_found"
             },
             {
               "says": "Pavel Ivanovici zice să te scoli în picioare.",
@@ -2863,7 +3699,8 @@ export default {
             }
           ],
           "tone": "lazy, mumbling",
-          "sound": "sandu-imi-stai-in-lumina-da-las-ca-oricum.mp3"
+          "sound": "sandu-imi-stai-in-lumina-da-las-ca-oricum.mp3",
+          "next": "13"
         },
         {
           "id": "2",
@@ -2873,7 +3710,8 @@ export default {
               "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
               "to": "4",
               "if": "key_wanted",
-              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-2.mp3"
+              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-2.mp3",
+              "set": "key_found"
             },
             {
               "says": "Pavel Ivanovici zice să te scoli în picioare.",
@@ -2911,12 +3749,228 @@ export default {
           "replies": [
             {
               "says": "Îi zic.",
-              "set": "key_found",
               "sound": "player-ii-zic-2.mp3"
             }
           ],
           "tone": "surprised, sheepish",
           "sound": "sandu-stai-a-lui-era-da-eu-ma-tot-gindeam-a.mp3"
+        },
+        {
+          "id": "8",
+          "says": "Vot atît de serios era.",
+          "replies": [
+            {
+              "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
+              "to": "4",
+              "if": "key_wanted",
+              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-4.mp3",
+              "set": "key_found"
+            },
+            {
+              "says": "Odihnește-te, Sandu.",
+              "tone": "gently",
+              "sound": "player-odihneste-te-sandu.mp3"
+            }
+          ],
+          "tone": "grave",
+          "sound": "sandu-vot-atit-de-serios-era.mp3"
+        },
+        {
+          "id": "12",
+          "says": "Vot. Maladeț.",
+          "replies": [
+            {
+              "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
+              "to": "4",
+              "if": "key_wanted",
+              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-6.mp3",
+              "set": "key_found"
+            },
+            {
+              "says": "Odihnește-te, Sandu.",
+              "tone": "gently",
+              "sound": "player-odihneste-te-sandu-2.mp3"
+            }
+          ],
+          "tone": "relieved",
+          "sound": "sandu-vot-maladet.mp3"
+        },
+        {
+          "id": "6",
+          "says": "Harașo. În octombrie nu eram acasă.",
+          "replies": [
+            {
+              "says": "Deștept.",
+              "tone": "amused",
+              "sound": "player-destept.mp3"
+            }
+          ],
+          "tone": "relieved, deadpan",
+          "sound": "sandu-haraso-in-octombrie-nu-eram-acasa.mp3"
+        },
+        {
+          "id": "13",
+          "says": "Iar tu? Dacă mai stai mult pe-aici, te apuci și tu de lucrat, ca mine.",
+          "replies": [
+            {
+              "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
+              "to": "4",
+              "set": "key_found",
+              "if": "key_wanted",
+              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de.mp3"
+            },
+            {
+              "says": "Pavel Ivanovici zice să te scoli în picioare.",
+              "to": "3",
+              "set": "physics",
+              "if": "stand_up",
+              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3"
+            },
+            {
+              "says": "Navolocica asta îi a lu’ tanti Valentina.",
+              "tone": "calm, dry",
+              "to": "17",
+              "set": "pillowcase",
+              "sound": "player-navolocica-asta-ii-a-lu-tanti-valentina.mp3",
+              "if": "pillowcase_lost"
+            },
+            {
+              "says": "Șezi, nu te scula.",
+              "tone": "casual",
+              "sound": "player-sezi-nu-te-scula.mp3"
+            }
+          ],
+          "tone": "lazy, mumbling",
+          "next": "14",
+          "sound": "sandu-iar-tu-daca-mai-stai-mult-pe-aici-te-a.mp3"
+        },
+        {
+          "id": "14",
+          "says": "Mă gîndeam să mă scol. Pe urmă a trecut.",
+          "replies": [
+            {
+              "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
+              "to": "4",
+              "set": "key_found",
+              "if": "key_wanted",
+              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de.mp3"
+            },
+            {
+              "says": "Pavel Ivanovici zice să te scoli în picioare.",
+              "to": "3",
+              "set": "physics",
+              "if": "stand_up",
+              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3"
+            },
+            {
+              "says": "Navolocica asta îi a lu’ tanti Valentina.",
+              "tone": "calm, dry",
+              "to": "17",
+              "set": "pillowcase",
+              "sound": "player-navolocica-asta-ii-a-lu-tanti-valentina.mp3",
+              "if": "pillowcase_lost"
+            },
+            {
+              "says": "Odihnește-te, Sandu.",
+              "tone": "gently",
+              "sound": "player-odihneste-te-sandu.mp3"
+            }
+          ],
+          "tone": "lazy, thoughtful",
+          "sound": "sandu-ma-gindeam-sa-ma-scol-pe-urma-a-trecut.mp3"
+        },
+        {
+          "id": "5",
+          "says": "Da’ el încă-i supărat?",
+          "if": "key_found",
+          "replies": [
+            {
+              "says": "A fost în octombrie.",
+              "to": "6",
+              "tone": "reassuring",
+              "sound": "player-a-fost-in-octombrie.mp3"
+            },
+            {
+              "says": "Pavel Ivanovici zice să te scoli în picioare.",
+              "to": "3",
+              "if": "stand_up",
+              "set": "physics",
+              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3"
+            },
+            {
+              "says": "Întreabă-l singur.",
+              "tone": "amused",
+              "sound": "player-intreaba-l-singur.mp3"
+            }
+          ],
+          "tone": "worried, sheepish",
+          "sound": "sandu-da-el-inca-i-suparat.mp3",
+          "next": "13"
+        },
+        {
+          "id": "16",
+          "says": "Ce te uiți? Îi cîrpă. Am găsit-o pe jos.",
+          "if": "pillowcase_lost",
+          "replies": [
+            {
+              "says": "Navolocica asta îi a lu’ tanti Valentina.",
+              "tone": "calm, dry",
+              "to": "17",
+              "set": "pillowcase",
+              "sound": "player-navolocica-asta-ii-a-lu-tanti-valentina.mp3"
+            },
+            {
+              "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
+              "to": "4",
+              "set": "key_found",
+              "if": "key_wanted",
+              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de.mp3"
+            },
+            {
+              "says": "Pavel Ivanovici zice să te scoli în picioare.",
+              "to": "3",
+              "set": "physics",
+              "if": "stand_up",
+              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3"
+            },
+            {
+              "says": "Cîrpă, da.",
+              "tone": "dry",
+              "sound": "player-cirpa-da.mp3"
+            }
+          ],
+          "tone": "lazy, defensive",
+          "next": "5",
+          "sound": "sandu-ce-te-uiti-ii-cirpa-am-gasit-o-pe-jos.mp3"
+        },
+        {
+          "id": "17",
+          "says": "Da’ eu mă gîndeam de ce motoru’ miroase a curat. Numa’ lu’ tanti Valentina să nu-i zici.",
+          "if": "pillowcase",
+          "replies": [
+            {
+              "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
+              "to": "4",
+              "set": "key_found",
+              "if": "key_wanted",
+              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de.mp3"
+            },
+            {
+              "says": "Pavel Ivanovici zice să te scoli în picioare.",
+              "to": "3",
+              "set": "physics",
+              "if": "stand_up",
+              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3"
+            },
+            {
+              "says": "Mă gîndesc.",
+              "tone": "thoughtful",
+              "sound": "player-ma-gindesc.mp3"
+            }
+          ],
+          "tone": "sheepish, mumbling",
+          "next": "5",
+          "sound": "sandu-da-eu-ma-gindeam-de-ce-motoru-miroase.mp3"
         },
         {
           "id": "7",
@@ -2933,7 +3987,8 @@ export default {
               "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
               "to": "4",
               "if": "key_wanted",
-              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-3.mp3"
+              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-3.mp3",
+              "set": "key_found"
             },
             {
               "says": "Pavel Ivanovici zice să te scoli în picioare.",
@@ -2949,26 +4004,8 @@ export default {
             }
           ],
           "tone": "ashamed, mumbling",
-          "sound": "sandu-cineva-i-a-zis-lu-tanti-valentina-de-na.mp3"
-        },
-        {
-          "id": "8",
-          "says": "Vot atît de serios era.",
-          "replies": [
-            {
-              "says": "Odihnește-te, Sandu.",
-              "tone": "gently",
-              "sound": "player-odihneste-te-sandu.mp3"
-            },
-            {
-              "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
-              "to": "4",
-              "if": "key_wanted",
-              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-4.mp3"
-            }
-          ],
-          "tone": "grave",
-          "sound": "sandu-vot-atit-de-serios-era.mp3"
+          "sound": "sandu-cineva-i-a-zis-lu-tanti-valentina-de-na.mp3",
+          "next": "11"
         },
         {
           "id": "11",
@@ -2985,7 +4022,8 @@ export default {
               "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
               "to": "4",
               "if": "key_wanted",
-              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-5.mp3"
+              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-5.mp3",
+              "set": "key_found"
             },
             {
               "says": "Pavel Ivanovici zice să te scoli în picioare.",
@@ -3001,112 +4039,23 @@ export default {
             }
           ],
           "tone": "whispering, nervous",
-          "sound": "sandu-auzi-tu-n-ai-vazut-nica-da-nici-eu.mp3"
+          "sound": "sandu-auzi-tu-n-ai-vazut-nica-da-nici-eu.mp3",
+          "next": "5"
         },
         {
-          "id": "12",
-          "says": "Vot. Maladeț.",
+          "id": "15",
+          "says": "Ninge pe mine. Dacă mă scol, se strică. Uite ce frumos s-a pus.",
           "replies": [
             {
-              "says": "Bădia Vasile își vrea înapoi cliuciu’ de 13.",
-              "to": "4",
-              "if": "key_wanted",
-              "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-6.mp3"
-            },
-            {
-              "says": "Odihnește-te, Sandu.",
-              "tone": "gently",
-              "sound": "player-odihneste-te-sandu-2.mp3"
+              "says": "Nu te mișca.",
+              "tone": "softly, amused",
+              "sound": "player-nu-te-misca.mp3"
             }
           ],
-          "tone": "relieved",
-          "sound": "sandu-vot-maladet.mp3"
-        },
-        {
-          "id": "5",
-          "says": "Da’ el încă-i supărat?",
-          "if": "key_found",
-          "replies": [
-            {
-              "says": "A fost în octombrie.",
-              "to": "6",
-              "tone": "reassuring",
-              "sound": "player-a-fost-in-octombrie.mp3"
-            },
-            {
-              "says": "Da’ tanti Valentina?",
-              "to": "9",
-              "if": "pillowcase_told",
-              "tone": "curious",
-              "sound": "player-da-tanti-valentina.mp3"
-            },
-            {
-              "says": "Da’ navolocica?",
-              "to": "11",
-              "if": "pillowcase_quiet",
-              "tone": "curious",
-              "sound": "player-da-navolocica.mp3"
-            },
-            {
-              "says": "Pavel Ivanovici zice să te scoli în picioare.",
-              "to": "3",
-              "if": "stand_up",
-              "set": "physics",
-              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3"
-            },
-            {
-              "says": "Întreabă-l singur.",
-              "tone": "amused",
-              "sound": "player-intreaba-l-singur.mp3"
-            }
-          ],
-          "tone": "worried, sheepish",
-          "sound": "sandu-da-el-inca-i-suparat.mp3"
-        },
-        {
-          "id": "6",
-          "says": "Harașo. În octombrie nu eram acasă.",
-          "replies": [
-            {
-              "says": "Deștept.",
-              "tone": "amused",
-              "sound": "player-destept.mp3"
-            }
-          ],
-          "tone": "relieved, deadpan",
-          "sound": "sandu-haraso-in-octombrie-nu-eram-acasa.mp3"
-        },
-        {
-          "id": "9",
-          "says": "Două farfurii de zeamă am mîncat. În picioare.",
-          "replies": [
-            {
-              "says": "În picioare? Tu?",
-              "to": "10",
-              "tone": "astonished",
-              "sound": "player-in-picioare-tu-2.mp3"
-            },
-            {
-              "says": "Ujas.",
-              "tone": "sympathetic",
-              "sound": "player-ujas-2.mp3"
-            }
-          ],
-          "tone": "ashamed, mumbling",
-          "sound": "sandu-doua-farfurii-de-zeama-am-mincat-in-pic.mp3"
-        },
-        {
-          "id": "10",
-          "says": "Vot atît de serios era.",
-          "replies": [
-            {
-              "says": "Odihnește-te, Sandu.",
-              "tone": "gently",
-              "sound": "player-odihneste-te-sandu-3.mp3"
-            }
-          ],
-          "tone": "grave",
-          "sound": "sandu-vot-atit-de-serios-era-2.mp3"
+          "if": "chapter_one",
+          "tone": "lazy, content",
+          "next": "7",
+          "sound": "sandu-ninge-pe-mine-daca-ma-scol-se-strica.mp3"
         }
       ],
       "act": "squat smoke",
@@ -3173,7 +4122,8 @@ export default {
             }
           ],
           "sound": "elevenlabs-2026-12-22t20-34-39-leon-ciobanu-nostalgic-and-re.mp3",
-          "tone": "cheerful, making a toast"
+          "tone": "cheerful, making a toast",
+          "next": "6"
         },
         {
           "id": "2",
@@ -3243,6 +4193,62 @@ export default {
           ],
           "sound": "elevenlabs-2026-12-22t20-39-29-leon-ciobanu-nostalgic-and-re.mp3",
           "tone": "sarcastic, amused"
+        },
+        {
+          "id": "6",
+          "says": "Ceamadanu’ îi gata. De două luni îi gata. Dorm lîngă dînsu’, să nu plece fără mine.",
+          "replies": [
+            {
+              "says": "Da’ cu Sandu cine rămîne?",
+              "to": "4",
+              "if": "!pillowcase",
+              "tone": "curious",
+              "sound": "player-da-cu-sandu-cine-ramine.mp3"
+            },
+            {
+              "says": "Hai, noroc.",
+              "tone": "cheerful",
+              "sound": "player-hai-noroc.mp3"
+            }
+          ],
+          "tone": "cheerful, proud",
+          "next": "7",
+          "sound": "vitalik-ceamadanu-ii-gata-de-doua-luni-ii-gata.mp3"
+        },
+        {
+          "id": "7",
+          "says": "Unu’ s-a dus și s-a întors peste-o săptămînă. Zice că și acolo-i luni.",
+          "replies": [
+            {
+              "says": "Da’ cu Sandu cine rămîne?",
+              "to": "4",
+              "if": "!pillowcase",
+              "tone": "curious",
+              "sound": "player-da-cu-sandu-cine-ramine.mp3"
+            },
+            {
+              "says": "Asta-i cam peste tăt.",
+              "tone": "dry",
+              "sound": "player-asta-i-cam-peste-tat.mp3"
+            }
+          ],
+          "tone": "thoughtful, amused",
+          "sound": "vitalik-unu-s-a-dus-si-s-a-intors-peste-o-sapta.mp3"
+        },
+        {
+          "id": "8",
+          "says": "Nu, uite: ninge. Pe ninsoare cine pleacă? Eu am vrut, să știi.",
+          "replies": [
+            {
+              "says": "Luni, Vitalik. Luni.",
+              "tone": "warmly, amused",
+              "sound": "player-luni-vitalik-luni.mp3"
+            }
+          ],
+          "if": "chapter_one",
+          "tone": "cheerful, defensive",
+          "next": "1",
+          "sound": "vitalik-nu-uite-ninge-pe-ninsoare-cine-pleaca.mp3"
         }
       ],
       "act": "drink",

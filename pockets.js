@@ -15,14 +15,17 @@ export const nameOf = says => says.split(/\. (.*)/s,2);
 
 // The pictures in textures/pockets, by the id of the flag. A thing without one is a parcel.
 const DRAWN = { key_found:'spanner',seeds:'husks',radio:'radio' }, WIDE = 5, LEAST = 20;
+const picture = name => el('img',{ src:`textures/pockets/${name}.svg`,alt:'' }), pictureOf = flag => DRAWN[flag.id] ?? 'parcel';
+// The slip that says what a flag has just put in the pockets.
+export const drawGift = flag => [picture(pictureOf(flag)),el('p',{},el('small',{ textContent:'În inventar' }),el('b',{ textContent:nameOf(flag.gives)[0] }))];
 
 export function drawPockets(flags,set) {
-  const things = [['key','Cheia de la 79. Ușa albastră, cu potcoavă.'],...pockets(flags,set).map(f=>[DRAWN[f.id] ?? 'parcel',f.gives])], about = el('p',{ className:'about' });
-  const slots = things.map(([picture,says])=>{
-    const [name,more = ''] = nameOf(says), slot = button('',()=>pick(),{ className:'slot '+picture,ariaLabel:name }), pick = () => {
+  const things = [['key','Cheia de la 79. Ușa albastră, cu potcoavă.'],...pockets(flags,set).map(f=>[pictureOf(f),f.gives])], about = el('p',{ className:'about' });
+  const slots = things.map(([drawn,says])=>{
+    const [name,more = ''] = nameOf(says), slot = button('',()=>pick(),{ className:'slot '+drawn,ariaLabel:name }), pick = () => {
       for (const s of slots) s.ariaPressed = s===slot; about.replaceChildren(el('b',{ textContent:name }),more);
     };
-    slot.append(el('img',{ src:`textures/pockets/${picture}.svg`,alt:'' })); slot.onpointerenter = slot.onfocus = pick; return slot;
+    slot.append(picture(drawn)); slot.onpointerenter = slot.onfocus = pick; return slot;
   });
   const empty = Math.max(LEAST,Math.ceil(slots.length/WIDE)*WIDE)-slots.length; slots[0].onfocus();
   return [el('header',{},el('h2',{ textContent:'Inventar' }),el('output',{ textContent:lei(purse(flags,set)) })),el('div',{ className:'slots' },...slots,...Array.from({ length:empty },()=>el('i',{ className:'slot' }))),about];

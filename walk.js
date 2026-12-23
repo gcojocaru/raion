@@ -28,7 +28,7 @@ export function stepWalker(who,delta,{ aim,yaw,jog,pace = jog ? JOG : WALK,solid
 
 // A neighbour for a moment: `who` is { x,z,heading,speed,height,stop,wait,pace }. Whoever has more than one of the `stops` { x,z,turn,wait } goes round them and
 // stays `wait` seconds at each. They let a `walker` come up to them, and turn to one they are `talking` with.
-const STROLL = 0.95;
+export const STROLL = 0.95;
 export function stroll(who,delta,stops,{ walker,talking,solids,yard }) {
   const stop = stops[who.stop%stops.length], far = Math.hypot(stop.x-who.x,stop.z-who.z), there = stops.length<2 || far<0.2;
   const toward = walker && Math.atan2(who.x-walker.x,who.z-walker.z), met = talking || walker && Math.hypot(walker.x-who.x,walker.z-who.z)<(who.speed ? 2.6 : 3.2);
@@ -40,6 +40,17 @@ export function stroll(who,delta,stops,{ walker,talking,solids,yard }) {
   }
   if (!going) who.heading = turnTo(who.heading,talking || met && !there ? toward : there ? stop.turn : who.heading,delta*(talking ? 4 : 2));
   return who;
+}
+
+// A neighbour on the way to another place, a moment further: along the points `way`, the last of which is that place and has a `turn`. `leg` counts them.
+// They stop to be `talking`. Says whether they are there and stand.
+export function headFor(who,delta,way,{ talking,walker,pace,solids,yard }) {
+  const goal = way[who.leg ??= 0], last = who.leg===way.length-1, far = Math.hypot(goal.x-who.x,goal.z-who.z), there = last && far<0.2;
+  if (!last && far<0.8) who.leg++;
+  const go = !there && !talking, to = go ? Math.atan2(who.x-goal.x,who.z-goal.z) : talking && walker ? Math.atan2(who.x-walker.x,who.z-walker.z) : there ? goal.turn : who.heading;
+  stepWalker(who,delta,{ aim:[0,+go],yaw:turnTo(who.heading,to,0.35),pace:(last ? Math.min(pace,Math.max(0.3,far)) : pace)*Math.max(0.15,Math.cos(to-who.heading)),solids,yard });
+  if (!go) who.heading = turnTo(who.heading,to,4*delta);
+  return there && !talking && !who.speed;
 }
 
 // The camera comes round behind whoever walks, so the keys alone lead around corners. Whoever walks towards it is left to come.

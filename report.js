@@ -1,5 +1,6 @@
 // The end of a chapter: what the player did, as a school report, and the way on.
 import { el, button } from './tools/dom.js';
+import { CHAPTER } from './chapter.js';
 import { EGGS, count, tally } from './eggs.js';
 
 export const fresh = () => ({ seconds:0,metres:0,jogged:0,replies:0,talks:{},found:{} });
@@ -24,18 +25,22 @@ export function rowsOf({ seconds,metres,jogged,replies,talks,found = {} },everyo
   ];
 }
 
-export function mountReport(dialog) {
+// `read` has the hero read lines aloud, or fall silent when there are none.
+export function mountReport(dialog,read) {
   const show = (...children) => { dialog.replaceChildren(...children); dialog.scrollTop = 0; dialog.querySelector('button').focus({ preventScroll:true }); };
   // shortcut: chapter 2 is only a page, until its queue for sugar is there to be started from here.
-  const next = () => show(el('h2',{ textContent:'Capitolul 2: Joi' }),el('p',{ textContent:'Zahăr încă nu-i. Mai treci joi.' }),el('div',{ className:'ways' },button('Înapoi în ogradă',()=>dialog.close())));
+  const next = () => { read([]); show(el('h2',{ textContent:'Capitolul 2: Marți' }),el('p',{ textContent:'Zahăr încă nu-i. Mai treci marți.' }),el('div',{ className:'ways' },button('Înapoi în ogradă',()=>dialog.close()))); };
+  const letter = lines => { read(lines); show(el('p',{ className:'day',textContent:`Chișinău, ${CHAPTER.day.toLowerCase()}` }),...lines.map(textContent=>el('p',{ className:'line',textContent })),
+    el('div',{ className:'ways' },button('Capitolul 2: Marți →',next),button('Rămîi în ogradă',()=>dialog.close()))); };
+  dialog.addEventListener('close',()=>read([]));
   return {
     get open() { return dialog.open; },
-    show(stats,everyone,quiet,money) {
+    show(stats,everyone,quiet,money,lines) {
       if (!dialog.open) dialog.showModal();
       show(el('h2',{ textContent:'Sfîrșitul capitolului întîi' }),el('p',{ textContent:'Nimeni n-a plecat. Vitalik pleacă luni.' }),
         el('dl',{},...rowsOf(stats,everyone,quiet,money).map(([what,much,remark])=>el('div',{},el('dt',{ textContent:what }),el('dd',{},el('b',{ textContent:much }),el('i',{ textContent:remark }))))),
         el('p',{ className:'title' },'Calificativ: ',el('strong',{ className:'stamp',textContent:titleOf(stats,everyone,quiet) })),
-        el('div',{ className:'ways' },button('Capitolul 2: Joi →',next),button('Rămîi în ogradă',()=>dialog.close())));
+        el('div',{ className:'ways' },button('Scrie-i mamei →',()=>letter(lines))));
     }
   };
 }

@@ -8,7 +8,7 @@ import { holds, opening } from '../talk.js';
 import { heard, stories } from '../tools/story-map.js';
 import { spare, spoken, textsOf } from '../tools/sound-sheet.js';
 import { speak } from '../tools/voice.mjs';
-import { stroll } from '../walk.js';
+import { stroll, headFor, JOG, STROLL } from '../walk.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
@@ -75,7 +75,7 @@ test('the sheet has every line with its replies below it, and knows which files 
 });
 
 test('what is said follows the story, and the last line that fits opens the talk',()=>{
-  const talk = [{ id:'1' },{ id:'2',if:'gave' },{ id:'3' },{ id:'4',if:'fought' },{ id:'5',if:'!met' }], first = (...flags) => opening(talk,new Set(flags)).id;
+  const talk = [{ id:'1' },{ id:'2',if:'gave' },{ id:'3' },{ id:'4',if:'fought' },{ id:'5',if:'!met' }], first = (...flags) => opening({ id:'1',talk },new Set(flags)).id;
   assert.deepEqual([first('met'),first('met','gave'),first('met','gave','fought'),first()],['1','2','4','5']);
   assert.deepEqual([holds(undefined,new Set()),holds('a',new Set()),holds('!a',new Set()),holds('!a',new Set(['a']))],[true,false,true,false]);
 });
@@ -135,4 +135,16 @@ test('whoever walks gets round, waits for the hero and turns to them in a talk',
     assert.ok(Math.cos(who.heading-Math.atan2(who.x-hero.x,who.z-hero.z))>0.99,`${name} turns to the hero`);
     go(25); assert.ok(who.stop>stop,`${name} goes on`);
   }
+});
+
+test('whoever moves to a second place gets there on foot, and stops for a talk',()=>{
+  const yard = { left:-49,right:55,far:-23.6,near:45 }, pairs = places.people.flatMap(from=>places.people.filter(to=>to.name===from.name && to!==from && from.if===`!${to.if}`).map(to=>[from,to])); assert.equal(pairs.length,2);
+  for (const [from,to] of pairs) {
+    assert.deepEqual(from.look,to.look); const solids = [...places.props.flatMap(footprint),...places.people.filter(p=>p.name!==from.name && !p.if).map(p=>({ x:p.x,z:p.z,r:0.26 }))], way = [...to.way ?? [],to];
+    const who = { x:from.x,z:from.z,heading:from.turn,speed:0,height:0 }, go = talking => headFor(who,1/60,way,{ talking,walker:talking && { x:0,z:0 },pace:to.way ? JOG : STROLL,solids,yard });
+    let seconds = 0, slow = 0; while (!go(false) && seconds<30) { seconds += 1/60; if (to.way && seconds>1 && who.leg<way.length-1 && who.speed<2) slow += 1/60; }
+    assert.ok(seconds<20 && slow<1,`${to.name}: ${seconds} s, ${slow} s of them slow`); assert.ok(Math.hypot(who.x-to.x,who.z-to.z)<0.25);
+  }
+  const who = { x:0,z:0,heading:0,speed:3,height:0 }; for (let i=0;i<120;i++) assert.equal(headFor(who,1/60,[{ x:0,z:-9,turn:0 }],{ talking:true,walker:{ x:1,z:-1 },pace:JOG,solids:[],yard }),false);
+  assert.equal(who.speed,0);
 });

@@ -11,6 +11,7 @@ export function heard(person) {
   while (more) {
     more = false;
     lines.forEach((l,n)=>{ if (!n || l.if) arrive(l.id,[...needs(person.if),...needs(l.if)]); });
+    for (const l of lines) if (sure.has(l.id) && l.next) arrive(l.next,[...needs(person.if),...needs(lines.find(o=>o.id===l.next).if)]);
     for (const l of lines) if (sure.has(l.id)) for (const r of l.replies) if (r.to) arrive(r.to,[...sure.get(l.id),...needs(r.if),...needs(r.set)]);
   }
   return sure;
@@ -76,7 +77,7 @@ export function createMap({ places,story,pick,write,close,change }) {
   function chart(person) {
     const lines = person.talk ?? [], sure = heard(person), column = new Map(), boxes = new Map(), links = [];
     let now = lines.filter((l,n)=>!n || l.if);
-    for (let c=0;now.length;c++) { for (const l of now) column.set(l.id,c); now = lines.filter(l=>!column.has(l.id) && now.some(o=>o.replies.some(r=>r.to===l.id))); }
+    for (let c=0;now.length;c++) { for (const l of now) column.set(l.id,c); now = lines.filter(l=>!column.has(l.id) && now.some(o=>o.next===l.id || o.replies.some(r=>r.to===l.id))); }
     const last = Math.max(0,...column.values())+1, columns = [];
     lines.forEach((line,n)=>{
       const lost = !sure.has(line.id), says = button(`${n+1}. ${line.sound ? '♪ ' : ''}${line.says || '…'}`,()=>write(n));
@@ -85,6 +86,7 @@ export function createMap({ places,story,pick,write,close,change }) {
           const row = el('div',{ className:'answer',textContent:(r.sound ? '♪ ' : '')+(r.says || '…') }); if (r.if) row.append(el('small',{ textContent:'Offered '+condition(r.if) })); if (r.set) row.append(el('small',{ textContent:'Sets: '+nameOf(r.set) }));
           if (r.to) links.push([row,line.id,r.to]); return row;
         }));
+      if (line.next) { const row = el('div',{ className:'answer' },el('small',{ textContent:'The next time' })); box.append(row); links.push([row,line.id,line.next]); }
       boxes.set(line.id,box); (columns[lost ? last : column.get(line.id)] ??= []).push(box);
     });
     const svg = document.createElementNS('http://www.w3.org/2000/svg','svg'), box = el('div',{ className:'chart' },svg,...columns.filter(Boolean).map(c=>el('div',{ className:'column' },...c)));

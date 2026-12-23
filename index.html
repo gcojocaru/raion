@@ -43,6 +43,8 @@ background:radial-gradient(circle at 24px 50%,#77716a 0 3px,#14222c 3.5px 6px,#0
 #start #press{position:absolute;left:72px;bottom:56px;margin:0;font-size:22px;font-weight:600;animation:press 2.6s ease-in-out infinite}body:not(.ready.hush) #press{display:none}@keyframes press{50%{opacity:.35}}
 #start nav button{padding:10px 18px;text-align:left;font-size:22px;border-radius:0 3px 3px 0;box-shadow:inset 3px 0 #0000}#start nav button:is(:hover,:focus){outline:0;background:#ffffff14;box-shadow:inset 3px 0 #ee9a63}
 #start nav small{display:block;font-size:14px;font-weight:500;color:#e9e2d2b3}
+/* The day a chapter plays on, white on black over everything. */
+.titled #loading{z-index:3;background:#0f100f;color:var(--paper);align-content:center;gap:6px;text-align:center}#loading :is(b,span,i){display:block}#loading b{font-size:52px;letter-spacing:-.02em;line-height:1.1}#loading span{font-size:20px;font-weight:600;color:#ee9a63}#loading i{margin-top:22px;font-size:17px;color:var(--quiet)}
 [data-mode=start] #loading{place-items:end start;padding:56px 72px;font-size:16px;pointer-events:none}
 button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:11px 15px;cursor:pointer;border-radius:3px}
 select{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:11px 10px;cursor:pointer;border-radius:3px}option{color:#1b1c1b;background:#fff}select:hover,button:hover{background:#ffffff14}button[aria-pressed=true]{background:#ffffff24}:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
@@ -60,7 +62,7 @@ select{font:inherit;font-weight:600;color:inherit;background:none;border:0;paddi
 #panel,#bar,#hud,#place,#place+p{transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .5s}
 body:is(:not([data-mode=create]),.flying) #panel{transform:translateX(100%)}body:is(:not([data-mode=create]),.flying) :is(#bar,#place,#place+p){opacity:0;pointer-events:none}[data-mode=walk] #hud{opacity:1;pointer-events:auto}
 [data-mode=walk].quiet #hud:not(:has(:focus-visible)){opacity:0}
-body:not([data-mode=walk]) :is(#track,#journal,#pockets,#buletin,#hint,#done){display:none}#hint:empty{display:none}
+body:not([data-mode=walk]) :is(#track,#journal,#pockets,#buletin,#hint,#done,#got){display:none}:is(#hint,#got):empty{display:none}
 #hint{position:fixed;left:50%;top:26px;transform:translateX(-50%);margin:0;padding:9px 15px;max-width:max(300px,calc(100vw - 720px));font-weight:600;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px}
 @media(max-width:1030px){#hint{top:150px}}
 /* The open journal or the inventory covers the left, so the hint moves over. The buletin is wider. */
@@ -71,6 +73,8 @@ body:has(:is(#journal,#pockets):not([hidden])) #hint{left:calc(50% + 202px);max-
 .stamp{display:inline-block;margin-left:12px;padding:1px 8px;border:2px solid;border-radius:4px;color:#b0382b;font-size:13px;font-weight:800;font-style:normal;letter-spacing:1.5px;text-transform:uppercase;transform:rotate(-8deg);opacity:.82;mix-blend-mode:multiply}:is(#done,#report) .stamp{animation:stamp .14s .42s cubic-bezier(.5,0,1,.6) backwards}
 @keyframes slip{from{transform:translateY(-150%) rotate(5deg)}}@keyframes stamp{from{transform:rotate(-2deg) scale(2.8);opacity:0}}@keyframes jolt{40%{transform:translateY(3px) rotate(-1.9deg)}}
 @media(max-width:1030px){#done{top:150px}}
+/* Somebody has given the hero something: it comes in from the side of the screen. */
+#got{position:fixed;right:32px;top:26px;display:flex;align-items:center;gap:14px;padding:10px 18px 10px 12px;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px;pointer-events:none;animation:got .4s cubic-bezier(.2,.8,.3,1)}#got img{width:52px;height:52px}#got p{margin:0}#got small{display:block;color:#ee9a63;font-weight:600}#got b{font-size:17px}@keyframes got{from{transform:translateX(120%)}}
 /* While someone speaks there is only them and their words. The hint stands in the other corner. */
 body:has(#talk:not([hidden])) #hint{left:auto;right:32px;top:auto;bottom:28px;transform:none}body:has(#talk:not([hidden])) #hud{opacity:0;pointer-events:none}body:has(#talk:not([hidden])) :is(#track,#journal,#pockets,#buletin){display:none}
 #track{position:fixed;left:32px;top:26px;width:min(300px,calc(100vw - 64px));padding:8px 12px;border-radius:5px;background:#1b1c1ba6;transition:opacity .5s;pointer-events:none}#track b{display:block;color:#ee9a63}.quiet #track{opacity:0}
@@ -103,11 +107,11 @@ body:has(#talk:not([hidden])) #hint{left:auto;right:32px;top:auto;bottom:28px;tr
 .paper button{position:relative;border:1px solid #23366f66;margin-top:18px}.paper button:hover{background:#23366f1a}.paper :focus-visible{outline-color:#23366f}
 #report{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:26px 28px 26px 66px}#report::backdrop{background:#0b0c0be0}
 #report dl{margin:18px 0}#report dl div{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid #23366f33}#report dd{margin:0}#report dd b{display:block;font-size:17px}#report i{opacity:.8}
-#report .title{font-size:17px}#report .title .stamp{transform:rotate(-3deg);font-size:22px;letter-spacing:.5px;text-transform:none;border-width:3px;padding:2px 12px}.ways{position:relative;display:flex;gap:10px;flex-wrap:wrap}#report .ways button:first-child{background:#23366f;color:#fff}
+#report .title{font-size:17px}#report .title .stamp{transform:rotate(-3deg);font-size:22px;letter-spacing:.5px;text-transform:none;border-width:3px;padding:2px 12px}#report .day{text-align:right}#report .line{margin-top:14px;font:italic 20px/1.4 Georgia,"Times New Roman",serif}.ways{position:relative;display:flex;gap:10px;flex-wrap:wrap}#report .ways button:first-child{background:#23366f;color:#fff}
 #fps{position:fixed;left:8px;top:4px;z-index:9;margin:0;font:12px/1.4 ui-monospace,Menlo,monospace;pointer-events:none;text-shadow:0 1px 3px #000}
 #menu,#again{width:min(380px,calc(100vw - 24px));padding:20px 22px 22px;background:#1b1c1bf2;color:var(--paper);border:1px solid var(--edge);border-radius:5px;box-shadow:0 10px 50px #000a}#menu::backdrop,#again::backdrop{background:#0b0c0b59}
 #menu h2,#again h2{margin:0 0 8px;font-size:21px;letter-spacing:-.3px}#menu .row{display:flex;align-items:center;justify-content:space-between;min-height:54px;border-bottom:1px solid var(--edge);font-weight:600}#menu .row label{flex:1;padding:12px 0;cursor:pointer}#menu .row .group{background:none;padding:0}
-#menu kbd{margin-left:6px;padding:1px 6px;font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--quiet);border:1px solid var(--edge);border-radius:3px}#version{color:var(--quiet)}
+#fixed{margin:10px 0 12px;color:var(--quiet)}#menu .row:has(:disabled){opacity:.5}#menu :disabled{cursor:default}#menu kbd{margin-left:6px;padding:1px 6px;font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--quiet);border:1px solid var(--edge);border-radius:3px}#version{color:var(--quiet)}
 #menu [role=switch]{appearance:none;width:42px;height:24px;margin:0;border-radius:12px;background:radial-gradient(circle at 12px 50%,var(--paper) 8px,#0000 8.5px) #ffffff2e;cursor:pointer}#menu [role=switch]:checked{background:radial-gradient(circle at 30px 50%,#fff 8px,#0000 8.5px) var(--rust)}
 #menu form button,#again button:first-child{width:100%;margin-top:18px;background:var(--rust);color:#fff}#menu form button:hover,#again button:first-child:hover{background:#d56d36}#quit,#sure{width:100%;margin-top:8px}#again p{margin:0}
 #near{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px;margin:0;padding:9px 15px;font-weight:600}#near:empty{display:none}
@@ -136,12 +140,13 @@ body:has(#talk:not([hidden])) #hint{left:auto;right:32px;top:auto;bottom:28px;tr
 <dialog id="menu" aria-labelledby="menu-title"><h2 id="menu-title">Meniu</h2>
 <div class="row"><span>Momentul zilei <kbd>T</kbd></span><div class="group" role="group" aria-label="Momentul zilei"><button data-time="day">Zi</button><button data-time="evening">Seară</button></div></div>
 <div class="row"><label for="weather">Vremea <kbd>E</kbd></label><div class="group"><select id="weather"></select></div></div>
+<p id="fixed" hidden>Pînă la sfîrșitu’ capitolului, ceasu’ și vremea le hotărăște povestea.</p>
 <div class="row"><label for="sound">Sunet <kbd>M</kbd></label><input type="checkbox" role="switch" id="sound" checked></div>
 <div class="row"><label for="show-fps">Cadre pe secundă <kbd>P</kbd></label><input type="checkbox" role="switch" id="show-fps"></div>
 <div class="row"><span>Versiune</span><output id="version"></output></div>
 <form method="dialog"><button id="resume">Înapoi în joc</button></form><button id="quit" data-start>Ecranul de start</button></dialog>
 <dialog id="again" aria-labelledby="again-title"><h2 id="again-title">Poveste nouă?</h2><p>Tot ce-ai făcut pînă amu se pierde.</p><form method="dialog"><button>Nu, rămîn</button><button id="sure">Da, de la capăt</button></form></dialog>
 <p id="near" role="status"></p><section id="talk" aria-label="Conversație" aria-live="polite" hidden></section>
-<p id="hint" role="status"></p><div id="done" class="paper" role="status"></div><div id="track"></div><section id="journal" class="paper journal" aria-label="Jurnal" hidden></section><section id="pockets" class="inventory" aria-label="Inventar" hidden></section><section id="buletin" class="buletin" aria-label="Buletin" hidden></section><dialog id="report" class="paper" aria-label="Capitolul 1"></dialog>
+<p id="hint" role="status"></p><div id="done" class="paper" role="status"></div><div id="got" role="status"></div><div id="track"></div><section id="journal" class="paper journal" aria-label="Jurnal" hidden></section><section id="pockets" class="inventory" aria-label="Inventar" hidden></section><section id="buletin" class="buletin" aria-label="Buletin" hidden></section><dialog id="report" class="paper" aria-label="Capitolul 1"></dialog>
 <script type="module" src="./main.js"></script>
 </body></html>

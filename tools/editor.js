@@ -246,14 +246,17 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     const lines = person.talk ?? [], redraw = edit => { change(null,edit); drawTalk(box,person); };
     const caption = line => `Goes to ${lines.indexOf(line)+1}. ${line.says.slice(0,34) || '…'}`;
     const newLine = () => { const line = { id:nextId(lines),says:'',replies:[] }; (person.talk ??= []).push(line); return line; };
+    // Which line opens the talk once this one has. At the end of such a row a person has no more to say.
+    const nextSelect = (line,n) => { const next = el('select',{ ariaLabel:`What opens the talk after line ${n+1}` },new Option('The next time: no other line',''),...lines.filter(l=>l!==line).map(l=>{ const o = new Option('The next time: '+caption(l),l.id); o.dataset.lead = 'The next time: '; return o; })); next.value = line.next ?? ''; next.onchange = () => redraw(()=>{ if (next.value) line.next = next.value; else delete line.next; }); return next; };
     box.replaceChildren(...lines.map((line,n)=>{
       const says = el('textarea',{ rows:2,value:line.says,ariaLabel:`Line ${n+1}`,placeholder:`What ${person.name} says` });
-      says.oninput = () => { change('says'+line.id,()=>{ line.says = says.value; }); for (const o of box.querySelectorAll('option')) if (o.value===line.id) o.textContent = caption(line); };
+      says.oninput = () => { change('says'+line.id,()=>{ line.says = says.value; }); for (const o of box.querySelectorAll('option')) if (o.value===line.id) o.textContent = (o.dataset.lead ?? '')+caption(line); };
       return el('div',{ className:'line' },
         el('h3',{ textContent:n ? `Line ${n+1}` : 'Line 1, the start' },button('Delete',()=>redraw(()=>{
-          person.talk = lines.filter(l=>l!==line); for (const l of person.talk) for (const r of l.replies) if (r.to===line.id) delete r.to; delete person.talk[0]?.if; if (!person.talk.length) delete person.talk;
+          person.talk = lines.filter(l=>l!==line); for (const l of person.talk) { if (l.next===line.id) delete l.next; for (const r of l.replies) if (r.to===line.id) delete r.to; } delete person.talk[0]?.if; if (!person.talk.length) delete person.talk;
         }),{ ariaLabel:`Delete line ${n+1}` })),says,sounds.control({ person,of:line,n }),
         ...(n ? [flagSelect(line,'if','Reached only through replies',{ 'Opens the talk if: ':'','Opens the talk unless: ':'!' },`When line ${n+1} opens the talk`)] : []),
+        nextSelect(line,n),
         ...line.replies.map((reply,m)=>{
           const answer = el('input',{ value:reply.says,ariaLabel:`Reply ${m+1} to line ${n+1}`,placeholder:'What the player answers' }); answer.oninput = () => change('reply'+line.id+m,()=>{ reply.says = answer.value; });
           const to = el('select',{ ariaLabel:`Where reply ${m+1} leads` },new Option('Ends the conversation',''),...lines.map(l=>new Option(caption(l),l.id)),new Option('Goes to a new line','new')); to.value = reply.to ?? '';

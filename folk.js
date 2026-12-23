@@ -5,17 +5,31 @@ import { createCharacter, growCharacter } from './character/character-three.js';
 import { hold } from './character/held.js';
 import { low } from './character/acts.js';
 import { stairAt } from './world/stair-plan.js';
-import { holds } from './talk.js';
+import { holds, opening } from './talk.js';
 import { moodOf } from './mood.js';
-import { stroll } from './walk.js';
+import { stroll, headFor, STROLL, JOG, BODY } from './walk.js';
 
 export function createFolk(scene,solids,story,yard) {
   const all = new Map(), grown = new Map();
   // Two entries with one name are one person in two places: they turn up in the second once they have left the first.
   const leaving = (one,name) => one.here && one.person.name===name && !holds(one.person.if,story);
   const due = ({ person }) => holds(person.if,story) && !(person.if && [...all.values()].some(o=>leaving(o,person.name)));
+  const home = ({ x,z,turn }) => ({ x,z,heading:turn,speed:0,height:stairAt(x,z).height,stop:0,wait:10,pace:0 });
+  // Whoever has to leave the first place for the second goes there on foot. This is the entry they go to.
+  const next = one => one.here && one.person.if && !holds(one.person.if,story) && [...all.values()].find(o=>o!==one && o.person.name===one.person.name && holds(o.person.if,story)) || null;
+  // There it takes over their body, so nothing jumps. Everybody who changes places waits for the last one: Andrei does not know that Ira comes before she is there.
+  function arrive() {
+    const movers = [...all.values()].filter(next); if (!movers.every(o=>o.ready)) return;
+    for (const one of movers) {
+      const to = next(one); for (const k of ['character','held','toward','raise','care','age','smile','brow','open','wide']) [one[k],to[k]] = [to[k],one[k]];
+      to.at = { ...home(to.person),x:one.at.x,z:one.at.z,heading:one.at.heading }; one.at = home(one.person); one.ready = false;
+      to.held = hold(to.character,to.held,to.person.act); one.held = hold(one.character,one.held,one.person.act); stand(one); stand(to); settle(one,false); settle(to,true);
+    }
+  }
   // Whoever is away neither shows nor stands in the way.
   function settle(one,here = due(one)) {
+    // The story began anew while they were on their way.
+    if (one.at.leg!==undefined && !next(one)) { one.at = home(one.person); one.ready = false; stand(one); }
     if (one.here===here) return;
     one.here = one.character.root.visible = here;
     if (here) solids.push(one.solid); else solids.splice(solids.indexOf(one.solid),1);
@@ -36,16 +50,20 @@ export function createFolk(scene,solids,story,yard) {
         one = { character:grown.get(person.id) ?? createCharacter(person.look,{ shadows:true }),solid:{ r:0.26 },here:false,toward:0,raise:0,care:0,age:all.size*41.3,smile:0,brow:0,open:0,wide:0.5 };
         one.character.advance(all.size*41.3,{ speed:0 }); scene.add(one.character.root); all.set(person.id,one); grown.delete(person.id);
       }
-      const { x,z,turn } = one.person = person;
+      one.person = person;
       // `at` is where they are by now. The editor keeps what is in `person`, and there everybody stands where their round begins.
-      if (everyone || !one.at) one.at = { x,z,heading:turn,speed:0,height:stairAt(x,z).height,stop:0,wait:10,pace:0 };
+      if (everyone || !one.at) one.at = home(person);
       one.character.setAppearance(person.look); one.held = hold(one.character,one.held,person.act); stand(one); settle(one,everyone || undefined);
     }
   }
   function stand({ character:{ root },at:{ x,z,height,heading },solid }) { root.position.set(x,height,z); root.rotation.y = heading; Object.assign(solid,{ x,z }); }
   // Goes on with their round, in sight or not.
   function go(one,delta,walker,talking) {
-    const { person,at,solid } = one, stops = person.walk ? [person,...person.walk] : [person]; if (!one.here) return;
+    const { person,at,solid } = one, stops = person.walk ? [person,...person.walk] : [person], to = next(one); if (!one.here) return;
+    if (to) {
+      const { way = [] } = to.person, others = solids.filter(s=>s!==solid); if (walker) others.push({ x:walker.x,z:walker.z,r:BODY });
+      one.ready = headFor(at,delta,[...way,to.person],{ talking,walker,pace:way.length ? JOG : STROLL,solids:others,yard }); stand(one); return arrive();
+    }
     stroll(at,delta,stops,{ walker,talking:talking && !low(person.act),solids:person.walk && solids.filter(s=>s!==solid),yard }); stand(one);
   }
   // Where they look, [yaw, pitch], as far as a neck goes: at the hero, the more often the closer, at whoever is in a talk (`speaker`) or talks with their hands beside
@@ -73,11 +91,11 @@ export function createFolk(scene,solids,story,yard) {
     // An open mouth smiles less, or the two together would tear it wide.
     advance(delta,{ speed:at.speed,act:person.act ?? 'stand',heed:[one.toward,one.care,one.raise],smile:one.smile*(1-0.4*one.open)+0.7*(one.wide-0.5)*Math.min(1,3*one.open),focus:one.brow,jaw:one.open });
   }
-  // Whoever has something to say and stands within reach.
+  // Whoever still has something to say and stands within reach.
   function near(x,z,reach = 2) {
     let best = null;
-    for (const { person,here,at } of all.values()) { const d = Math.hypot(at.x-x,at.z-z); if (here && d<reach && person.talk?.length) { best = person; reach = d; } }
+    for (const { person,here,at } of all.values()) { const d = Math.hypot(at.x-x,at.z-z); if (here && d<reach && person.talk?.length && opening(person,story)) { best = person; reach = d; } }
     return best;
   }
-  return { all,grow,show,settle,go,live,near,where:person=>all.get(person.id).at };
+  return { all,grow,show,settle,go,next,live,near,where:person=>all.get(person.id).at };
 }
