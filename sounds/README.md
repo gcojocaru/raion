@@ -2,7 +2,7 @@
 
 The recordings in the table are in the public domain and come from Wikimedia Commons. They are cut, filtered to take out rumble, and set to
 the same loudness. The loops are faded into themselves, with a quarter of a second more on both ends. The wind, the
-leaves, the trolleybus, the light switches, the match, the paper of the journal, the pencil and the little tunes of a finished errand are made in `world/sound.js`.
+leaves, the trolleybus, the light switches, the ticking of the clock, the match, the paper of the journal, the pencil and the little tunes of a finished errand are made in `world/sound.js`.
 
 | File | Recording | By |
 |---|---|---|
@@ -27,6 +27,8 @@ each other, `hinge.mp3` a dry hinge and `shut.mp3` the door falling shut. Each h
 
 So was the water in its bathroom: `pee.mp3` runs into the toilet, `splatter.mp3` lands beside it and `tap.mp3` fills the basin. These three are loops, and their
 lengths are in `RUNS` in `world/sound.js`. `flush.mp3` is the cistern, and `pipes.mp3` the hot tap, which has only air to give.
+
+`bell.mp3`, the doorbell of every flat, was made there too: one long press of a buzzer. So was `yawn.mp3`, the hero waking up before dawn.
 
 The music of the start screen, `title.mp3`, was made with ElevenLabs too (`eleven_music_v2_5`), and is not in the public domain either. It is a loop of 16 bars
 at 60 beats a minute. To put another in its place, keep a quarter of a second more on both ends, and write its length in `LOOPS` in `world/sound.js`.

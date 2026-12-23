@@ -5,9 +5,12 @@ import { Stock, surface } from './stock.js';
 import { FITTINGS } from './fittings.js';
 import { createCandles } from './candles.js';
 import { createBath } from './bathroom.js';
+import { createClock } from './clock.js';
+import { BEDDING } from './bed.js';
+import { DOORWAY, LEAF, GLASS_AT, TACKS } from './doors.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { makeTex } from './world-kit.js';
-import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, RADIO, TALL, HEAD, DEEP, place } from './flat-plan.js';
+import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, TALL, HEAD, DEEP, place } from './flat-plan.js';
 
 const names = Object.keys(ROOMS), f = v => v.toFixed(3), vec = list => `vec${list.length}(${list.map(f)})`;
 const table = (type,name,rows) => `const ${type} ${name}[${rows.length}] = ${type}[](${rows.map(vec)});`;
@@ -38,6 +41,7 @@ const BATH = names.indexOf('bath');
 
 const DECLARE = `
   uniform float lights[${names.length}]; uniform vec4 fire[${BURNING.length}]; uniform vec3 who, liquid; uniform vec2 bowl; uniform float tuned, dial;
+  const vec3 LUME = vec3(0.11,0.34,0.15);
   ${table('vec3','MID',names.map(n=>{ const [a0,a1,b0,b1] = ROOMS[n]; return [(a0+a1)/2,TALL/2,(b0+b1)/2]; }))}
   ${table('vec3','HALF',names.map(n=>{ const [a0,a1,b0,b1] = ROOMS[n]; return [(a1-a0)/2,TALL/2,(b1-b0)/2]; }))}
   ${table('vec4','LAMP',names.map(n=>LAMPS[n]))}
@@ -144,7 +148,9 @@ function materials(hung = false) {
       paint *= 1.0-0.8*step(0.122,p2.y)*step(p2.y,0.138)*step(0.01,min(p2.x,0.11-p2.x))*smoothstep(0.35,0.5,grain(vec2(p2.x*230.0,3.0)));` }),
     metal:inside({ hung,rough:0.3,age:'paint *= 0.8+0.3*grain(at*30.0);' }),
     cloth:inside({ ...both('rough_linen'),size:0.3,depth:1.4,rough:0.97,age:'paint *= 0.86+0.22*cloud(at*6.0);' }),
-    plaid:inside({ ...both('wool_boucle'),size:0.5,depth:1.4,rough:1,age:own }),
+    // Bedding. Its folds are in the shape itself (bed.js), and the light they keep out in vFace.x.
+    linen:inside({ ...both('rough_linen'),size:0.22,strength:0.45,depth:0.5,rough:0.95,age:'paint *= vFace.x*vFace.x*(0.95+0.08*cloud(at*5.0));' }),
+    wool:inside({ ...both('wool_boucle'),size:0.5,depth:1.4,rough:1,age:own+' paint *= vFace.x*vFace.x;' }),
     leather:inside({ hung,...both('brown_leather'),size:0.45,depth:1.4,rough:0.45 }),
     // Glass shades and bulbs. extra: how bright, and in which room.
     bulb:inside({ rough:0.3,extra:true,age:'glow = paint*vec3(1.0,0.72,0.42)*vExtra.x*max(0.0,live)*lights[int(vExtra.y+0.5)];' }),
@@ -193,8 +199,17 @@ const pencil = () => {
   return inside({ transparent:true,depthWrite:false,rough:0.5,declare:DECLARE+'uniform sampler2D marks;',uniforms:{ ...LIVE,marks:{ value:map } },age:'paint = vec3(0.05,0.052,0.06); diffuseColor.a = texture2D(marks,vFace).a*(0.5+0.45*grain(at*900.0));' });
 };
 
+// A picture drawn here, laid over the thing it belongs to: the face of the clock and the page of the calendar. What is painted pale green in it glows in the dark.
+const sheet = map => inside({ transparent:true,depthWrite:false,rough:0.5,declare:DECLARE+'uniform sampler2D marks;',uniforms:{ ...LIVE,marks:{ value:map } },age:'vec4 drawn = texture2D(marks,vFace); paint = drawn.rgb*(0.92+0.1*cloud(at*9.0)); glow = LUME*smoothstep(0.04,0.12,drawn.g-drawn.r); diffuseColor.a = drawn.a;' });
+// One page for every day: „Marți, 21 noiembrie”. Sundays are red.
+const PAGE = [360,480], page = (c,day) => {
+  const [w,h] = PAGE, [week,date] = day.split(', '), [number,month] = date.split(' '), line = (text,size,y) => { c.font = `700 ${size}px "Helvetica Neue",Arial,sans-serif`; c.fillText(text,w/2,y,w-40); };
+  c.fillStyle = '#ebe4d0'; c.fillRect(0,0,w,h); c.fillStyle = week==='Duminică' ? '#a3271c' : '#221d19'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  line(month.toUpperCase(),46,74); c.fillRect(30,94,w-60,4); line(number,256,330); c.fillRect(30,374,w-60,4); line(week.toUpperCase(),50,438);
+};
+
 export function buildFlat(heard) {
-  const group = new THREE.Group(), s = new Stock({ ...materials(),pencil:pencil() },FITTINGS), own = new Stock(materials(true)).at(-0.51,0.045), white = '#ddd8ca', wood = '#7a4426', grey = '#c2c8c6';
+  const paper = makeTex(...PAGE,()=>{}), group = new THREE.Group(), s = new Stock({ ...materials(),pencil:pencil(),page:sheet(paper) },{ ...FITTINGS,...BEDDING,...DOORWAY }), own = new Stock(materials(true),DOORWAY).at(-0.5,0.036), white = '#ddd8ca', wood = '#7a4426', grey = '#c2c8c6';
   const at = (a,b,turn = 0,y = 0) => { const [x,z] = place(a,b); return s.at(x,z,turn,HOME.height+y); };
   // A saucer, the candle and its wick. The flame is in candles.js.
   const candle = room => { const [,x,z,y] = STANDS[room]; s.add('tube','enamel',[x,y+0.004,z],[0.09,0.008,0.09],white); s.add('cone','enamel',[x,y+0.01,z],[0.14,0.012,0.14],white,[Math.PI,0,0]); s.add('candle','wax',[x,y+0.014,z],[1,1,1],'#e6dcc0'); s.bar('paint',[x,y+0.142,z],[x+0.001,y+0.157,z],0.003,'#1c1815'); };
@@ -218,13 +233,14 @@ export function buildFlat(heard) {
   // Door frames, and the doors themselves standing open against the wall.
   for (const [a0,a1,b0,b1,,top] of DOORS) if (top===HEAD) {
     const across = a1-a0<b1-b0, wide = across ? b1-b0 : a1-a0; at((a0+a1)/2,(b0+b1)/2,across ? Math.PI/2 : 0);
-    for (const e of [-1,1]) s.box('paint',[e*(wide/2-0.012),top/2,0],[0.024,top,0.13],white); s.box('paint',[0,top-0.012,0],[wide,0.024,0.13],white); s.box('paint',[0,0.008,0],[wide,0.016,0.12],'#6e4527');
-    for (const z of [-0.058,0.058]) { for (const e of [-1,1]) s.box('paint',[e*(wide/2+0.03),(top+0.06)/2,z],[0.07,top+0.06,0.018],white); s.box('paint',[0,top+0.03,z],[wide,0.07,0.018],white); }
+    for (const e of [-1,1]) s.box('paint',[e*(wide/2-0.012),top/2,0],[0.024,top,0.11],white); s.box('paint',[0,top-0.012,0],[wide,0.024,0.11],white); s.box('paint',[0,0.008,0],[wide,0.016,0.12],'#6e4527');
+    for (const e of [-1,1]) s.add('casing'+Math.round(100*wide),'paint',[0,0,e*0.049],[1,1,1],white,[0,e<0 ? Math.PI : 0,0]);
   }
-  for (const [a,b,turn,w,glazed] of [[1.735,0.53,Math.PI/2,0.72,0],[2.945,0.86,Math.PI/2,0.82,1],[1.43,2.945,Math.PI,0.78,1],[6.245,3.0,Math.PI/2,0.78,0]]) {
-    at(a,b,turn).box('paint',[0,1.02,0],[w,2.02,0.036],white); s.box('paint',[0,0.42,0.02],[w-0.24,0.54,0.012],'#d3cdbd');
-    if (glazed) { s.box('ribbed',[0,1.38,0.02],[w-0.24,1.08,0.012],'#b9c2ba'); for (const e of [-1,1]) s.box('paint',[e*(w/2-0.11),1.38,0.025],[0.025,1.12,0.02],white); } else s.box('paint',[0,1.38,0.02],[w-0.24,1.08,0.012],'#d3cdbd');
-    s.add('ball','metal',[w/2-0.06,1,0.05],[0.05,0.05,0.05],'#b59a5a');
+  // Each leaf by its hinge at the edge of the doorway, folded back over the casing: `way` it lies along the wall, and how far it stands off.
+  for (const [kind,a,b,turn,way,off] of [['bath',1.722,0.972,Math.PI/2,-1,0],['living',2.922,1.322,Math.PI/2,-1,0.07],['glazed',1.872,2.922,Math.PI,1,0.07],['plain',6.222,2.528,Math.PI/2,1,0.07]]) {
+    const [w,,t] = LEAF[kind], pane = GLASS_AT[kind], brass = '#b59a5a', grip = way*(w-0.052), [near,far] = way>0 ? ['leverLeft','leverRight'] : ['leverRight','leverLeft'];
+    at(a,b,turn-way*off).add(kind+'Leaf','paint',[way*w/2,0.02,t/2],[1,1,1],white); if (pane) s.box('ribbed',[way*w/2,0.02+(pane[1]+pane[2])/2,t/2],[pane[0],pane[2]-pane[1],0.005],'#b9c2ba');
+    s.add(near,'metal',[grip,1,t],[1,1,1],brass); s.add(far,'metal',[grip,1,0],[1,1,1],brass,[0,Math.PI,0]); for (const y of [0.24,1.8]) s.add('barrel','metal',[0,y,-0.002],[1,1,1],brass);
   }
   WINDOWS.forEach((a,i)=>casement(a,['kitchen','living','bedroom'][i]));
 
@@ -258,8 +274,9 @@ export function buildFlat(heard) {
   }
 
   // The hall: the front door from this side, its lamp, the meter. A flat has two doors, one behind the other: this one opens into the hall.
-  own.box('paint',[0,1.06,-0.02],[1.02,2.12,0.05],'#5a3320'); own.box('leather',[0,1.03,-0.055],[0.9,2.02,0.05],'#4b2f26'); for (let r=0;r<5;r++) for (let k=0;k<3;k++) own.add('ball','metal',[-0.3+0.3*k,0.25+0.4*r,-0.082],[0.022,0.022,0.012],'#b59a5a');
-  own.box('metal',[-0.38,1.02,-0.095],[0.07,0.2,0.04],'#8b8578'); own.bar('metal',[-0.38,1.05,-0.13],[-0.26,1.05,-0.13],0.02,'#b2a082'); own.box('metal',[-0.36,1.36,-0.095],[0.13,0.09,0.045],'#4c4a45'); own.add('ball','metal',[0,1.52,-0.084],[0.03,0.03,0.015],'#c5ae78');
+  own.box('paint',[0,1.045,-0.021],[1,2.046,0.03],'#5a3320'); own.add('quilt','leather',[0,0.055,-0.036],[1,1,1],'#4b2f26',[0,Math.PI,0]); for (const [x,y] of TACKS) own.add('ball','metal',[x,y+0.055,-0.038],[0.017,0.017,0.01],'#b59a5a');
+  own.box('metal',[-0.44,0.975,-0.045],[0.046,0.21,0.03],'#8b8578'); own.add('leverLeft','metal',[-0.44,1.02,-0.06],[1,1,1],'#b2a082',[0,Math.PI,0]); own.box('metal',[-0.41,1.36,-0.07],[0.13,0.09,0.07],'#4c4a45'); own.add('ball','metal',[0,1.52,-0.055],[0.03,0.03,0.02],'#c5ae78');
+  at(2.25,0,Math.PI).add('casing100','paint',[0,0,0],[1,1,1],'#5a3320'); for (const y of [0.24,1.05,1.86]) s.add('barrel','metal',[-0.503,y,0.036],[1.2,1.2,1.2],'#8b8578');
   at(2.25,0).box('cloth',[0,0.012,-0.42],[0.7,0.02,0.4],'#4d463c');
   at(2.25,0,Math.PI).box('enamel',[0,2.33,0.07],[0.2,0.28,0.13],'#25231f'); s.box('enamel',[0,2.38,0.136],[0.15,0.05,0.006],'#d8d2c0'); for (const e of [-1,1]) s.add('tube','enamel',[e*0.17,2.31,0.05],[0.05,0.09,0.05],white,[Math.PI/2,0,0]);
   s.bar('paint',[0.1,2.33,0.03],[0.5,2.52,0.03],0.016,'#3a342c');
@@ -369,8 +386,10 @@ export function buildFlat(heard) {
     sofa() { const tone = '#7d5a38'; s.box('cloth',[0,0.2,0.04],[1.7,0.2,0.8],'#5a4028'); for (const e of [-1,1]) { s.box('cloth',[e*0.425,0.36,0.09],[0.84,0.17,0.7],tone); s.box('cloth',[e*0.425,0.62,-0.3],[0.84,0.5,0.17],tone,[-0.16,0,0]); s.box('polish',[e*0.92,0.54,0.02],[0.055,0.06,0.78],wood); s.box('cloth',[e*0.92,0.32,0.02],[0.05,0.4,0.74],tone); for (const z of [-0.3,0.36]) polish([e*0.86,0.05,z],[0.05,0.1,0.05]); } },
     table() { polish([0,0.74,0],[0.95,0.028,0.46]); for (const x of [-0.42,0.42]) for (const z of [-0.18,0.18]) polish([x,0.365,z],[0.045,0.73,0.045]); candle('living'); },
     bed() {
-      polish([0,0.6,-0.955],[1.44,0.8,0.04]); polish([0,0.42,0.955],[1.44,0.44,0.04]); for (const e of [-1,1]) polish([e*0.7,0.3,0],[0.03,0.2,1.9]); s.box('cloth',[0,0.4,0],[1.36,0.24,1.86],'#cfc6b2');
-      s.box('plaid',[0,0.5,0.24],[1.4,0.07,1.4]); for (const e of [-1,1]) { s.box('plaid',[e*0.708,0.4,0.24],[0.015,0.24,1.4]); s.add('ball','cloth',[e*0.34,0.58,-0.66],[0.62,0.2,0.48],'#e6e0d2'); }
+      const one = [1,1,1], light = '#8a4f2c'; s.add('head','polish',[0,0,-0.955],one,wood); s.add('headpanel','polish',[0,0,-0.945],one,light); s.add('footboard','polish',[0,0,0.955],one,wood); for (const z of [0.945,0.965]) s.add('footpanel','polish',[0,0,z],one,light);
+      for (const e of [-1,1]) { s.box('polish',[e*0.675,0.3,0],[0.026,0.17,1.88],wood); for (const z of [-0.945,0.945]) s.add('leg','polish',[e*0.67,0,z],one,'#3a2015'); } s.box('polish',[0,0.24,0],[1.32,0.02,1.88],'#5a3a24');
+      s.add('sheet','linen',[0,0,0],one,'#dcd8cc'); s.add('blanket','wool',[0,0,0],one); s.add('lining','linen',[0,0,0],one,'#e4e1d8');
+      s.add('pillow','linen',[-0.34,0.6,-0.67],one,'#e2ded2',[0.2,0.06,0]); s.add('slept','linen',[0.33,0.595,-0.655],one,'#dfe0dc',[0.16,-0.1,0]);
     },
     wardrobe() { polish([0,1.05,-0.01],[1.3,2.0,0.52]); for (let k=0;k<3;k++) { polish([-0.43+0.43*k,1.07,0.26],[0.42,1.9,0.022],'#8a4f2c'); knob(-0.43+0.43*k+(k ? -0.16 : 0.16),1.05,0.28); } for (const e of [-1,1]) polish([e*0.6,0.03,0],[0.06,0.06,0.4]); }
   };
@@ -392,6 +411,10 @@ export function buildFlat(heard) {
     // The wire hangs out of it, cut through, with the copper showing.
     const end = [0.012*Math.sin(i*3+1),y-0.03-long,0.022]; s.bar('enamel',[0,y-0.03,0.012],end,0.005,'#2a2622'); s.bar('metal',end,[end[0]+0.003,end[1]-0.012,0.025],0.002,'#c07a45');
   });
+  // The clock in the bedroom, and in the hall a calendar to tear off, straight ahead as one comes out of the living room.
+  const clock = createClock(inside,sheet), [clockX,clockZ] = place(CLOCK.a,CLOCK.b); clock.root.position.set(clockX,HOME.height+CLOCK.y,clockZ); clock.root.rotation.y = CLOCK.turn; group.add(clock.root);
+  let torn = null; at(CALENDAR.a,CALENDAR.b,CALENDAR.turn,CALENDAR.y).box('paint',[0,0,0.002],[0.165,0.27,0.004],'#7c2f22'); s.box('enamel',[0,-0.02,0.011],[0.12,0.16,0.018],'#e6dfca'); s.box('metal',[0,0.066,0.0125],[0.124,0.012,0.022],'#8b8578'); s.box('page',[0,-0.02,0.0204],[0.12,0.16,0.0004]);
+  s.bar('metal',[0,0.118,0],[0,0.118,0.012],0.006,'#6b625a','tube');
   // The switches, each with a rocker that tips over.
   const rocker = FITTINGS.rocker(), ivory = inside({ rough:0.2,color:'#e2dccb' }), rockers = SWITCHES.map(({ room,a,b,turn })=>{
     at(a,b,turn,1.35).add('plate','enamel',[0,0,0.007],[1,1,1],'#cfc8b4'); const holder = new THREE.Group(), key = new THREE.Mesh(rocker,ivory), [x,z] = place(a,b);
@@ -412,19 +435,21 @@ export function buildFlat(heard) {
   for (const e of [-1,1]) portable.bar('metal',[e*0.12,0.195,0],[e*0.112,0.235,0],0.009,chrome,'tube'); portable.bar('leather',[-0.115,0.236,0],[0.115,0.236,0],0.018,'#4b2f26','tube');
   portable.bar('metal',[-0.135,0.2,-0.03],[-0.255,0.52,-0.03],0.005,chrome,'tube'); portable.add('ball','metal',[-0.255,0.522,-0.03],[0.01,0.01,0.01],chrome);
   portable.build(radio); radio.visible = false; group.add(radio);
-  s.build(group); group.name = 'flat 79'; const door = own.hang(group,[HOME.door+0.51,HOME.height,HOME.near-0.045],[HOME.door,HOME.height+1.05,HOME.near-0.004],[1,2.1]);
+  s.build(group); group.name = 'flat 79'; const door = own.hang(group,[HOME.door+0.5,HOME.height,HOME.near-0.036],[HOME.door,HOME.height+1.045,HOME.near-0.004],[1,2.05]);
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
-  // Until a switch is touched, a room with a window is lit only after dark, the others always.
-  const chosen = {}, dark = dusk => Math.max(0,Math.min(1,(dusk-0.25)/0.65)), wants = (room,dusk) => room in chosen ? +chosen[room] : LOOKS[room] ? dark(dusk) : 1; let evening = 0;
+  // Until a switch is touched, a room with a window is lit only after dark, the others always. Whoever woke up at night finds them all off.
+  const chosen = {}, dark = dusk => Math.max(0,Math.min(1,(dusk-0.25)/0.65)), wants = (room,dusk) => room in chosen ? +chosen[room] : sleeping ? 0 : LOOKS[room] ? dark(dusk) : 1; let evening = 0, sleeping = false;
   const isOn = room => wants(room,evening)>0.5;
-  return { root:group,door,bath,radio,isOn,flip(room) { chosen[room] = !isOn(room); },
+  return { root:group,door,bath,radio,isOn,flip(room) { chosen[room] = !isOn(room); },sleep() { for (const room in chosen) delete chosen[room]; },
     // Tells whether a match was struck just now.
-    step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial }) {
-      evening = dusk; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
+    step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,asleep,day,time }) {
+      evening = dusk; sleeping = asleep; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
       // A bulb warms up and cools down, faster than one can follow but not at once.
       names.forEach((name,i)=>{ lights[i] += (wants(name==='store' ? 'hall' : name,dusk)-lights[i])*(1-Math.exp(-delta*22)); });
       for (const { room,key } of rockers) key.rotation.x += ((isOn(room) ? 0.2 : -0.2)-key.rotation.x)*(1-Math.exp(-delta*40));
       LIVE.tuned.value += (tuned-LIVE.tuned.value)*(1-Math.exp(-delta*16)); LIVE.dial.value += (dial-LIVE.dial.value)*(1-Math.exp(-delta*3.5));
+      if (day!==torn) { torn = day; page(paper.image.getContext('2d'),day); paper.needsUpdate = true; }
+      clock.show(time);
       bath.step(delta,{ walker,yaw,pitch });
       return candles.step(delta,{ dusk,live:power[ENTRY.line],walker,camera,calm });
     } };

@@ -158,6 +158,36 @@ export default {
       "chapter": 2
     },
     {
+      "id": "sugar_wanted",
+      "name": "Liuba wants sugar",
+      "quest": "Zahăru’, care nu-i",
+      "note": "Tanti Liuba vrea să facă babă neagră. Zahăr nu-i. Rîndu’ stă sub becu’ din capu’ blocului, la dreapta, ca să nu se vadă că-i rînd.",
+      "gives": "Batista lu’ tanti Liuba. Cu bani și cu nod.",
+      "chapter": 2
+    },
+    {
+      "id": "in_line",
+      "name": "Has a place in the queue, after Andrei",
+      "quest": "Zahăru’, care nu-i",
+      "note": "Îs după Andrei. Înaintea lui tușește cineva. La opt deschid.",
+      "chapter": 2
+    },
+    {
+      "id": "ira_ahead",
+      "name": "Let Ira go in front",
+      "chapter": 2
+    },
+    {
+      "id": "ira_behind",
+      "name": "Ira stands behind",
+      "chapter": 2
+    },
+    {
+      "id": "eight",
+      "name": "It is eight, and the door is about to open (sets itself)",
+      "chapter": 2
+    },
+    {
       "id": "tin",
       "name": "First in the race after the bag: the last tin (sets itself)",
       "chapter": 2
@@ -4269,6 +4299,1188 @@ export default {
       "act": "drink",
       "notes": "Leaves for Moscow every Monday, to work in building. Sandu’s friend. Lets slip where the pillowcase is.",
       "voice": "zCILCMwOsMNLnHI2W9lY"
+    },
+    {
+      "id": "18",
+      "chapter": 2,
+      "name": "Tanti Liuba",
+      "x": 8.6,
+      "z": -31.6,
+      "turn": 0,
+      "height": 5.1,
+      "if": "!sugar_wanted",
+      "look": {
+        "body": "female",
+        "bodyHair": "smooth",
+        "complexion": {
+          "texture": 75,
+          "lines": 90
+        },
+        "hairStyle": "bun",
+        "hair": "#b9b3ab",
+        "skin": "#e3b08c",
+        "iris": "grey",
+        "build": "broad",
+        "height": 156,
+        "face": {
+          "length": -18,
+          "cheeks": 34,
+          "jaw": 24,
+          "chin": -6,
+          "size": -16,
+          "tilt": -26,
+          "brow": -12,
+          "noseWidth": 26,
+          "noseDepth": 18,
+          "mouth": 4,
+          "lips": -30
+        },
+        "jacket": "sheepskin vest",
+        "top": "sweater",
+        "shirt": "#6e2f3a",
+        "bottom": "skirt",
+        "trousers": "#2b2a33",
+        "footwear": "boots",
+        "shoes": "#141111",
+        "hat": "headscarf",
+        "hatColour": "#8a3a2e",
+        "jacketColour": "#4a3020"
+      },
+      "talk": [
+        {
+          "id": "L1",
+          "says": "Nu dormi? Slava Domnului, că de cinci minute sun la ușă.",
+          "replies": [
+            {
+              "says": "Ce s-a întîmplat?",
+              "to": "L2",
+              "sound": "player-ce-s-a-intimplat.mp3"
+            },
+            {
+              "says": "Dormeam, tanti Liuba.",
+              "to": "L3",
+              "sound": "player-dormeam-tanti-liuba.mp3"
+            }
+          ],
+          "next": "L2",
+          "tone": "whispering, tender",
+          "sound": "tanti-liuba-nu-dormi-slava-domnului-ca-de-cinci-mi.mp3"
+        },
+        {
+          "id": "L3",
+          "says": "Ajunge, puiule. Deja-i cinci.",
+          "replies": [
+            {
+              "says": "Ce s-a întîmplat?",
+              "to": "L2",
+              "sound": "player-ce-s-a-intimplat.mp3"
+            }
+          ],
+          "tone": "tenderly, calm",
+          "sound": "tanti-liuba-ajunge-puiule-deja-i-cinci.mp3"
+        },
+        {
+          "id": "L2",
+          "says": "Iurii mi-a zis că azi zahăr nu-i. Eu nici n-am întrebat. Singur mi-a zis. Înțelegi?",
+          "replies": [
+            {
+              "says": "Dacă nu-i, de ce mă trezești?",
+              "to": "L4",
+              "sound": "player-daca-nu-i-de-ce-ma-trezesti.mp3"
+            },
+            {
+              "says": "Va să zică, este.",
+              "to": "L5",
+              "sound": "player-va-sa-zica-este.mp3"
+            }
+          ],
+          "next": "L5",
+          "tone": "conspiratorial, whispering",
+          "sound": "tanti-liuba-iurii-mi-a-zis-ca-azi-zahar-nu-i-eu-nic.mp3"
+        },
+        {
+          "id": "L4",
+          "says": "Cînd nu-i, nu vorbește nimeni. Cînd este, ți se zice la ureche că nu-i.",
+          "replies": [
+            {
+              "says": "Va să zică, este.",
+              "to": "L5",
+              "sound": "player-va-sa-zica-este.mp3"
+            }
+          ],
+          "tone": "calm, patient, as to a child",
+          "sound": "tanti-liuba-cind-nu-i-nu-vorbeste-nimeni-cind-este.mp3"
+        },
+        {
+          "id": "L5",
+          "says": "Băietu’ vine de Anu’ Nou, și vreau să-i fac babă neagră. Acolo intră două pahare de zahăr. Eu am o linguriță.",
+          "replies": [
+            {
+              "says": "Da’ mata nu mergi?",
+              "to": "L6",
+              "sound": "player-da-mata-nu-mergi.mp3"
+            },
+            {
+              "says": "Mă duc eu.",
+              "to": "L7",
+              "sound": "player-ma-duc-eu.mp3"
+            }
+          ],
+          "next": "L7",
+          "tone": "happy, then practical",
+          "sound": "tanti-liuba-baietu-vine-de-anu-nou-si-vreau-sa-i.mp3"
+        },
+        {
+          "id": "L6",
+          "says": "Genunchii iștia nu-s de stat. Vin și eu pe urmă, să văd dacă trăiești.",
+          "replies": [
+            {
+              "says": "Mă duc eu.",
+              "to": "L7",
+              "sound": "player-ma-duc-eu.mp3"
+            }
+          ],
+          "tone": "weary, rubbing her knee",
+          "sound": "tanti-liuba-genunchii-istia-nu-s-de-stat-vin-si-eu.mp3"
+        },
+        {
+          "id": "L7",
+          "says": "Na sumca. Din asta nu se vede nică. Banii-s în batistă. Nu-i număra, că i-am numărat eu.",
+          "replies": [
+            {
+              "says": "Și dacă mă întreabă cineva ce duc?",
+              "to": "L8",
+              "sound": "player-si-daca-ma-intreaba-cineva-ce-duc.mp3"
+            },
+            {
+              "says": "Cît să iau?",
+              "to": "L9",
+              "sound": "player-cit-sa-iau.mp3"
+            }
+          ],
+          "tone": "matter-of-fact, handing things over",
+          "sound": "tanti-liuba-na-sumca-din-asta-nu-se-vede-nica-bani.mp3"
+        },
+        {
+          "id": "L8",
+          "says": "Cartoafe. Tăți duc cartoafe.",
+          "replies": [
+            {
+              "says": "Cartoafe. Poneal.",
+              "set": "sugar_wanted",
+              "sound": "player-cartoafe-poneal.mp3"
+            }
+          ],
+          "tone": "deadpan, instantly",
+          "sound": "tanti-liuba-cartoafe-tati-duc-cartoafe.mp3"
+        },
+        {
+          "id": "L9",
+          "says": "Cît dau. Numai să nu-ți pierzi rîndu’.",
+          "replies": [
+            {
+              "says": "Nu-l pierd.",
+              "set": "sugar_wanted",
+              "sound": "player-nu-l-pierd.mp3"
+            }
+          ],
+          "tone": "stern, firmly",
+          "sound": "tanti-liuba-cit-dau-numai-sa-nu-ti-pierzi-rindu.mp3"
+        }
+      ],
+      "act": "cross",
+      "voice": "SiPrAOfj9lsJNCulPAR3"
+    },
+    {
+      "id": "19",
+      "chapter": 2,
+      "name": "Marcel",
+      "x": -26.4,
+      "z": -9.4,
+      "turn": 2.4,
+      "look": {
+        "hairStyle": "side part",
+        "hair": "#dcb46e",
+        "beard": "shadow",
+        "skin": "#e8bf9f",
+        "iris": "blue",
+        "build": "broad",
+        "height": 177,
+        "face": {
+          "length": -14,
+          "cheeks": 30,
+          "jaw": 10,
+          "chin": -4,
+          "size": 6,
+          "tilt": 12,
+          "brow": 18,
+          "noseWidth": 10,
+          "noseDepth": -6,
+          "mouth": 26,
+          "lips": 8
+        },
+        "jacket": "tracksuit",
+        "jacketColour": "#2d5a3c",
+        "top": "tee",
+        "shirt": "#b9b19c",
+        "bottom": "jeans",
+        "trousers": "#37424f",
+        "footwear": "sneakers",
+        "shoes": "#cfc9ba",
+        "hat": "beanie",
+        "hatColour": "#6e1f2c"
+      },
+      "talk": [
+        {
+          "id": "A1",
+          "says": "Ăi! Și tu ai ieșit la aer?",
+          "replies": [
+            {
+              "says": "Cine-i ultimul?",
+              "to": "A2",
+              "sound": "player-cine-i-ultimul.mp3"
+            },
+            {
+              "says": "La cinci dimineața?",
+              "to": "A3",
+              "sound": "player-la-cinci-dimineata.mp3"
+            }
+          ],
+          "next": "A4",
+          "tone": "cheerful, far too cheerful",
+          "sound": "marcel-ai-si-tu-ai-iesit-la-aer.mp3"
+        },
+        {
+          "id": "A2",
+          "says": "Șșș! Care ultimu’? Aici nu-i nici un rînd. Rînd înseamnă că dau ceva.",
+          "replies": [
+            {
+              "says": "Da’ mata ce faci aici?",
+              "to": "A3",
+              "sound": "player-da-mata-ce-faci-aici.mp3"
+            },
+            {
+              "says": "Și după cine nu stai?",
+              "to": "A4",
+              "sound": "player-si-dupa-cine-nu-stai.mp3"
+            }
+          ],
+          "tone": "startled, hushing",
+          "sound": "marcel-sss-care-ultimu-aici-nu-i-nici-un-rin.mp3"
+        },
+        {
+          "id": "A3",
+          "says": "Iau aer. De la patru. Aeru’ cel bun se ia repede.",
+          "replies": [
+            {
+              "says": "Și după cine nu stai?",
+              "to": "A4",
+              "sound": "player-si-dupa-cine-nu-stai.mp3"
+            },
+            {
+              "says": "Respiră, nu te încurc.",
+              "sound": "player-respira-nu-te-incurc.mp3"
+            }
+          ],
+          "tone": "proud, dignified",
+          "sound": "marcel-iau-aer-de-la-patru-aeru-cel-bun-se-i.mp3"
+        },
+        {
+          "id": "A4",
+          "says": "Nu stau după una cu basma verde. S-a dus pe-o minută, de un ceas.",
+          "replies": [
+            {
+              "says": "Da’ ultimul cine nu-i?",
+              "to": "A5",
+              "sound": "player-da-ultimul-cine-nu-i.mp3"
+            },
+            {
+              "says": "Spasibo, Marcel.",
+              "sound": "player-spasibo-marcel.mp3"
+            }
+          ],
+          "next": "A5",
+          "tone": "conspiratorial, quietly, very fast",
+          "sound": "marcel-nu-stau-dupa-una-cu-basma-verde-s-a-dus.mp3"
+        },
+        {
+          "id": "A5",
+          "says": "Cela cu ceasu’, de sub bec. Da’ eu nu ți-am zis nică.",
+          "replies": [
+            {
+              "says": "Spasibo, Marcel.",
+              "sound": "player-spasibo-marcel.mp3"
+            }
+          ],
+          "tone": "conspiratorial, whispering",
+          "sound": "marcel-cela-cu-ceasu-de-sub-bec-da-eu-nu-ti.mp3"
+        },
+        {
+          "id": "J1",
+          "says": "S-a mișcat perdeaua.",
+          "replies": [],
+          "tone": "nervous, whispering",
+          "sound": "marcel-s-a-miscat-perdeaua.mp3"
+        },
+        {
+          "id": "J4",
+          "says": "S-A DESCHIS!",
+          "replies": [],
+          "tone": "excited, at the top of his voice",
+          "sound": "marcel-s-a-deschis.mp3"
+        }
+      ],
+      "act": "pockets",
+      "voice": "uDtgx2yETLvuBvy8O70B"
+    },
+    {
+      "id": "20",
+      "chapter": 2,
+      "name": "Tanti Valentina",
+      "x": -30.6,
+      "z": -7.6,
+      "turn": 0.6,
+      "look": {
+        "body": "female",
+        "bodyHair": "smooth",
+        "hairStyle": "fringe",
+        "hair": "#a5652e",
+        "skin": "#e3b08c",
+        "iris": "brown",
+        "build": "broad",
+        "height": 163,
+        "face": {
+          "length": -22,
+          "cheeks": 28,
+          "jaw": 20,
+          "chin": 14,
+          "size": -6,
+          "tilt": -8,
+          "brow": -24,
+          "noseWidth": 14,
+          "noseDepth": 6,
+          "mouth": 8,
+          "lips": -10
+        },
+        "complexion": {
+          "lines": 55
+        },
+        "jacket": "housecoat",
+        "top": "sweater",
+        "shirt": "#8a6a2e",
+        "bottom": "plaid skirt",
+        "trousers": "#31513f",
+        "footwear": "sneakers",
+        "shoes": "#cfc9ba",
+        "jacketColour": "#3a4a7a"
+      },
+      "talk": [
+        {
+          "id": "A6",
+          "says": "Nu te băga. Număr.",
+          "replies": [
+            {
+              "says": "Ce numeri, dacă nu-i rînd?",
+              "to": "A7",
+              "sound": "player-ce-numeri-daca-nu-i-rind.mp3"
+            },
+            {
+              "says": "Cine-i ultimul?",
+              "to": "A8",
+              "sound": "player-cine-i-ultimul.mp3"
+            }
+          ],
+          "next": "A8",
+          "tone": "impatient, counting under her breath",
+          "sound": "tanti-valentina-nu-te-baga-numar.mp3"
+        },
+        {
+          "id": "A7",
+          "says": "Oamenii care nu stau la rînd. Îs mulți.",
+          "replies": [
+            {
+              "says": "Cine-i ultimul?",
+              "to": "A8",
+              "sound": "player-cine-i-ultimul.mp3"
+            }
+          ],
+          "tone": "stern",
+          "sound": "tanti-valentina-oamenii-care-nu-stau-la-rind-is-multi.mp3"
+        },
+        {
+          "id": "A8",
+          "says": "Nu știu. Eu îs a doua. După mine-i sumca mea. După sumcă era unu’ cu căciulă de iepure. S-a dus pe-o minută.",
+          "replies": [
+            {
+              "says": "Sumca stă la rînd?",
+              "to": "A9",
+              "sound": "player-sumca-sta-la-rind.mp3"
+            },
+            {
+              "says": "Mersi, tanti Valentina.",
+              "sound": "player-mersi-tanti-valentina.mp3"
+            }
+          ],
+          "tone": "matter-of-fact, precise",
+          "sound": "tanti-valentina-nu-stiu-eu-is-a-doua-dupa-mine-i-sumca.mp3"
+        },
+        {
+          "id": "A9",
+          "says": "De la patru. Și nu se duce pe-o minută, ca alții.",
+          "replies": [
+            {
+              "says": "Și-i dau și ei?",
+              "to": "A10",
+              "sound": "player-si-i-dau-si-ei.mp3"
+            }
+          ],
+          "tone": "calm",
+          "sound": "tanti-valentina-de-la-patru-si-nu-se-duce-pe-o-minuta.mp3"
+        },
+        {
+          "id": "A10",
+          "says": "Da’ de ce nu? Îi mai serioasă ca mulți oameni.",
+          "replies": [
+            {
+              "says": "Și asta-i drept.",
+              "sound": "player-si-asta-i-drept-2.mp3"
+            }
+          ],
+          "tone": "calm, unshaken",
+          "sound": "tanti-valentina-da-de-ce-nu-ii-mai-serioasa-ca-multi-o.mp3"
+        }
+      ],
+      "act": "stand",
+      "voice": "neZC2DQ42NvDV1SyoMxN"
+    },
+    {
+      "id": "21",
+      "chapter": 2,
+      "name": "Moș Grigore",
+      "x": -30.6,
+      "z": -12.3,
+      "turn": -2.6,
+      "look": {
+        "complexion": {
+          "texture": 75,
+          "lines": 90
+        },
+        "hairStyle": "side part",
+        "hair": "#b9b3ab",
+        "beard": "clean",
+        "skin": "#e3b08c",
+        "iris": "blue",
+        "build": "classic",
+        "height": 171,
+        "face": {
+          "length": 30,
+          "cheeks": -20,
+          "jaw": 4,
+          "chin": 20,
+          "size": -20,
+          "tilt": -22,
+          "brow": -30,
+          "noseWidth": 22,
+          "noseDepth": 44,
+          "mouth": 0,
+          "lips": -34
+        },
+        "jacket": "coat",
+        "jacketColour": "#4a3b30",
+        "top": "shirt",
+        "shirt": "#b9b19c",
+        "bottom": "trousers",
+        "trousers": "#23262d",
+        "footwear": "shoes",
+        "shoes": "#141111",
+        "hat": "cushma",
+        "hatColour": "#33302c"
+      },
+      "talk": [
+        {
+          "id": "A11",
+          "says": "Rînd nu-i. Da’ eu îl țin.",
+          "replies": [
+            {
+              "says": "Și cine-i ultimul?",
+              "to": "A12",
+              "sound": "player-si-cine-i-ultimul.mp3"
+            },
+            {
+              "says": "De mult îl ții?",
+              "to": "A13",
+              "sound": "player-de-mult-il-tii.mp3"
+            }
+          ],
+          "next": "A12",
+          "tone": "proud, official",
+          "sound": "mos-grigore-rind-nu-i-da-eu-il-tin.mp3"
+        },
+        {
+          "id": "A13",
+          "says": "Din șaptezeci și doi. Atunci era pentru covoare. Covoru’ îl am și amu.",
+          "replies": [
+            {
+              "says": "Și cine-i ultimul?",
+              "to": "A12",
+              "sound": "player-si-cine-i-ultimul.mp3"
+            }
+          ],
+          "tone": "proud",
+          "sound": "mos-grigore-din-saptezeci-si-doi-atunci-era-pentru.mp3"
+        },
+        {
+          "id": "A12",
+          "says": "În caiet scrie: „unu’ supărat”. Caută-l.",
+          "replies": [
+            {
+              "says": "Aici tăți îs supărați.",
+              "to": "A14",
+              "sound": "player-aici-tati-is-suparati.mp3"
+            },
+            {
+              "says": "Îl caut.",
+              "sound": "player-il-caut.mp3"
+            }
+          ],
+          "tone": "thoughtful, leafing through a notebook",
+          "sound": "mos-grigore-in-caiet-scrie-unu-suparat-cauta-l.mp3"
+        },
+        {
+          "id": "A14",
+          "says": "Vot. De asta-i și greu.",
+          "replies": [
+            {
+              "says": "Îl caut.",
+              "sound": "player-il-caut.mp3"
+            }
+          ],
+          "tone": "content, approving",
+          "sound": "mos-grigore-vot-de-asta-i-si-greu.mp3"
+        },
+        {
+          "id": "J2",
+          "says": "Fără îmbulzeală! Intrăm cum am stat!",
+          "replies": [],
+          "tone": "stern, official, loud",
+          "sound": "mos-grigore-fara-imbulzeala-intram-cum-am-stat.mp3"
+        }
+      ],
+      "act": "stand",
+      "voice": "2V7k6GOisfFlHlBdz8ec"
+    },
+    {
+      "id": "22",
+      "chapter": 2,
+      "name": "Sandu",
+      "x": 37.7,
+      "z": 20.6,
+      "turn": 1.57,
+      "look": {
+        "hairStyle": "buzz",
+        "hair": "#5a3a24",
+        "beard": "stubble",
+        "skin": "#c98d64",
+        "iris": "brown",
+        "build": "classic",
+        "height": 176,
+        "face": {
+          "length": -8,
+          "cheeks": 12,
+          "jaw": 26,
+          "chin": 14,
+          "size": -14,
+          "tilt": -6,
+          "brow": -28,
+          "noseWidth": 20,
+          "noseDepth": 16,
+          "mouth": 10,
+          "lips": -6
+        },
+        "jacket": "tracksuit",
+        "jacketColour": "#26407c",
+        "top": "sailor",
+        "shirt": "#33343c",
+        "bottom": "track pants",
+        "trousers": "#1c2b45",
+        "footwear": "sneakers",
+        "shoes": "#d8d3c6",
+        "hat": "flat cap",
+        "hatColour": "#4e4a3f"
+      },
+      "talk": [
+        {
+          "id": "A15",
+          "says": "Da’ ce dau aici?",
+          "replies": [
+            {
+              "says": "Nu știu. Tu de cînd stai?",
+              "to": "A16",
+              "sound": "player-nu-stiu-tu-de-cind-stai.mp3"
+            },
+            {
+              "says": "Nu dau nică.",
+              "to": "A17",
+              "sound": "player-nu-dau-nica.mp3"
+            }
+          ],
+          "next": "A16",
+          "tone": "calm",
+          "sound": "sandu-da-ce-dau-aici.mp3"
+        },
+        {
+          "id": "A16",
+          "says": "Eu nu stau la rînd. Eu stau aici. Rîndu’ vine pe urmă.",
+          "replies": [
+            {
+              "says": "Șezi, nu te scula.",
+              "sound": "player-sezi-nu-te-scula.mp3"
+            }
+          ],
+          "tone": "calm",
+          "sound": "sandu-eu-nu-stau-la-rind-eu-stau-aici-rindu.mp3"
+        },
+        {
+          "id": "A17",
+          "says": "Atunci mai stau. Cînd nu dau nică, îi ceva bun.",
+          "replies": [
+            {
+              "says": "Șezi, nu te scula.",
+              "sound": "player-sezi-nu-te-scula.mp3"
+            }
+          ],
+          "tone": "thoughtful, calm",
+          "sound": "sandu-atunci-mai-stau-cind-nu-dau-nica-ii-ce.mp3"
+        }
+      ],
+      "act": "squat",
+      "voice": "5asM3ZxsegvXfXI5vqKQ"
+    },
+    {
+      "id": "23",
+      "chapter": 2,
+      "name": "Andrei",
+      "x": -31.9,
+      "z": -10.3,
+      "turn": -1.9,
+      "look": {
+        "hairStyle": "curls",
+        "hair": "#281f20",
+        "beard": "clean",
+        "skin": "#e3b08c",
+        "iris": "brown",
+        "build": "lean",
+        "height": 180,
+        "face": {
+          "length": 8,
+          "cheeks": -6,
+          "jaw": -18,
+          "chin": 4,
+          "size": 14,
+          "tilt": 6,
+          "brow": 10,
+          "noseWidth": -10,
+          "noseDepth": 12,
+          "mouth": 4,
+          "lips": 14
+        },
+        "jacket": "leather",
+        "jacketColour": "#1c1816",
+        "top": "shirt",
+        "shirt": "#b9b19c",
+        "bottom": "trousers",
+        "trousers": "#23262d",
+        "footwear": "shoes",
+        "shoes": "#141111"
+      },
+      "talk": [
+        {
+          "id": "A18",
+          "says": "Dacă vine una blondă și întreabă, eu de-abia am ajuns.",
+          "replies": [
+            {
+              "says": "Da’ de cînd stai?",
+              "to": "A20",
+              "sound": "player-da-de-cind-stai.mp3"
+            },
+            {
+              "says": "Cine-i ultimul?",
+              "to": "A19",
+              "sound": "player-cine-i-ultimul.mp3"
+            }
+          ],
+          "next": "A19",
+          "tone": "nervous, freezing",
+          "sound": "andrei-daca-vine-una-blonda-si-intreaba-eu-de.mp3"
+        },
+        {
+          "id": "A20",
+          "says": "De la patru. Mi-a scris pe mînă unde să vin. Da’ eu m-am spălat pe cap, și s-a șters.",
+          "replies": [
+            {
+              "says": "Cine-i ultimul?",
+              "to": "A19",
+              "sound": "player-cine-i-ultimul.mp3"
+            }
+          ],
+          "tone": "ashamed",
+          "sound": "andrei-de-la-patru-mi-a-scris-pe-mina-unde-sa.mp3"
+        },
+        {
+          "id": "A19",
+          "says": "Eu. Înaintea mea tușea cineva. S-a dus pe-o minută. Îl aud și amu.",
+          "replies": [
+            {
+              "says": "Atunci eu îs după tine.",
+              "to": "A21",
+              "set": "in_line",
+              "if": "sugar_wanted",
+              "sound": "player-atunci-eu-is-dupa-tine.mp3"
+            }
+          ],
+          "tone": "calm, simply",
+          "sound": "andrei-eu-inaintea-mea-tusea-cineva-s-a-dus-p.mp3"
+        },
+        {
+          "id": "A21",
+          "says": "Ce frumos ai zis. Am să-i zic și eu așa.",
+          "replies": [
+            {
+              "says": "Ei zi-i altceva.",
+              "sound": "player-ei-zi-i-altceva.mp3"
+            }
+          ],
+          "if": "in_line",
+          "next": "A18",
+          "tone": "moved, struck by it",
+          "sound": "andrei-ce-frumos-ai-zis-am-sa-i-zic-si-eu-asa.mp3"
+        }
+      ],
+      "act": "watch",
+      "voice": "ANRS3e9rxJEXUpOhaPDb"
+    },
+    {
+      "id": "24",
+      "chapter": 2,
+      "name": "Ira",
+      "x": 20.6,
+      "z": 43.5,
+      "turn": 2.08,
+      "if": "!in_line",
+      "look": {
+        "body": "female",
+        "bodyHair": "smooth",
+        "skin": "#e3b08c",
+        "hairStyle": "long",
+        "hair": "#c39a5c",
+        "iris": "grey",
+        "height": 170,
+        "face": {
+          "length": 24,
+          "cheeks": 30,
+          "jaw": -34,
+          "chin": 10,
+          "spacing": -8,
+          "size": 10,
+          "tilt": 22,
+          "brow": 14,
+          "noseWidth": -24,
+          "noseDepth": 12,
+          "mouth": 10,
+          "lips": 26
+        },
+        "jacket": "leather",
+        "jacketColour": "#9a6526",
+        "top": "turtleneck",
+        "shirt": "#b9b19c",
+        "bottom": "plaid skirt",
+        "trousers": "#7a2a22",
+        "footwear": "boots",
+        "shoes": "#5a3420"
+      },
+      "act": "watch",
+      "voice": "znn3xedzq0kO6JXbSRB6"
+    },
+    {
+      "id": "25",
+      "chapter": 2,
+      "name": "Ira",
+      "x": -33.1,
+      "z": -9.2,
+      "turn": -2.2,
+      "if": "in_line",
+      "way": [
+        {
+          "x": 20.9,
+          "z": 41.4
+        },
+        {
+          "x": 17,
+          "z": 22
+        },
+        {
+          "x": 4,
+          "z": 3
+        },
+        {
+          "x": -24,
+          "z": -6
+        },
+        {
+          "x": -33.5,
+          "z": -7
+        }
+      ],
+      "look": {
+        "body": "female",
+        "bodyHair": "smooth",
+        "skin": "#e3b08c",
+        "hairStyle": "long",
+        "hair": "#c39a5c",
+        "iris": "grey",
+        "height": 170,
+        "face": {
+          "length": 24,
+          "cheeks": 30,
+          "jaw": -34,
+          "chin": 10,
+          "spacing": -8,
+          "size": 10,
+          "tilt": 22,
+          "brow": 14,
+          "noseWidth": -24,
+          "noseDepth": 12,
+          "mouth": 10,
+          "lips": 26
+        },
+        "jacket": "leather",
+        "jacketColour": "#9a6526",
+        "top": "turtleneck",
+        "shirt": "#b9b19c",
+        "bottom": "plaid skirt",
+        "trousers": "#7a2a22",
+        "footwear": "boots",
+        "shoes": "#5a3420"
+      },
+      "talk": [
+        {
+          "id": "R1",
+          "says": "La ostanofcă nu-i! Da’ eu i-am scris pe mînă unde să vină! Uf. Cine-i ultimul?",
+          "replies": [
+            {
+              "says": "Eu.",
+              "to": "R2",
+              "sound": "player-eu.mp3"
+            },
+            {
+              "says": "Care rînd?",
+              "to": "R3",
+              "sound": "player-care-rind.mp3"
+            }
+          ],
+          "next": "R2",
+          "tone": "annoyed, out of breath",
+          "sound": "ira-la-ostanofca-nu-i-da-eu-i-am-scris-pe.mp3"
+        },
+        {
+          "id": "R3",
+          "says": "Nu-i? Atunci eu îs prima.",
+          "replies": [
+            {
+              "says": "Stai, stai. Eu îs ultimul.",
+              "to": "R2",
+              "sound": "player-stai-stai-eu-is-ultimul.mp3"
+            }
+          ],
+          "tone": "cheerful, brightly",
+          "sound": "ira-nu-i-atunci-eu-is-prima.mp3"
+        },
+        {
+          "id": "R2",
+          "says": "Iaca-l, duracu’! Pot să stau cu dînsu’?",
+          "replies": [
+            {
+              "says": "Stai cu dînsu’. Da’ la rînd ești după mine.",
+              "to": "R4",
+              "set": "ira_behind",
+              "if": "!ira_ahead",
+              "sound": "player-stai-cu-dinsu-da-la-rind-esti-dupa-mi.mp3"
+            },
+            {
+              "says": "Treci înainte.",
+              "to": "R5",
+              "set": "ira_ahead",
+              "if": "!ira_behind",
+              "sound": "player-treci-inainte.mp3"
+            }
+          ],
+          "tone": "surprised, delighted",
+          "sound": "ira-iaca-l-duracu-pot-sa-stau-cu-dinsu.mp3"
+        },
+        {
+          "id": "R4",
+          "says": "Strict. Harașo. Eu numai să-i țin mîinile, că-s vinete.",
+          "replies": [
+            {
+              "says": "Ține-le.",
+              "sound": "player-tine-le.mp3"
+            }
+          ],
+          "if": "ira_behind",
+          "next": "R1",
+          "tone": "courteous, respectful",
+          "sound": "ira-strict-haraso-eu-numai-sa-i-tin-miinil.mp3"
+        },
+        {
+          "id": "R5",
+          "says": "Mersi! Andrei! De-un ceas te caut!",
+          "replies": [
+            {
+              "says": "Și el te așteaptă de la patru.",
+              "sound": "player-si-el-te-asteapta-de-la-patru.mp3"
+            }
+          ],
+          "if": "ira_ahead",
+          "next": "R1",
+          "tone": "happy, over her shoulder, running",
+          "sound": "ira-mersi-andrei-de-un-ceas-te-caut.mp3"
+        }
+      ],
+      "act": "talk",
+      "voice": "znn3xedzq0kO6JXbSRB6"
+    },
+    {
+      "id": "26",
+      "chapter": 2,
+      "name": "Bădia Vasile",
+      "x": -18.4,
+      "z": -17.75,
+      "turn": -3.04,
+      "look": {
+        "hairStyle": "short",
+        "hair": "#b9b3ab",
+        "beard": "moustache",
+        "skin": "#c98d64",
+        "build": "broad",
+        "height": 174,
+        "face": {
+          "length": -12,
+          "cheeks": 38,
+          "jaw": 52,
+          "chin": 18,
+          "spacing": 8,
+          "size": -46,
+          "tilt": -34,
+          "brow": -48,
+          "noseWidth": 58,
+          "noseDepth": 40,
+          "mouth": 18,
+          "lips": -40
+        },
+        "shape": {
+          "waist": 12
+        },
+        "complexion": {
+          "texture": 80,
+          "lines": 90
+        },
+        "jacket": "quilted",
+        "top": "sailor",
+        "shirt": "#26364a",
+        "bottom": "trousers",
+        "trousers": "#3b4350",
+        "footwear": "boots",
+        "shoes": "#1c1815",
+        "jacketColour": "#4c5238",
+        "hat": "ushanka"
+      },
+      "act": "hips",
+      "voice": "OlBp4oyr3FBAGEAtJOnU"
+    },
+    {
+      "id": "27",
+      "chapter": 2,
+      "name": "Vitalik",
+      "x": -26.8,
+      "z": -7.2,
+      "turn": 1.2,
+      "if": "eight",
+      "look": {
+        "hairStyle": "mullet",
+        "hair": "#a5652e",
+        "beard": "moustache",
+        "skin": "#e3b08c",
+        "iris": "green",
+        "build": "lean",
+        "height": 184,
+        "face": {
+          "length": 24,
+          "cheeks": -10,
+          "jaw": -6,
+          "chin": 20,
+          "size": 4,
+          "tilt": 4,
+          "brow": -8,
+          "noseWidth": -6,
+          "noseDepth": 20,
+          "mouth": 16,
+          "lips": 2
+        },
+        "jacket": "denim",
+        "jacketColour": "#7d8790",
+        "top": "checked shirt",
+        "shirt": "#7a3b30",
+        "bottom": "camouflage",
+        "trousers": "#4c5238",
+        "footwear": "boots",
+        "shoes": "#141111"
+      },
+      "act": "pockets",
+      "voice": "zCILCMwOsMNLnHI2W9lY"
+    },
+    {
+      "id": "28",
+      "chapter": 2,
+      "name": "Natașa",
+      "x": 35.8,
+      "z": 26.6,
+      "turn": 0.6,
+      "if": "eight",
+      "look": {
+        "body": "female",
+        "bodyHair": "smooth",
+        "skin": "#e3b08c",
+        "hairStyle": "bob",
+        "hair": "#281f20",
+        "iris": "brown",
+        "height": 166,
+        "face": {
+          "length": -40,
+          "cheeks": 46,
+          "jaw": 6,
+          "chin": -20,
+          "spacing": 22,
+          "size": 20,
+          "tilt": -14,
+          "brow": 20,
+          "noseWidth": 18,
+          "noseDepth": -30,
+          "mouth": -8,
+          "lips": 34
+        },
+        "jacket": "coat",
+        "jacketColour": "#5a2230",
+        "top": "turtleneck",
+        "shirt": "#33343c",
+        "bottom": "skirt",
+        "trousers": "#1d1a1c",
+        "footwear": "boots",
+        "shoes": "#141111",
+        "hat": "beret",
+        "hatColour": "#1d1a1c"
+      },
+      "act": "smoke",
+      "voice": "kzOjSddNpacn5uKPKxDC"
+    },
+    {
+      "id": "29",
+      "chapter": 2,
+      "name": "Lena",
+      "x": 36.9,
+      "z": 26.8,
+      "turn": 0.9,
+      "if": "eight",
+      "look": {
+        "body": "female",
+        "bodyHair": "smooth",
+        "skin": "#e3b08c",
+        "hairStyle": "fringe",
+        "hair": "#5a3a24",
+        "height": 173,
+        "face": {
+          "length": 36,
+          "cheeks": -18,
+          "jaw": 14,
+          "chin": 26,
+          "spacing": -18,
+          "size": -10,
+          "tilt": 6,
+          "brow": -10,
+          "noseWidth": -6,
+          "noseDepth": 44,
+          "mouth": 20,
+          "lips": -22
+        },
+        "jacket": "sheepskin",
+        "jacketColour": "#7a4a28",
+        "top": "cable sweater",
+        "shirt": "#b9b19c",
+        "bottom": "jeans",
+        "trousers": "#38506e",
+        "footwear": "boots",
+        "shoes": "#2a1c14"
+      },
+      "act": "seeds",
+      "voice": "gCte8DU5EgI3W1KcuLSA"
+    },
+    {
+      "id": "30",
+      "chapter": 2,
+      "name": "Iurii",
+      "x": 42,
+      "z": 20.1,
+      "turn": 1.57,
+      "if": "eight",
+      "look": {
+        "hairStyle": "crew cut",
+        "hair": "#281f20",
+        "beard": "moustache",
+        "skin": "#c98d64",
+        "iris": "brown",
+        "build": "broad",
+        "height": 173,
+        "face": {
+          "length": -20,
+          "cheeks": 24,
+          "jaw": 40,
+          "chin": 20,
+          "size": -24,
+          "tilt": -14,
+          "brow": -36,
+          "noseWidth": 34,
+          "noseDepth": 20,
+          "mouth": 12,
+          "lips": -14
+        },
+        "complexion": {
+          "texture": 40,
+          "lines": 50
+        },
+        "shape": {
+          "waist": 10
+        },
+        "jacket": "padded",
+        "jacketColour": "#33343c",
+        "top": "checked shirt",
+        "shirt": "#7a3b30",
+        "bottom": "jeans",
+        "trousers": "#23262d",
+        "footwear": "boots",
+        "shoes": "#2a1c14",
+        "hat": "ushanka",
+        "hatColour": "#33343c"
+      },
+      "talk": [
+        {
+          "id": "J3",
+          "says": "Deschid. Cîte unu’!",
+          "replies": [],
+          "tone": "gruff, shouting from behind a door",
+          "sound": "iurii-deschid-cite-unu.mp3"
+        }
+      ],
+      "act": "stand",
+      "voice": "VtIA9MjzkDKATgcPEVAQ"
     }
   ],
   "props": [

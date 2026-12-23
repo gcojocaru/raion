@@ -5,7 +5,7 @@ import { HOME } from './stair-plan.js';
 import { RADIO, earshot } from './flat-plan.js';
 import { STAIRS, CITY, FAILING } from './power.js';
 
-const FILES = ['title','rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut','pee','splatter','tap','flush','pipes'];
+const FILES = ['title','rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut','pee','splatter','tap','flush','pipes','bell','yawn'];
 // The loops repeat after so many seconds. Their files hold a little more on both ends, so an mp3 decoder may add silence without a gap.
 const LOOPS = { rain:18,gutter:13,street:48,children:42,waltz:40,title:64 }, PAD = 0.25;
 // Water that runs only when somebody lets it, and repeats too. Where it lands: the recording, how loud and how bright.
@@ -196,8 +196,8 @@ export function createSound(doors,failing) {
   });
   // A swing that nobody has oiled since it was painted.
   const creak = awake((much = 1)=>{ for (const [type,k,loud] of [['sawtooth',1,0.05],['triangle',2.71,0.04]]) tone(type,[[0,290],[0.28,430],[0.5,390],[0.8,390],[0.81,350],[1.1,255],[1.35,300]].map(([at,hz])=>[at,k*hz]),[[0,0],[0.06,loud],[0.44,loud*0.7],[0.5,0],[0.8,0],[0.87,loud*0.8],[1.25,loud*0.5],[1.35,0]].map(([at,v])=>[at,much*v]),filter('bandpass',1350,3),out); });
-  // An old doorbell is a buzzer. It rings through the stairwell.
-  const bell = awake(()=>tone('square',[[0,104],[0.62,104]],[[0,0],[0.01,0.3],[0.28,0.3],[0.29,0],[0.38,0],[0.39,0.3],[0.6,0.3],[0.62,0]],filter('bandpass',2100,1.2),filter('lowpass',4200),steps));
+  // An old doorbell is a buzzer. It rings through the stairwell, a short press, or a long one inside the flat it calls to, `at` the door.
+  const bell = awake((at,loud = 1,long = at ? undefined : 0.75)=>once('bell',at ? place(at,3) : filter('lowpass',4200),{ long,loud:0.45*loud,destination:at ? out : steps }));
   // The same bell, a big dog behind the door, and small claws running away from it.
   const bark = awake(()=>{
     bell(); const door = filter('lowpass',1500); chain(door,new GainNode(ctx,{ gain:0.65 }),steps);
@@ -208,6 +208,10 @@ export function createSound(doors,failing) {
   // The hero's own doors: the key turns twice, the hinge complains for as long as the door swings, and it falls shut. The one in the hall is padded.
   const key = awake(()=>one('key',filter('lowpass',12000),0.4,1,steps)), hinge = awake(()=>one('hinge',filter('lowpass',9000),0.32,1,steps)), shut = awake(padded=>one('shut',filter('lowpass',padded ? 2600 : 10000),0.6,1,steps));
   // Knuckles on a padded door.
+  const yawn = awake(()=>once('yawn',filter('lowpass',7000),{ loud:0.5,destination:out }));
+  // The clock, higher and lower in turn, and somebody coughs on the stairs.
+  const tick = awake((at,low)=>grains(0.06,[[0,0.0011,0.9],[0.004,0.004,0.35]],new BiquadFilterNode(ctx,{ type:'peaking',frequency:low ? 2100 : 2700,Q:4,gain:14 }),filter('lowpass',6000),new GainNode(ctx,{ gain:0.09 }),place(at,1)));
+  const cough = awake(at=>one('cough',place(at,5),0.6,1,steps));
   const knock = awake(()=>{ for (const wait of [0,0.21,0.42]) once('thud',filter('lowpass',1700),{ long:0.35,loud:0.4,wait,rate:1.9,destination:steps }); });
   // A blow on a carpet, and the dust.
   const beat = awake(()=>{ once('thud',filter('lowpass',1100),{ long:0.6,loud:0.55,rate:1.15,destination:steps }); grains(0.5,[[0.02,0.012,0.6],[0.03,0.09,0.12]],filter('lowpass',3200),new GainNode(ctx,{ gain:0.22 })); });
@@ -255,7 +259,7 @@ export function createSound(doors,failing) {
   // The chain, the lever, all the water at once, and the last of it going down with a gulp. And the hot tap: no water, only pipes that groan and knock.
   const flush = awake(()=>once('flush',filter('lowpass',12000),{ loud:0.5,destination:steps })), groan = awake(()=>once('pipes',filter('lowpass',9000),{ loud:0.55,destination:steps }));
   // An errand ends on two notes, the chapter on a turn of a waltz.
-  const done = wait => { stamp(wait); chime([[wait+0.2,784,0.8],[wait+0.36,1047,1]]); };
+  const done = (wait = 0) => { stamp(wait); chime([[wait+0.2,784,0.8],[wait+0.36,1047,1]]); };
   const chapter = wait => { stamp(wait); chime([[0,523,0.9],[0.24,659,0.6],[0.48,784,0.6],[0.72,1047,1],[0.96,988,0.6],[1.2,880,0.6],[1.44,784,0.9],[1.68,659,0.6],[1.92,587,0.6],[2.16,523,1],[2.16,784,0.6],[2.16,1047,0.5]].map(([at,...n])=>[wait+0.35+at,...n])); };
   // What is said in a talk, one thing at a time. Whatever comes next, even nothing, cuts it off.
   const spoken = new Map(); let saying = null;
@@ -303,7 +307,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,cough,bark,knock,beat,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },

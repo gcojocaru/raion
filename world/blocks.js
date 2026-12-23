@@ -1,9 +1,11 @@
 // The housing: panel blocks with loggias, a brick five-storey one with balconies, and the shapes on the horizon.
 import { seeded } from './geom.js';
+import { streetFrame, streetLeaf } from './doors.js';
 import { ENTRY, BASE, WINDOW, PORCH, JAMB, HALF, FLOOR, LEVELS, TOP, stairWalls } from './stair-plan.js';
 
 const BAY = 3;
 const PATCH = ['#a87f42','#8d5a30','#b9ae94','#71848a','#c0b79f','#9a8f78','#5f7b78','#7a4a33','#cbbf9d','#87906f'];
+const DOORS = ['#6b412a','#4a5f66','#5f3a2c','#59674a'];
 const LINEN = ['#d9d4c6','#c7ccd0','#a9b7bd','#c79f98','#d3c79c','#8595a4'];
 
 // One block faces +z. Every section of six bays has its own stairwell. Notes the doors in world space. `line` is the power line of its first stairwell.
@@ -41,11 +43,10 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
         else if (f) hole(1.5,0.95,0.1,1);
         else {
           stock.box(wall,[cx,y+(2.25+FLOOR)/2,mid],[BAY,FLOOR-2.25,deep],colour);
-          const gap = enter ? JAMB : 0.7;
-          for (const s of [-1,1]) stock.box(wall,[cx+s*(BAY/2+gap)/2,y+1.12,mid],[BAY/2-gap,2.26,deep],colour);
+          for (const s of [-1,1]) stock.box(wall,[cx+s*(BAY/2+JAMB)/2,y+1.12,mid],[BAY/2-JAMB,2.26,deep],colour);
           if (enter) continue;
-          stock.box('oldpaint',[cx-0.35,y+1.1,face-0.2],[0.72,2.2,0.06],'#5b3a26'); stock.box('oldpaint',[cx+0.36,y+1.1,face-0.16],[0.7,2.2,0.06],'#61402a');
-          for (const s of [-0.09,0.1]) stock.bar('metal',[cx+s,y+0.95,face-0.1],[cx+s,y+1.25,face-0.1],0.03,'#a29a88');
+          const tone = DOORS[(seed+b)%DOORS.length]; streetFrame(stock,[cx,y,face-0.12],0.73,2.19,tone);
+          for (const s of [-1,1]) streetLeaf(stock,s,[cx+s*0.73,y+0.018,face-0.12],tone,(at,[w,h,d])=>stock.box('pane',at,[w,h,d],'#ffffff',undefined,[0.3,1+10*on,w,h]));
         }
       } else if (kind==='W') {
         hole(1.55,1.45,0.85,0);

@@ -138,12 +138,12 @@ test('whoever walks gets round, waits for the hero and turns to them in a talk',
 });
 
 test('whoever moves to a second place gets there on foot, and stops for a talk',()=>{
-  const yard = { left:-49,right:55,far:-23.6,near:45 }, pairs = places.people.flatMap(from=>places.people.filter(to=>to.name===from.name && to!==from && from.if===`!${to.if}`).map(to=>[from,to])); assert.equal(pairs.length,2);
+  const yard = { left:-49,right:55,far:-23.6,near:45 }, pairs = places.people.flatMap(from=>places.people.filter(to=>to.name===from.name && to!==from && from.if===`!${to.if}`).map(to=>[from,to])); assert.equal(pairs.length,3);
   for (const [from,to] of pairs) {
-    assert.deepEqual(from.look,to.look); const solids = [...places.props.flatMap(footprint),...places.people.filter(p=>p.name!==from.name && !p.if).map(p=>({ x:p.x,z:p.z,r:0.26 }))], way = [...to.way ?? [],to];
+    assert.deepEqual(from.look,to.look); const solids = [...places.props.flatMap(footprint),...places.people.filter(p=>p.name!==from.name && !p.if && p.chapter===from.chapter && !p.height).map(p=>({ x:p.x,z:p.z,r:0.26 }))], way = [...to.way ?? [],to];
     const who = { x:from.x,z:from.z,heading:from.turn,speed:0,height:0 }, go = talking => headFor(who,1/60,way,{ talking,walker:talking && { x:0,z:0 },pace:to.way ? JOG : STROLL,solids,yard });
-    let seconds = 0, slow = 0; while (!go(false) && seconds<30) { seconds += 1/60; if (to.way && seconds>1 && who.leg<way.length-1 && who.speed<2) slow += 1/60; }
-    assert.ok(seconds<20 && slow<1,`${to.name}: ${seconds} s, ${slow} s of them slow`); assert.ok(Math.hypot(who.x-to.x,who.z-to.z)<0.25);
+    let seconds = 0, slow = 0; while (!go(false) && seconds<40) { seconds += 1/60; if (to.way && seconds>1 && who.leg<way.length-1 && who.speed<2) slow += 1/60; }
+    assert.ok(seconds<(from.chapter ? 28 : 20) && slow<1,`${to.name}: ${seconds} s, ${slow} s of them slow`); assert.ok(Math.hypot(who.x-to.x,who.z-to.z)<0.25);
   }
   const who = { x:0,z:0,heading:0,speed:3,height:0 }; for (let i=0;i<120;i++) assert.equal(headFor(who,1/60,[{ x:0,z:-9,turn:0 }],{ talking:true,walker:{ x:1,z:-1 },pace:JOG,solids:[],yard }),false);
   assert.equal(who.speed,0);

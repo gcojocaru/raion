@@ -4,9 +4,11 @@ import assert from 'node:assert/strict';
 import places from '../world/places.js';
 import { holds, lineAt, offered, opening } from '../talk.js';
 import { finished, settled } from '../journal.js';
+import { CHAPTERS, flagsOf, peopleOf } from '../chapter.js';
 
-const { flags,people } = places;
-function player(seed) {
+const [first,second] = CHAPTERS, people = peopleOf(first,places.people);
+function player(seed,chapter = first) {
+  const flags = flagsOf(chapter,places.flags), people = peopleOf(chapter,places.people).filter(p=>p.talk);
   const random = () => (seed = seed*16807%2147483647)/2147483647, set = new Set(), told = new Set(), began = [], twice = [];
   const story = { has:id=>set.has(id),heard:(person,line)=>told.has(person+':'+line),over:id=>settled(flags,set,id),affords:()=>true };
   const here = () => people.filter(p=>holds(p.if,story));
@@ -44,6 +46,18 @@ test('once every errand is done nobody says the same line twice, and in the end 
     // Each of them has seen the snow.
     for (const one of p.here()) assert.ok(late.some(b=>b.person===one && b.line.if==='chapter_one'),one.name);
   }
+});
+
+test('in chapter 2 every order leads from tanti Liuba to the race, and nobody opens with a line one has heard',()=>{
+  const ends = new Set();
+  for (let seed=1;seed<=400;seed++) {
+    const p = player(seed*7919,second), over = () => p.set.has('ira_ahead') || p.set.has('ira_behind'); wander(p,over,2000); assert.ok(over(),`${seed}: ${[...p.set]}`);
+    for (const id of ['sugar_wanted','in_line']) assert.ok(p.set.has(id),id); assert.ok(!(p.set.has('ira_ahead') && p.set.has('ira_behind'))); ends.add([...p.set].at(-1));
+    wander(p,()=>false,200); assert.deepEqual(p.here().filter(one=>opening(one,p.story)).map(one=>one.name),[]);
+    // Only the question the story waits for may come again, when the player walked away from it.
+    assert.deepEqual(p.began.filter(b=>b.again && !['L7','A19','R2'].includes(b.line.id)).map(b=>`${b.person.name} ${b.line.id}`),[],String(seed));
+  }
+  assert.equal(ends.size,2);
 });
 
 test('while there is still something to do, whoever it depends on can be talked to',()=>{

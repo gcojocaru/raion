@@ -5,8 +5,9 @@ import { checkPlaces } from '../tools/places-file.mjs';
 import { quests, countQuests, current, finished, changes } from '../journal.js';
 import { LESSONS, lesson, unseen } from '../lessons.js';
 import { fresh, rowsOf, titleOf } from '../report.js';
+import { CHAPTERS, flagsOf } from '../chapter.js';
 
-const { flags } = places, ends = flags.filter(f=>f.ends).map(f=>f.id);
+const flags = flagsOf(CHAPTERS[0],places.flags), ends = flags.filter(f=>f.ends).map(f=>f.id);
 
 test('an errand opens, moves on and finishes, in whatever order one hears of it',()=>{
   const at = (...set) => quests(flags,new Set(set))[0];

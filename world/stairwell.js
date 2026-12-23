@@ -4,13 +4,21 @@ import { Stock, surface } from './stock.js';
 import { makeTex } from './world-kit.js';
 import { board, font } from './board.js';
 import { seeded } from './geom.js';
+import { DOORWAY, streetFrame, streetLeaf } from './doors.js';
 import { ENTRY, BASE, HALF, BACK, JAMB, WINDOW, FLIGHT, LEVELS, END, RISE, FLOOR, TOP, HOME } from './stair-plan.js';
 
 const lamp = [0.28,2.29,-3.06], green = '#327954', iron = '#3b4940', brown = '#683723';
 // Which of the flats is the hero's: 79.
 const MINE = 6;
 // Where its door hangs, from the middle of the doorway: at the edge away from the handle.
-const HINGE = { x:0.51,z:0.14 };
+const HINGE = { x:0.5,z:-0.02 };
+// The doorways of the flats, and the wall [from, to] cut open for them on every floor, as pieces [middle, middle height, width, height].
+const HOLE = { half:0.53,h:2.1 };
+function pierced(from,to,doors) {
+  const list = [], put = (a,b,low,high) => list.push([(a+b)/2,(low+high)/2,b-a,high-low]); let at = from;
+  for (const d of doors) { put(at,d-HOLE.half,0,ceiling); at = d+HOLE.half; let y = 0; for (let f=0;f<LEVELS;f++) { const floor = RISE+f*FLOOR; put(d-HOLE.half,at,y,floor); y = floor+HOLE.h; } put(d-HOLE.half,at,y,ceiling); }
+  put(at,to,0,ceiling); return list;
+}
 const plaster = '#e5d9be', ceiling = TOP+FLOOR;
 const rearLamp = [0,2.36,-8.14], windowLamp = [0,2.36,-2.98];
 
@@ -68,7 +76,7 @@ function materials(hung = false) {
     paint = mix(paint,vec3(0.16,0.063,0.027),rust);
     paint *= 0.64+0.62*grain(at*38.0);` });
   const vinyl = interior({ rough:0.56,age:`
-    vec2 stitch = abs(fract(vec2(at.x*5.0+at.y*3.3,at.x*5.0-at.y*3.3))-0.5);
+    vec2 stitch = 0.5-abs(fract(vFace)-0.5);
     paint *= (0.58+0.48*smoothstep(0.0,0.09,min(stitch.x,stitch.y)))*(0.8+0.36*grain(at*145.0));
     paint = mix(vec3(0.4,0.26,0.115),paint,smoothstep(0.035,0.055,length(stitch)));` });
   const bulb = surface({ indoor:true,rough:0.32,extra:true,age:`glow = vec3(5.5,3.3,1.25)*vExtra.x*max(0.0,power[${ENTRY.line}]);` });
@@ -89,29 +97,30 @@ function materials(hung = false) {
 export function stairwell(kit) {
   const { scene,stock } = kit;
   stock.at(ENTRY.x,ENTRY.z,0,BASE);
-  for (const s of [-1,1]) {
-    stock.box('oldpaint',[s*(JAMB-0.03),1.11,0.36],[0.07,2.22,0.76],brown);
-    stock.bar('metal',[s*0.68,0.94,0.65],[s*0.68,1.2,0.65],0.035,'#92856a');
-    stock.box('metal',[s*JAMB,1.12,-0.025],[0.055,2.24,0.1],iron);
-  }
   board(kit,[1.08,1.72,0.025],[0.48,0.55],(c,w,h)=>{
     c.fillStyle = '#1f435a'; c.fillRect(0,0,w,h); c.strokeStyle = c.fillStyle = '#eee6cd'; c.lineWidth = 3; c.strokeRect(5,5,w-10,h-10);
     c.textAlign = 'center'; c.font = font(h*0.56); c.fillText('3',w/2,h*0.61); c.font = font(h*0.14); c.fillText('73 – 108',w/2,h*0.84);
   });
 
-  const room = new Stock(materials()).at(ENTRY.x,ENTRY.z,0,BASE), home = new Stock(materials(true)).at(-HINGE.x,-HINGE.z);
+  const room = new Stock(materials(),DOORWAY).at(ENTRY.x,ENTRY.z,0,BASE), home = new Stock(materials(true),DOORWAY).at(-HINGE.x,-HINGE.z);
   room.box('slab',[0,-0.095,-BACK/2],[2*HALF,0.2,BACK],'#9c9180');
   room.box('slab',[0,ceiling,-BACK/2],[2*HALF,0.18,BACK],'#b9ad96');
-  room.box('wall',[0,ceiling/2,-BACK-0.05],[2*HALF,ceiling,0.1],plaster);
+  for (const [x,y,w,h] of pierced(-HALF,HALF,[-1.02,1.02])) room.box('wall',[x,y,-BACK-0.05],[w,h,0.1],plaster);
   for (const s of [-1,1]) {
     // End at the return wall so the painted edge stays behind the neighbouring flat's window.
-    room.box('wall',[s*(HALF+0.05),ceiling/2,-(BACK+1.25)/2],[0.1,ceiling,BACK-1.25],plaster);
+    for (const [z,y,d,h] of pierced(-BACK,-1.25,[-8.15])) room.box('wall',[s*(HALF+0.05),y,z],[0.1,h,d],plaster);
     room.box('wall',[s*(HALF+JAMB)/2,1.39,-1.27],[HALF-JAMB,2.78,0.07],'#e5d9be');
     room.box('wall',[s*(JAMB-0.01),1.12,-0.65],[0.032,2.24,1.3],'#d3c9ae');
   }
   room.box('wall',[0,2.51,-1.27],[JAMB*2,0.54,0.07],'#e5d9be');
   room.box('wall',[(HALF+FLIGHT.right)/2,1.32,FLIGHT.start-0.06],[HALF-FLIGHT.right,2.64,0.12],'#e5d9be');
-  mailboxes(room);
+  // Both leaves of the street door stand open, a little further than square.
+  streetFrame(stock,[0,0,0.03],0.73,2.19,brown);
+  for (const s of [-1,1]) {
+    for (const one of [stock,room]) one.at(ENTRY.x+s*0.73,ENTRY.z+0.03,s*1.66,BASE);
+    streetLeaf(stock,s,[0,0.018,0],brown,(at,size)=>room.box('glass',at,size,'#a9b5b5'));
+  }
+  for (const one of [stock,room]) one.at(ENTRY.x,ENTRY.z,0,BASE); mailboxes(room);
   stairStack(room,home);
   room.at(ENTRY.x,ENTRY.z,0,BASE);
   // A fuse box with surface-mounted conduit on the way out.
@@ -130,7 +139,7 @@ export function stairwell(kit) {
   scene.add(light); room.build(scene);
   // The hero's own door opens onto the landing.
   const doorX = HOME.door, wallZ = ENTRY.z-BACK;
-  return { lamp:light,door:home.hang(scene,[doorX+HINGE.x,HOME.height,wallZ+HINGE.z],[doorX,HOME.height+1.045,wallZ+0.095],[1,2.07]) };
+  return { lamp:light,door:home.hang(scene,[doorX+HINGE.x,HOME.height,wallZ+HINGE.z],[doorX,HOME.height+1.045,wallZ-0.069],[1,2.05]) };
 }
 
 // One atlas of stencilled numbers for the surviving doors.
@@ -295,24 +304,25 @@ function apartments(room,home,floor,y) {
   doors.forEach(([dx,dz,turn],index)=>{
     const i = floor*4+index, mine = i===MINE, panelled = i%3===1 || mine, tone = finishes[i], hinge = i%2 ? 1 : -1, leaf = mine ? home : room;
     room.at(ENTRY.x+dx,ENTRY.z+dz,turn,y);
-    room.box('paint',[0,1.09,0.04],[1.16,2.18,0.1],iron);
-    leaf.box(panelled ? 'paint' : 'vinyl',[0,1.05,0.1],[1.02,2.09,0.08],tone);
-    if (panelled) for (const h of [0.52,1.51]) {
-      leaf.box('paint',[0,h,0.149],[0.78,0.81,0.025],'#292520');
-      leaf.box('paint',[0,h,0.161],[0.74,0.77,0.017],tone);
-    }
-    plate(i,[0,1.81,0.178],0.158,0.094,leaf);
-    leaf.add('ball','paint',[0,1.53,0.174],[0.043,0.043,0.028],'#c5ae78');
-    leaf.box('paint',[hinge*0.42,0.94,0.152],[0.085,0.22,0.02],'#c4a16a');
-    leaf.bar('paint',[hinge*0.42,0.99,0.2],[hinge*0.28,0.99,0.2],0.034,'#b2a082');
-    room.box('paint',[hinge*0.69,1.36,0.03],[0.085,0.12,0.05],'#ccc5b0');
-    room.add('ball','paint',[hinge*0.69,1.36,0.06],[0.042,0.042,0.031],'#30261b');
+    // Set into the wall behind a casing, on a sill, with the hinges showing, because it opens outwards.
+    room.add('casing100','paint',[0,0,0],[1,1,1],iron); for (const e of [-1,1]) room.box('paint',[e*0.515,1.035,-0.035],[0.03,2.07,0.07],iron); room.box('paint',[0,2.085,-0.035],[1.06,0.03,0.07],iron); room.box('paint',[0,0.008,-0.035],[1,0.016,0.07],'#4a3426');
+    for (const up of [0.24,1.05,1.86]) room.add('barrel','paint',[-hinge*0.503,up,-0.014],[1.3,1.3,1.3],'#8d8778');
+    const front = panelled ? -0.02 : -0.012; if (panelled) leaf.add('landingLeaf','paint',[0,0.022,-0.0425],[1,1,1],tone); else { leaf.box('paint',[0,1.045,-0.051],[1,2.046,0.03],tone); leaf.add('quilt','vinyl',[0,0.055,-0.036],[1,1,1],tone); }
+    plate(i,[0,1.81,front],0.158,0.094,leaf);
+    leaf.bar('paint',[0,1.52,front-0.012],[0,1.52,front+0.004],0.034,'#c5ae78','tube'); leaf.bar('paint',[0,1.52,front],[0,1.52,front+0.006],0.016,'#15120f','tube');
+    // The handle by the edge away from the hinges, and over it the lock that was put in later.
+    leaf.add(hinge>0 ? 'leverLeft' : 'leverRight','paint',[hinge*0.44,1,front],[1,1,1],'#c4a16a'); leaf.box('paint',[hinge*0.44,0.93,front+0.0065],[0.007,0.02,0.002],'#15120f');
+    leaf.bar('paint',[hinge*0.44,1.24,front-0.012],[hinge*0.44,1.24,front+0.007],0.046,'#b2a082','tube'); leaf.box('paint',[hinge*0.44,1.24,front+0.0075],[0.005,0.018,0.002],'#15120f');
+    room.box('paint',[hinge*0.69,1.36,0.015],[0.07,0.1,0.03],'#ccc5b0');
+    room.add('ball','paint',[hinge*0.69,1.36,0.03],[0.036,0.036,0.024],'#30261b');
     // Home: painted blue, with a horseshoe over the number and a runner from the village at the threshold.
     if (mine) {
-      for (let k=0;k<7;k++) { const a = -0.75+k*0.775; leaf.box('paint',[0.075*Math.cos(a),1.985-0.085*Math.sin(a),0.155],[0.032,0.066,0.016],'#a9a49a',[0,0,-a]); }
-      ['#231c1a','#8c2a26','#b98a34','#2f5a3a','#8c2a26','#d8cba9','#231c1a'].forEach((stripe,k)=>room.box('slab',[-0.39+0.13*k,0.009,0.51],[0.13,0.018,0.5],stripe));
+      leaf.add('leverLeft','paint',[hinge*0.44,1,-0.065],[1,1,1],'#c4a16a',[0,Math.PI,0]);
+      for (let k=0;k<7;k++) { const a = -0.75+k*0.775; leaf.box('paint',[0.075*Math.cos(a),1.965-0.085*Math.sin(a),front+0.007],[0.032,0.066,0.016],'#a9a49a',[0,0,-a]); }
+      ['#231c1a','#8c2a26','#b98a34','#2f5a3a','#8c2a26','#d8cba9','#231c1a'].forEach((stripe,k)=>room.box('slab',[-0.39+0.13*k,0.009,0.36],[0.13,0.018,0.5],stripe));
     }
-    if (i%4!==2) room.box('mat',[0,0.009,0.51],[0.88,0.018,0.48],['#58402b','#514637','#62332a'][i%3],[0,0.04*hinge,0]);
-    if (i%3!==2) room.box('bulb',[0,0.01,0.145],[1.02,0.006,0.006],'#201811',undefined,[0.12,0,0,0]);
+    if (i%4!==2) room.box('mat',[0,0.009,0.35],[0.88,0.018,0.48],['#58402b','#514637','#62332a'][i%3],[0,0.04*hinge,0]);
+    // Light under the door, where somebody is up.
+    room.box('bulb',[0,0.019,-0.03],[1,0.006,0.006],'#201811',undefined,[i%3!==2 ? 0.12 : 0,0,0,0]);
   });
 }

@@ -5,7 +5,7 @@ import { mountEditor } from './character/character-editor.js';
 import { serializeCharacter, parseCharacter } from './character/character.js';
 import { buildDistrict, YARD, YARD_SIDE, START } from './world/district.js';
 import { ENTRY, BASE, FLOOR, BACK, HOME, stairAt, porchCeiling } from './world/stair-plan.js';
-import { flatSolids, atDoor, closetAt, INSIDE, LANDING, BEDSIDE, WARDROBE, VIEW, GLASS, switchAt, radioAt, RADIO as TABLE, place } from './world/flat-plan.js';
+import { flatSolids, atDoor, closetAt, INSIDE, LANDING, BEDSIDE, PILLOW, CLOCK, WARDROBE, VIEW, GLASS, switchAt, radioAt, RADIO as TABLE, place } from './world/flat-plan.js';
 import { createLight, flow } from './world/light.js';
 import { HOURS, hourOf } from './world/hours.js';
 import { WEATHERS } from './world/weather.js';
@@ -28,18 +28,19 @@ import { drawPockets, drawGift, pockets, purse, affords, lei } from './pockets.j
 import { drawCard } from './buletin.js';
 import { mountPage } from './paper.js';
 import { lesson, unseen } from './lessons.js';
-import { eggAt, pinupAt, washAt, heard, BATHROOM, BLACKOUT, IDLE, SNOW, RADIO } from './eggs.js';
+import { eggAt, pinupAt, washAt, heard, drowsy, DROWSY, SHOUTS, BATHROOM, BLACKOUT, IDLE, SNOW, RADIO } from './eggs.js';
 import VOICED from './world/find-voices.js';
 import { createPillowcase } from './world/pillowcase.js';
 import { createPlay } from './world/play.js';
 import { createRace } from './world/race.js';
 import { createTaps, LEGS } from './tap.js';
+import { waking, YAWN, LONG, UP } from './wake.js';
 import { createHandheld } from './handheld.js';
 import { createPuddles } from './world/puddles.js';
 import { LAMP as POST, FROM, DOOR as SHOP, RIVAL, PUDDLES, firm, inPuddle, puddleAhead, onward, sill, tinOf } from './world/race-plan.js';
 import { hold } from './character/held.js';
 import { mountReport, fresh, turnPage } from './report.js';
-import { CHAPTERS, chapterAt, flagsOf, letterOf } from './chapter.js';
+import { CHAPTERS, chapterAt, flagsOf, peopleOf, letterOf } from './chapter.js';
 import { el } from './tools/dom.js';
 
 const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', HOUR = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', CHAPTER = 'raion-chapter-v1', HEARD = 'raion-heard-v1', STATS = 'raion-stats-v1', PAST = 'raion-past-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
@@ -79,8 +80,8 @@ const story = { has:id=>flags.has(id),heard:(person,line)=>mode!=='build' && sai
 const report = mountReport($('report'),lines=>sound.say(lines.map(text=>[VOICED['me: '+text],null,false,true]).filter(([name])=>name),0.6)), showReport = (first = false,of = chapter) => { held.clear(); const at = CHAPTERS.indexOf(of), next = of===chapter && CHAPTERS[at+1];
   // Tanti Liuba’s knees have never lied.
   if (first && chapter===CHAPTERS[0]) $('report').addEventListener('close',()=>{ if (!ruled()) { setWeather('snow'); say(SNOW); } },{ once:true });
-  sound[first ? 'chapter' : 'stamp'](0.5); report.show(of===chapter ? stats : { ...fresh(),...past[at],found:stats.found },new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet'),of,letterOf(of,id=>flags.has(id)),next && { chapter:next,begin:next.soon && !local ? null : ()=>{ show(); begin(next); tell(); go(); } }); };
-const journal = mountJournal({ page:$('journal'),track:$('track'),title:()=>chapter.name,past:()=>CHAPTERS.slice(0,CHAPTERS.indexOf(chapter)),flags:()=>flagsOf(chapter,places.flags),set:flags,over:()=>flags.has(chapter.done),found:()=>stats.found,onReport:of=>showReport(false,of),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
+  sound[first ? 'chapter' : 'stamp'](0.5); report.show(of===chapter ? stats : { ...fresh(),...past[at],found:stats.found },new Set(peopleOf(of,places.people).filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet'),of,letterOf(of,id=>flags.has(id)),next && { chapter:next,begin:next.soon && !local ? null : ()=>{ show(); begin(next); tell(); go(); } }); };
+const journal = mountJournal({ page:$('journal'),track:$('track'),title:()=>chapter.name,idle:()=>chapter.idle,past:()=>CHAPTERS.slice(0,CHAPTERS.indexOf(chapter)),flags:()=>flagsOf(chapter,places.flags),set:flags,over:()=>flags.has(chapter.done),found:()=>stats.found,onReport:of=>showReport(false,of),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
 let picture = '', money = purse(places.flags,flags);
 const bag = mountPage($('pockets'),()=>drawPockets(places.flags,flags),open=>sound.click(open)), card = mountPage($('buletin'),()=>drawCard(hero.value,picture),open=>sound.click(open));
 // What somebody has just handed over shows at once, while they still speak.
@@ -96,20 +97,32 @@ const breath = createBreath(scene), yard = { ...YARD,muddy:(x,z)=>!!chapter.mud 
   (line,reply)=>{
     if (line && mode==='walk') { said.add(talk.person.id+':'+line.id); store.set(HEARD,JSON.stringify([...said])); }
     if (reply && counting()) { stats.replies++; did.replies++; }
-    sound.say([[reply?.sound],[line?.sound,line && mode==='walk' && [folk.where(talk.person).x,1.6,folk.where(talk.person).z]]].filter(([name])=>name));
+    sound.say([[reply?.sound],[line?.sound,line && mode==='walk' && [folk.where(talk.person).x,folk.where(talk.person).height+1.6,folk.where(talk.person).z]]].filter(([name])=>name));
   });
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
-let builder = null, near = null; tell();
-function begin(next) { race.stop(); ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; $('debug').querySelector('[data-do=race]').disabled = !next.mud; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; paused = { ...next.start }; obey(); }
+let builder = null, near = null, cues = []; tell();
+// Everybody of the chapter comes to the yard. Whoever has a body from the chapter before is there at once, and the others follow one at a time, each made a little at a time with
+// two frames in between, so that the page never stalls for long. Until it has loaded nobody is made.
+let gathering = true;
+async function gather() {
+  const cast = () => peopleOf(chapter,places.people), here = () => { const names = new Set(Array.from(folk.all.values(),o=>o.person.name)); folk.show(cast().filter(p=>folk.all.has(p.id) || names.has(p.name)),mode==='build'); };
+  here(); if (gathering) return; gathering = true;
+  for (let next;next = cast().find(p=>!folk.all.has(p.id));) {
+    await folk.grow(next,async()=>{ worked = 2; do await new Promise(done=>setTimeout(done,40)); while (worked && !document.hidden); });
+    folk.show(cast().filter(p=>folk.all.has(p.id) || p===next),mode==='build');
+  }
+  gathering = false;
+}
+function begin(next) { race.stop(); ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; $('debug').querySelector('[data-do=race]').disabled = !next.mud; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; cues = []; paused = { ...next.start }; flat?.sleep(); waited = 0; for (const id in DROWSY) delete stats.found[id]; obey(); gather(); }
 function restart() { flags.clear(); begin(CHAPTERS[0]); remark = null; said.clear(); store.set(HEARD,'[]'); stats = fresh(); known.clear(); did = unseen(); news = []; tuned = false; tunings = station = 0; show(); wear({ ...hero.value,...BASIC }); tell(); }
 
 // The car the walker stands beside.
 const nearestCar = () => places.props.filter(p=>p.kind==='car').sort((a,b)=>Math.hypot(a.x-walker.x,a.z-walker.z)-Math.hypot(b.x-walker.x,b.z-walker.z))[0];
 const pillowcase = createPillowcase(scene,places.props), play = createPlay(scene,{ ...district,yard:YARD },places.props,sound), OFF = { does:'dă-te jos' }; let tool = null;
 // The race of chapter 2 (world/race.js). It begins at the lamp in the yard, and ends at the door of the shop with one of two flags.
-// shortcut: the lamp and what the hint says at the end stand in for the talks before and after, only with `npm run dev`; replace them once chapter 2 has its queue and its shop.
-const LAMP = { does:'așteaptă pînă la opt' }, waits = () => local && chapter.mud && !race.on && !race.order.length && race.ready && Math.hypot(walker.x-POST.x,walker.z-POST.z)<2.5;
+// shortcut: what the hint says at the end stands in for the talks after it; replace it once chapter 2 has its shop.
+const LAMP = { does:'așteaptă pînă la opt' }, waits = () => (story.has('ira_ahead') || story.has('ira_behind')) && !story.has('tin') && !story.has('tin_lost') && !race.on && !gathering && Math.hypot(walker.x-POST.x,walker.z-POST.z)<2.5;
 const race = createRace({ scene,folk,solids:district.solids,yard,sound,done(order) {
   const flag = tinOf(order), win = flag==='tin', time = taps.clock, was = Number(store.get('raion-race')) || null, best = win ? Math.min(time,was ?? time) : was;
   story.set(flag); if (win) { store.set('raion-race',best.toFixed(1)); sound.done(); } else sound.kick(); result = { win,time,best,left:15,x:walker.x,z:walker.z };
@@ -132,7 +145,7 @@ function cheer(text,bad = false) {
 }
 // After the body has moved: the water, the tune, the second wind, and who is before whom.
 function runRace(delta) {
-  const on = race.on && mode==='walk', wind = on && taps.wind; rush += ((on ? wind ? 1 : 0.35 : 0)-rush)*(1-Math.exp(-3*delta));
+  const on = race.on && mode==='walk' && !cues.length, wind = on && taps.wind; rush += ((on ? wind ? 1 : 0.35 : 0)-rush)*(1-Math.exp(-3*delta));
   // The view looks lower, so that the little game at the bottom does not cover him.
   if (on || result && ((result.left -= delta)<0 || mode!=='walk' || talk.person || Math.hypot(walker.x-result.x,walker.z-result.z)>1.5)) result = null;
   aloft += ((on || result ? 1 : 0)-aloft)*(1-Math.exp(-3*delta)); if (!on && aloft<0.01) aloft = 0;
@@ -140,7 +153,7 @@ function runRace(delta) {
   if (!race.waiting) {
     const water = PUDDLES.find(p=>inPuddle(walker,p));
     if (water && water!==cleared && taps.high===null) { cleared = water; taps.stumble(); walker.speed *= 0.5; puddles.splash(walker,innerHeight*ratio/2); sound.splash(); cheer('Pleosc!',true); }
-    if (!going) { going = true; cheer('Fugi!'); }
+    if (!going) { going = true; cheer('Fugi!'); if (story.has('in_line')) call('Marcel','J4'); }
     if (wind && !windy) cheer('Ai prins suflu’!'); windy = wind;
     if (taps.beat!==beat) { beat = taps.beat; if (sound.song.at===null) sound.drum(beat); }
     if (taps.streak<row) sound.song.miss(); row = taps.streak;
@@ -158,9 +171,9 @@ function showWay() {
   $('way').style.translate = `${innerWidth/2+px}px ${Math.max(150,Math.min(innerHeight-260,behind ? innerHeight/2 : (1-a.y)*innerHeight/2))}px`;
 }
 function startRace(quick = false) {
-  if (!local || !chapter.mud || mode!=='walk' || !ready || !race.ready) return false;
+  if (!chapter.mud || mode!=='walk' || !ready || gathering) return false;
   sound.song.prepare(); show(); talk.end(); play.stop(); for (const flag of ['tin','tin_lost']) story.set(flag,false);
-  through(quick ? '' : [el('b',{ textContent:'Fugi la alimentară!' }),el('span',{ textContent:`Ajungi la ușă înaintea lui ${RIVAL} și ultima zgușoncă-i a ta.` }),el('i',{ textContent:'Prinde zgușonca în ritm, cînd ajunge jos: A și D. SPACE – sari peste băltoacă.' }),el('i',{ textContent:'Drumu’ îl știi singur. ← → doar dacă vrei să ocolești noroiu’.' })],()=>{ if (mode!=='walk') return; race.start(walker); taps.reset(); cleared = null; ahead = windy = going = false; yaw = walker.heading; pitch = 0.1; setHour('dawn',0); setHour('day',240); },quick ? 350 : 7000,!quick); return true;
+  through(quick ? '' : [el('b',{ textContent:'Opt fără un minut' }),el('span',{ textContent:`Fugi la alimentară! Ajungi la ușă înaintea lui ${RIVAL} și ultima zgușoncă-i a ta.` }),el('i',{ textContent:'Prinde zgușonca în ritm, cînd ajunge jos: A și D. SPACE – sari peste băltoacă.' }),el('i',{ textContent:'Drumu’ îl știi singur. ← → doar dacă vrei să ocolești noroiu’.' })],()=>{ if (mode!=='walk') return; story.set('eight'); for (const one of folk.all.values()) folk.settle(one); race.start(walker); cues = quick ? [] : [()=>think('eight'),()=>call('Marcel','J1'),()=>call('Moș Grigore','J2'),()=>call('Iurii','J3'),()=>{}]; taps.reset(); cleared = null; ahead = windy = going = false; yaw = walker.heading; pitch = 0.1; setHour('dawn',0); setHour('day',240); },quick ? 350 : 7000,!quick); return true;
 }
 // The debug menu, only with `npm run dev`. A chapter from its start forgets what was done in it.
 const jump = ({ x,z }) => { if (!ready) return; talk.end(); play.stop(); through('',()=>{ race.stop(); Object.assign(walker,{ x,z,height:0,speed:0,slide:undefined }); }); };
@@ -169,11 +182,21 @@ $('debug').hidden = !local; $('debug').querySelector('[data-do=race]').disabled 
 $('debug').addEventListener('click',e=>{ const act = debug[e.target.closest('button')?.dataset.do]; if (act) { act(); canvas.focus({ preventScroll:true }); } });
 // Small things to find (eggs.js). What there is to say about one stands where the hints do, for as long as it takes to read.
 let glance = null; // Where the view turns by itself, until it is there or somebody turns it.
+let rung = 0, waited = 0, calling = false, ticked = 0; // Seconds until the bell of the flat rings again, how long whoever rings has waited, whether they still do, and the last tick of the clock.
+const timeNow = () => story.has('eight') ? 8*3600+stats.seconds%60 : chapter.clock*3600+stats.seconds;
 let remark = null; // A neighbour is heard through their door, once the bell is done.
 const say = (says,{ door,at,y,wait = door ? 1.1 : 0.4 } = {}) => {
   const list = heard(says,door).map(([who,text])=>[VOICED[who+': '+text],...(who==='me' ? [null,false,!says.includes('„'+text)] : [[at[0],y+1.5,at[1]],true])]).filter(([name])=>name);
   remark = { says,left:list.length ? 3.5+0.09*says.length : 2.5+0.06*says.length,list,wait };
 };
+// What the hero thinks in this chapter (chapter.js), each once, and what a neighbour says without being asked: a line of theirs in world/places.js, by its id. `cues` holds such things to come one after the other.
+function think(id,wait = 0.4) { const key = 'me:'+id; if (!chapter.thinks?.[id] || said.has(key) || talk.person || remark) return; said.add(key); store.set(HEARD,JSON.stringify([...said])); say(chapter.thinks[id],{ wait }); return true; }
+function call(name,id) {
+  const { person,at } = [...folk.all.values()].find(o=>o.here && o.person.name===name && o.person.talk?.some(l=>l.id===id)), { says,sound:file } = person.talk.find(l=>l.id===id);
+  remark = { says:`${name}: „${says}”`,left:1.8+0.06*says.length,list:file ? [[file,[at.x,1.6,at.z]]] : [],wait:0 };
+}
+// Whoever has rung waits on the landing.
+const caller = () => folk.near(LANDING.x,LANDING.z,LANDING.height);
 // The radio in the flat: first it is put on the table, and then it plays until it is turned off. `tuned` is whether it does, `tunings` how often it was turned on, `station` which one of STATIONS it is on, `waltz` whether that is lost and the old waltz plays instead (world/sound.js).
 let tuned = false, tunings = 0, station = 0, waltz = false;
 const radioNow = yaw => story.has('radio') && radioAt(walker,yaw) ? !story.has('radio_home') ? RADIO.put : tuned ? RADIO.off : RADIO.on : null;
@@ -187,7 +210,7 @@ function touchRadio(how) {
 function find(egg) {
   const times = stats.found[egg.id] ?? 0, n = times%egg.says.length, noise = Array.isArray(egg.sound) ? egg.sound[n] : egg.sound;
   stats.found[egg.id] = times+1; say(egg.says[n],noise==='strum' ? { ...egg,wait:2 } : egg); // the guitar first, then the words
-  if (egg.bath) { held.clear(); glance = flat.bath.start(egg.bath,walker); } if (egg.play) { held.clear(); play.start(egg.play,walker); } if (noise) sound[noise](); if (!times) sound.pencil(); journal.draw(); keep();
+  if (egg.bath) { held.clear(); glance = flat.bath.start(egg.bath,walker); } if (egg.play) { held.clear(); play.start(egg.play,walker); } if (noise) sound[noise](); if (!times && !DROWSY[egg.id]) sound.pencil(); journal.draw(); keep();
 }
 
 // three.js asks for this between listing what to draw and drawing the shadows: from the flat the yard is not drawn, but it still keeps the sun out. The photo has its own layer and stays as it is.
@@ -326,7 +349,7 @@ function travel(view) {
 }
 async function build() {
   if (!local || !ready) return;
-  builder ??= (await import('./tools/editor.js')).createEditor({ canvas,camera,places,folk,props:district.props,solids:district.solids,talk,story,play:()=>setMode('walk') });
+  builder ??= (await import('./tools/editor.js')).createEditor({ canvas,camera,places,folk,cast:()=>peopleOf(chapter,places.people),part:()=>CHAPTERS.indexOf(chapter)+1,props:district.props,solids:district.solids,talk,story,play:()=>setMode('walk') });
   setMode('build');
 }
 // The hero's own flat. On every way into it or out of it the picture is dark.
@@ -351,10 +374,12 @@ function pass() {
   held.clear(); sound.key();
   if (calm.matches || !flat) return through(flat ? '' : 'Se deschide ușa…',()=>{
     // The way back to the character may have been taken meanwhile.
-    if (mode==='walk') { arrive(inside); sound.shut(!inside); }
+    if (mode==='walk') { arrive(inside); sound.shut(!inside); greet(inside); }
   },900);
   const { x,z } = walker, from = { inside,x,z,yaw,pitch }; glimpse(inside); Object.assign(walker,{ x,z,heading:from.yaw }); meet(null); crossing = { ...from,t:0 };
 }
+// Whoever has rung speaks first.
+function greet(inside) { const who = inside && caller(); if (who) speak(who); }
 function arrive(inside) { Object.assign(walker,inside ? LANDING : INSIDE,{ speed:0 }); yaw = walker.heading; pitch = 0.08; }
 // Draws one frame from the other side and keeps it. The next frame is drawn before anyone sees this one.
 function glimpse(inside) {
@@ -362,9 +387,9 @@ function glimpse(inside) {
   (inside ? flat : district).door.behind.material = look.pane;
 }
 function cross(delta) {
-  const c = crossing, { inside } = c, before = c.t, [wall,out,turn,leaf,wide] = inside ? [HOME.near,-1,Math.PI,flat.door,-1.3] : [ENTRY.z-BACK,1,0,district.door,1.75];
+  const c = crossing, { inside } = c, before = c.t, [wall,out,turn,leaf,wide] = inside ? [HOME.near,-1,Math.PI,flat.door,-1.3] : [ENTRY.z-BACK,1,0,district.door,1.6];
   c.t += delta; if (before<0.75 && c.t>=0.75) sound.hinge();
-  if (c.t>2.45) { closeDoor(); arrive(inside); sound.shut(!inside); canvas.animate([{ filter:'blur(1.5vh)',transform:'scale(1.03)' },{ filter:'blur(0)',transform:'none' }],{ duration:750,easing:'ease-out' }); return; }
+  if (c.t>2.45) { closeDoor(); arrive(inside); sound.shut(!inside); canvas.animate([{ filter:'blur(1.5vh)',transform:'scale(1.03)' },{ filter:'blur(0)',transform:'none' }],{ duration:750,easing:'ease-out' }); greet(inside); return; }
   // First back, out of the way of the door, then past it.
   const back = share(0,0.7), on = share(1.5,1), mix = THREE.MathUtils.lerp, { x,z } = walker;
   walker.x = mix(mix(c.x,HOME.door-0.12,back),HOME.door,on); walker.z = wall+out*mix(mix(Math.abs(c.z-wall),1.4,back),0.25,on);
@@ -378,10 +403,20 @@ function go() {
   if (!opening && (!paused || !stairAt(paused.x,paused.z,paused.height).home)) return setMode('walk');
   // Without the flat there is still the yard.
   const first = opening, says = first ? [el('b',{ textContent:chapter.day+(chapter.at ? `, ${chapter.at}` : '') }),el('span',{ textContent:chapter.name }),el('i',{ textContent:chapter.remark })] : dressing ? '' : 'Te trezești…';
-  if (ready) opening = false, through(says,()=>setMode('walk'),first ? 4500 : 350,first).catch(error=>{ paused = null; setMode('walk'); throw error; });
+  if (ready) opening = false, through(says,()=>{ setMode('walk'); if (first && chapter.asleep) if (calm.matches) { sound.yawn(); think('wake',LONG); } else { dozing = 0; document.body.classList.add('waking'); } },first ? 4500 : 350,first).catch(error=>{ paused = null; setMode('walk'); throw error; });
 }
+// From the pillow to one's feet (wake.js). `dozing` counts the seconds, and any key or a click ends it.
+let dozing = null;
+function rouse(delta) {
+  const before = dozing; dozing += delta; if (before<YAWN && dozing>=YAWN) sound.yawn(); if (dozing>=UP) return arise();
+  const { open,sit,turn:turned,stand } = waking(dozing), mix = THREE.MathUtils.lerp, [,[x,y,z]] = PILLOW, [cx,cz] = place(CLOCK.a,CLOCK.b), cy = HOME.height+CLOCK.y;
+  const way = mix(turned*Math.atan2(x-cx,z-cz),yaw,stand), down = mix(mix(mix(-1.2,0.1,sit),Math.atan2(y-cy,Math.hypot(x-cx,z-cz)),turned),pitch,stand); camera.fov = mix(camera.fov,30,turned*(1-stand));
+  eye.lerp(a.set(...PILLOW[0]).lerp(b.set(...PILLOW[1]),sit),1-stand); aim.set(eye.x-2*Math.sin(way)*Math.cos(down),eye.y-2*Math.sin(down),eye.z-2*Math.cos(way)*Math.cos(down));
+  canvas.style.maskImage = open<0.02 ? 'linear-gradient(#0000,#0000)' : `radial-gradient(ellipse ${70+130*open}% ${0.1+190*open*open}% at 50% 52%,#000 45%,transparent)`; canvas.style.filter = open<1 ? `blur(${(1.1*(1-open)).toFixed(2)}vh)` : '';
+}
+function arise() { const left = YAWN+LONG-dozing; dozing = null; canvas.style.maskImage = canvas.style.filter = ''; document.body.classList.remove('waking'); think('wake',Math.max(0.4,left)); }
 // Offer a talk with whoever stands close, something to look at, a light switch, or the way through the hero's own door.
-function meet(who) { if (who?.room) { near = who; const says = flat.isOn(who.room) ? 'F – stinge lumina' : 'F – aprinde lumina'; if ($('near').textContent!==says) $('near').textContent = says; return; } if (who===near) return; near = who; if (who?.does) return $('near').textContent = `F – ${who.does}`+(who===RADIO.off ? `, R – ${RADIO.next.does} (${STATIONS[station].name})` : ''); if (who===DOOR) return $('near').textContent = stairAt(walker.x,walker.z,walker.height).home ? 'F – ieși pe scară' : 'F – intră acasă, ap. 79'; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
+function meet(who) { if (who?.room) { near = who; const says = flat.isOn(who.room) ? 'F – stinge lumina' : 'F – aprinde lumina'; if ($('near').textContent!==says) $('near').textContent = says; return; } if (who===near) return; near = who; if (who?.does) return $('near').textContent = `F – ${who.does}`+(who===RADIO.off ? `, R – ${RADIO.next.does} (${STATIONS[station].name})` : ''); if (who===DOOR) return $('near').textContent = stairAt(walker.x,walker.z,walker.height).home ? caller() ? 'F – deschide' : 'F – ieși pe scară' : 'F – intră acasă, ap. 79'; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
 const editor = mountEditor($('editor'),{ value:hero.value,bodies:['male'],onChange(next) { hero.setAppearance(next,{ glide:true }); save(); if (dressing) story.set('clothes_on',wears(hero.value,'clothes')); },
   onSectionChange(section) { close = section!=='body' && section!=='outfit'; showClose(); } });
 function showClose() { $('close').setAttribute('aria-pressed',close); $('full').setAttribute('aria-pressed',!close); }
@@ -411,11 +446,12 @@ for (const type of ['pointerup','keydown']) addEventListener(type,sound.wake);
 const hushed = () => document.body.classList.contains('hush'), unhush = () => { if (hushed()) { document.body.classList.remove('hush'); showStart(); } };
 addEventListener('pointerup',()=>{ unhush(); skip(); });
 // Any key or a click ends the flight at once.
-function skip() { if (flight) flight.t = OUT+IN; }
+// The click that sent the card with the day away ends a moment later: it does not count.
+function skip() { if (flight) flight.t = OUT+IN; if (dozing>0.4) arise(); }
 setHour(hourOf(store.get(HOUR)),0); setWeather(store.get(WEATHER),false); obey(); showClose();
 // To try a chapter that nothing leads to yet: ?capitol=2, with those before it finished. Not on the published page.
 const wanted = local && CHAPTERS[new URLSearchParams(location.search).get('capitol')-1];
-if (wanted) { for (const c of CHAPTERS.slice(0,CHAPTERS.indexOf(wanted))) flags.add(c.done); for (const f of flagsOf(wanted,places.flags)) flags.delete(f.id); tell(); begin(wanted); }
+if (wanted) { for (const c of CHAPTERS.slice(0,CHAPTERS.indexOf(wanted))) flags.add(c.done); for (const f of flagsOf(wanted,places.flags)) flags.delete(f.id); said.clear(); begin(wanted); tell(); }
 setMode('start');
 
 // The character controls live in a shadow root, so ask for the element inside it.
@@ -429,7 +465,7 @@ addEventListener('keydown',e=>{
   if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || report.open || $('again').open) return;
   if (hushed()) { e.preventDefault(); return ready && unhush(); }
   if (!ready && document.body.classList.contains('titled')) return e.preventDefault();
-  if (document.body.classList.contains('flying')) { e.preventDefault(); return e.repeat || skip(); }
+  if (dozing!==null || document.body.classList.contains('flying')) { e.preventDefault(); return e.repeat || skip(); }
   if (menu.open || e.code==='KeyP') return switches[e.code]?.();
   if (talk.person) return talk.key(e);
   if (e.code==='KeyB') return mode==='build' ? setMode('walk') : build();
@@ -453,12 +489,13 @@ addEventListener('keydown',e=>{
   if (e.code==='KeyF' && near===CLOSET) return ready && dress();
   if (e.code==='KeyF' && near===LAMP) return startRace();
   if (e.code==='KeyF' && near?.does) return find(near);
-  if (e.code==='KeyF' && near) { if (counting()) stats.talks[near.name] = (stats.talks[near.name] ?? 0)+1; held.clear(); talk.start(near); return meet(null); }
+  if (e.code==='KeyF' && near) return speak(near);
   if (race.on && e.code==='Space') { e.preventDefault(); return e.repeat || jumpNow(); }
   if (race.on && e.code in LEGS) { e.preventDefault(); return e.repeat || tapLeg(LEGS[e.code]); }
   if (isWalkKey(e.code) || e.key==='Shift') { held.add(e.key==='Shift' ? 'Shift' : e.code); if (e.key!=='Shift') e.preventDefault(); }
   else if (e.code==='KeyC') setMode('create'); else switches[e.code]?.();
 });
+function speak(who) { if (counting()) stats.talks[who.name] = (stats.talks[who.name] ?? 0)+1; held.clear(); talk.start(who); meet(null); }
 // The three lie in the same place, so the others go away for the one that comes. Without one they all go.
 function show(one) { for (const page of [journal,bag,card]) if (page!==one) page.toggle(false); one?.toggle(); }
 function openPockets() { show(bag); did.pocketed++; }
@@ -487,6 +524,8 @@ function lightLamps(delta,stairs,spot) {
   portrait.position.set(walker.x-1.5,stairs.height+2.1,walker.z+1.9); portrait.intensity = mode==='build' || mode==='start' ? 0 : (stairs.home ? 10 : 4.2)*flow.dusk.value*(1-k);
   // While walking, the light of a lamp somewhere to the left draws an edge around the hero.
   rim.position.set(walker.x-0.35*Math.sin(yaw)-1.6*Math.cos(yaw),2.5,walker.z-0.35*Math.cos(yaw)+1.6*Math.sin(yaw)); rim.intensity = 11*flow.dusk.value*k*lit(STREET)*(1-stairs.close);
+  // The bulbs on the stairs shine only on the walls (world/stairwell.js), so whoever stands under one there gets its light from here.
+  const guest = stairs.height>1 && !stairs.home && [...folk.all.values()].find(o=>o.here && o.at.height>1); if (guest) { rim.position.set(ENTRY.x,guest.at.height+2.1,ENTRY.z-8.14); rim.intensity = 7*lit(ENTRY.line); }
 }
 
 // A new note is a line and a pencil. A finished errand is a slip of paper that gets its stamp.
@@ -507,13 +546,23 @@ function follow(delta) {
   if (counting()) { stats.seconds += delta; if (step<1) { stats.metres += step; if (run) stats.jogged += step; } if ((saved += delta)>5) { saved = 0; keep(); } }
   if (step) { if (still>60 && !did.home) find(IDLE); still = 0; } else still = talk.person || play.busy || did.home ? 0 : still+delta;
   did.talking = !!talk.person; if (remark && !did.talking && !report.open) { if (remark.list) { sound.say(remark.list,remark.wait); remark.list = null; } if ((remark.left -= delta)<0) remark = null; }
+  // Whoever stands at the door in the morning rings until it is opened, faster and faster, and more softly under a thought. In between they shout, each thing once.
+  const calls = calling = !!chapter.idle && mode==='walk' && did.home && !crossing && !talk.person && !flagsOf(chapter,places.flags).some(f=>flags.has(f.id));
+  rung = calls ? rung-delta : 0; if (calls && dozing===null) waited += delta;
+  if (calls && rung<=0) { rung = Math.max(1.2,2.1-0.03*waited); sound.bell([HOME.door,HOME.height+2.2,HOME.near],remark || dozing!==null ? 0.5 : 1,rung<2 ? rung-0.15 : undefined); }
+  const shout = calls && !remark && SHOUTS.find(([after,says])=>waited>after && !said.has(says)); if (shout) { said.add(shout[1]); store.set(HEARD,JSON.stringify([...said])); say(shout[1],{ door:79,at:[HOME.door,HOME.near],y:HOME.height,wait:0.3 }); }
+  const tick = Math.floor(timeNow()*2); if (tick!==ticked && did.home && flat) { const [x,z] = place(CLOCK.a,CLOCK.b); sound.tick([x,HOME.height+CLOCK.y,z],tick%2); } ticked = tick;
+  if (chapter.thinks?.stairs && !did.home && walker.height>1 && walker.height<HOME.height-0.6 && think('stairs',1.6)) sound.cough([walker.x,0.5,walker.z]);
+  if (!remark && !did.talking && cues.length) cues.shift()();
+  if (story.has('in_line')) think('in_line'); else if (Math.hypot(walker.x-POST.x,walker.z-POST.z)<11) think('queue');
   const hint = lesson(known,did), one = did.talking || report.open || remark ? null : news[0]; if (one && (one.left -= delta)<0) news.shift();
   if (one!==told) { told = one; tellNews(one); }
-  const text = remark && !did.talking ? remark.says : one ? one.done ? '' : `Jurnal: ${one.name}${known.has('journal') ? '' : ' · J – deschide'}` : hint?.says ?? '';
+  const text = remark && !did.talking ? remark.says : one ? one.done ? '' : `Jurnal: ${one.name}${known.has('journal') ? '' : ' · J – deschide'}` : (chapter.idle && hint?.rung || hint?.says) ?? '';
   if ($('hint').textContent!==text) $('hint').textContent = text;
 }
 for (const type of ['pointermove','pointerdown','focusin']) addEventListener(type,()=>{ quiet = Math.min(quiet,0); });
-const liveIn = delta => flat.step(delta,{ dusk:flow.dusk.value,power:flow.power.value,walker,camera,calm:calm.matches,yaw,pitch,tuned:+tuned,dial:STATIONS[station].at });
+const liveIn = delta => flat.step(delta,{ dusk:flow.dusk.value,power:flow.power.value,walker,camera,calm:calm.matches,yaw,pitch,tuned:+tuned,dial:STATIONS[station].at,
+  asleep:!!chapter.asleep && mode==='walk',day:chapter.asleep && !stats.found.calendar ? CHAPTERS[CHAPTERS.indexOf(chapter)-1].day : chapter.day,time:timeNow() });
 function frame(delta) {
   if (flight && delta) {
     flight.t += delta;
@@ -524,11 +573,11 @@ function frame(delta) {
   zoom += ((close ? 1 : 0)-zoom)*(1-Math.exp(-delta*5)); k = Math.max(0,Math.min(1,k+(mode==='walk' ? 1 : -1)*delta/1.7));
   if (play.busy && steer(held).some(Boolean)) play.leave();
   // Whoever is on a swing or at the carpet is moved by play.js until they are done.
-  const busy = play.step(delta,walker,{ height:innerHeight*ratio,wind:flowUniforms.flowWind.value }), way = talk.person || busy || crossing || race.waiting ? [0,0] : race.on && taps.pace>0.3 ? [0.7*steer(held)[0],1] : steer(held);
+  const busy = play.step(delta,walker,{ height:innerHeight*ratio,wind:flowUniforms.flowWind.value }), way = talk.person || busy || dozing!==null || crossing || race.waiting ? [0,0] : race.on && taps.pace>0.3 ? [0.7*steer(held)[0],1] : steer(held);
   if (busy?.heading!==undefined) walker.heading = turnTo(walker.heading,busy.heading,delta*6);
   tool = hold(hero,tool,busy?.act?.beat===undefined ? null : 'beat');
   if (talk.person && mode==='walk') { const at = folk.where(talk.person); walker.heading = turnTo(walker.heading,Math.atan2(walker.x-at.x,walker.z-at.z),delta*5); }
-  if (crossing) cross(delta); else if (mode==='walk') { if (k>0.35 && !busy) { walker.grip = race.on ? taps.grip : undefined; stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift') && !race.on,pace:race.on && taps.pace>0.3 ? taps.pace : undefined,solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : yard }); } if (ready) race.step(delta,walker); }
+  if (crossing) cross(delta); else if (mode==='walk') { if (k>0.35 && !busy) { walker.grip = race.on ? taps.grip : undefined; stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift') && !race.on,pace:race.on && taps.pace>0.3 ? taps.pace : undefined,solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : yard }); } if (ready && !cues.length) race.step(delta,walker); }
   else { const front = (indoors ? WARDROBE.heading : Math.PI)+turn; walker.speed = 0; walker.heading = drag ? front : turnTo(walker.heading,front,delta*9); }
   // While building, everything happens around the spot the editor looks at.
   const building = mode==='build', starting = mode==='start', away = building || starting, spot = building ? builder.spot : starting ? { x:0,z:-2 } : walker, stairs = away ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
@@ -538,7 +587,7 @@ function frame(delta) {
   if (race.on && mode==='walk' && !drag && !steer(held)[0]) { const [x,z] = onward(walker).aim; yaw = turnTo(yaw,Math.atan2(walker.x-x,walker.z-z),delta*2.5); }
   else if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   hero.root.visible = !away && (mode==='create' || stairs.close<0.81); if (flat) { flat.root.visible = !!stairs.home; flat.radio.visible = story.has('radio_home'); }
-  if (mode==='walk' && !talk.person && !crossing) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && (switchAt(walker,yaw) || radioNow(yaw) || pinupAt(walker,yaw) || !flat.bath.busy && washAt(walker,yaw,flat.bath.dirty) || closetAt(walker,yaw) && choosy(owned(own,flags)) && CLOSET) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : race.on ? null : waits() ? LAMP : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
+  if (mode==='walk' && !talk.person && !crossing && dozing===null) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && (chapter.asleep && drowsy(walker,yaw,pitch,stats.found,calling) || switchAt(walker,yaw) || radioNow(yaw) || pinupAt(walker,yaw) || !flat.bath.busy && washAt(walker,yaw,flat.bath.dirty) || closetAt(walker,yaw) && choosy(owned(own,flags)) && CLOSET) || (!stairs.home && folk.near(walker.x,walker.z,walker.height) || (atDoor(walker) ? DOOR : eggAt(walker,district))) : race.on ? null : folk.near(walker.x,walker.z) ?? (waits() ? LAMP : eggAt(walker,district)));
   hero.root.position.set(walker.x,Math.max(stairs.height,sill(walker.x,walker.z)),walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   hero.advance(delta,{ speed:walker.speed,act:busy?.act });
   // The legs meet the taps: there are always two whole strides to go back by.
@@ -560,7 +609,7 @@ function frame(delta) {
   else if (k>0) {
     const view = chase(busy?.k ? { x:walker.x+(busy.rest[0]-walker.x)*busy.k,z:walker.z+(busy.rest[1]-walker.z)*busy.k } : walker,yaw,pitch+0.04*aloft,3.3+1.4*aloft,district.solids,hero.value.height/176,stairs), t = glide(k); a.set(...view.eye); b.set(...view.target); b.y -= 0.7*aloft;
     eye.lerp(a,t); aim.lerp(b,t); camera.fov = 30+(18+22*stairs.close+12*rush)*t; focus = focus+(a.distanceTo(b)-focus)*t;
-    frameTalk(delta);
+    frameTalk(delta); if (dozing!==null) rouse(delta);
     if (cut) {
       const t = glide(cut); eye.lerp(a.set(...shot.eye).add(face),t); aim.lerp(b.set(...shot.target).add(face),t); camera.fov += (28-camera.fov)*t; focus += (a.distanceTo(face)-focus)*t;
       // It swings out around the hero's shoulder, and from there on they would only be in the way.
@@ -575,7 +624,7 @@ function frame(delta) {
   for (const one of folk.all.values()) {
     const { person } = one; if (!building) folk.go(one,delta,mode==='walk' && walker,talk.person===person);
     const { character:c } = one;
-    ball.center.copy(c.root.position).setY(0.9); const inView = sight.intersectsSphere(ball);
+    ball.center.copy(c.root.position); ball.center.y += 0.9; const inView = sight.intersectsSphere(ball);
     // People come and go behind the walker's back, never before their eyes. Whoever goes to another place walks there.
     if (mode==='create' || starting || mode==='walk' && !inView && talk.person!==person && !folk.next(one)) folk.settle(one);
     if (c.root.visible = one.here && inView && !stairs.home) folk.live(one,delta,mode==='walk' && hero,talk.person===person && { tone:talk.line.tone,lips:sound.mouth() },talk.person && folk.all.get(talk.person.id));
@@ -626,11 +675,6 @@ making = makeFlat(); making.then(()=>{
   // What the flight will see goes to the graphics card now, or the flight would stall on it.
   if (mode==='start' && !document.body.classList.contains('flying')) for (const t of [0,0.3,0.6,1]) peek(OUT+IN*t);
 },()=>{ making = null; });
-// The neighbours arrive one at a time, each made a little at a time with two frames in between, so that the page never stalls for long.
-for (let i=1;i<=places.people.length;i++) {
-  await folk.grow(places.people[i-1],async()=>{ worked = 2; do await new Promise(done=>setTimeout(done,40)); while (worked && !document.hidden); });
-  folk.show(places.people.slice(0,Math.max(i,folk.all.size)),mode==='build');
-}
-document.body.dataset.residents = folk.all.size;
+gathering = false; await gather(); document.body.dataset.residents = folk.all.size;
 // What they wear is compiled now, not when the first of them comes into view.
 look.prepare(scene);
