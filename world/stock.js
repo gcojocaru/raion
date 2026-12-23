@@ -47,10 +47,10 @@ export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal =
   const colour = map && photo(map), bump = normal && photo(normal,false);
   material.userData.extra = extra;
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms,{ photoMap:{ value:colour?.map },photoMean:colour?.mean ?? { value:null },photoBump:{ value:bump?.map },wet:flow.wet,dusk:flow.dusk,now:flow.now,snow:flow.snow,power:flow.power },uniforms);
+    Object.assign(shader.uniforms,{ photoMap:{ value:colour?.map },photoMean:colour?.mean ?? { value:null },photoBump:{ value:bump?.map },wet:flow.wet,dusk:flow.dusk,asleep:flow.asleep,now:flow.now,snow:flow.snow,power:flow.power },uniforms);
     const rest = hung ? 'varying vec3 vRest, vRestOut; ' : '';
     shader.vertexShader = rest+'varying vec3 vSpot, vOut; varying vec2 vFace; varying vec4 vExtra;'+(extra ? 'attribute vec4 extra;' : '')+'\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFace = uv; vExtra = '+(extra ? 'extra' : 'vec4(0.0)')+';'+WORLD_VERTEX+(hung ? ' vRest = spot.xyz; vRestOut = normalize(out3);' : ''));
-    shader.fragmentShader = `${rest}varying vec3 vSpot, vOut; varying vec2 vFace; varying vec4 vExtra; ${declare} uniform sampler2D photoMap, photoBump; uniform vec3 photoMean; uniform float wet, dusk, now, snow, power[${LINES}];\n${NOISE}
+    shader.fragmentShader = `${rest}varying vec3 vSpot, vOut; varying vec2 vFace; varying vec4 vExtra; ${declare} uniform sampler2D photoMap, photoBump; uniform vec3 photoMean; uniform float wet, dusk, asleep, now, snow, power[${LINES}];\n${NOISE}
       vec2 flat2(vec3 p,vec3 n) { vec3 a = abs(n); return a.y>0.6 ? p.xz : a.x>a.z ? vec2(p.z,p.y) : p.xy; }\n`+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec3 paint = diffuseColor.rgb; float rough = roughness, shine = metalness, still = 0.0, tread = 0.0; vec3 glow = vec3(0.0); vec2 at = flat2(${hung ? 'vRest,vRestOut' : 'vSpot,vOut'});

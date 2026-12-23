@@ -98,6 +98,8 @@ const PANE = `
   float hue = hash2(vec2(seed,13.0)); vec3 lamp = hue>0.93 ? vec3(0.16,0.32,0.62)*(0.8+0.3*grain(vec2(now*5.0,seed*90.0))) : mix(vec3(1.0,0.5,0.17),vec3(1.0,0.72,0.36),hue);
   if (kind>0.5 && kind<1.5) lamp = vec3(0.75,0.72,0.42)*0.55;
   if (kind>3.5) lamp = vec3(0.86,0.95,0.86)*0.8;
+  // Late in the night only a few flats are still awake. The stairs stay lit.
+  if (kind<0.5 || kind>1.5 && kind<3.5) home *= smoothstep(asleep-0.03,asleep,hash2(vec2(seed,18.0)));
   vec2 mid = vFace-vec2(0.5,0.78); float fall = 0.42+0.75*exp(-dot(mid,mid)*4.5);
   vec3 lit = lamp*fall*mix(vec3(0.62,0.52,0.42)*(0.75+0.4*grain(metres*1.6+seed*17.0)),(0.4+cloth*1.3),cover)*(1.0-0.85*plant);
   glow = home*smoothstep(0.25,0.9,dusk*1.25-0.35*hash2(vec2(seed,14.0)))*lit*(1.0-bars)*(kind>3.5 ? 0.5 : 1.25)*max(live,0.0);
@@ -121,7 +123,7 @@ const FAR = `
   float glazed = hole*rail*step(0.4,f.y)*step(f.y,0.95)*step(0.6,hash2(id+21.0)), bars3 = max(step(abs(fract(f.x*4.0)-0.5),0.06),step(abs(f.y-0.93),0.025)); paint = mix(paint,mix(vec3(0.06,0.07,0.075),vec3(0.36,0.34,0.3),bars3),glazed);
   // A shaded edge under each loggia roof.
   paint *= 1.0-0.5*hole*rail*smoothstep(0.86,0.95,f.y);
-  float lit = step(0.68,hash2(id+vExtra.x*11.0))*hole*pane2; glow = lit*(1.0-0.9*frame)*smoothstep(0.3,0.95,dusk)*mix(vec3(1.0,0.5,0.18),vec3(1.0,0.75,0.42),h1)*(0.35+0.6*hash2(id+3.0))*max(0.0,power[${CITY}]);
+  float lit = step(0.68,hash2(id+vExtra.x*11.0))*smoothstep(asleep-0.03,asleep,hash2(id+5.0))*hole*pane2; glow = lit*(1.0-0.9*frame)*smoothstep(0.3,0.95,dusk)*mix(vec3(1.0,0.5,0.18),vec3(1.0,0.75,0.42),h1)*(0.35+0.6*hash2(id+3.0))*max(0.0,power[${CITY}]);
 `;
 
 // The ground of the yard is one sheet. A painted plan says what lies where: asphalt, trodden earth or slabs. The rest is grass.
