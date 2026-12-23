@@ -68,7 +68,8 @@ export function swayShapes(position) {
   return [side,back];
 }
 
-export function humanHair({ sex,L,face,rest,head,mesh,hair,shorts,trim }) {
+// In steps, see human-model.js.
+export function* humanHair({ sex,L,face,rest,head,mesh,hair,shorts,trim }) {
   const style = L.hairStyle, holder = { tail:null,loose:null };
   const points = [];
   for (let i=0;i<rest.length;i+=3) points.push([1000*rest[i],1000*rest[i+1],1000*rest[i+2]]);
@@ -116,7 +117,8 @@ export function humanHair({ sex,L,face,rest,head,mesh,hair,shorts,trim }) {
   hairMaterial(hair,style,true);
   hair.side = THREE.DoubleSide; // the far temple shows the inside of the lifted edge
   const tint = rootTint(new THREE.Color(L.skin),hair.color);
-  mesh(head,refit(hairGeometry(style,L.cap,216,40,tint,section,joinNormals)),hair).name = 'hair';
+  yield; const crown = hairGeometry(style,L.cap,216,40,tint,section,joinNormals); yield;
+  mesh(head,refit(crown),hair).name = 'hair'; yield;
   if (CUTS[style].bangs) mesh(head,refit(bangs(CUTS[style].bangs,section)),hair).name = 'hair';
   const piece = hairPiece(style,L.cap,true);
   if (!piece) return holder;

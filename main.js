@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createCharacter } from './character/character-three.js';
 import { mountEditor } from './character/character-editor.js';
 import { serializeCharacter, parseCharacter } from './character/character.js';
-import { buildDistrict, YARD, START } from './world/district.js';
+import { buildDistrict, YARD, YARD_SIDE, START } from './world/district.js';
 import { ENTRY, BASE, FLOOR, BACK, HOME, stairAt, porchCeiling } from './world/stair-plan.js';
 import { flatSolids, atDoor, INSIDE, LANDING, BEDSIDE, WARDROBE, VIEW, GLASS, switchAt } from './world/flat-plan.js';
 import { createLight, flow } from './world/light.js';
@@ -95,6 +95,9 @@ function find(egg) {
   if (egg.bath) { held.clear(); glance = flat.bath.start(egg.bath,walker); } if (egg.play) { held.clear(); play.start(egg.play,walker); } if (noise) sound[noise](); if (!times) sound.pencil(); journal.draw(); keep();
 }
 
+// three.js asks for this between listing what to draw and drawing the shadows: from the flat the yard is not drawn, but it still keeps the sun out. The photo has its own layer and stays as it is.
+const { shadow } = light.sun, fit = shadow.updateMatrices; shadow.updateMatrices = sun => { if (camera.layers.isEnabled(0)) camera.layers.enable(YARD_SIDE); fit.call(shadow,sun); };
+
 // Four lamps really light the yard: the nearest ones. Another warms the portrait in the evening.
 const bulbs = Array.from({ length:4 },()=>{ const l = new THREE.PointLight('#ffb468',0,26,1.55); scene.add(l); return l; });
 const portrait = new THREE.PointLight('#ffb878',0,9,1.6); scene.add(portrait);
@@ -169,7 +172,7 @@ for (const [x,y,w,h] of [[-GLASS.half+0.03,0,0.06,high],[GLASS.half-0.03,0,0.06,
 // Draws one frame of the flight as it is after `t` seconds, inside. The next one is drawn before anyone sees it.
 function peek(t) {
   const { x,z,height,heading } = walker; flight = { t }; mode = 'create'; Object.assign(walker,WARDROBE,{ heading:WARDROBE.heading+turn });
-  liveIn(0.3); frame(0); mode = 'start'; Object.assign(walker,{ x,z,height,heading }); flight = null;
+  liveIn(0.3); frame(0); mode = 'start'; Object.assign(walker,{ x,z,height,heading }); flight = null; odd = false;
 }
 // The photo in the buletin: the hero before the wardrobe, drawn like the frame above, then once more alone on white and cut out of the page.
 function photo() {
@@ -329,7 +332,8 @@ canvas.onpointerdown = e => { if (mode==='build' || mode==='start') return; drag
 canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
 canvas.onpointermove = e => { if (!drag) return; const dx = e.clientX-drag[0], dy = e.clientY-drag[1]; drag = [e.clientX,e.clientY]; if (mode==='create') turn += dx*0.009; else { did.turned += Math.abs(dx)*0.0052; yaw -= dx*0.0052; pitch = Math.max(-0.32,Math.min(1.1,pitch+dy*0.004)); } };
 
-const SHARP = Math.min(devicePixelRatio,1.5); let odd = false, ratio = SHARP, slow = 0, good = 0, patience = 400;
+// The flat is small and quick to draw, so the picture is sharper there. `less` is what a machine that cannot keep up takes away.
+const sharp = () => Math.min(devicePixelRatio,Math.max(0.75,Math.min(devicePixelRatio,mode!=='start' && mode!=='build' && stairAt(walker.x,walker.z,walker.height).home ? 1.75 : 1.5)-less)); let odd = false, less = 0, ratio = Math.min(devicePixelRatio,1.5), slow = 0, good = 0, patience = 400;
 function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth,innerHeight,false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth,innerHeight,ratio); }
 addEventListener('resize',resize); resize();
 
@@ -429,8 +433,9 @@ function frame(delta) {
   light.step(delta,spot.x,spot.z,away || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); if (flat && stairs.home && liveIn(delta)) sound.match(); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
   breath(delta,[...(stairs.home ? [] : [hero]),...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:0.5+0.5*k,lamps:lit(STREET) });
   sound.step(delta,{ camera,title:music,talking:!!talk.person,cover:stairs.cover,home:stairs.home,air:light.air,dusk:flow.dusk.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value });
-  // While walking, the shadows are drawn on every second frame.
-  renderer.shadowMap.autoUpdate = k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : 1-glide(k),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value,
+  camera.layers[stairs.home ? 'disable' : 'enable'](YARD_SIDE);
+  // While walking and on the start screen, the shadows are drawn on every second frame.
+  renderer.shadowMap.autoUpdate = !starting && k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : 1-glide(k),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value,
     // The static swells where the flight goes through the window, and is gone inside.
     fuzz:flight ? (starting ? 1 : Math.max(0,1-(flight.t-OUT)/0.9))+1.6*Math.exp(-(((flight.t-OUT)/0.22)**2)) : starting ? calm.matches ? -1 : 1 : 0 });
 }
@@ -439,17 +444,25 @@ addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ă
 
 // For looking around from the console and for checks.
 window.raion = { renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,fly,get flight() { return flight; },get flat() { return flat; },after(seconds) { evening = seconds; },setEvening,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
-let last = 0, frames = 0, since = 0;
+let last = 0, frames = 0, since = 0, worked = 0, asking = false, capped = false;
+// To save the battery some browsers draw only 30 times a second, and fewer pixels do not help against that. If frames come no faster while nothing is drawn, it is not the drawing.
+async function drawLess() {
+  const at = []; asking = true; worked = 2; while (at.length<4) at.push(await new Promise(requestAnimationFrame));
+  asking = false; capped = Math.min(at[2]-at[1],at[3]-at[2])>30; if (!capped) less += 0.25;
+}
 renderer.setAnimationLoop(now=>{
   const delta = Math.min(0.05,Math.max(0,(now-last)/1000)), real = now-last; last = now;
-  if (!ready || document.hidden) return;
+  if (!ready || document.hidden || asking) return;
+  // Draw fewer pixels while the machine cannot keep up, and try more again after a good while, each time a longer one. Before the frame, because a new size empties the canvas.
+  // A frame that waited for something to be built says nothing about that, but the one after it does.
+  if (worked<2) { if (real<30) capped = false; const late = real>(capped ? 45 : 27) && real<400; slow = late ? slow+1 : Math.max(0,slow-0.5); good = late ? 0 : good+1; }
+  if (worked) worked--;
+  if (slow>50 && ratio>0.75) { slow = good = 0; if (capped) less += 0.25; else drawLess(); }
+  else if (good>patience && less) { do less -= 0.25; while (less && sharp()===ratio); slow = good = 0; patience *= 2; }
+  if (ratio!==sharp()) { ratio = sharp(); resize(); }
   frame(delta);
   // The pixel ratio stands beside the rate, because the page lowers it to keep the rate up.
   frames++; if (now-since>500) { $('fps').textContent = `${Math.round(frames*1000/(now-since))} fps, ${ratio}x pixeli`; frames = 0; since = now; }
-  // Draw fewer pixels while the machine cannot keep up, and try more again after a good while, each time a longer one.
-  const late = real>27 && real<400; slow = late ? slow+1 : Math.max(0,slow-0.5); good = late ? 0 : good+1;
-  if (slow>50 && ratio>0.75) { ratio = Math.max(0.75,ratio-0.25); slow = good = 0; resize(); }
-  else if (good>patience && ratio<SHARP) { ratio = Math.min(SHARP,ratio+0.25); slow = good = 0; patience *= 2; resize(); }
 });
 
 await photosReady(); light.set(mode==='start' || isEvening(),false);
@@ -462,9 +475,9 @@ making = makeFlat(); making.then(()=>{
   // What the flight will see goes to the graphics card now, or the flight would stall on it.
   if (mode==='start' && !document.body.classList.contains('flying')) for (const t of [0,0.3,0.6,1]) peek(OUT+IN*t);
 },()=>{ making = null; });
-// The neighbours arrive one at a time so that the page never stalls for long.
+// The neighbours arrive one at a time, each made a little at a time with two frames in between, so that the page never stalls for long.
 for (let i=1;i<=places.people.length;i++) {
-  await new Promise(done=>setTimeout(done,260));
+  await folk.grow(places.people[i-1],async()=>{ worked = 2; do await new Promise(done=>setTimeout(done,40)); while (worked && !document.hidden); });
   folk.show(places.people.slice(0,Math.max(i,folk.all.size)),mode==='build');
 }
 document.body.dataset.residents = folk.all.size;

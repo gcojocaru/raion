@@ -131,16 +131,28 @@ export function neighbours(count,quads) {
   return sets.map(s=>[...s]);
 }
 
+// The neighbours of every point in one list. A list of lists lies all over the memory and is slow to go through.
+const lines = new WeakMap();
+function inLine(rings) {
+  if (!lines.has(rings)) { const start = new Uint32Array(rings.length+1); rings.forEach((ring,i)=>{ start[i+1] = start[i]+ring.length; }); lines.set(rings,{ start,near:Uint32Array.from(rings.flat()) }); }
+  return lines.get(rings);
+}
+
 // Average each value with its neighbours. `hold` scales how far each vertex may move.
 export function relax(values,size,rings,passes,hold) {
-  let from = Float32Array.from(values), to = new Float32Array(from.length);
+  let from = Float32Array.from(values), to = new Float32Array(from.length); const { start,near } = inLine(rings);
   for (let pass=0;pass<passes;pass++) {
     for (let i=0;i<rings.length;i++) {
-      const ring = rings[i], k = (hold ? hold[i] : 1)*(ring.length ? 0.5 : 0);
-      for (let d=0;d<size;d++) {
+      const first = start[i], end = start[i+1], k = (hold ? hold[i] : 1)*(end>first ? 0.5 : 0);
+      // Points, which is nearly all there is to do, in one go.
+      if (size===3) {
+        let x = 0, y = 0, z = 0; const at = 3*i, many = end-first || 1;
+        for (let j=first;j<end;j++) { const p = 3*near[j]; x += from[p]; y += from[p+1]; z += from[p+2]; }
+        to[at] = from[at]+k*(x/many-from[at]); to[at+1] = from[at+1]+k*(y/many-from[at+1]); to[at+2] = from[at+2]+k*(z/many-from[at+2]);
+      } else for (let d=0;d<size;d++) {
         let mean = 0;
-        for (const j of ring) mean += from[size*j+d];
-        to[size*i+d] = from[size*i+d]+k*(mean/(ring.length || 1)-from[size*i+d]);
+        for (let j=first;j<end;j++) mean += from[size*near[j]+d];
+        to[size*i+d] = from[size*i+d]+k*(mean/(end-first || 1)-from[size*i+d]);
       }
     }
     [from,to] = [to,from];
@@ -151,7 +163,7 @@ export function relax(values,size,rings,passes,hold) {
 export function triangles(quads,keep) {
   const out = [];
   for (let f=0;f<quads.length;f+=4) {
-    const [a,b,c,d] = quads.subarray(f,f+4);
+    const a = quads[f], b = quads[f+1], c = quads[f+2], d = quads[f+3];
     if (!keep || keep(a,b,c,d)) out.push(a,b,c,a,c,d);
   }
   return out;
@@ -216,7 +228,7 @@ export function shapeSurface(source,{ joints:J,parts,normal,relief },fit) {
   for (let i=0;i<out.length;i+=3) {
     const x = source[i], y = source[i+1], z = source[i+2], side = x<0 ? -1 : 1, at = n*i/3;
     const chain = sides[x<0 ? 0 : 1];
-    const [clavicle,upper,fore,hand,thigh,shin,foot,head] = parts.subarray(at,at+n);
+    const clavicle = parts[at], upper = parts[at+1], fore = parts[at+2], hand = parts[at+3], thigh = parts[at+4], shin = parts[at+5], foot = parts[at+6], head = parts[at+7];
     let dx = 0, dy = 0, dz = 0;
     const trunk = Math.max(0,1-clavicle-upper-fore-hand-thigh-shin-foot-head);
     if (trunk+clavicle>0) {

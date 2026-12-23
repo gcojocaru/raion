@@ -173,6 +173,21 @@ function neckline(P,i,J,{ ring,dip,vee = 0 }) {
   return cut;
 }
 
+// Finds the four points in `use` nearest to a place, as [distance squared, index].
+export function nearest({ position:U,use }) {
+  const list = Array.from(use.keys()).filter(i=>use[i]).sort((a,b)=>U[3*a+1]-U[3*b+1]), high = Float32Array.from(list,i=>U[3*i+1]);
+  return (x,y,z) => {
+    const best = [[1,0],[1,0],[1,0],[1,0]];
+    let up = 0; for (let end=high.length;up<end;) { const mid = (up+end)>>1; if (high[mid]<y) up = mid+1; else end = mid; }
+    // From the height of the place up and down, until all that is left is further away than the four.
+    for (const way of [-1,1]) for (let m=way<0 ? up-1 : up;m>=0 && m<high.length && (high[m]-y)**2<=best[3][0];m+=way) {
+      const i = list[m], d = (U[3*i]-x)**2+(U[3*i+1]-y)**2+(U[3*i+2]-z)**2;
+      if (d<best[3][0] || d===best[3][0] && i<best[3][1]) { best[3] = [d,i]; best.sort((a,b)=>a[0]-b[0] || a[1]-b[1]); }
+    }
+    return best;
+  };
+}
+
 // A sheet of its own that follows the garment under it. `near` ties each point to the body.
 function sheet(rows,columns,point,under,closed = false) {
   const n = rows*columns, position = new Float32Array(3*n), edge = new Float32Array(n), index = [];
@@ -183,17 +198,12 @@ function sheet(rows,columns,point,under,closed = false) {
     if (j && next<columns) { const a = k-columns, b = (j-1)*columns+next, c = j*columns+next; index.push(a,k,b,b,k,c); }
   }
   // The four nearest points of the garment, weighed by distance.
-  const near = new Uint32Array(4*n), share = new Float32Array(4*n), { position:U,use } = under;
+  const near = new Uint32Array(4*n), share = new Float32Array(4*n), four = nearest(under);
   for (let k=0;k<n;k++) {
-    const best = [[1,0],[1,0],[1,0],[1,0]], [x,y,z] = position.subarray(3*k,3*k+3);
-    for (let i=0;i<use.length;i++) if (use[i]) {
-      const d = (U[3*i]-x)**2+(U[3*i+1]-y)**2+(U[3*i+2]-z)**2;
-      if (d<best[3][0]) { best[3] = [d,i]; best.sort((a,b)=>a[0]-b[0]); }
-    }
-    const weight = best.map(([d])=>1/(d+4e-5)), sum = weight.reduce((a,b)=>a+b);
+    const best = four(...position.subarray(3*k,3*k+3)), weight = best.map(([d])=>1/(d+4e-5)), sum = weight.reduce((a,b)=>a+b);
     best.forEach(([,i],m)=>{ near[4*k+m] = i; share[4*k+m] = weight[m]/sum; });
   }
-  return { position,edge,index,near,share,U };
+  return { position,edge,index,near,share,U:under.position };
 }
 
 // The collar rises from the cut around the neck and, unless it stands, folds down over the jacket.
@@ -273,9 +283,9 @@ function skirt(under,use,outline,waist) {
   },{ position:under,use },true);
 }
 
-// Each combination on a reference body, layer by layer. Independent of colours and proportions.
+// Each combination on a reference body, layer by layer. Independent of colours and proportions. In steps, see human-model.js.
 const wardrobe = new Map();
-export function sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
+export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
   const key = [sex,top,jacket,bottom].join();
   if (wardrobe.has(key)) return wardrobe.get(key);
   const { skin,joints:J } = base, { position:P,rings } = skin, field = base.limbs ??= limbs(skin,J,bones);
@@ -302,7 +312,7 @@ export function sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
     for (let i=0;i<count;i++) cut[i] = arms[i]>0.02 ? -1 : Math.min(WAIST-P[3*i+1],legs[i]>0.4 ? legs2-0.006-along[i] : 1);
     over({ name:hangs ? 'tights' : 'trousers',kind:hangs ? 'tights' : bottom,cut:relax(cut,1,rings,2),position:hangs ? position : relax(position,3,rings,1) });
   }
-  const seat = Float32Array.from(clear);
+  const seat = Float32Array.from(clear); yield;
 
   // A body of cloth that hangs from the chest, with sleeves.
   function bodice({ thick,hem,sleeve,wide,cuff,tuck,rib,pads = 0,neck,gap,crease = 1 }) {
@@ -346,14 +356,14 @@ export function sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
     ? { thick:0.012,hem:-0.045,sleeve:covered ? 0.13 : field.arm-0.004,wide:[0.064,0.05],cuff:0.04,rib:true,neck:{ ring:0.062,dip:-0.018 } }
     : { thick:0.007,hem:0.048,tuck:true,sleeve:covered || top==='tee' ? 0.15 : field.arm-0.01,wide:[0.06,0.047],cuff:0.04,
       neck:shirt ? { ring:0.064,dip:-0.012,vee:0.062 } : { ring:0.066,dip:-0.006 } }) };
-  over(upper);
+  over(upper); yield;
   if (shirt) extras.push({ name:'collar',kind:top,...collar(upper,skin,J,{ kind:'fold',stand:0.026,fall:0.042,gap:0.025 }) });
   if (hangs) extras.push({ name:'skirt',kind:bottom,...skirt(seat,Uint8Array.from({ length:count },(_,i)=>arms[i]<0.1 && P[3*i+1]<0.1 && P[3*i+1]>-0.42 ? 1 : 0),drape(seat,trunk,0.02),knit ? -0.025 : 0.082) }); // nothing of it above a sweater's hem, where it could poke through
-  if (covered) {
+  yield; if (covered) {
     const cut = CUTS[jacket], outer = { name:'jacket',kind:jacket,...bodice({ thick:cut.thick,hem:cut.hem,sleeve:field.arm+0.004,
       wide:jacket==='denim' ? [0.069,0.054] : [0.077,0.06],cuff:0.045,rib:cut.rib,pads:cut.pads,crease:1.25,
       neck:{ ring:0.074,dip:0.012 },gap:y=>gapAt(cut,y) }) };
-    over(outer);
+    over(outer); yield;
     extras.push({ name:'collar',kind:jacket,...collar(outer,skin,J,cut.collar==='fold' ? { kind:'fold',stand:0.026,fall:0.054,gap:cut.lapel } : { kind:'stand',stand:0.046,gap:0.034 }) });
   }
   // Cloth deep under a jacket is never seen and could poke through a fold.
