@@ -7,7 +7,7 @@ import { airOf } from '../world/weather.js';
 import { stepWalker, chase } from '../walk.js';
 import { pushOut } from '../world/solid.js';
 import { ENTRY, BASE, BACK, FLIGHT, FLOOR, LEVELS, RISE, HOME, stairAt, porchCeiling } from '../world/stair-plan.js';
-import { ROOMS, DEEP, WALLS, SWITCHES, switchAt, INSIDE, LANDING, BEDSIDE, WARDROBE, VIEW, atDoor, flatSolids, place } from '../world/flat-plan.js';
+import { ROOMS, DEEP, WALLS, SWITCHES, switchAt, INSIDE, LANDING, BEDSIDE, WARDROBE, VIEW, atDoor, flatSolids, place, earshot, DOORS } from '../world/flat-plan.js';
 
 import { block } from '../world/blocks.js';
 import { STAIRS } from '../world/power.js';
@@ -169,6 +169,12 @@ test('before the wardrobe there is room for the hero, and for the camera all the
   const free = (x,z,r) => { const [px,pz] = pushOut(flatSolids,x,z,r,HOME.height); return Math.hypot(px-x,pz-z)<1e-6; }, { x,z } = WARDROBE;
   assert.equal(roomAt(WARDROBE),'bedroom'); assert.ok(free(x,z,0.28));
   for (let s=0;s<=1;s+=0.05) { const [cx,cz] = [0,1].map(i=>(1-s)**2*VIEW[0][i]+2*s*(1-s)*VIEW[1][i]+s*s*VIEW[2][i]); assert.ok(free(cx,cz,0.12),`the camera is in a wall at ${s}`); assert.ok(Math.hypot(cx-x,cz-z)>0.8); }
+});
+
+test('the radio is loudest beside it, comes through the doorways, and never jumps when one walks through them',()=>{
+  const at = (a,b) => { const [x,z] = place(a,b); return earshot({ x,z }); }, way = [[3.67,1.2],[5.5,4.5],[7.5,4],[1.4,4.2]].map(p=>at(...p));
+  assert.deepEqual(way.map(w=>w.doors),[0,0,1,2]); assert.ok(way[0].far<1 && way[1].far>way[0].far && way[2].far>way[1].far-1 && way[3].far>4);
+  for (const [a0,a1,b0,b1] of DOORS) { const a = (a0+a1)/2, b = (b0+b1)/2, wide = b1-b0>a1-a0, [one,other] = [-0.03,0.03].map(d=>wide ? at(a+d,b) : at(a,b+d)); assert.equal(Math.abs(one.doors-other.doors),1); assert.ok(Math.abs(one.far-other.far)<0.1); }
 });
 
 test('only flat 79 opens',()=>{

@@ -61,6 +61,20 @@ export const switchAt = (who,yaw) => seenAt(SWITCHES,who,yaw,1.3,0.75);
 // The bed keeps one away from the posters, so they are seen from further off, but only from the bedroom.
 export const posterAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] ? seenAt(POSTERS,who,yaw,2.7,0.9) : null;
 
+// Where the radio goes: on the table in the living room, beside the candle.
+export const RADIO = { a:3.67,b:0.27,y:0.754,turn:IN };
+// How the radio is heard elsewhere: the sound goes through the doorways, the one nearest to the listener first. From where it seems to come, how far it has gone and through how many.
+const [STORE,BATH,HALL,KITCHEN,BEDROOM] = DOORS.map(([a0,a1,b0,b1])=>[(a0+a1)/2,(b0+b1)/2]), WAYS = { living:[],hall:[HALL],bedroom:[BEDROOM],kitchen:[KITCHEN,HALL],bath:[BATH,HALL],store:[STORE,HALL] };
+export function earshot({ x,z }) {
+  let from = [x-HOME.left,HOME.near-z], far = 0;
+  // Each room reaches to the middle of its walls, so in a doorway one is always in one of the two.
+  const room = Object.keys(ROOMS).find(name=>{ const [a0,a1,b0,b1] = ROOMS[name]; return from[0]>=a0-0.051 && from[0]<=a1+0.051 && from[1]>=b0-0.051 && from[1]<=b1+0.051; });
+  const way = [...(WAYS[room] ?? []),[RADIO.a,RADIO.b]];
+  for (const to of way) { far += Math.hypot(to[0]-from[0],to[1]-from[1]); from = to; }
+  return { at:place(...way[0]),far,doors:way.length-1 };
+}
+export const radioAt = (who,yaw) => who.x>place(ROOMS.living[0],0)[0] && !!seenAt([RADIO],who,yaw,1.3,0.75);
+
 export const bathAt = (who,yaw) => { const a = who.x-HOME.left, b = HOME.near-who.z; return a<ROOMS.bath[1] && b<ROOMS.bath[3] && a>0 && b>0 ? seenAt(BATHING,who,yaw,1.4,0.75) : null; };
 
 // Where the game begins: beside the bed, with the way to the front door ahead.

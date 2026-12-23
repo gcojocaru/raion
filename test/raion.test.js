@@ -8,7 +8,7 @@ import { readCharacter, updateCharacter, serializeCharacter, parseCharacter, JAC
 import { OUTSOLE, gaitPose, pivotHeight, outflow, idlePose, runningBreath } from '../character/runner-stride.js';
 import { strideRate } from '../character/cadence.js';
 import { WEATHERS, airOf, ease } from '../world/weather.js';
-import { mixOf, thunderAt, footing, voiceGain, lips } from '../world/sound.js';
+import { mixOf, thunderAt, footing, voiceGain, lips, picked, STATIONS } from '../world/sound.js';
 import { pushOut, freeWay } from '../world/solid.js';
 import { moodOf } from '../mood.js';
 import { stepWalker, steer, chase, closeUp, trail, WALK, JOG } from '../walk.js';
@@ -145,6 +145,14 @@ test('every recording is there and credited, and nothing else lies around',()=>{
   const names = JSON.parse(readFileSync('world/sound.js','utf8').match(/FILES = (\[.*?\])/)[1].replaceAll("'",'"')).map(n=>n+'.mp3'), credits = readFileSync('sounds/README.md','utf8');
   assert.deepEqual(readdirSync('sounds').filter(f=>f!=='README.md' && f!=='talk').sort(),names.sort());
   for (const file of names) assert.ok(credits.includes('`'+file+'`'),file);
+});
+
+test('between two stations there is static, and the waltz only when a station fails or never comes',()=>{
+  const on = { error:null,paused:false,readyState:4 }, off = { ...on,readyState:1 };
+  assert.deepEqual([picked(on,0.5,0),picked(on,2,0),picked(off,2,2),picked(off,9,6.1),picked({ ...on,paused:true },2,0),picked({ ...off,error:{ code:4 } },2,2)],['static','station','static','waltz','waltz','waltz']);
+  // The published game is served over https, and there a browser plays nothing that is not.
+  for (const { name,at,stream } of STATIONS) assert.ok(name && stream.startsWith('https://') && at>0.05 && at<0.95,name);
+  assert.equal(new Set(STATIONS.map(s=>s.at)).size,STATIONS.length);
 });
 
 test('a quiet voice is turned up and a loud one down, but never past its peaks',()=>{

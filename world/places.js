@@ -1,6 +1,6 @@
 // Who and what stands in the yard. Written by the editor: npm run dev, then press B.
 export default {
-  "lore": "Chișinău, a November in the nineties.\nThe light goes out some evenings, usually when there is something good on television.\nThe heating is on “only in the newspaper”.\nThe shop: bread at four, and black only. Sugar on Thursday, but nobody is supposed to know.\nTrolleybus 7 goes to the centre.\nMany have left or talk of leaving: Italy, Moscow, Canada.\nThe letter for Liuba was meant for entrance 3; Galina was looking at entrance 2.\nChapter 1 is over when all four errands are done and Marcel has had the last word.",
+  "lore": "Chișinău, a November in the nineties.\nThe light goes out some evenings, usually when there is something good on television.\nThe heating is on “only in the newspaper”.\nThe shop: bread at four, and black only. Sugar on Thursday, but nobody is supposed to know.\nTrolleybus 7 goes to the centre.\nMany have left or talk of leaving: Italy, Moscow, Canada.\nThe letter for Liuba was meant for entrance 3; Galina was looking at entrance 2.\nChapter 1 is over when all five errands are done and Marcel has had the last word.",
   "voice": "Fz5f9ouyMrCdFUEJGpA1",
   "flags": [
     {
@@ -93,6 +93,39 @@ export default {
       "quest": "Navolocica",
       "note": "N-am văzut nică. Nici Sandu n-a văzut nică.",
       "ends": true
+    },
+    {
+      "id": "physics_heard",
+      "name": "Heard that Pavel Ivanovici counts his pupils",
+      "quest": "Corpu’ care stă",
+      "note": "Pavel Ivanovici stă la mesteceni și își numără elevii. Nu-i iese."
+    },
+    {
+      "id": "stand_up",
+      "name": "Pavel wants Sandu to stand up",
+      "quest": "Corpu’ care stă",
+      "note": "Pavel Ivanovici zice că Sandu are cap. Numai să se scoale o dată în picioare. De zis lu’ Sandu, la garaje."
+    },
+    {
+      "id": "physics",
+      "name": "Sandu answered with physics",
+      "quest": "Corpu’ care stă",
+      "note": "Sandu nu se scoală. Zice că-i fizică: corpu’ care stă, tăt stă. De dus vorba înapoi la Pavel Ivanovici, la mesteceni."
+    },
+    {
+      "id": "radio",
+      "name": "Pavel gave his radio",
+      "quest": "Corpu’ care stă",
+      "note": "Unu’ din treizeci și unu a ținut minte. Pentru asta mi-a dat radiou’. De pus acasă, în zal, pe masă.",
+      "gives": "Radio pe baterii. L-a reparat Pavel Ivanovici cu clasa a șaptea B. Locu’ lui îi acasă, în zal, pe masă."
+    },
+    {
+      "id": "radio_home",
+      "name": "The radio stands at home (sets itself)",
+      "quest": "Corpu’ care stă",
+      "note": "Radiou’ îi pe masă. Merge și fără curent.",
+      "ends": true,
+      "takes": "radio"
     },
     {
       "id": "yard_known",
@@ -285,6 +318,14 @@ export default {
               "sound": "player-da-la-ostanofca-cine-i-2.mp3"
             },
             {
+              "says": "Da’ Pavel Ivanovici ce face la mesteceni?",
+              "to": "12",
+              "if": "!stand_up",
+              "set": "physics_heard",
+              "sound": "player-da-pavel-ivanovici-ce-face-la-mesteceni.mp3",
+              "tone": "curious"
+            },
+            {
               "says": "Mai tîrziu, Marcel.",
               "tone": "casual",
               "sound": "player-mai-tirziu-marcel-2.mp3"
@@ -381,6 +422,18 @@ export default {
           ],
           "tone": "content",
           "sound": "marcel-nica-nou-asa-arata-cind-ii-bine.mp3"
+        },
+        {
+          "id": "12",
+          "says": "Își numără elevii. Copaci îs opt, elevi treizeci și unu. Al treilea an nu-i iese.",
+          "replies": [
+            {
+              "says": "Mă duc să văd.",
+              "sound": "player-ma-duc-sa-vad-3.mp3"
+            }
+          ],
+          "sound": "marcel-isi-numara-elevii-copaci-is-opt-elevi.mp3",
+          "tone": "gossiping, amused"
         }
       ],
       "act": "wave",
@@ -2094,6 +2147,11 @@ export default {
               "sound": "player-va-mai-scriu.mp3"
             },
             {
+              "says": "Care copac îi cel mai bun?",
+              "to": "4",
+              "sound": "player-care-copac-ii-cel-mai-bun.mp3"
+            },
+            {
               "says": "Opt tot îi ceva.",
               "tone": "reassuring",
               "sound": "player-opt-tot-ii-ceva.mp3"
@@ -2146,6 +2204,11 @@ export default {
           "says": "De Anul Nou. Unul face poduri în Canada. La poduri i-am pus doi.",
           "replies": [
             {
+              "says": "Care copac îi cel mai bun?",
+              "to": "4",
+              "sound": "player-care-copac-ii-cel-mai-bun.mp3"
+            },
+            {
               "says": "Înseamnă că l-ați învățat bine.",
               "tone": "warmly",
               "sound": "player-inseamna-ca-l-ati-invatat-bine.mp3"
@@ -2158,6 +2221,11 @@ export default {
           "id": "6",
           "says": "Asta nu-i fizică, tinere. Asta-i buhgalterie. Mă iertați, eu la toți le zic „tinere”.",
           "replies": [
+            {
+              "says": "Care copac îi cel mai bun?",
+              "to": "4",
+              "sound": "player-care-copac-ii-cel-mai-bun.mp3"
+            },
             {
               "says": "Seară bună, Pavel Ivanovici.",
               "tone": "respectful",
@@ -2174,11 +2242,82 @@ export default {
             {
               "says": "Îi zic să se scoale.",
               "tone": "amused",
-              "sound": "player-ii-zic-sa-se-scoale.mp3"
+              "sound": "player-ii-zic-sa-se-scoale.mp3",
+              "set": "stand_up"
             }
           ],
           "tone": "sighs, fondly",
           "sound": "pavel-ivanovici-anume-el-cap-are-slava-bogu-numai-de.mp3"
+        },
+        {
+          "id": "8",
+          "says": "Ei, și ce-a zis? S-a sculat?",
+          "if": "physics",
+          "replies": [
+            {
+              "says": "Nu. Zice că-i fizică: corpu’ care stă, tăt stă.",
+              "to": "9",
+              "sound": "player-nu-zice-ca-i-fizica-corpu-care-sta-t.mp3",
+              "tone": "amused"
+            }
+          ],
+          "sound": "pavel-ivanovici-ei-si-ce-a-zis-s-a-sculat.mp3",
+          "tone": "curious"
+        },
+        {
+          "id": "9",
+          "says": "Legea întîi… Treizeci și unu au fost în clasă, și tocmai el a ținut minte. Stați oleacă, nu plecați.",
+          "replies": [
+            {
+              "says": "Pe ceilalți încă nu i-am întrebat.",
+              "to": "10",
+              "sound": "player-pe-ceilalti-inca-nu-i-am-intrebat.mp3",
+              "tone": "gently joking"
+            },
+            {
+              "says": "Stau, stau. Tot după lege.",
+              "to": "10",
+              "sound": "player-stau-stau-tot-dupa-lege.mp3",
+              "tone": "amused"
+            }
+          ],
+          "sound": "pavel-ivanovici-legea-intii-treizeci-si-unu-au-fost-in.mp3",
+          "tone": "moved, then warmly"
+        },
+        {
+          "id": "10",
+          "says": "Radioul ista l-am reparat cu clasa lor. Merge pe baterii, lui îi tot una dacă-i curent. La mine acasă nu mai are cine-l asculta. Luați-l, tinere.",
+          "replies": [
+            {
+              "says": "Mersi, Pavel Ivanovici. Am să-l ascult eu.",
+              "set": "radio",
+              "sound": "player-mersi-pavel-ivanovici-am-sa-l-ascult-e.mp3",
+              "tone": "warmly"
+            }
+          ],
+          "sound": "pavel-ivanovici-radioul-ista-l-am-reparat-cu-clasa-lor.mp3",
+          "tone": "fondly, a little sad"
+        },
+        {
+          "id": "11",
+          "says": "Seara dați-l mai încet. Nu pentru vecini. Pentru baterii.",
+          "if": "radio",
+          "replies": [
+            {
+              "says": "Încă nu l-am pus pe masă.",
+              "if": "!radio_home",
+              "sound": "player-inca-nu-l-am-pus-pe-masa.mp3",
+              "tone": "casual"
+            },
+            {
+              "says": "Se aude pînă la etaju’ patru.",
+              "if": "radio_home",
+              "sound": "player-se-aude-pina-la-etaju-patru.mp3",
+              "tone": "proud, amused"
+            }
+          ],
+          "sound": "pavel-ivanovici-seara-dati-l-mai-incet-nu-pentru-vecini.mp3",
+          "tone": "dry, courteous"
         }
       ],
       "act": "behind",
@@ -2596,6 +2735,13 @@ export default {
               "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de.mp3"
             },
             {
+              "says": "Pavel Ivanovici zice să te scoli în picioare.",
+              "to": "3",
+              "if": "stand_up",
+              "set": "physics",
+              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3"
+            },
+            {
               "says": "Șezi, nu te scula.",
               "tone": "casual",
               "sound": "player-sezi-nu-te-scula.mp3"
@@ -2618,7 +2764,9 @@ export default {
               "says": "Pavel Ivanovici zice să te scoli în picioare.",
               "to": "3",
               "tone": "amused",
-              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3"
+              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3",
+              "if": "stand_up",
+              "set": "physics"
             },
             {
               "says": "Greu lucru.",
@@ -2673,6 +2821,13 @@ export default {
               "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-3.mp3"
             },
             {
+              "says": "Pavel Ivanovici zice să te scoli în picioare.",
+              "to": "3",
+              "if": "stand_up",
+              "set": "physics",
+              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3"
+            },
+            {
               "says": "Ujas.",
               "tone": "sympathetic",
               "sound": "player-ujas.mp3"
@@ -2716,6 +2871,13 @@ export default {
               "to": "4",
               "if": "key_wanted",
               "sound": "player-badia-vasile-isi-vrea-inapoi-cliuciu-de-5.mp3"
+            },
+            {
+              "says": "Pavel Ivanovici zice să te scoli în picioare.",
+              "to": "3",
+              "if": "stand_up",
+              "set": "physics",
+              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3"
             },
             {
               "says": "Nică.",
@@ -2769,6 +2931,13 @@ export default {
               "if": "pillowcase_quiet",
               "tone": "curious",
               "sound": "player-da-navolocica.mp3"
+            },
+            {
+              "says": "Pavel Ivanovici zice să te scoli în picioare.",
+              "to": "3",
+              "if": "stand_up",
+              "set": "physics",
+              "sound": "player-pavel-ivanovici-zice-sa-te-scoli-in-pici.mp3"
             },
             {
               "says": "Întreabă-l singur.",

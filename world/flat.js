@@ -6,7 +6,7 @@ import { FITTINGS } from './fittings.js';
 import { createCandles } from './candles.js';
 import { createBath } from './bathroom.js';
 import { ENTRY, HOME } from './stair-plan.js';
-import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, TALL, HEAD, DEEP, place } from './flat-plan.js';
+import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, RADIO, TALL, HEAD, DEEP, place } from './flat-plan.js';
 
 const names = Object.keys(ROOMS), f = v => v.toFixed(3), vec = list => `vec${list.length}(${list.map(f)})`;
 const table = (type,name,rows) => `const ${type} ${name}[${rows.length}] = ${type}[](${rows.map(vec)});`;
@@ -28,11 +28,13 @@ const BLOCKS = [['dining',0,0,0.475,0.3,0.717,0.745],['stool',0,0,0.17,0.17,0.4,
 // Shared by everything in the flat: how bright each lamp burns, how each candle does, where the hero stands.
 const LIVE = { lights:{ value:new Float32Array(names.length) },fire:{ value:null },who:{ value:new THREE.Vector3() },
   // The bathroom: the colour of what runs, how yellow the toilet is and how much its water moves.
-  liquid:{ value:new THREE.Vector3() },bowl:{ value:new THREE.Vector2() } };
+  liquid:{ value:new THREE.Vector3() },bowl:{ value:new THREE.Vector2() },
+  // How bright the scale of the radio is, and where its needle stands. It has batteries, so the power does not matter.
+  tuned:{ value:0 },dial:{ value:0.62 } };
 const BATH = names.indexOf('bath');
 
 const DECLARE = `
-  uniform float lights[${names.length}]; uniform vec4 fire[${BURNING.length}]; uniform vec3 who, liquid; uniform vec2 bowl;
+  uniform float lights[${names.length}]; uniform vec4 fire[${BURNING.length}]; uniform vec3 who, liquid; uniform vec2 bowl; uniform float tuned, dial;
   ${table('vec3','MID',names.map(n=>{ const [a0,a1,b0,b1] = ROOMS[n]; return [(a0+a1)/2,TALL/2,(b0+b1)/2]; }))}
   ${table('vec3','HALF',names.map(n=>{ const [a0,a1,b0,b1] = ROOMS[n]; return [(a1-a0)/2,TALL/2,(b1-b0)/2]; }))}
   ${table('vec4','LAMP',names.map(n=>LAMPS[n]))}
@@ -132,6 +134,9 @@ function materials(hung = false) {
     leather:inside({ hung,...both('brown_leather'),size:0.45,depth:1.4,rough:0.45 }),
     // Glass shades and bulbs. extra: how bright, and in which room.
     bulb:inside({ rough:0.3,extra:true,age:'glow = paint*vec3(1.0,0.72,0.42)*vExtra.x*max(0.0,live)*lights[int(vExtra.y+0.5)];' }),
+    // The scale of the radio: the marks of three wavebands and a needle, lit from behind.
+    scale:inside({ rough:0.12,age:`{ vec2 u = vFace; float band = fract(u.y*3.0), mark = step(0.8,fract(u.x*34.0+floor(u.y*3.0)*0.4))*step(0.25,band)*step(band,mod(floor(u.x*34.0),5.0)<0.5 ? 0.85 : 0.55)*step(0.03,min(u.x,1.0-u.x)), needle = step(abs(u.x-dial),0.006);
+      paint = mix(vec3(0.03,0.035,0.03),vec3(0.55,0.5,0.36),mark); paint = mix(paint,vec3(0.6,0.07,0.03),needle); glow = tuned*(0.12+paint)*vec3(1.5,0.72,0.22); }` }),
     // The flame shines through the top of the candle.
     wax:inside({ rough:0.35,age:`vec4 mine = here.z>2.9 ? CANDLE[${names.indexOf('kitchen')}] : CANDLE[${names.indexOf('living')}]; glow = fire[int(mine.w)-1].w*vec3(1.5,0.62,0.17)*exp(-34.0*max(0.0,mine.y-0.02-here.y));` }),
     // The mirror over the basin shows the walls of the bath, worked out like its light, and somebody in front of it, vaguely: the silver has gone blind at the edges.
@@ -356,18 +361,30 @@ export function buildFlat(heard) {
   const bath = createBath(inside,LIVE,heard), links = new Stock(materials(),FITTINGS), [seatX,seatZ] = place(THINGS.toilet[0]-0.187,THINGS.toilet[1]), [chainX,chainZ] = place(THINGS.toilet[0]-0.2,THINGS.toilet[1]+0.255);
   bath.hinge.position.set(seatX,HOME.height+0.408,seatZ); bath.hinge.rotation.set(0,Math.PI/2,0,'YXZ'); const seat = new THREE.Mesh(FITTINGS.brim(),inside({ rough:0.24,color:'#4f2c1b',age:'paint *= 0.9+0.16*cloud(at*8.0);' })); bath.hinge.add(seat);
   links.at(chainX,chainZ,Math.PI/2); for (let k=0;k<43;k++) links.add('ring','metal',[0,1.99-0.0182*k,0],[0.012,0.025,0.012],'#8b8578',[0,k%2*Math.PI/2,0]); links.add('handle','polish',[0,1.17,0],[1,1,1],'#c98d5c'); links.build(bath.chain); group.add(bath.root);
+  // The radio that Pavel Ivanovici gives away: chrome, a grille, blue tape where it was dropped, and an aerial.
+  const portable = new Stock(s.materials,FITTINGS), radio = new THREE.Group(), [radioX,radioZ] = place(RADIO.a,RADIO.b), soot = '#1b1a18';
+  portable.at(radioX,radioZ,RADIO.turn,HOME.height+RADIO.y).add('casing','polish',[0,0,0],[1,1,1],'#4a2a1a');
+  for (const e of [-1,1]) portable.box('paint',[e*0.11,0.003,0],[0.03,0.006,0.06],soot);
+  portable.box('enamel',[0,0.103,0.0435],[0.282,0.18,0.003],'#cfc7b0'); portable.box('scale',[0,0.163,0.0455],[0.262,0.044,0.003]);
+  portable.box('enamel',[-0.044,0.076,0.0455],[0.174,0.106,0.003],soot); for (let k=0;k<12;k++) portable.box('metal',[-0.044,0.0275+0.0088*k,0.0475],[0.174,0.0034,0.003],chrome);
+  for (const y of [0.105,0.047]) { portable.add('dial','enamel',[0.092,y,0.044],[0.9,0.7,0.9],soot,[Math.PI/2,0,0]); portable.box('metal',[0.092,y+0.01,0.063],[0.003,0.014,0.001],chrome); }
+  portable.box('enamel',[0.128,0.1865,0],[0.05,0.0375,0.0885],'#2c5c8c');
+  for (const e of [-1,1]) portable.bar('metal',[e*0.12,0.195,0],[e*0.112,0.235,0],0.009,chrome,'tube'); portable.bar('leather',[-0.115,0.236,0],[0.115,0.236,0],0.018,'#4b2f26','tube');
+  portable.bar('metal',[-0.135,0.2,-0.03],[-0.255,0.52,-0.03],0.005,chrome,'tube'); portable.add('ball','metal',[-0.255,0.522,-0.03],[0.01,0.01,0.01],chrome);
+  portable.build(radio); radio.visible = false; group.add(radio);
   s.build(group); group.name = 'flat 79'; const door = own.hang(group,[HOME.door+0.51,HOME.height,HOME.near-0.045],[HOME.door,HOME.height+1.05,HOME.near-0.004],[1,2.1]);
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
   // Until a switch is touched, a room with a window is lit only after dark, the others always.
   const chosen = {}, dark = dusk => Math.max(0,Math.min(1,(dusk-0.25)/0.65)), wants = (room,dusk) => room in chosen ? +chosen[room] : LOOKS[room] ? dark(dusk) : 1; let evening = 0;
   const isOn = room => wants(room,evening)>0.5;
-  return { root:group,door,bath,isOn,flip(room) { chosen[room] = !isOn(room); },
+  return { root:group,door,bath,radio,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
-    step(delta,{ dusk,power,walker,camera,calm,yaw,pitch }) {
+    step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial }) {
       evening = dusk; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
       // A bulb warms up and cools down, faster than one can follow but not at once.
       names.forEach((name,i)=>{ lights[i] += (wants(name==='store' ? 'hall' : name,dusk)-lights[i])*(1-Math.exp(-delta*22)); });
       for (const { room,key } of rockers) key.rotation.x += ((isOn(room) ? 0.2 : -0.2)-key.rotation.x)*(1-Math.exp(-delta*40));
+      LIVE.tuned.value += (tuned-LIVE.tuned.value)*(1-Math.exp(-delta*16)); LIVE.dial.value += (dial-LIVE.dial.value)*(1-Math.exp(-delta*3.5));
       bath.step(delta,{ walker,yaw,pitch });
       return candles.step(delta,{ dusk,live:power[ENTRY.line],walker,camera,calm });
     } };

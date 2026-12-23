@@ -47,6 +47,10 @@ export const BATHROOM = {
 // While something is in the toilet, that comes first.
 export const washAt = (who,yaw,dirty) => { const id = bathAt(who,yaw)?.id; return BATHROOM[id==='toilet' && dirty ? 'flush' : id] ?? null; };
 
+// The radio of Pavel Ivanovici, on its table at home (main.js). It is not one of the small finds, but what one thinks of it is voiced like them.
+export const RADIO = { put:{ does:'pune radiou’ pe masă' },off:{ does:'stinge radiou’' },next:{ does:'alt post' },
+  on:{ does:'dă drumu’ la radio',says:['„Pînă duminică, fără precipitații.” Genunchii lu’ tanti Liuba zic altfel.','„Leul este stabil.” Corpu’ care stă, tăt stă.'],lost:'Vals. Același ca la vecinii de la întîi. Amu-i stereo.' } };
+
 // These two come by themselves: the light goes out, and one has stood about for a minute.
 export const BLACKOUT = { id:'blackout',says:['S-a stins. Tăt blocu’ a zis același cuvînt deodată.'],back:'S-a dat lumina! Undeva, la etaju’ patru, un copil strigă „ura”.' };
 export const IDLE = { id:'idle',says:['Ai stat un minut întreg și n-ai făcut nică. Sandu ar fi mîndru.','Iar ai stat. Corpu’ care stă, tăt stă.'] };
@@ -71,4 +75,4 @@ export function heard(says,door) {
   let turn = 0; return [...says.matchAll(/„([^”]*)”|[^„”]+/g)].map(([all,quote])=>[quote!==undefined && turn++%2===0 ? door : 'me',(quote ?? all).trim()]).filter(([,text])=>/\p{L}/u.test(text));
 }
 // Everything there is to voice.
-export const ALOUD = [...FINDS.flatMap(e=>[...e.says,...(e.back ? [e.back] : [])].flatMap(says=>heard(says,e.door))),...heard(SNOW)];
+export const ALOUD = [...FINDS.flatMap(e=>[...e.says,...(e.back ? [e.back] : [])].flatMap(says=>heard(says,e.door))),...[...RADIO.on.says,RADIO.on.lost].flatMap(says=>heard(says)),...heard(SNOW)];

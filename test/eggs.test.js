@@ -9,7 +9,7 @@ import { fresh, rowsOf, titleOf } from '../report.js';
 import { offered } from '../talk.js';
 import { settled } from '../journal.js';
 import { pushOut } from '../world/solid.js';
-import { atDoor, POSTERS, BATHING, THINGS, switchAt, flatSolids, place } from '../world/flat-plan.js';
+import { atDoor, POSTERS, BATHING, THINGS, RADIO, radioAt, switchAt, flatSolids, place } from '../world/flat-plan.js';
 import { ENTRY, stairAt } from '../world/stair-plan.js';
 import { STAIRS } from '../world/power.js';
 
@@ -48,6 +48,13 @@ test('every poster is seen from beside the bed, and never through a wall',()=>{
   }
 });
 
+test('the radio is put on its table from the middle of the living room, and not through the wall of the hall',()=>{
+  const at = (a,b,back = 0) => { const [x,z] = place(a,b), [px,pz] = place(RADIO.a,RADIO.b); return radioAt({ x,z },Math.atan2(x-px,z-pz)+back); };
+  const [x,z] = place(3.7,1); assert.deepEqual(pushOut(flatSolids,x,z,0.28),[x,z]);
+  assert.deepEqual([at(3.7,1),at(3.7,1,Math.PI),at(2.6,0.9),at(3.7,2.2)],[true,false,false,false]);
+  const [a,b,w,d] = THINGS.table; assert.ok(Math.abs(RADIO.a-a)+0.15<w/2 && Math.abs(RADIO.b-b)+0.045<d/2);
+});
+
 test('everything in the bathroom is reached from its middle, one at a time, and never from the hall',()=>{
   const from = (a,b,p) => { const [x,z] = place(a,b), [px,pz] = place(p.a,p.b); return [{ x,z },Math.atan2(x-px,z-pz)]; };
   for (const p of BATHING) {
@@ -75,8 +82,11 @@ test('what was found is counted once each, and stays a secret until the first',(
 test('nobody is asked about an errand that is finished',()=>{
   const with_ = (...set) => { const flags = new Set(set); return { has:id=>flags.has(id),over:id=>settled(places.flags,flags,id),affords:()=>true }; };
   const [marcel] = places.people, asks = (id,...set) => offered(marcel.talk.find(l=>l.id===id),with_(...set)).map(r=>r.set).filter(Boolean);
-  assert.deepEqual(asks('6','key_back'),['letter_heard','pillowcase_lost','andrei_heard']);
-  for (const secret of ['pillowcase_told','pillowcase_quiet']) assert.deepEqual(asks('6','key_back',secret),['letter_heard','andrei_heard']);
+  assert.deepEqual(asks('6','key_back'),['letter_heard','pillowcase_lost','andrei_heard','physics_heard']);
+  for (const secret of ['pillowcase_told','pillowcase_quiet']) assert.deepEqual(asks('6','key_back',secret),['letter_heard','andrei_heard','physics_heard']);
+  // Sandu is told to stand up once Pavel Ivanovici wants it, whatever else has happened to him, and no more when the radio is at home.
+  const sandu = places.people.find(p=>p.name==='Sandu');
+  for (const id of ['1','2','5','7','11']) { const told = (...set) => offered(sandu.talk.find(l=>l.id===id),with_(...set)).some(r=>r.set==='physics'); assert.deepEqual([told(),told('stand_up'),told('stand_up','radio_home')],[false,true,false],id); }
   assert.deepEqual([asks('5'),asks('5','key_back'),asks('3','ira_told')],[['key_heard'],[],['key_heard']]);
   assert.deepEqual(asks('10','yard_known'),['chapter_one']);
 });
@@ -87,6 +97,8 @@ test('behind a door two people talk in turn, and everything else is a thought of
   assert.deepEqual(heard('„Luni?” întreabă șoferu’.'),[['me','„Luni?” întreabă șoferu’.']]);
   for (const [who,text] of ALOUD) { assert.ok(text); if (who!=='me') assert.ok(places.people.find(p=>p.name===BEHIND[who]?.[0])?.voice,who); }
   for (const file of Object.values(voices)) assert.ok(existsSync('sounds/talk/'+file),file);
+  // Whatever is said aloud has its recording: `npm run voices` makes those that are missing.
+  assert.deepEqual(ALOUD.map(([who,text])=>who+': '+text).filter(said=>!voices[said]),[]);
 });
 
 test('a swing gets going under somebody, never goes over the bar, and comes to rest',()=>{

@@ -29,15 +29,15 @@ test('a finished errand is told apart from a new note, and only once',()=>{
 });
 
 test('every errand can be finished, and the chapter is over with the last, told or kept quiet',()=>{
-  assert.equal(countQuests(flags),4); assert.equal(new Set(flags.filter(f=>f.ends).map(f=>f.quest)).size,4);
+  assert.equal(countQuests(flags),5); assert.equal(new Set(flags.filter(f=>f.ends).map(f=>f.quest)).size,5);
   for (const secret of ['pillowcase_told','pillowcase_quiet']) {
     const set = new Set(ends.filter(id=>!id.startsWith('pillowcase'))); assert.equal(finished(flags,set),false);
     assert.equal(finished(flags,set.add(secret)),true);
   }
   assert.equal(finished([],new Set()),false);
-  // Whatever finishes an errand is really said by someone, and so is the end.
+  // Whatever finishes an errand is really said by someone, and so is the end. Only the radio is put on its table without a word (main.js).
   const said = places.people.flatMap(p=>p.talk ?? []).flatMap(l=>l.replies.map(r=>r.set));
-  for (const id of [...flags.filter(f=>f.quest).map(f=>f.id),'chapter_one']) assert.ok(said.includes(id),id);
+  for (const id of [...flags.filter(f=>f.quest && f.id!=='radio_home').map(f=>f.id),'chapter_one']) assert.ok(said.includes(id),id);
 });
 
 test('a hint waits for its moment and goes once it is learned',()=>{

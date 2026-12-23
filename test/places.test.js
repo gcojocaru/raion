@@ -17,7 +17,10 @@ const { carriage } = await import('../character/posture.js'), { ACTS } = await i
 test('the saved yard is what the editor would write, and only holds props that exist',()=>{
   assert.equal(readFileSync('world/places.js','utf8'),printPlaces(checkPlaces(places)));
   for (const p of places.props) assert.ok(PROPS[p.kind],p.kind);
-  for (const { of:{ sound } } of textsOf(places.people)) assert.ok(!sound || existsSync('sounds/talk/'+sound),sound);
+});
+
+test('every line and every reply has its recording: nobody speaks in silence',()=>{
+  assert.deepEqual(textsOf(places.people).filter(({ of })=>!of.sound || !existsSync('sounds/talk/'+of.sound)).map(({ person,of })=>`${person.name}: ${of.says}`),[]);
 });
 
 test('a broken yard is not saved',()=>{
