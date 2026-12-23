@@ -1,0 +1,29 @@
+// The inventory: what the hero carries and how much money they have. A flag in world/places.js may put something in the pockets (`gives`), take away
+// what another flag gave (`takes`, its id), and bring or cost money (`lei`). As with the journal, everything follows from the flags that are set.
+// shortcut: a flag pays only once, so work that can be done again (the bottles) will need a sum of its own in the save.
+import { el, button } from './tools/dom.js';
+import { many } from './report.js';
+
+// The flags whose things are still there.
+export const pockets = (flags,set) => flags.filter(f=>f.gives && set.has(f.id) && !flags.some(o=>o.takes===f.id && set.has(o.id)));
+export const purse = (flags,set) => flags.reduce((sum,f)=>sum+(set.has(f.id) ? f.lei ?? 0 : 0),0);
+// Whether there is money enough for a flag. One that is set is paid for already.
+export const affords = (flags,set,id) => set.has(id) || purse(flags,set)+(flags.find(f=>f.id===id)?.lei ?? 0)>=0;
+export const lei = n => many(n,'Un leu','lei');
+// The name of a thing ends at the first full stop, and the rest says what it is.
+export const nameOf = says => says.split(/\. (.*)/s,2);
+
+// The pictures in textures/pockets, by the id of the flag. A thing without one is a parcel.
+const DRAWN = { key_found:'spanner',seeds:'husks' }, WIDE = 5, LEAST = 20;
+
+export function drawPockets(flags,set) {
+  const things = [['key','Cheia de la 79. Ușa albastră, cu potcoavă.'],...pockets(flags,set).map(f=>[DRAWN[f.id] ?? 'parcel',f.gives])], about = el('p',{ className:'about' });
+  const slots = things.map(([picture,says])=>{
+    const [name,more = ''] = nameOf(says), slot = button('',()=>pick(),{ className:'slot '+picture,ariaLabel:name }), pick = () => {
+      for (const s of slots) s.ariaPressed = s===slot; about.replaceChildren(el('b',{ textContent:name }),more);
+    };
+    slot.append(el('img',{ src:`textures/pockets/${picture}.svg`,alt:'' })); slot.onpointerenter = slot.onfocus = pick; return slot;
+  });
+  const empty = Math.max(LEAST,Math.ceil(slots.length/WIDE)*WIDE)-slots.length; slots[0].onfocus();
+  return [el('header',{},el('h2',{ textContent:'Inventar' }),el('output',{ textContent:lei(purse(flags,set)) })),el('div',{ className:'slots' },...slots,...Array.from({ length:empty },()=>el('i',{ className:'slot' }))),about];
+}

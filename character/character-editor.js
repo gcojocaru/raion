@@ -46,7 +46,7 @@ export const WORDS = {
   denim:'Din blugi',leather:'Din piele',tracksuit:'De trening',none:'Fără','striped shirt':'Cămașă în dungi',shirt:'Cămașă',sweater:'Pulover',tee:'Tricou',
   jeans:'Blugi','track pants':'Trening',skirt:'Fustă','plaid skirt':'Fustă în carouri',sneakers:'Adidași',shoes:'Pantofi'
 };
-const title = (word,field)=>WORDS[field+' '+word] ?? WORDS[word];
+export const title = (word,field)=>WORDS[field+' '+word] ?? WORDS[word];
 const sections = { body:'Corp',face:'Față',skin:'Piele',hair:'Păr',outfit:'Haine' };
 
 export function mountEditor(container,{ value = {},onChange,onSectionChange } = {}) {
