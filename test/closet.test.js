@@ -38,7 +38,7 @@ test('the wardrobe holds what one began in and what was given, and nothing else'
 });
 
 test('tanti Liuba gives the clothes after the good news, whatever one answers, and looks at them later',()=>{
-  const { talk } = places.people.find(p=>p.name==='Tanti Liuba'), first = (...set) => opening(talk,new Set(set)).id;
+  const liuba = places.people.find(p=>p.name==='Tanti Liuba'), { talk } = liuba, first = (...set) => opening(liuba,{ has:id=>set.includes(id),heard:()=>false }).id;
   assert.deepEqual([first('letter_told'),first('letter_told','clothes'),first('letter_told','clothes','clothes_on')],['6','11','12']);
   const with_ = { has:id=>id==='letter_told',over:()=>false,affords:()=>true };
   // Every way through ends with the gift.

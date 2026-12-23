@@ -28,7 +28,7 @@ export default {
   "me: „Pîn’ la Centru!” Te uiți la troleibuz, troleibuzu’ la tine. Nu azi.": "gind-pin-la-centru-te-uiti-la-troleibuz.mp3",
   "me: Șoferu’ deja îți face cu mîna. Ca lu’ Andrei.": "gind-soferu-deja-iti-face-cu-mina-ca-lu-an.mp3",
   "me: „Luni?” întreabă șoferu’. Va să zică, îl știe pe Vitalik.": "gind-luni-intreaba-soferu-va-sa-zica-il.mp3",
-  "me: Scîrțîie exact ca atunci cînd erai de-o șchioapă. Picioarele amu ajung la pămînt.": "gind-scirtiie-exact-ca-atunci-cind-erai-de-o.mp3",
+  "me: Scîrțîie ca poarta de-acasă, din sat. Numai că aici nu iese nimeni să vadă cine-i.": "gind-scirtiie-ca-poarta-de-acasa-din-sat-nu.mp3",
   "me: Tamara se uită urît. Mai avea opt minute de liniște.": "gind-tamara-se-uita-urit-mai-avea-opt-minute.mp3",
   "me: Praf de pe vremea lu’ Brejnev. Nu-l respira tăt, lasă și la alții.": "gind-praf-de-pe-vremea-lu-brejnev-nu-l-resp.mp3",
   "me: Dai mai tare. Covoru’ tace. Vecinii nu.": "gind-dai-mai-tare-covoru-tace-vecinii-nu.mp3",
@@ -58,5 +58,14 @@ export default {
   "me: Pe verso îi horoscopu’: „Săptămîna asta vă așteaptă o ușurare.” Măi, nu minte.": "gind-pe-verso-ii-horoscopu-saptamina-asta.mp3",
   "me: „Pînă duminică, fără precipitații.” Genunchii lu’ tanti Liuba zic altfel.": "gind-pina-duminica-fara-precipitatii-genu.mp3",
   "me: Vals. Același ca la vecinii de la întîi. Amu-i stereo.": "gind-vals-acelasi-ca-la-vecinii-de-la-intii.mp3",
-  "me: „Leul este stabil.” Corpu’ care stă, tăt stă.": "gind-leul-este-stabil-corpu-care-sta-tat.mp3"
+  "me: „Leul este stabil.” Corpu’ care stă, tăt stă.": "gind-leul-este-stabil-corpu-care-sta-tat.mp3",
+  "me: Dragă mamă. Îs bine. Lucrez cu mașini.": "gind-draga-mama-is-bine-lucrez-cu-masini.mp3",
+  "me: La poștă mă știu.": "gind-la-posta-ma-stiu.mp3",
+  "me: Am geacă, și pulover împletit, aproape ca al matale.": "gind-am-geaca-si-pulover-impletit-aproape-c.mp3",
+  "me: Lumina vine în fiecare zi.": "gind-lumina-vine-in-fiecare-zi.mp3",
+  "me: Am radio. În zal am și loc de pianină.": "gind-am-radio-in-zal-am-si-loc-de-pianina.mp3",
+  "me: Am zis adevăru’, și un om a mîncat zeamă.": "gind-am-zis-adevaru-si-un-om-a-mincat-zeama.mp3",
+  "me: Oamenii îmi spun secrete.": "gind-oamenii-imi-spun-secrete.mp3",
+  "me: Mă întrebi dacă-i mai bine. Scameica-i rece, da’-i a noastră.": "gind-ma-intrebi-daca-i-mai-bine-scameica-i-r.mp3",
+  "me: Mănînc. Al matale, știi tu cine.": "gind-maninc-al-matale-stii-tu-cine.mp3"
 };

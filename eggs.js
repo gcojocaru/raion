@@ -3,6 +3,7 @@
 // brings the next line of `says`, and tools/voice-finds.mjs gives it a voice. `sound` is one of the sounds in world/sound.js, or one for each line,
 // `play` what moves then (world/play.js), `bath` what runs then (world/bathroom.js), and `wait` how many seconds that is louder than the hero.
 import places from './world/places.js';
+import { LETTER } from './chapter.js';
 import { ENTRY, BASE, RISE, FLOOR, BACK, HALF, FLIGHT } from './world/stair-plan.js';
 import { STOP } from './world/timetable.js';
 import { posterAt, bathAt } from './world/flat-plan.js';
@@ -25,7 +26,7 @@ const SPOTS = [
   { id:'notices',does:'citește anunțurile',at:[38.6,18.25],reach:1.3,says:['„Schimb pianină «Octombrie Roșu» pe sobă. Urgent.” Pianina îi din lemn. Omu’ încă nu s-a gîndit la asta.','„Duc colete la Moscova. Plec luni.” Hîrtia-i galbenă de cîte luni au fost.','„Cumpăr păr, plătesc pe loc.” Îți pui mîna pe cap. Rămîne la tine.'] },
   { id:'birch',does:'citește ce-i pe scoarță',at:[13.5,8],reach:1.1,says:['„Sandu, 7 B, 1974.” Mai jos, mai proaspăt: „tăt aici”.','Strîmb. Da’ nici o creangă ruptă.'] },
   { id:'trolley',does:'urcă',at:[STOP-0.4,44.6],reach:2.2,when:now=>now.trolley?.[1]===0,says:['„Pîn’ la Centru!” Te uiți la troleibuz, troleibuzu’ la tine. Nu azi.','Șoferu’ deja îți face cu mîna. Ca lu’ Andrei.','„Luni?” întreabă șoferu’. Va să zică, îl știe pe Vitalik.'] },
-  { id:'swings',does:'dă-te în scrînciob',at:prop('swings'),reach:1.4,play:'swings',says:['Scîrțîie exact ca atunci cînd erai de-o șchioapă. Picioarele amu ajung la pămînt.','Tamara se uită urît. Mai avea opt minute de liniște.'] },
+  { id:'swings',does:'dă-te în scrînciob',at:prop('swings'),reach:1.4,play:'swings',says:['Scîrțîie ca poarta de-acasă, din sat. Numai că aici nu iese nimeni să vadă cine-i.','Tamara se uită urît. Mai avea opt minute de liniște.'] },
   { id:'carpet',does:'bate covoru’',at:prop('carpet'),reach:1.3,play:'carpet',says:['Praf de pe vremea lu’ Brejnev. Nu-l respira tăt, lasă și la alții.','Dai mai tare. Covoru’ tace. Vecinii nu.'] }
 ];
 // The posters over the bed, by their ids in world/flat-plan.js.
@@ -75,4 +76,4 @@ export function heard(says,door) {
   let turn = 0; return [...says.matchAll(/„([^”]*)”|[^„”]+/g)].map(([all,quote])=>[quote!==undefined && turn++%2===0 ? door : 'me',(quote ?? all).trim()]).filter(([,text])=>/\p{L}/u.test(text));
 }
 // Everything there is to voice.
-export const ALOUD = [...FINDS.flatMap(e=>[...e.says,...(e.back ? [e.back] : [])].flatMap(says=>heard(says,e.door))),...[...RADIO.on.says,RADIO.on.lost].flatMap(says=>heard(says)),...heard(SNOW)];
+export const ALOUD = [...FINDS.flatMap(e=>[...e.says,...(e.back ? [e.back] : [])].flatMap(says=>heard(says,e.door))),...[...RADIO.on.says,RADIO.on.lost].flatMap(says=>heard(says)),...heard(SNOW),...LETTER.flatMap(l=>heard(l.says))];

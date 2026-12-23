@@ -31,11 +31,12 @@ export function checkPlaces(data) {
     else for (const i of items) need([i.x,i.z,i.turn].every(Number.isFinite),`${kind} ${i.id} needs x, z and turn`);
   }
   for (const p of data.props) need(text(p.kind) && (p.colour===undefined || /^#[0-9a-f]{6}$/i.test(p.colour)),`prop ${p.id} needs a kind and a plain colour`);
-  for (const { id,name,look,act,walk,notes,voice,talk = [],if:when } of data.people) {
+  for (const { id,name,look,act,walk,way,notes,voice,talk = [],if:when } of data.people) {
     voiceOf(name,voice);
     need(condition(when) && (act===undefined || text(act) && Object.hasOwn(ACTS,act)) && text(name) && (notes===undefined || text(notes)) && look && typeof look==='object',`person ${id} needs a name, a look, something to do and flags that exist`);
     need(walk===undefined || !low(act) && list(walk) && walk.length>0 && walk.every(s=>[s?.x,s?.z,s?.turn,s?.wait ?? 0].every(Number.isFinite)),`person ${id} needs x, z and turn for every stop of their walk, and stands`);
-    need(list(talk) && talk.every(l=>text(l?.id) && text(l.says) && sound(l.sound) && tone(l.tone) && condition(l.if) && list(l.replies) && l.replies.every(r=>text(r?.says) && sound(r.sound) && tone(r.tone) && known(r.set) && condition(r.if) && (r.to===undefined || talk.some(o=>o.id===r.to)))),`person ${id} says something broken`);
+    need(way===undefined || !low(act) && list(way) && way.length>0 && way.every(s=>[s?.x,s?.z].every(Number.isFinite)),`person ${id} needs x and z for every point of their way, and stands`);
+    need(list(talk) && talk.every(l=>text(l?.id) && text(l.says) && sound(l.sound) && tone(l.tone) && condition(l.if) && (l.next===undefined || talk.some(o=>o.id===l.next)) && list(l.replies) && l.replies.every(r=>text(r?.says) && sound(r.sound) && tone(r.tone) && known(r.set) && condition(r.if) && (r.to===undefined || talk.some(o=>o.id===r.to)))),`person ${id} says something broken`);
   }
   return data;
 }

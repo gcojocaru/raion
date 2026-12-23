@@ -12,7 +12,7 @@ npm test
 ```
 
 WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal,
-I the inventory with their money, U the hero's identity card (buletin), with a photo taken before the wardrobe. Nothing in chapter 1 pays yet.
+I the inventory with their money, U the hero's identity card (buletin), with a photo taken before the wardrobe. What somebody hands over shows in the corner with its picture. Nothing in chapter 1 pays yet.
 At home F also works the light switch one looks at, and the radio once somebody has given it: it goes on the table in the living room, and plays without electricity too.
 R turns it to the next station, with static in between. The stations are real ones from Chișinău, live, so they need the internet; when one cannot be reached, the radio plays the old waltz.
 They are listed in `STATIONS` in `world/sound.js`. A new one needs an `https` address that lets other pages use its sound (an `Access-Control-Allow-Origin` header), or it stays silent.
@@ -22,6 +22,8 @@ The game opens on the start screen: **Continuă** where the story stands, **Pove
 the mouse. The menu leads back to it. It is always dusk there, whatever the time of day in the game, it has music of its own, and there is static on the picture (`fuzz` in `look.js`).
 **Începe**, **Poveste nouă** and **Personaj** fly to a window beside the entrance and through it into the bedroom, where the character is made before the wardrobe (`fly` in
 `main.js`). Any key or a click skips the flight, and with reduced motion there is none. The music goes on until **Joacă**.
+A story begins with a card that says which day it is, and a click or a key skips it. `chapter.js` holds that day with its time and weather, and the letter the hero
+writes home after the report. Until the chapter is finished both stay as the chapter says, and T, E and their buttons do nothing.
 Esc opens the menu: day or evening (T), the weather (E), the sound (M), the frame rate with the pixel ratio (P), and the version, which
 comes from `package.json`. The letters also work without the menu. The sound starts with the first click or key.
 
@@ -29,11 +31,11 @@ The story begins at home, in flat 79. Leave by the front door and take the stair
 across the yard and a little to the right to the blue **3** on the long block. Go up the steps and
 through the open doors. The camera moves to eye level inside. Turn right at the first apartment landing and
 follow the stairs toward the window. The flights double back up to floor 3, with four flats on
-each floor (73–84), all closed but one. Try rain (Ploaie) at dusk and listen from the landing.
+each floor (73–84), all closed but one. Once the chapter is finished, try rain (Ploaie) at dusk and listen from the landing.
 
 The blue door with the horseshoe on the second landing, **79**, is home. Stand before it and press F to go in, and press F
 at the same door inside to leave. The bathroom is on the left, the living room on the right with the bedroom behind it, and
-the kitchen straight ahead. Stay in for an evening until the power goes.
+the kitchen straight ahead. After the chapter, stay in for an evening until the power goes.
 
 ## The editor
 
@@ -42,9 +44,11 @@ or a prop to change it, drag to move it, R and Shift+R to turn it. Cmd or Ctrl w
 Delete removes. A person has a name, an appearance and a conversation: lines, and replies that lead to other lines or end
 it. **Doing** is what they do meanwhile: smoke, wave, read a newspaper, squat and so on (`character/acts.js`); whoever sits
 moves onto a bench within reach. Flags remember what happened: a reply can set one, a reply can be offered only if one is
-set (or not), and a later line can open the talk instead of the first. A person can be there only if a flag is set (or not);
-they come and go while nobody looks, and the editor always shows them. To move someone, add them twice under one name with
-opposite conditions. Someone can also walk a round: `walk` in `world/places.js` lists the
+set (or not), and a later line can open the talk instead of the first. Nobody repeats themselves: a line can name the one that opens the talk
+**the next time**, and once a person has said the last of these and has nothing left to offer, one can no longer talk to them. A person can be there only if a flag is set (or not);
+they come and go while nobody looks, and the editor always shows them. To move someone, add them twice under one name, with the same look and
+opposite conditions: they walk from the first place to the second. When something stands between the two, `way` in `world/places.js` lists the points (`x`, `z`) to go by for the
+second one, and then they run. Someone can also walk a round: `walk` in `world/places.js` lists the
 stops after the place where they stand, each with `x`, `z`, `turn` and, if not ten, the seconds to `wait`. It is written by hand, on free ground in straight lines, and the editor keeps
 it. They wait for whoever comes close, and those who sit or squat cannot walk. The tick beside a flag sets it now, for trying things out. **Walk here** (or B) tries it out at once, and F talks to whoever stands close.
 
