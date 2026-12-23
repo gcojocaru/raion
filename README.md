@@ -79,6 +79,20 @@ so in the published files.
 Save writes `world/places.js`, which the game reads, so commit it like any other file. The published page has no editor.
 A new kind of prop is one more entry in `world/props.js`.
 
+## Versions
+
+Every merged pull request raises the version, and its label says which number:
+
+| Label | For | Example |
+|---|---|---|
+| `fix` | a repair, nothing new to see | 1.4.0 → 1.4.1 |
+| none | something new | 1.4.1 → 1.5.0 |
+| `chapter` | a finished chapter | 1.5.0 → 2.0.0 |
+
+So 1.0.0 is chapter 1, finished. The middle number has no limit: 1.10.0 follows 1.9.0. Set the label before merging, and leave the
+version in `package.json` alone: `.github/workflows/version.yml` raises it on `main` after the merge, tags it and has the page
+published again. A commit made straight on `main` raises nothing.
+
 ## The code
 
 - `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric) and
