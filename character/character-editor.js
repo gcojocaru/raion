@@ -1,6 +1,6 @@
 // Optional DOM controls. The host chooses how to display and store the value.
 import { readCharacter,updateCharacter,BODIES,BUILDS,HEIGHT,SHAPE_LIMITS,SKIN,HAIR,BEARDS,
-  HAIR_STYLES,BODY_HAIR,JACKETS,TOPS,BOTTOMS,FOOTWEAR,IRIS,FACE_PRESETS,FACE_GROUPS,COMPLEXIONS } from './character.js';
+  HAIR_STYLES,BODY_HAIR,JACKETS,TOPS,BOTTOMS,FOOTWEAR,HATS,IRIS,FACE_PRESETS,FACE_GROUPS,COMPLEXIONS } from './character.js';
 
 const styles = `
 :host{display:block;min-width:0;color:var(--character-text,#242535);font:14px/1.4 system-ui,sans-serif;container-type:inline-size;
@@ -43,8 +43,10 @@ export const WORDS = {
   curls:'Cîrlionți',afro:'Afro',cornrows:'Împletituri',mullet:'Chică',fringe:'Breton',bob:'Bob',long:'Lungă',wavy:'Ondulată',ponytail:'Coadă',braid:'Cosiță',bun:'Coc',shaved:'La zero',
   clean:'Fără',shadow:'De o zi',stubble:'De trei zile','soul patch':'Smoc',moustache:'Mustață',handlebar:'Răsucită',horseshoe:'Potcoavă',goatee:'Cioc','van dyke':'Van Dyck',
   'chin strap':'Colier','mutton chops':'Favoriți',trimmed:'Îngrijită',full:'Deasă','bodyHair smooth':'Fără',light:'Puțin',dense:'Des',
-  denim:'Din blugi',leather:'Din piele',tracksuit:'De trening',none:'Fără','striped shirt':'Cămașă în dungi',shirt:'Cămașă',sweater:'Pulover',tee:'Tricou',
-  jeans:'Blugi','track pants':'Trening',skirt:'Fustă','plaid skirt':'Fustă în carouri',sneakers:'Adidași',shoes:'Pantofi'
+  denim:'Din blugi',leather:'Din piele',tracksuit:'De trening',padded:'De iarnă',quilted:'Pufoaică',sheepskin:'Cojoc','sheepskin vest':'Bondiță',coat:'Palton',blazer:'Sacou',housecoat:'Halat',none:'Fără',
+  'striped shirt':'Cămașă în dungi',shirt:'Cămașă','checked shirt':'Cămașă în carouri',sweater:'Pulover','cable sweater':'Pulover împletit',turtleneck:'Pe gît',sailor:'Marinar',tee:'Tricou',
+  jeans:'Blugi',trousers:'De stofă','track pants':'Trening',camouflage:'De camuflaj',skirt:'Fustă','plaid skirt':'Fustă în carouri',sneakers:'Adidași',shoes:'Pantofi',boots:'Ghete',
+  'flat cap':'Șapcă',beanie:'Fes',beret:'Beretă',cushma:'Cușmă',ushanka:'Căciulă cu urechi',headscarf:'Basma'
 };
 export const title = (word,field)=>WORDS[field+' '+word] ?? WORDS[word];
 const sections = { body:'Corp',face:'Față',skin:'Piele',hair:'Păr',outfit:'Haine' };
@@ -165,7 +167,7 @@ export function mountEditor(container,{ value = {},onChange,onSectionChange } = 
   field(hair,'Păr pe corp','bodyHair',BODY_HAIR);
   // Dyes of the time: faded denim, brown leather, mustard, brick, bottle green.
   const fabric = ['#d8d3c6','#1c1816','#42648c','#26407c','#4a2c1a','#9a6526','#7a2a22','#46503a','#0f5f66'];
-  for (const [label,key,values,dye] of [['Geacă','jacket',JACKETS,'jacketColour'],['Cămașă sau bluză','top',TOPS,'shirt'],['Pantaloni sau fustă','bottom',BOTTOMS,'trousers'],['Încălțăminte','footwear',FOOTWEAR,'shoes']]) {
+  for (const [label,key,values,dye] of [['Haină','jacket',JACKETS,'jacketColour'],['Cămașă sau bluză','top',TOPS,'shirt'],['Pantaloni sau fustă','bottom',BOTTOMS,'trousers'],['Încălțăminte','footwear',FOOTWEAR,'shoes'],['Pe cap','hat',HATS,'hatColour']]) {
     choices(outfit,label,values,(c,v)=>c[key]===v,v=>({ [key]:v }),false,true); palette(outfit,'Culoare: '+label.toLowerCase(),dye,fabric);
   }
   select('body');

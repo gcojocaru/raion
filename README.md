@@ -95,7 +95,7 @@ published again. A commit made straight on `main` raises nothing.
 
 ## The code
 
-- `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric) and
+- `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric, `hats.js` makes the hats) and
   walking. It started as a copy of character-creation-sdk 0.8.0.
 - `world/` is the neighbourhood: `places.js` says who and what stands where, `props.js` draws what can be moved, `district.js` builds the rest, `blocks.js` builds the panel and limestone blocks,
   `stairwell.js` the inside of entrance 3, `flat-plan.js`, `flat.js`, `fittings.js`, `bathroom.js` and `candles.js` the hero's flat (its plan, what is in it, the shapes of its radiators, sink, stove and bath, the water that runs, and the candles for when the power goes), `pillowcase.js` the pillowcase of tanti Valentina, `play.js` how the swings and the carpet move, `find-voices.js` which recording belongs to which find, `street.js` the car, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `light.js` the day and

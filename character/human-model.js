@@ -17,6 +17,7 @@ import { smoothSock, sockKnit, SOCK } from './runner-sock.js';
 import { shadeSkin, bodySurfaceMap } from './runner-skin.js';
 import { ANKLE, pivotHeight } from './runner-stride.js';
 import { blobTex, makeTex } from './canvas-texture.js';
+import { isLong } from './character.js';
 
 const SHANK = 0.445;
 let pack;
@@ -31,7 +32,7 @@ function frame(origin,down,across,stretch = 1) {
 
 // The reference bodies, smoothed once and shared by every rebuild.
 const bodies = {};
-function reference(sex) {
+export function reference(sex) {
   if (bodies[sex]) return bodies[sex];
   pack ??= unpack(data);
   const { position,joints,size } = fitBody(pack,sex);
@@ -60,9 +61,11 @@ function reference(sex) {
 // Everything is made on the reference body. setShape then moves it to the chosen proportions,
 // which `fit` gives as fractions (bodyFit in human-body.js). It comes in steps, so that pictures can be drawn in between.
 export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
+  // Under a hat the hair lies flat, and a headscarf leaves only the front of it to see.
+  L = { ...L,cap:L.hat!=='none',hairStyle:L.hat==='headscarf' && L.hairStyle!=='shaved' ? 'slick back' : L.hairStyle };
   const sex = L.body, base = reference(sex), { position,part,skin,joints:J,sole:instep,bareSize } = base;
   // Without shoes the figure stands lower, then grows back to its full height.
-  const bare = false, tights = /skirt/.test(L.bottom), drop = bare ? ANKLE-instep : 0, size = bare ? bareSize : base.size;
+  const bare = false, tights = /skirt/.test(L.bottom), long = isLong(L), drop = bare ? ANKLE-instep : 0, size = bare ? bareSize : base.size;
   const root = new THREE.Group(), figure = new THREE.Group();
   root.name = 'runner'; root.scale.setScalar(L.scale);
   root.add(figure); figure.scale.setScalar(size); figure.position.y = -drop*size;
@@ -166,9 +169,9 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     roughnessMap:makeTex(256,256,bodySurfaceMap,false) }),sweat,false,furry ? { colour:hair.color } : null);
   yield; const outfit = yield* sewOutfit(sex,base,pack.bones,L); yield;
   const { pieces,covered } = dress({ outfit,base,L,compact });
-  let skirt;
+  const skirts = [];
   for (const { name,geometry:g,material } of pieces) {
-    const worn = skinned(name,g,material); if (name==='skirt') skirt = worn;
+    const worn = skinned(name,g,material); if (name==='skirt') skirts.push(worn);
   }
   // Nothing below the cuff shows: the socks and the shoes take over.
   const shins = ['l-','r-'].map(s=>{ const from = vec(J[s+'ankle']); return { from,up:vec(J[s+'knee']).sub(from).normalize() }; });
@@ -207,11 +210,16 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   const { expression,setFace,setBody,setComplexion,face,rest } = humanHead({ sex,L,skin,position,part,joints:J,origin:crown,pack,
     skinned,compact,mesh,head,sweat,hair });
   const trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat('#293641');
-  yield; const { tail,loose } = yield* humanHair({ sex,L,face,rest,head,mesh,hair,shorts:mat(L.trousers),trim:mat('#4a2027') });
+  yield; const { tail,loose } = yield* humanHair({ sex,L,face,rest,head,mesh,hair,trim:mat('#4a2027') });
   yield; if (L.shades) {
     const glasses = new THREE.Group(); head.add(glasses);
     glasses.position.z = sex==='male' ? 0.011 : 0.006;
     sunglasses(glasses,mesh,true);
+  }
+  // The shaft of a boot is a sock of stiff leather, which stands off the leg.
+  function thicken(g) {
+    const { position:p,normal:n } = g.attributes;
+    for (let i=0;i<p.count;i++) p.setXYZ(i,p.getX(i)+0.007*n.getX(i),p.getY(i),p.getZ(i)+0.007*n.getZ(i));
   }
   function sock({ side,tag }) {
     const s = side<0 ? 'l-' : 'r-', at = vec(base.joints[s+'ankle']);
@@ -232,9 +240,9 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     })();
     const g = worn.shape.clone();
     // Tights go on into the shoe: the same yarn, drawn whole.
-    if (tights) for (const [name,size,fill] of [['cut',1,1],['rest',3,0],['limb',3,0],['spin',2,0]]) g.setAttribute(name,new THREE.BufferAttribute(new Float32Array(size*g.attributes.position.count).fill(fill),size));
+    if (tights && !boots) for (const [name,size,fill] of [['cut',1,1],['rest',3,0],['limb',3,0],['spin',2,0]]) g.setAttribute(name,new THREE.BufferAttribute(new Float32Array(size*g.attributes.position.count).fill(fill),size));
     skinned('sock',g,wool);
-    return fit=>{ worn.blend(fit,g.attributes.position.array); g.attributes.position.needsUpdate = true; smoothSock(g); };
+    return fit=>{ worn.blend(fit,g.attributes.position.array); g.attributes.position.needsUpdate = true; smoothSock(g); if (boots) thicken(g); };
   }
   function shadow(map,w,h) {
     const blob = mesh(root,new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({ map,transparent:true,depthWrite:false }),0,0.013);
@@ -243,8 +251,9 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   }
   if (groundShadow) shadow(blobTex(0.08,0.32),0.82,1.05);
   const contact = footShadows && blobTex(0.24,0.68);
-  const footwear = bare ? [] : shoeParts(L,false,{ shoes:mat(L.shoes),sole,midsole:L.footwear==='shoes' ? sole : white,white:L.footwear==='shoes' ? mat('#16120f') : white,trim });
-  const wool = tights ? clothMaterial('tights','#17151b',{ arm:0,elbow:0,leg:0,knee:0,chest:1 }) : sockKnit('#8d8a84','#3d3b40');
+  const footwear = bare ? [] : shoeParts(L,false,{ shoes:mat(L.shoes),sole,midsole:L.footwear==='sneakers' ? white : sole,white:L.footwear==='sneakers' ? white : mat('#16120f'),trim });
+  const boots = L.footwear==='boots';
+  const wool = boots ? Object.assign(mat(L.shoes),{ roughness:0.42 }) : tights ? clothMaterial('tights','#17151b',{ arm:0,elbow:0,leg:0,knee:0,chest:1 }) : sockKnit('#8d8a84','#3d3b40');
   for (const limb of limbs) {
     if (wool) limb.sock = sock(limb);
     limb.shoe = new THREE.Group(); figure.add(limb.shoe);
@@ -323,14 +332,14 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
 
   const gazing = new THREE.Euler(), glance = new THREE.Quaternion(), level = new THREE.Quaternion(), share = new THREE.Quaternion();
   function pose(phase,speed,worn,seconds,moisture,smile = 0,focus,act,heed) {
-    const { gait,lift,turn,look,...move } = carriage({ phase,speed,worn,seconds,moisture,smile,focus,act,heed,sex,skirt:!!skirt },root.scale.y*size,hipX/0.09);
+    const { gait,lift,turn,look,...move } = carriage({ phase,speed,worn,seconds,moisture,smile,focus,act,heed,sex,skirt:long },root.scale.y*size,hipX/0.09);
     sweat.value = move.sweat;
     rig.posture(gait,head,move.lean,turn,move.roll,lift);
     // The neck turns less than the head.
     glance.setFromEuler(gazing.set(look[1],look[0],0,'YXZ'));
     rig.neck.quaternion.multiply(share.copy(level).slerp(glance,0.4)); head.quaternion.multiply(share.copy(level).slerp(glance,0.6));
     expression(move.blink,move.effort,move.gaze,smile,move.tension);
-    if (skirt) skirt.morphTargetInfluences[0] = gait.left.open===undefined ? 0 : 1;
+    for (const { morphTargetInfluences:sat } of skirts) sat[0] = gait.left.open===undefined ? 0 : 1;
     if (tail) tail.rotation.x = -0.1-move.tail;
     if (loose) loose.morphTargetInfluences.splice(0,2,...move.loose);
     poseLimb(limbs[0],gait.left,gait); poseLimb(limbs[1],gait.right,gait);

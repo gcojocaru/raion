@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { hairline, CUTS } from './runner-grooming.js';
 import { hairGeometry, bangs } from './runner-hair.js';
-import { hairMaterial, hairPiece, hairTie, joinNormals, rootTint, runningCap, section } from './runner-head.js';
+import { hairMaterial, hairPiece, hairTie, joinNormals, rootTint, section } from './runner-head.js';
 import { atlas, drawnToMesh } from './human-head.js';
+import { wearHat } from './hats.js';
 
 const { smoothstep:smooth, lerp } = THREE.MathUtils;
 const CENTRE = [0,18,8], COLS = 120, ROWS = 80;
@@ -69,7 +70,7 @@ export function swayShapes(position) {
 }
 
 // In steps, see human-model.js.
-export function* humanHair({ sex,L,face,rest,head,mesh,hair,shorts,trim }) {
+export function* humanHair({ sex,L,face,rest,head,mesh,hair,trim }) {
   const style = L.hairStyle, holder = { tail:null,loose:null };
   const points = [];
   for (let i=0;i<rest.length;i+=3) points.push([1000*rest[i],1000*rest[i+1],1000*rest[i+2]]);
@@ -94,32 +95,28 @@ export function* humanHair({ sex,L,face,rest,head,mesh,hair,shorts,trim }) {
     return e.map((v,i)=>CENTRE[i]+v*k);
   }
   // Below the ears hair hangs, so it keeps the shift of the strand above it.
+  const above = (x,y,z) => { const top = Math.max(y,-38), [a,b,c] = onScalp(x,top,z); return [a,b+y-top,c]; };
   function fit(x,y,z) {
-    const top = Math.max(y,-38), [a,b,c] = onScalp(x,top,z);
+    const [a,level,c] = above(x,y,z), top = Math.max(y,-38), b = level-y+top;
     // Loose hair passes behind the ear, never through its hollow. A bob covers the whole ear.
     const ear = smooth(-b,-7,3)*(1-smooth(-b,40,56))*(1-smooth(c,12,26))*smooth(c,-26,-12)*(1-smooth(Math.abs(a),90,97));
-    return [a*(1-0.13*ear+0.035*smooth(Math.abs(a),88,95)),b+y-top,c];
+    return [a*(1-0.13*ear+0.035*smooth(Math.abs(a),88,95)),level,c];
   }
   // The change is smooth, so the sculpted normals and fibre directions still hold.
-  function refit(g) {
+  function refit(g,to = fit) {
     const p = g.attributes.position;
-    for (let i=0;i<p.count;i++) p.setXYZ(i,...fit(1000*p.getX(i),1000*p.getY(i),1000*p.getZ(i)).map(v=>v/1000));
+    for (let i=0;i<p.count;i++) p.setXYZ(i,...to(1000*p.getX(i),1000*p.getY(i),1000*p.getZ(i)).map(v=>v/1000));
     p.needsUpdate = true;
     return g;
   }
-  if (L.cap) {
-    const cap = new THREE.Group();
-    runningCap(cap,L,false,mesh,shorts);
-    for (const { geometry } of cap.children) refit(geometry).computeVertexNormals();
-    head.add(cap);
-  }
+  if (L.cap) wearHat(L,g=>refit(g,above),mesh,head);
   if (style==='shaved') return holder;
   hairMaterial(hair,style,true);
   hair.side = THREE.DoubleSide; // the far temple shows the inside of the lifted edge
   const tint = rootTint(new THREE.Color(L.skin),hair.color);
   yield; const crown = hairGeometry(style,L.cap,216,40,tint,section,joinNormals); yield;
   mesh(head,refit(crown),hair).name = 'hair'; yield;
-  if (CUTS[style].bangs) mesh(head,refit(bangs(CUTS[style].bangs,section)),hair).name = 'hair';
+  if (CUTS[style].bangs && !L.cap) mesh(head,refit(bangs(CUTS[style].bangs,section)),hair).name = 'hair';
   const piece = hairPiece(style,L.cap,true);
   if (!piece) return holder;
   if (!piece.at) {

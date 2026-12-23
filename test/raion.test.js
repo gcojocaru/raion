@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
-import { readCharacter, updateCharacter, serializeCharacter, parseCharacter, JACKETS, TOPS, BOTTOMS, FOOTWEAR, HAIR_STYLES } from '../character/character.js';
+import { readCharacter, updateCharacter, serializeCharacter, parseCharacter, JACKETS, TOPS, BOTTOMS, FOOTWEAR, HATS, HAIR_STYLES } from '../character/character.js';
 import { OUTSOLE, gaitPose, pivotHeight, outflow, idlePose, runningBreath } from '../character/runner-stride.js';
 import { strideRate } from '../character/cadence.js';
 import { WEATHERS, airOf, ease } from '../world/weather.js';
@@ -29,7 +29,7 @@ test('a stranger only wears things that exist',()=>{
   let s = 5; const random = () => (s = s*16807%2147483647)/2147483647;
   for (let i=0;i<300;i++) {
     const look = stranger(random), read = readCharacter(look);
-    for (const key of ['jacket','jacketColour','top','shirt','bottom','trousers','footwear','shoes','hairStyle','beard','iris','height','skin']) assert.equal(read[key],look[key],key);
+    for (const key of ['hat','hatColour','jacket','jacketColour','top','shirt','bottom','trousers','footwear','shoes','hairStyle','beard','iris','height','skin']) assert.equal(read[key],look[key],key);
     assert.deepEqual(Object.keys(look.face).filter(k=>read.face[k]!==look.face[k]),[]);
   }
   assert.ok(JACKETS.length && TOPS.length && BOTTOMS.length && FOOTWEAR.length);
@@ -192,6 +192,25 @@ test('every hairstyle is whole, and its loose layers stay close to the head',asy
   for (const z of [-60,0,40,90]) for (const y of [20,70,110]) assert.ok(Math.abs(longGrain(12.9,y,z,true)[0]-longGrain(13.1,y,z,true)[0])<0.02,`${y} ${z}`);
 });
 
+test('everything one can wear is whole and stays on the body',async()=>{
+  registerHooks({ resolve:(name,context,next)=>next(name==='three' ? new URL('../vendor/three-0.184.0/build/three.module.js',import.meta.url).href : name,context) });
+  const { reference } = await import('../character/human-model.js'), { sewOutfit } = await import('../character/wardrobe.js'), { hatShapes } = await import('../character/hats.js');
+  for (const sex of ['male','female']) for (const [i,jacket] of JACKETS.entries()) {
+    // Every top and every bottom comes round under some jacket.
+    const wear = { jacket,top:TOPS[i%TOPS.length],bottom:BOTTOMS[i%BOTTOMS.length] }, name = [sex,...Object.values(wear)].join(), base = reference(sex), steps = sewOutfit(sex,base,base.bones,wear);
+    let step; do step = steps.next(); while (!step.done);
+    for (const { position,cut } of step.value.layers) {
+      assert.ok(position.every(Number.isFinite) && cut.every(Number.isFinite),name);
+      assert.ok(position.every((v,k)=>cut[Math.floor(k/3)]<0 || Math.abs(v-base.skin.position[k])<0.12),name);
+    }
+    for (const { position,edge,index } of step.value.extras) assert.ok(position.every(v=>Math.abs(v)<1) && edge.every(Number.isFinite) && index.every(k=>k<edge.length),name);
+  }
+  for (const hat of HATS) {
+    const shapes = hatShapes(hat); assert.equal(shapes.length>0,hat!=='none',hat);
+    for (const [,g] of shapes) assert.ok(g.attributes.position.array.every(v=>Math.abs(v)<0.25),hat);
+  }
+});
+
 test('every weather keeps its values in range, and one turns into another without overshooting',()=>{
   for (const { kind } of WEATHERS) for (const [key,v] of Object.entries(airOf(kind))) assert.ok(v>=0 && v<=1,`${kind} ${key} ${v}`);
   assert.deepEqual(airOf('hail'),airOf('overcast')); assert.equal(airOf('overcast').wet,0.5);
@@ -225,6 +244,6 @@ test('breath leaves the mouth only while the chest sinks',()=>{
 
 test('the character editor has a Romanian word for everything one can choose',async ()=>{
   const c = await import('../character/character.js'), { WORDS } = await import('../character/character-editor.js');
-  const lists = [c.BODIES,c.BUILDS,c.HAIR_STYLES,c.BEARDS,c.BODY_HAIR,JACKETS,TOPS,BOTTOMS,FOOTWEAR,...[c.SHAPE_LIMITS,c.IRIS,c.FACE_PRESETS,c.FACE_GROUPS,c.COMPLEXIONS,c.COMPLEXIONS.natural].map(Object.keys)];
+  const lists = [c.BODIES,c.BUILDS,c.HAIR_STYLES,c.BEARDS,c.BODY_HAIR,JACKETS,TOPS,BOTTOMS,FOOTWEAR,HATS,...[c.SHAPE_LIMITS,c.IRIS,c.FACE_PRESETS,c.FACE_GROUPS,c.COMPLEXIONS,c.COMPLEXIONS.natural].map(Object.keys)];
   for (const word of lists.flat()) assert.ok(WORDS[word],word);
 });

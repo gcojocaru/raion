@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mountEditor } from '../character/character-editor.js';
 import { stranger } from '../people.js';
+import { isLong } from '../character/character.js';
 import { ACTS } from '../character/acts.js';
 import { PROPS, seatNear } from '../world/props.js';
 import { YARD, START } from '../world/district.js';
@@ -225,7 +226,7 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     if (person) { const input = el('input',{ value:i.name }); input.oninput = () => change('name',()=>{ i.name = input.value; }); parts.push(field('Name',input)); }
     parts.push(number('X',0.1,()=>i.x,v=>{ i.x = v; }),number('Z',0.1,()=>i.z,v=>{ i.z = v; }),number('Turn °',15,()=>Math.round(i.turn*180/Math.PI),v=>{ i.turn = round(angle(v*Math.PI/180)); }));
     if (person) {
-      const act = el('select',{},...Object.entries(ACTS).map(([k,label])=>Object.assign(new Option(label,k),{ disabled:/^squat/.test(k) && /skirt/.test(i.look.bottom) }))); act.value = i.act ?? 'stand';
+      const act = el('select',{},...Object.entries(ACTS).map(([k,label])=>Object.assign(new Option(label,k),{ disabled:/^squat/.test(k) && isLong(i.look) }))); act.value = i.act ?? 'stand';
       act.onchange = () => { change(null,()=>{ if (act.value==='stand') delete i.act; else i.act = act.value; sit(i); }); place?.(); if (/^sit/.test(i.act) && !seatNear(solids,i.x,i.z)) { message = 'Drag them onto a bench.'; drawThings(); } }; parts.push(field('Doing',act));
     }
     if (person) parts.push(field('When',flagSelect(i,'if','Always here',{ 'Here if: ':'','Here unless: ':'!' },'When this person is here')));
