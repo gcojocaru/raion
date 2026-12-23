@@ -39,6 +39,14 @@ export function voiceGain(samples) {
   return peak ? Math.min(Math.max(0.5,Math.min(4,0.08/Math.sqrt(sum/samples.length))),1/peak) : 1;
 }
 
+// What a mouth does for the sound it makes, [how open, how wide], both 0 to 1. `spectrum` is loudness, 0 to 255, in steps of `step` hertz. An open
+// vowel is loud around 800 Hz, and a wide one, as in `i`, far above that, where a round one, as in `u`, has little.
+export function lips(spectrum,step) {
+  const band = (from,to) => { let sum = 0, n = 0; for (let i=Math.round(from/step);i*step<to;i++) { sum += spectrum[i]; n++; } return sum/n; };
+  const limit = v => Math.max(0,Math.min(1,v)), middle = band(500,1100);
+  return [limit((middle-105)/105),limit(0.5+(band(1800,3000)-middle+35)/70)];
+}
+
 export function createSound(doors,failing) {
   const spots = doors.map(([x,z])=>[x,1.6,z]), between = ([a,b]) => a+(b-a)*Math.random(), any = list => list[Math.floor(Math.random()*list.length)];
   let on = true, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road; const tape = {}, places = {};
@@ -222,16 +230,21 @@ export function createSound(doors,failing) {
       const buffer = await tapes[i]; if (saying!==now) return; if (!buffer) continue;
       now.tape = new AudioBufferSourceNode(ctx,{ buffer }); now.gain = new GainNode(ctx,{ gain:voiceGain(buffer.getChannelData(0)) }); let end = at ? place(at,3) : now.gain;
       if (thought) end = inward(chain(now.tape,now.gain)); else chain(now.tape,now.gain,...(shut ? [filter('lowpass',1300)] : []),...(at ? [end] : [])).connect(out);
+      // Only the lips of somebody who stands there can be seen.
+      if (at && !shut) { now.ear = new AnalyserNode(ctx,{ fftSize:1024,smoothingTimeConstant:0.4 }); now.gain.connect(now.ear); }
       now.tape.start();
-      await new Promise(done=>{ now.tape.onended = done; }); end.disconnect(); if (saying!==now) return;
+      await new Promise(done=>{ now.tape.onended = done; }); now.ear = null; end.disconnect(); if (saying!==now) return;
     }
     saying = null;
   }
+  const heard = new Uint8Array(512);
+  // The lips of whoever is speaking now, or null when nobody in sight is.
+  function mouth() { if (!saying?.ear) return null; saying.ear.getByteFrequencyData(heard); return lips(heard,ctx.sampleRate/1024); }
   function wake() { if (!on || document.hidden) return; if (!ctx) build(); if (ctx.state!=='running') ctx.resume(); }
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) ctx?.suspend(); else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,kick,pipe,strum,pour,flush,groan,key,hinge,shut,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,kick,pipe,strum,pour,flush,groan,key,hinge,shut,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },

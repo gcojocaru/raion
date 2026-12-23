@@ -15,7 +15,7 @@ import { createSound, footing } from './world/sound.js';
 import { flowUniforms } from './world/world-kit.js';
 import { rankFade } from './world/geom.js';
 import { createLook } from './look.js';
-import { steer, isWalkKey, stepWalker, chase, trail, turnTo } from './walk.js';
+import { steer, isWalkKey, stepWalker, chase, closeUp, trail, turnTo } from './walk.js';
 import { FIRST, stranger } from './people.js';
 import { createFolk } from './folk.js';
 import { low } from './character/acts.js';
@@ -109,6 +109,25 @@ let mode = 'create', music = false, k = 0, close = false, zoom = 0, turn = 0.32,
 const held = new Set(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
 const sight = new THREE.Frustum(), seen = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(),2.5);
 const glide = t => t*t*(3-2*t);
+// The shot of whoever one talks with, and `cut` to glide there and back. The camera follows their head a little late.
+let shot = null, cut = 0;
+const face = new THREE.Vector3();
+function frameTalk(delta) {
+  const { person } = talk, talking = mode==='walk' && !!person;
+  if (talking) {
+    const head = folk.all.get(person.id).character.anchors.head.getWorldPosition(a);
+    if (shot?.person!==person || !cut) {
+      // Whoever sits stays as they are, and turns only the head.
+      const toward = Math.atan2(person.x-walker.x,person.z-walker.z), facing = low(person.act) ? turnTo(person.turn,toward,0.8) : toward;
+      shot = { person,...closeUp(person,facing,district.solids,2*Math.tan(THREE.MathUtils.degToRad(14))*camera.aspect) }; face.copy(head);
+      // The way from the hero to them, and which side of the hero the camera passes on.
+      const x = Math.sin(toward), z = Math.cos(toward), right = (person.z+shot.eye[2]-walker.z)*x-(person.x+shot.eye[0]-walker.x)*z>0;
+      shot.way = [x,z]; shot.past = right ? [-z,x] : [z,-x];
+    }
+    face.lerp(head,1-Math.exp(-3*delta));
+  }
+  cut = calm.matches ? +talking : Math.max(0,Math.min(1,cut+(talking ? delta/1.1 : -delta/0.8)));
+}
 
 // Returns the field of view. At home the camera has a corner to stand in and no more, so it sees wider there.
 function portraitView(home) {
@@ -127,7 +146,7 @@ function portraitView(home) {
 // Where the walker goes on from after the character is made: on the stairs or at home, where the game begins.
 let paused = BEDSIDE;
 function setMode(next) {
-  const from = mode; talk.end(); play.stop(); flat?.bath.stop(); glance = null; meet(null); closeDoor();
+  const from = mode; talk.end(); cut = 0; play.stop(); flat?.bath.stop(); glance = null; meet(null); closeDoor();
   if (from==='build' && next!=='build') builder.close();
   const indoors = stairAt(walker.x,walker.z,walker.height).height>0;
   if (next==='create' && (indoors || from==='start') || next==='start' && from==='walk') {
@@ -417,6 +436,13 @@ function frame(delta) {
   else if (k>0) {
     const view = chase(busy?.k ? { x:walker.x+(busy.rest[0]-walker.x)*busy.k,z:walker.z+(busy.rest[1]-walker.z)*busy.k } : walker,yaw,pitch,3.3,district.solids,hero.value.height/176,stairs), t = glide(k); a.set(...view.eye); b.set(...view.target);
     eye.lerp(a,t); aim.lerp(b,t); camera.fov = 30+(18+22*stairs.close)*t; focus = focus+(a.distanceTo(b)-focus)*t;
+    frameTalk(delta);
+    if (cut) {
+      const t = glide(cut); eye.lerp(a.set(...shot.eye).add(face),t); aim.lerp(b.set(...shot.target).add(face),t); camera.fov += (28-camera.fov)*t; focus += (a.distanceTo(face)-focus)*t;
+      // It swings out around the hero's shoulder, and from there on they would only be in the way.
+      const [px,pz] = shot.past, out = 0.6*Math.sin(Math.PI*t); eye.x += px*out; eye.z += pz*out;
+      if ((eye.x-walker.x)*shot.way[0]+(eye.z-walker.z)*shot.way[1]>-0.15 || cut>0.75) hero.root.visible = false;
+    }
   } else { camera.fov = flight ? travel(view) : view; focus = eye.distanceTo(aim); }
   if (!stairs.inside && !away) eye.y = Math.min(eye.y,porchCeiling(eye.x,eye.z));
   camera.updateProjectionMatrix(); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
@@ -428,14 +454,14 @@ function frame(delta) {
     ball.center.copy(c.root.position).setY(0.9); const inView = sight.intersectsSphere(ball);
     // People come and go behind the walker's back, never before their eyes.
     if (mode==='create' || starting || mode==='walk' && !inView && talk.person!==person) folk.settle(one);
-    if (c.root.visible = one.here && inView && !stairs.home) folk.live(one,delta,mode==='walk' && walker);
+    if (c.root.visible = one.here && inView && !stairs.home) folk.live(one,delta,mode==='walk' && walker,talk.person===person && { tone:talk.line.tone,lips:sound.mouth() });
   }
   light.step(delta,spot.x,spot.z,away || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); if (flat && stairs.home && liveIn(delta)) sound.match(); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
-  breath(delta,[...(stairs.home ? [] : [hero]),...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:0.5+0.5*k,lamps:lit(STREET) });
+  breath(delta,[...(stairs.home ? [] : [hero]),...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:(0.5+0.5*k)*(1-0.8*cut),lamps:lit(STREET) });
   sound.step(delta,{ camera,title:music,talking:!!talk.person,cover:stairs.cover,home:stairs.home,air:light.air,dusk:flow.dusk.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value });
   camera.layers[stairs.home ? 'disable' : 'enable'](YARD_SIDE);
   // While walking and on the start screen, the shadows are drawn on every second frame.
-  renderer.shadowMap.autoUpdate = !starting && k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : 1-glide(k),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value,
+  renderer.shadowMap.autoUpdate = !starting && k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(cut)),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value,
     // The static swells where the flight goes through the window, and is gone inside.
     fuzz:flight ? (starting ? 1 : Math.max(0,1-(flight.t-OUT)/0.9))+1.6*Math.exp(-(((flight.t-OUT)/0.22)**2)) : starting ? calm.matches ? -1 : 1 : 0 });
 }
