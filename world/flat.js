@@ -86,7 +86,7 @@ function inside({ age = '',...options }) {
 }
 
 // Photographs from textures/. Where the paint is white the photo keeps its own colour, elsewhere the paint gives the hue.
-function materials() {
+function materials(hung = false) {
   const own = 'paint *= photoMean;', both = name => ({ map:name+'.jpg',normal:name+'_nor.jpg' });
   const seams = 'if (abs(n3.y)<0.5) paint *= 1.0-0.14*smoothstep(0.494,0.498,abs(fract((abs(n3.x)>0.5 ? here.z : here.x)/0.53)-0.5)); paint *= 0.88+0.17*cloud(at*1.1);';
   const glass = options => { const m = inside({ transparent:true,depthWrite:false,rough:0.08,...options }); m.userData.noShadow = true; return m; };
@@ -108,12 +108,12 @@ function materials() {
     // Veneer under a thick polish, from Romania or from the Codru factory.
     polish:inside({ ...both('walnut_veneer'),size:1.1,rough:0.24 }),
     // Old brush strokes over wood: only its relief is left.
-    paint:inside({ normal:'walnut_veneer_nor.jpg',size:0.9,depth:0.7,rough:0.42,age:'paint *= 0.9+0.14*cloud(at*5.0);' }),
+    paint:inside({ hung,normal:'walnut_veneer_nor.jpg',size:0.9,depth:0.7,rough:0.42,age:'paint *= 0.9+0.14*cloud(at*5.0);' }),
     enamel:inside({ rough:0.14,age:'paint *= 0.95+0.07*cloud(at*3.0);' }),
-    metal:inside({ rough:0.3,age:'paint *= 0.8+0.3*grain(at*30.0);' }),
+    metal:inside({ hung,rough:0.3,age:'paint *= 0.8+0.3*grain(at*30.0);' }),
     cloth:inside({ ...both('rough_linen'),size:0.3,depth:1.4,rough:0.97,age:'paint *= 0.86+0.22*cloud(at*6.0);' }),
     plaid:inside({ ...both('wool_boucle'),size:0.5,depth:1.4,rough:1,age:own }),
-    leather:inside({ ...both('brown_leather'),size:0.45,depth:1.4,rough:0.45 }),
+    leather:inside({ hung,...both('brown_leather'),size:0.45,depth:1.4,rough:0.45 }),
     // Glass shades and bulbs. extra: how bright, and in which room.
     bulb:inside({ rough:0.3,extra:true,age:'glow = paint*vec3(1.0,0.72,0.42)*vExtra.x*max(0.0,live)*lights[int(vExtra.y+0.5)];' }),
     // The flame shines through the top of the candle.
@@ -125,7 +125,7 @@ function materials() {
 }
 
 export function buildFlat() {
-  const group = new THREE.Group(), s = new Stock(materials(),FITTINGS), white = '#ddd8ca', wood = '#7a4426', grey = '#c2c8c6';
+  const group = new THREE.Group(), s = new Stock(materials(),FITTINGS), own = new Stock(materials(true)).at(-0.51,0.045), white = '#ddd8ca', wood = '#7a4426', grey = '#c2c8c6';
   const at = (a,b,turn = 0,y = 0) => { const [x,z] = place(a,b); return s.at(x,z,turn,HOME.height+y); };
   // A saucer, the candle and its wick. The flame is in candles.js.
   const candle = room => { const [,x,z,y] = STANDS[room]; s.add('tube','enamel',[x,y+0.004,z],[0.09,0.008,0.09],white); s.add('cone','enamel',[x,y+0.01,z],[0.14,0.012,0.14],white,[Math.PI,0,0]); s.add('candle','wax',[x,y+0.014,z],[1,1,1],'#e6dcc0'); s.bar('paint',[x,y+0.142,z],[x+0.001,y+0.157,z],0.003,'#1c1815'); };
@@ -188,10 +188,10 @@ export function buildFlat() {
     s.add('ball','metal',[0.56,0.635,z],[0.055,0.048,0.048],'#a08a55'); s.bar('metal',[0.56,0.635,z],[0.56,0.685,z],0.014,'#a08a55'); s.box('metal',[0.575,0.688,z],[0.07,0.007,0.014],'#8c2a1c');
   }
 
-  // The hall: the front door from this side, its lamp, the meter.
-  at(2.25,0).box('paint',[0,1.06,-0.02],[1.02,2.12,0.05],'#5a3320'); s.box('leather',[0,1.03,-0.055],[0.9,2.02,0.05],'#4b2f26'); for (let r=0;r<5;r++) for (let k=0;k<3;k++) s.add('ball','metal',[-0.3+0.3*k,0.25+0.4*r,-0.082],[0.022,0.022,0.012],'#b59a5a');
-  s.box('metal',[-0.38,1.02,-0.095],[0.07,0.2,0.04],'#8b8578'); s.bar('metal',[-0.38,1.05,-0.13],[-0.26,1.05,-0.13],0.02,'#b2a082'); s.box('metal',[-0.36,1.36,-0.095],[0.13,0.09,0.045],'#4c4a45'); s.add('ball','metal',[0,1.52,-0.084],[0.03,0.03,0.015],'#c5ae78');
-  s.box('cloth',[0,0.012,-0.42],[0.7,0.02,0.4],'#4d463c');
+  // The hall: the front door from this side, its lamp, the meter. A flat has two doors, one behind the other: this one opens into the hall.
+  own.box('paint',[0,1.06,-0.02],[1.02,2.12,0.05],'#5a3320'); own.box('leather',[0,1.03,-0.055],[0.9,2.02,0.05],'#4b2f26'); for (let r=0;r<5;r++) for (let k=0;k<3;k++) own.add('ball','metal',[-0.3+0.3*k,0.25+0.4*r,-0.082],[0.022,0.022,0.012],'#b59a5a');
+  own.box('metal',[-0.38,1.02,-0.095],[0.07,0.2,0.04],'#8b8578'); own.bar('metal',[-0.38,1.05,-0.13],[-0.26,1.05,-0.13],0.02,'#b2a082'); own.box('metal',[-0.36,1.36,-0.095],[0.13,0.09,0.045],'#4c4a45'); own.add('ball','metal',[0,1.52,-0.084],[0.03,0.03,0.015],'#c5ae78');
+  at(2.25,0).box('cloth',[0,0.012,-0.42],[0.7,0.02,0.4],'#4d463c');
   at(2.25,0,Math.PI).box('enamel',[0,2.33,0.07],[0.2,0.28,0.13],'#25231f'); s.box('enamel',[0,2.38,0.136],[0.15,0.05,0.006],'#d8d2c0'); for (const e of [-1,1]) s.add('tube','enamel',[e*0.17,2.31,0.05],[0.05,0.09,0.05],white,[Math.PI/2,0,0]);
   s.bar('paint',[0.1,2.33,0.03],[0.5,2.52,0.03],0.016,'#3a342c');
   const shade = (a,b,y,size,light,room,tone = '#e8ddc4') => { at(a,b).bar('paint',[0,TALL,0],[0,y+size[1]/2,0],0.012,'#2a2723'); s.add('cone','paint',[0,TALL-0.03,0],[0.1,0.06,0.1],white); s.add('ball','bulb',[0,y,0],size,tone,undefined,[light,names.indexOf(room),0,0]); };
@@ -267,12 +267,12 @@ export function buildFlat() {
     at(a,b,turn,1.35).add('plate','enamel',[0,0,0.007],[1,1,1],'#cfc8b4'); const holder = new THREE.Group(), key = new THREE.Mesh(rocker,ivory), [x,z] = place(a,b);
     holder.position.set(x,HOME.height+1.35,z); holder.rotation.y = turn; key.position.z = 0.014; holder.add(key); group.add(holder); return { room,key };
   });
-  s.build(group); group.name = 'flat 79';
+  s.build(group); group.name = 'flat 79'; const door = own.hang(group,[HOME.door+0.51,HOME.height,HOME.near-0.045],[HOME.door,HOME.height+1.05,HOME.near-0.004],[1,2.1]);
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
   // Until a switch is touched, a room with a window is lit only after dark, the others always.
   const chosen = {}, dark = dusk => Math.max(0,Math.min(1,(dusk-0.25)/0.65)), wants = (room,dusk) => room in chosen ? +chosen[room] : LOOKS[room] ? dark(dusk) : 1; let evening = 0;
   const isOn = room => wants(room,evening)>0.5;
-  return { root:group,isOn,flip(room) { chosen[room] = !isOn(room); },
+  return { root:group,door,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm }) {
       evening = dusk; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
