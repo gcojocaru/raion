@@ -32,8 +32,22 @@ section{padding-bottom:14px}
 @container(min-width:700px){nav button{flex:none;padding-inline:20px}section{columns:300px;column-gap:44px}
 h2{column-span:all}h3{break-after:avoid}h3:first-of-type{margin-top:0}label,.choices,.swatches{break-inside:avoid}}
 `;
-const title = str=>str[0].toUpperCase()+str.slice(1);
-const sections = { body:'Body',face:'Face',skin:'Skin',hair:'Hair',outfit:'Outfit' };
+// What the player reads for each word in the saved character. A word that means something else for one field stands there as 'field word'.
+export const WORDS = {
+  male:'Bărbat',female:'Femeie',lean:'Subțire',classic:'Clasică',broad:'Solidă',
+  shoulders:'Umeri',chest:'Piept',waist:'Talie',hips:'Șolduri',arms:'Brațe',thighs:'Coapse',calves:'Gambe',definition:'Mușchi',
+  oval:'Ovală',round:'Rotundă',square:'Pătrată',heart:'Inimă',shape:'Contur',eyes:'Ochi',features:'Nas și buze',
+  brown:'Căprui',hazel:'Căprui-verzui',green:'Verzi',blue:'Albaștri',grey:'Cenușii',
+  natural:'Natural',smooth:'Neted',freckled:'Pistruiat',weathered:'Bătut de vînt',pores:'Pori',freckles:'Pistrui',lines:'Riduri',shine:'Luciu',
+  short:'Scurtă','side part':'Cu cărare','slick back':'Pe spate','crew cut':'Arici',buzz:'La mașină',fade:'Pierdută',quiff:'Moț',mohawk:'Creastă','top knot':'Coc în creștet',
+  curls:'Cîrlionți',afro:'Afro',cornrows:'Împletituri',mullet:'Chică',fringe:'Breton',bob:'Bob',long:'Lungă',wavy:'Ondulată',ponytail:'Coadă',braid:'Cosiță',bun:'Coc',shaved:'La zero',
+  clean:'Fără',shadow:'De o zi',stubble:'De trei zile','soul patch':'Smoc',moustache:'Mustață',handlebar:'Răsucită',horseshoe:'Potcoavă',goatee:'Cioc','van dyke':'Van Dyck',
+  'chin strap':'Colier','mutton chops':'Favoriți',trimmed:'Îngrijită',full:'Deasă','bodyHair smooth':'Fără',light:'Puțin',dense:'Des',
+  denim:'Din blugi',leather:'Din piele',tracksuit:'De trening',none:'Fără','striped shirt':'Cămașă în dungi',shirt:'Cămașă',sweater:'Pulover',tee:'Tricou',
+  jeans:'Blugi','track pants':'Trening',skirt:'Fustă','plaid skirt':'Fustă în carouri',sneakers:'Adidași',shoes:'Pantofi'
+};
+const title = (word,field)=>WORDS[field+' '+word] ?? WORDS[word];
+const sections = { body:'Corp',face:'Față',skin:'Piele',hair:'Păr',outfit:'Haine' };
 
 export function mountEditor(container,{ value = {},onChange,onSectionChange } = {}) {
   let current = readCharacter(value);
@@ -62,7 +76,7 @@ export function mountEditor(container,{ value = {},onChange,onSectionChange } = 
   }
   add(shadow,'style',styles);
   const nav = add(shadow,'nav');
-  nav.setAttribute('aria-label','Character sections');
+  nav.setAttribute('aria-label','Părțile personajului');
   const panels = {};
   function select(key) {
     for (const [id,{ tab,panel }] of Object.entries(panels)) {
@@ -73,7 +87,7 @@ export function mountEditor(container,{ value = {},onChange,onSectionChange } = 
   for (const [key,name] of Object.entries(sections)) {
     const tab = button(nav,name,()=>{ select(key); onSectionChange?.(key); });
     const panel = add(shadow,'section');
-    add(panel,'h2',key==='body' ? 'Body proportions' : key==='hair' ? 'Hair & grooming' : name);
+    add(panel,'h2',key==='body' ? 'Proporțiile corpului' : key==='hair' ? 'Păr și barbă' : name);
     panels[key] = { tab,panel };
   }
   function choices(panel,label,values,active,apply,swatch = false,grid = false) {
@@ -96,7 +110,7 @@ export function mountEditor(container,{ value = {},onChange,onSectionChange } = 
     const row = add(panel,'label',label);
     const el = add(row,values ? 'select' : 'input');
     el.setAttribute('aria-label',label);
-    if (values) for (const v of values) add(el,'option',title(v)).value = v;
+    if (values) for (const v of values) add(el,'option',title(v,key)).value = v;
     else el.type = 'checkbox';
     el.onchange = ()=>edit({ [key]:values ? el.value : el.checked });
     sync.push(()=>{ el[values ? 'value' : 'checked'] = current[key]; });
@@ -105,7 +119,7 @@ export function mountEditor(container,{ value = {},onChange,onSectionChange } = 
     const group = choices(panel,label,colours,(c,v)=>c[key]===v,v=>({ [key]:v }),true);
     const input = add(group,'input');
     input.type = 'color';
-    input.setAttribute('aria-label','Custom '+label.toLowerCase());
+    input.setAttribute('aria-label','Altă culoare. '+label);
     input.onchange = ()=>edit({ [key]:input.value });
     sync.push(()=>{ input.value = current[key]==='match' ? current.hair : current[key]; });
   }
@@ -126,33 +140,33 @@ export function mountEditor(container,{ value = {},onChange,onSectionChange } = 
     });
   }
   const { body,face,skin,hair,outfit } = Object.fromEntries(Object.entries(panels).map(([k,v])=>[k,v.panel]));
-  choices(body,'Body',BODIES,(c,v)=>c.body===v,v=>({ body:v }));
-  choices(body,'Build',BUILDS,(c,v)=>c.build===v,build=>({ build }));
-  slider(body,'Height','height',...HEIGHT);
+  choices(body,'Corp',BODIES,(c,v)=>c.body===v,v=>({ body:v }));
+  choices(body,'Constituție',BUILDS,(c,v)=>c.build===v,build=>({ build }));
+  slider(body,'Înălțime','height',...HEIGHT);
   for (const [key,max] of Object.entries(SHAPE_LIMITS)) slider(body,title(key),key,-max,max,'shape');
-  choices(face,'Preset',Object.keys(FACE_PRESETS),(c,v)=>c.face.preset===v,preset=>({ face:{ preset } }));
-  field(face,'Eye colour','iris',Object.keys(IRIS));
+  choices(face,'Forma feței',Object.keys(FACE_PRESETS),(c,v)=>c.face.preset===v,preset=>({ face:{ preset } }));
+  field(face,'Culoarea ochilor','iris',Object.keys(IRIS));
   for (const [group,fields] of Object.entries(FACE_GROUPS)) {
-    add(face,'h3',group==='features' ? 'Nose & lips' : title(group));
+    add(face,'h3',title(group));
     for (const [key,label] of Object.entries(fields)) slider(face,label,key,-100,100,'face');
   }
-  palette(skin,'Skin tone','skin',SKIN);
-  choices(skin,'Complexion',Object.keys(COMPLEXIONS),
+  palette(skin,'Culoarea pielii','skin',SKIN);
+  choices(skin,'Ten',Object.keys(COMPLEXIONS),
     (c,v)=>Object.entries(COMPLEXIONS[v]).every(([key,n])=>c.complexion[key]===n),
     v=>({ complexion:COMPLEXIONS[v] }));
   for (const key of Object.keys(COMPLEXIONS.natural)) slider(skin,title(key),key,0,100,'complexion');
   const gallery = (label,key,values)=>choices(hair,label,values,(c,v)=>c[key]===v,v=>({ [key]:v }),false,true);
-  gallery('Hairstyle','hairStyle',HAIR_STYLES);
-  palette(hair,'Hair colour','hair',HAIR);
-  gallery('Facial hair','beard',BEARDS);
-  palette(hair,'Beard colour','beardColour',HAIR);
-  const match = button(hair,'Match hair colour',()=>edit({ beardColour:'match' }));
+  gallery('Tunsoare','hairStyle',HAIR_STYLES);
+  palette(hair,'Culoarea părului','hair',HAIR);
+  gallery('Barbă și mustață','beard',BEARDS);
+  palette(hair,'Culoarea bărbii','beardColour',HAIR);
+  const match = button(hair,'Ca părul',()=>edit({ beardColour:'match' }));
   sync.push(()=>match.setAttribute('aria-pressed',current.beardColour==='match'));
-  field(hair,'Body hair','bodyHair',BODY_HAIR);
+  field(hair,'Păr pe corp','bodyHair',BODY_HAIR);
   // Dyes of the time: faded denim, brown leather, mustard, brick, bottle green.
   const fabric = ['#d8d3c6','#1c1816','#42648c','#26407c','#4a2c1a','#9a6526','#7a2a22','#46503a','#0f5f66'];
-  for (const [label,key,values,dye] of [['Jacket','jacket',JACKETS,'jacketColour'],['Top','top',TOPS,'shirt'],['Bottoms','bottom',BOTTOMS,'trousers'],['Shoes','footwear',FOOTWEAR,'shoes']]) {
-    choices(outfit,label,values,(c,v)=>c[key]===v,v=>({ [key]:v }),false,true); palette(outfit,label+' colour',dye,fabric);
+  for (const [label,key,values,dye] of [['Geacă','jacket',JACKETS,'jacketColour'],['Cămașă sau bluză','top',TOPS,'shirt'],['Pantaloni sau fustă','bottom',BOTTOMS,'trousers'],['Încălțăminte','footwear',FOOTWEAR,'shoes']]) {
+    choices(outfit,label,values,(c,v)=>c[key]===v,v=>({ [key]:v }),false,true); palette(outfit,'Culoare: '+label.toLowerCase(),dye,fabric);
   }
   select('body');
   refresh();

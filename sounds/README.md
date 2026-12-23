@@ -1,7 +1,7 @@
 # Sounds
 
 The recordings in the table are in the public domain and come from Wikimedia Commons. They are cut, filtered to take out rumble, and set to
-the same loudness. The five loops are faded into themselves, with a quarter of a second more on both ends. The wind, the
+the same loudness. The loops are faded into themselves, with a quarter of a second more on both ends. The wind, the
 leaves, the trolleybus, the light switches, the match, the paper of the journal, the pencil and the little tunes of a finished errand are made in `world/sound.js`.
 
 | File | Recording | By |
@@ -24,3 +24,6 @@ leaves, the trolleybus, the light switches, the match, the paper of the journal,
 
 The doors of flat 79 were made with ElevenLabs (`eleven_text_to_sound_v3`) and are not in the public domain: `key.mp3` is a lock and a bunch of keys laid over
 each other, `hinge.mp3` a dry hinge and `shut.mp3` the door falling shut. Each holds three takes, one after the other.
+
+The music of the start screen, `title.mp3`, was made with ElevenLabs too (`eleven_music_v2_5`), and is not in the public domain either. It is a loop of 16 bars
+at 60 beats a minute. To put another in its place, keep a quarter of a second more on both ends, and write its length in `LOOPS` in `world/sound.js`.
