@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import places from '../world/places.js';
-import { FINDS, EGGS, IDLE, BLACKOUT, ALOUD, BEHIND, heard, eggAt, tally } from '../eggs.js';
+import { PINUPS, pinupAt, FINDS, EGGS, IDLE, BLACKOUT, ALOUD, BEHIND, heard, eggAt, tally } from '../eggs.js';
 import voices from '../world/find-voices.js';
 import { fresh, rowsOf, titleOf } from '../report.js';
 import { offered } from '../talk.js';
 import { settled } from '../journal.js';
 import { pushOut } from '../world/solid.js';
-import { atDoor } from '../world/flat-plan.js';
+import { atDoor, POSTERS, flatSolids, place } from '../world/flat-plan.js';
 import { ENTRY, stairAt } from '../world/stair-plan.js';
 import { STAIRS } from '../world/power.js';
 
@@ -35,6 +35,16 @@ test('whatever is hidden can be reached on foot, and nobody stands in front of i
   assert.equal(eggAt({ x:14,z:44.6 },{ trolley:[60,9] }),null); assert.equal(eggAt({ x:14,z:44.6 },{ trolley:null }),null);
   // The door of the hero's own flat is not one of them.
   const home = { x:ENTRY.x+1.02,z:ENTRY.z-9.1,height:stairAt(ENTRY.x+1.02,ENTRY.z-9.1,5).height }; assert.ok(atDoor(home)); assert.equal(eggAt(home,stops),null);
+});
+
+test('every poster is seen from beside the bed, and never through a wall',()=>{
+  const from = (a,b,p) => { const [x,z] = place(a,b), [px,pz] = place(p.a,p.b); return [{ x,z },Math.atan2(x-px,z-pz)]; }, id = (a,b,p) => pinupAt(...from(a,b,p))?.id;
+  for (const p of POSTERS) {
+    const [who,yaw] = from(7,3.2,p); assert.deepEqual(pushOut(flatSolids,who.x,who.z,0.28),[who.x,who.z]);
+    assert.equal(id(7,3.2,p),p.id); assert.equal(pinupAt(who,yaw+Math.PI),null); assert.equal(id(5.9,2,p),undefined);
+    // One line for every sound, or the last ones are silent.
+    const { sound,says } = PINUPS[p.id]; if (sound) assert.equal(sound.length,says.length,p.id);
+  }
 });
 
 test('what was found is counted once each, and stays a secret until the first',()=>{

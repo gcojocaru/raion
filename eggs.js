@@ -1,10 +1,11 @@
-// Small things to find in the yard. No errand leads to them and nobody asks for them. What one finds is a line to read, and the
+// Small things to find in the yard and at home. No errand leads to them and nobody asks for them. What one finds is a line to read, and the
 // journal counts it. `at` is where one stands about, `y` the height of the floor there, `does` what F offers. Every next F
-// brings the next line of `says`, and tools/voice-finds.mjs gives it a voice. `sound` is one of the sounds in world/sound.js,
+// brings the next line of `says`, and tools/voice-finds.mjs gives it a voice. `sound` is one of the sounds in world/sound.js, or one for each line,
 // `play` what moves then (world/play.js).
 import places from './world/places.js';
 import { ENTRY, BASE, RISE, FLOOR, BACK, HALF, FLIGHT } from './world/stair-plan.js';
 import { STOP } from './world/timetable.js';
+import { posterAt } from './world/flat-plan.js';
 
 const prop = kind => { const { x,z } = places.props.find(p=>p.kind===kind) ?? { x:NaN,z:NaN }; return [x,z]; };
 // The doors around the three landings. 79 is home, so it opens by itself (main.js).
@@ -27,13 +28,21 @@ const SPOTS = [
   { id:'swings',does:'dă-te în scrînciob',at:prop('swings'),reach:1.4,play:'swings',says:['Scîrțîie exact ca atunci cînd erai de-o șchioapă. Picioarele amu ajung la pămînt.','Tamara se uită urît. Mai avea opt minute de liniște.'] },
   { id:'carpet',does:'bate covoru’',at:prop('carpet'),reach:1.3,play:'carpet',says:['Praf de pe vremea lu’ Brejnev. Nu-l respira tăt, lasă și la alții.','Dai mai tare. Covoru’ tace. Vecinii nu.'] }
 ];
+// The posters over the bed, by their ids in world/flat-plan.js.
+export const PINUPS = {
+  bruce:{ id:'bruce',does:'fă ca Bruce Lee',sound:[null,'kick','pipe'],says:['Întîi privirea. L-ai văzut de șaișpe ori la videosalon. Acolo vorbea răgușit și pe nas.','„Uaaa!” Peretele-i din beton. Piciorul nu.','„Uaaa!” De jos bate cineva în calorifer. Atîta respect.'] },
+  nirvana:{ id:'nirvana',does:'cîntă cu Nirvana',sound:[null,'strum'],says:['A murit anu’ trecut, la douăzeci și șapte. La noi la vîrsta asta abia te lasă mama fără căciulă.','Avea bani, slavă și America, și tăt i-a fost urît. Tu măcar știi de ce ți-i urît.'] },
+  boys:{ id:'boys',does:'uită-te la băieți',says:['L-ai pus ca să le placă la fete. Fete n-au venit. Băieții au rămas.','Pantaloni din folie. La noi cu așa ceva se învelește peretele după calorifer.'] }
+};
+export const pinupAt = (who,yaw) => PINUPS[posterAt(who,yaw)?.id] ?? null;
+
 // These two come by themselves: the light goes out, and one has stood about for a minute.
 export const BLACKOUT = { id:'blackout',says:['S-a stins. Tăt blocu’ a zis același cuvînt deodată.'],back:'S-a dat lumina! Undeva, la etaju’ patru, un copil strigă „ura”.' };
 export const IDLE = { id:'idle',says:['Ai stat un minut întreg și n-ai făcut nică. Sandu ar fi mîndru.','Iar ai stat. Corpu’ care stă, tăt stă.'] };
 
 export const SNOW = 'Ninge. Genunchii lu’ tanti Liuba iar n-au mințit.';
 
-export const FINDS = [...SPOTS,BLACKOUT,IDLE], EGGS = new Set(FINDS.map(e=>e.id)).size;
+export const FINDS = [...SPOTS,...Object.values(PINUPS),BLACKOUT,IDLE], EGGS = new Set(FINDS.map(e=>e.id)).size;
 // How many of them somebody has found, in words, or nothing while there is none.
 export const count = found => FINDS.filter((e,i)=>found[e.id] && FINDS.findIndex(o=>o.id===e.id)===i).length;
 export const tally = found => { const n = count(found); return n ? `${n} din ${EGGS}` : ''; };

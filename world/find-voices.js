@@ -36,5 +36,12 @@ export default {
   "me: S-a dat lumina! Undeva, la etaju’ patru, un copil strigă „ura”.": "gind-s-a-dat-lumina-undeva-la-etaju-patru.mp3",
   "me: Ai stat un minut întreg și n-ai făcut nică. Sandu ar fi mîndru.": "gind-ai-stat-un-minut-intreg-si-n-ai-facut-ni.mp3",
   "me: Iar ai stat. Corpu’ care stă, tăt stă.": "gind-iar-ai-stat-corpu-care-sta-tat-sta.mp3",
-  "me: Ninge. Genunchii lu’ tanti Liuba iar n-au mințit.": "gind-ninge-genunchii-lu-tanti-liuba-iar-n-a.mp3"
+  "me: Ninge. Genunchii lu’ tanti Liuba iar n-au mințit.": "gind-ninge-genunchii-lu-tanti-liuba-iar-n-a.mp3",
+  "me: Întîi privirea. L-ai văzut de șaișpe ori la videosalon. Acolo vorbea răgușit și pe nas.": "gind-intii-privirea-l-ai-vazut-de-saispe-ori.mp3",
+  "me: „Uaaa!” Peretele-i din beton. Piciorul nu.": "gind-uaaa-peretele-i-din-beton-piciorul-n.mp3",
+  "me: „Uaaa!” De jos bate cineva în calorifer. Atîta respect.": "gind-uaaa-de-jos-bate-cineva-in-calorifer.mp3",
+  "me: A murit anu’ trecut, la douăzeci și șapte. La noi la vîrsta asta abia te lasă mama fără căciulă.": "gind-a-murit-anu-trecut-la-douazeci-si-sapt.mp3",
+  "me: Avea bani, slavă și America, și tăt i-a fost urît. Tu măcar știi de ce ți-i urît.": "gind-avea-bani-slava-si-america-si-tat-i-a.mp3",
+  "me: L-ai pus ca să le placă la fete. Fete n-au venit. Băieții au rămas.": "gind-l-ai-pus-ca-sa-le-placa-la-fete-fete-n.mp3",
+  "me: Pantaloni din folie. La noi cu așa ceva se învelește peretele după calorifer.": "gind-pantaloni-din-folie-la-noi-cu-asa-ceva.mp3"
 };

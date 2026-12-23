@@ -23,6 +23,10 @@ export const THINGS = {
 // The light switches: a, b and the way each looks. The one for the bath is outside its door, as in every flat. The alcove with the coats is lit from the hall.
 export const SWITCHES = [['hall',2.8,0.35,LEFT],['bath',1.7,1.88,RIGHT],['kitchen',2.8,3.15,LEFT],['living',2.9,2.38,RIGHT],['bedroom',6.2,1.595,RIGHT]].map(([room,a,b,turn])=>({ room,a,b,turn }));
 
+// The posters over the bed, none quite straight: which picture of posters.jpg, a, b, way, height of the middle, width, height, tilt, and whether pins hold it or tape.
+export const POSTERS = [['bruce',0,8.8,2.8,LEFT,1.6,0.62,0.8,0.02,true],['nirvana',1,7.72,1.5,IN,1.6,0.53,0.8,-0.026,false],['boys',2,8.38,1.5,IN,1.64,0.6,0.92,0.014,false]]
+  .map(([id,n,a,b,turn,y,w,h,tilt,pins])=>({ id,n,a,b,turn,y,w,h,tilt,pins }));
+
 // Every room has walls of its own, half as thick as the partition, so that each side has its own wallpaper.
 export const WALLS = Object.entries(ROOMS).flatMap(([room,[a0,a1,b0,b1]])=>{
   const list = [];
@@ -41,15 +45,18 @@ export const place = (a,b) => [HOME.left+a,HOME.near-b];
 const solid = (a,b,w,d,turn = 0) => { const [x,z] = place(a,b); return { x,z,w,d,turn,tall:true }; };
 export const flatSolids = [...WALLS.filter(w=>!w.y[0]).map(({ a,b })=>solid((a[0]+a[1])/2,(b[0]+b[1])/2,a[1]-a[0],b[1]-b[0])),...Object.values(THINGS).map(t=>solid(...t))];
 
-// The switch within reach that one looks at. It has to face the walker, so none is reached through a wall.
-export function switchAt({ x,z },yaw) {
-  let best = null, most = 0.75;
-  for (const one of SWITCHES) {
+// What hangs on a wall within `reach` and is looked at. It has to face the walker, so none is reached through its own wall.
+function seenAt(list,{ x,z },yaw,reach,most) {
+  let best = null;
+  for (const one of list) {
     const [sx,sz] = place(one.a,one.b), dx = sx-x, dz = sz-z, far = Math.hypot(dx,dz), facing = -(dx*Math.sin(one.turn)+dz*Math.cos(one.turn)), look = far && -(dx*Math.sin(yaw)+dz*Math.cos(yaw))/far;
-    if (far<1.3 && facing>0.1 && look>most) { best = one; most = look; }
+    if (far<reach && facing>0.1 && look>most) { best = one; most = look; }
   }
   return best;
 }
+export const switchAt = (who,yaw) => seenAt(SWITCHES,who,yaw,1.3,0.75);
+// The bed keeps one away from the posters, so they are seen from further off, but only from the bedroom.
+export const posterAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] ? seenAt(POSTERS,who,yaw,2.7,0.9) : null;
 
 // Where the game begins: beside the bed, with the way to the front door ahead.
 const [bedX,bedZ] = place(6.85,3.7);
