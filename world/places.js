@@ -1,7 +1,7 @@
 // Who and what stands in the yard. Written by the editor: npm run dev, then press B.
 export default {
   "lore": "Chișinău, a November in the nineties.\nThe light goes out some evenings, usually when there is something good on television.\nThe heating is on “only in the newspaper”.\nThe shop: bread at four, and black only. Sugar on Thursday, but nobody is supposed to know.\nTrolleybus 7 goes to the centre.\nMany have left or talk of leaving: Italy, Moscow, Canada.\nThe letter for Liuba was meant for entrance 3; Galina was looking at entrance 2.\nChapter 1 is over when all five errands are done and Marcel has had the last word.",
-  "voice": "Fz5f9ouyMrCdFUEJGpA1",
+  "voice": "Lh43EniPSWVSa09qnYAh",
   "flags": [
     {
       "id": "key_heard",
