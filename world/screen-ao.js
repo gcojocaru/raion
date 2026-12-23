@@ -61,7 +61,7 @@ const blur = () => new THREE.ShaderMaterial({
 // the lines put into OutputPass's shader (GLSL ES 1.00): before tone mapping, the occlusion of the half-resolution
 // texels round this pixel, each weighed by how near its depth is to this pixel's
 const OUT_PARS = `uniform sampler2D tAo, tAoDepth; uniform float aoOn, aoNear, aoFar; uniform vec2 aoTexel;`;
-const OUT_MAIN = `gl_FragColor = texture2D( tDiffuse, vUv );
+const OUT_MAIN = `gl_FragColor = vec4(shot(vUv),1.0);
   if (aoOn > 0.5) { float d = texture2D(tAoDepth, vUv).r, z = d <= 0.0 ? 1e5 : -aoNear * aoFar / ((aoNear - aoFar) * d - aoNear), s = 0.0, w = 0.0;
     for (int i = 0; i < 4; i++) { vec2 t = texture2D(tAo, vUv + aoTexel * (vec2(mod(float(i), 2.0), floor(float(i) / 2.0)) - 0.5)).rg; float k = 1.0 / (1e-3 + abs(t.y - min(z, 6e4)) / (0.02 * z + 0.02)); s += t.x * k; w += k; }
     gl_FragColor.rgb *= s / w; }`;
@@ -78,10 +78,10 @@ export function screenAo(renderer, camera, depth, { samples = 10 } = {}) {
   };
   return {
     setSize,
-    // pass: the page's OutputPass, whose shader multiplies the scene by the occlusion
+    // pass: the last pass, whose shader reads the scene with shot(uv) and multiplies it by the occlusion
     output(pass) {
       out = pass; Object.assign(pass.uniforms, { tAo: { value: a.texture }, tAoDepth: { value: depth }, aoOn: { value: 1 }, aoNear: { value: 0.1 }, aoFar: { value: 1000 }, aoTexel: { value: new THREE.Vector2() } });
-      const m = pass.material; m.fragmentShader = m.fragmentShader.replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse; ' + OUT_PARS).replace('gl_FragColor = texture2D( tDiffuse, vUv );', OUT_MAIN);
+      const m = pass.material; m.fragmentShader = m.fragmentShader.replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse; ' + OUT_PARS).replace('gl_FragColor = vec4(shot(vUv),1.0);', OUT_MAIN);
       if (!m.fragmentShader.includes('aoOn > 0.5')) { console.warn('screen-ao: three.js OutputShader changed, no ambient occlusion'); pass.uniforms.aoOn.value = 0; out = null; }
       m.needsUpdate = true; setSize(a.width * 2, a.height * 2);
     },

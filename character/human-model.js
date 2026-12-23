@@ -58,8 +58,8 @@ function reference(sex) {
 }
 
 // Everything is made on the reference body. setShape then moves it to the chosen proportions,
-// which `fit` gives as fractions (bodyFit in human-body.js).
-export function buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
+// which `fit` gives as fractions (bodyFit in human-body.js). It comes in steps, so that pictures can be drawn in between.
+export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   const sex = L.body, base = reference(sex), { position,part,skin,joints:J,sole:instep,bareSize } = base;
   // Without shoes the figure stands lower, then grows back to its full height.
   const bare = false, tights = /skirt/.test(L.bottom), drop = bare ? ANKLE-instep : 0, size = bare ? bareSize : base.size;
@@ -164,7 +164,8 @@ export function buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   const flesh = shadeSkin(new THREE.MeshStandardMaterial({ color:L.skin,roughness:0.64,vertexColors:true,
     map:furry ? makeTex(512,768,(ctx,w,h)=>hairField(ctx,w,h,L.bodyHair),false) : null,
     roughnessMap:makeTex(256,256,bodySurfaceMap,false) }),sweat,false,furry ? { colour:hair.color } : null);
-  const { pieces,covered } = dress({ outfit:sewOutfit(sex,base,pack.bones,L),base,L,compact });
+  yield; const outfit = yield* sewOutfit(sex,base,pack.bones,L); yield;
+  const { pieces,covered } = dress({ outfit,base,L,compact });
   let skirt;
   for (const { name,geometry:g,material } of pieces) {
     const worn = skinned(name,g,material); if (name==='skirt') skirt = worn;
@@ -202,12 +203,12 @@ export function buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     }
     g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
   }
-  skinned('skin',g,flesh);
+  skinned('skin',g,flesh); yield;
   const { expression,setFace,setBody,setComplexion,face,rest } = humanHead({ sex,L,skin,position,part,joints:J,origin:crown,pack,
     skinned,compact,mesh,head,sweat,hair });
   const trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat('#293641');
-  const { tail,loose } = humanHair({ sex,L,face,rest,head,mesh,hair,shorts:mat(L.trousers),trim:mat('#4a2027') });
-  if (L.shades) {
+  yield; const { tail,loose } = yield* humanHair({ sex,L,face,rest,head,mesh,hair,shorts:mat(L.trousers),trim:mat('#4a2027') });
+  yield; if (L.shades) {
     const glasses = new THREE.Group(); head.add(glasses);
     glasses.position.z = sex==='male' ? 0.011 : 0.006;
     sunglasses(glasses,mesh,true);
@@ -334,7 +335,7 @@ export function buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     if (loose) loose.morphTargetInfluences.splice(0,2,...move.loose);
     poseLimb(limbs[0],gait.left,gait); poseLimb(limbs[1],gait.right,gait);
   }
-  setShape(L.fit ?? bodyFit(L.build,L.shape));
+  yield; setShape(L.fit ?? bodyFit(L.build,L.shape));
   pose(0,0);
   const joints = { head,chest:rig.ribs,hips:rig.pelvis,leftHand:rig.left.hand,rightHand:rig.right.hand };
   return { root,joints,pose,setFace,setShape,setComplexion,dispose:()=>disposeModel(root) };

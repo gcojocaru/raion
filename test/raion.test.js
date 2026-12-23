@@ -151,6 +151,25 @@ test('the trolleybus stops at its stop and never jumps',()=>{
   assert.ok(waited>17 && waited<19);
 });
 
+test('the quick ways to smooth cloth and to tie it to the body give what the plain ones give',async()=>{
+  registerHooks({ resolve:(name,context,next)=>next(name==='three' ? new URL('../vendor/three-0.184.0/build/three.module.js',import.meta.url).href : name,context) });
+  const { relax } = await import('../character/human-body.js'), { nearest } = await import('../character/wardrobe.js');
+  let s = 11; const random = () => (s = s*16807%2147483647)/2147483647, some = (n,make) => Array.from({ length:n },make);
+  // Few different heights, so that many points are equally far.
+  const n = 400, position = Float32Array.from(some(3*n,()=>Math.round(random()*12)/20)), use = Uint8Array.from(some(n,()=>random()<0.7)), four = nearest({ position,use });
+  for (let k=0;k<200;k++) {
+    const p = some(3,()=>Math.fround(random()*0.8-0.1));
+    const all = some(n,(_,i)=>[(position[3*i]-p[0])**2+(position[3*i+1]-p[1])**2+(position[3*i+2]-p[2])**2,i]).filter(([,i])=>use[i]);
+    assert.deepEqual(four(...p),all.sort((a,b)=>a[0]-b[0] || a[1]-b[1]).slice(0,4));
+  }
+  const rings = some(n,(_,i)=>i ? some(Math.floor(random()*7),()=>Math.floor(random()*n)) : []), hold = some(n,random);
+  for (const size of [1,3]) {
+    const values = Float32Array.from(some(size*n,random)); let plain = values;
+    for (let pass=0;pass<3;pass++) plain = plain.map((v,at,from)=>{ const i = Math.floor(at/size), ring = rings[i]; return ring.length ? v+hold[i]*0.5*(ring.reduce((sum,j)=>sum+from[size*j+at%size],0)/ring.length-v) : v; });
+    assert.deepEqual(relax(values,size,rings,3,hold),plain);
+  }
+});
+
 test('every hairstyle is whole, and its loose layers stay close to the head',async()=>{
   registerHooks({ resolve:(name,context,next)=>next(name==='three' ? new URL('../vendor/three-0.184.0/build/three.module.js',import.meta.url).href : name,context) });
   const { hairGeometry, longGrain } = await import('../character/runner-hair.js'), { hairPiece, joinNormals, section } = await import('../character/runner-head.js');

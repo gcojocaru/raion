@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Stock, surface, snowy } from './stock.js';
 import { makeMaterials, groundMaterial } from './materials.js';
-import { ENTRY, BACK, HALF, stairAt } from './stair-plan.js';
+import { ENTRY, BACK, HALF, HOME, stairAt } from './stair-plan.js';
 import { stairwell } from './stairwell.js';
 import { block, horizon } from './blocks.js';
 import { renderRoadsideTrees } from './roadside-trees.js';
@@ -21,6 +21,8 @@ const SIZE = 170;
 export const YARD = { left:-49,right:55,far:-23.6,near:45,floorAt:stairAt,farAt:x=>Math.abs(x-ENTRY.x)<HALF ? ENTRY.z-BACK : YARD.far };
 // Where the residents stand, with the way each one looks.
 export const START = [1.5,4.5];
+// The flat's windows look away from the yard. What can never be seen from them is on this layer; what moves along with the camera is not.
+export const YARD_SIDE = 2;
 
 // What people have pinned up beside the door of the shop, on top of older ones.
 const NOTICES = [[1.05,1.72,'SCHIMB','pianină „Octombrie Roșu”','pe sobă. Urgent.'],[1.55,1.6,'DUC COLETE','la Moscova. Plec LUNI.','Vitalik, la garaje'],[1.12,1.36,'CUMPĂR PĂR','de la 30 cm.','Plătesc pe loc.']];
@@ -38,6 +40,7 @@ export function buildDistrict(scene) {
   const beyond = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200).rotateX(-Math.PI/2),snowy(new THREE.MeshStandardMaterial({ color:'#4b4a3c',roughness:1 })));
   beyond.position.y = -0.06; scene.add(ground,beyond);
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene);
+  scene.traverse(mesh=>{ if (mesh.isMesh && mesh.frustumCulled && new THREE.Box3().setFromObject(mesh).min.z>HOME.far) mesh.layers.set(YARD_SIDE); });
   // `trolley` is where the trolleybus is and how fast it goes.
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);

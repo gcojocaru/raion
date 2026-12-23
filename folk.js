@@ -1,12 +1,12 @@
 // The residents of the yard, kept the same as the list in world/places.js while the editor changes it. Someone with a
 // condition (`if`, see talk.js) is `here` only while it holds.
-import { createCharacter } from './character/character-three.js';
+import { createCharacter, growCharacter } from './character/character-three.js';
 import { hold } from './character/held.js';
 import { stairAt } from './world/stair-plan.js';
 import { holds } from './talk.js';
 
 export function createFolk(scene,solids,story) {
-  const all = new Map();
+  const all = new Map(), grown = new Map();
   // Two entries with one name are one person in two places: they turn up in the second once they have left the first.
   const leaving = (one,name) => one.here && one.person.name===name && !holds(one.person.if,story);
   const due = ({ person }) => holds(person.if,story) && !(person.if && [...all.values()].some(o=>leaving(o,person.name)));
@@ -16,14 +16,21 @@ export function createFolk(scene,solids,story) {
     one.here = one.character.root.visible = here;
     if (here) solids.push(one.solid); else solids.splice(solids.indexOf(one.solid),1);
   }
+  // Makes somebody for `show` in small steps, and waits for `pause` whenever they have taken a while. A hidden page has nothing to draw in between, and its timers are slow.
+  async function grow({ id,look },pause) {
+    const steps = growCharacter(look,{ shadows:true }); let step, from = performance.now();
+    while (!all.has(id) && !(step = steps.next()).done) if (performance.now()-from>10 && !document.hidden) { await pause(); from = performance.now(); }
+    await pause();
+    if (step?.done && !all.has(id)) grown.set(id,step.value);
+  }
   // `everyone` also shows those who are away, for the editor.
   function show(people,everyone = false) {
     for (const [id,one] of all) if (!people.some(p=>p.id===id)) { settle(one,false); one.character.dispose(); all.delete(id); }
     for (const person of people) {
       let one = all.get(person.id);
       if (!one) {
-        one = { character:createCharacter(person.look,{ shadows:true }),solid:{ r:0.26 },here:false,toward:0,care:0 };
-        one.character.advance(all.size*41.3,{ speed:0 }); scene.add(one.character.root); all.set(person.id,one);
+        one = { character:grown.get(person.id) ?? createCharacter(person.look,{ shadows:true }),solid:{ r:0.26 },here:false,toward:0,care:0 };
+        one.character.advance(all.size*41.3,{ speed:0 }); scene.add(one.character.root); all.set(person.id,one); grown.delete(person.id);
       }
       const { x,z,turn } = one.person = person;
       one.character.setAppearance(person.look); one.held = hold(one.character,one.held,person.act); one.character.root.position.set(x,stairAt(x,z).height,z); one.character.root.rotation.y = turn; Object.assign(one.solid,{ x,z }); settle(one,everyone || undefined);
@@ -45,5 +52,5 @@ export function createFolk(scene,solids,story) {
     for (const { person,here } of all.values()) { const d = Math.hypot(person.x-x,person.z-z); if (here && d<reach && person.talk?.length) { best = person; reach = d; } }
     return best;
   }
-  return { all,show,settle,live,near };
+  return { all,grow,show,settle,live,near };
 }

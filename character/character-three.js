@@ -16,7 +16,10 @@ const flatten = value => {
   return flat;
 };
 
-export function createCharacter(initial = {},{ shadows = false } = {}) {
+const finish = steps => { let step; do step = steps.next(); while (!step.done); return step.value; };
+export const createCharacter = (...options) => finish(growCharacter(...options));
+// The same, a step at a time.
+export function* growCharacter(initial = {},{ shadows = false } = {}) {
   const root = new Group();
   root.name = 'character';
   let value = readCharacter(initial), frame = motionFrame();
@@ -26,10 +29,10 @@ export function createCharacter(initial = {},{ shadows = false } = {}) {
   function applyFrame(target) {
     target.pose(frame.phase,frame.speed,frame.fatigue,frame.seconds,frame.moisture,frame.smile,frame.focus,frame.act,frame.heed);
   }
-  function build(next) {
+  function* build(next) {
     const look = { ...next,face:{ ...next.face,...part('face') },complexion:part('complexion'),fit:part('fit',0.01),
       scale:shown.now.height/176,wear:0 }, shadow = { groundShadow:shadows,footShadows:shadows };
-    const model = buildHuman(look,shadow);
+    const model = yield* buildHuman(look,shadow);
     applyFrame(model);
     // Reparent host props before releasing the old skeleton. The stable
     // groups carry local offsets through changes to build and proportions.
@@ -40,7 +43,7 @@ export function createCharacter(initial = {},{ shadows = false } = {}) {
     root.add(model.root);
     return model;
   }
-  let model = build(value);
+  let model = yield* build(value);
   Object.freeze(anchors);
   function checkOpen() {
     if (!model) throw new Error('Character has been disposed');
@@ -83,7 +86,7 @@ export function createCharacter(initial = {},{ shadows = false } = {}) {
       applyFrame(model);
     } else {
       const previous = model;
-      model = build(next);
+      model = finish(build(next));
       previous.root.removeFromParent();
       previous.dispose();
     }

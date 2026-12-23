@@ -5,12 +5,15 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { screenAo } from './world/screen-ao.js';
 import { VERT } from './world/screen-depth.js';
 
+// A lamp that is off or out of reach adds nothing, so its share is not worked out.
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight,','if ( directLight.visible ) RE_Direct( directLight,');
 // One broken pixel (a hair edge-on to the light) would spread over the whole picture with the bloom.
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = min(max(outgoingLight,vec3(0.0)),vec3(80.0));\n'+THREE.ShaderChunk.opaque_fragment;
 
 const FILM = `
-  uniform sampler2D tDiffuse; varying vec2 vUv; uniform sampler2D tDepth; uniform vec2 size, clip; uniform float dusk, focus, lens, seed, rain, flash, now, fuzz;
+  uniform sampler2D tDiffuse; varying vec2 vUv; uniform sampler2D tDepth, tBloom; uniform vec2 size, clip; uniform float dusk, focus, lens, seed, rain, flash, now, fuzz;
   float depthAt(vec2 uv) { float d = texture2D(tDepth,uv).r; return d<=0.0 ? 1e4 : clip.x*clip.y/(clip.x-(clip.x-clip.y)*d); }
+  vec3 shot(vec2 uv) { return texture2D(tDiffuse,uv).rgb+texture2D(tBloom,uv).rgb; }
   float noise(vec2 p) { return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453); }
   float still(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
   // Out-of-focus radius in pixels of a 1080-line picture.
@@ -20,14 +23,14 @@ const FILM = `
     float soft = 1.0-room*room/(peak+room-start); return mix(c*soft/peak,vec3(soft),1.0-1.0/(0.3*(peak-soft)+1.0));
   }
   void main() {
-    gl_FragColor = texture2D( tDiffuse, vUv );
+    gl_FragColor = vec4(shot(vUv),1.0);
     float z = depthAt(vUv), r = blurAt(z);
     if (lens>0.02) {
       vec3 sum = gl_FragColor.rgb; float all = 1.0, turn = 6.283*noise(gl_FragCoord.xy), k = size.y/1080.0, reach = r;
       if (reach>0.6) for (int i=0;i<34;i++) {
         float a = turn+2.39996*float(i), d = sqrt((float(i)+0.5)/34.0)*reach; vec2 uv = vUv+vec2(cos(a),sin(a))*d*k/size;
         // A sharp point in front does not bleed into the background.
-        float b = blurAt(depthAt(uv)), w = smoothstep(d-1.5,d+0.5,b)*smoothstep(0.0,0.35,b/max(r,0.01)); vec3 c = texture2D(tDiffuse,uv).rgb; w *= 1.0+0.6*min(3.0,max(c.r,c.g)); sum += c*w; all += w;
+        float b = blurAt(depthAt(uv)), w = smoothstep(d-1.5,d+0.5,b)*smoothstep(0.0,0.35,b/max(r,0.01)); vec3 c = shot(uv); w *= 1.0+0.6*min(3.0,max(c.r,c.g)); sum += c*w; all += w;
       }
       gl_FragColor.rgb = sum/all;
     }
@@ -36,7 +39,7 @@ const FILM = `
       float n = i==0 ? 9.0 : 21.0, part = float(i)*17.0; vec2 shape = vec2(size.x/size.y,1.0), g = vUv*shape*n, cell = floor(g), f = fract(g)-0.5;
       float h = still(cell+part), life = fract(now*(0.04+0.08*h)+h*7.0); vec2 mid = (vec2(still(cell+3.1),still(cell+5.7))-0.5)*0.5;
       float r = (0.07+0.13*still(cell+9.3))*(1.0-0.4*smoothstep(0.55,0.8,life)), d = length(f-mid)/r;
-      if (h<rain && d<1.0 && life<0.8) gl_FragColor.rgb = mix(gl_FragColor.rgb,texture2D(tDiffuse,clamp(vUv-(f-mid)/shape/n*(3.2-0.8*d*d),0.0,1.0)).rgb*(1.0-0.2*d*d),0.6*smoothstep(1.0,0.6,d));
+      if (h<rain && d<1.0 && life<0.8) gl_FragColor.rgb = mix(gl_FragColor.rgb,shot(clamp(vUv-(f-mid)/shape/n*(3.2-0.8*d*d),0.0,1.0))*(1.0-0.2*d*d),0.6*smoothstep(1.0,0.6,d));
     }
     vec3 c = roll(gl_FragColor.rgb*mix(1.3,1.7,dusk)*(1.0+1.6*flash));
     c = pow(max(c,0.0),vec3(1.0/2.2)); float l = dot(c,vec3(0.3,0.59,0.11));
@@ -59,10 +62,10 @@ const FILM = `
   }`;
 
 // The last picture out of focus, and a pane that shows it in its place on the screen, however close one stands.
-const BLUR = `uniform sampler2D tDiffuse, tAo; varying vec2 vUv;
+const BLUR = `uniform sampler2D tDiffuse, tAo, tBloom; varying vec2 vUv;
   void main() {
     vec2 size = vec2(textureSize(tDiffuse,0)); vec3 sum = vec3(0.0);
-    for (int i=0;i<96;i++) { float a = 2.39996*float(i); vec2 uv = vUv+vec2(cos(a),sin(a))*sqrt((float(i)+0.5)/96.0)*0.03*vec2(size.y/size.x,1.0); sum += min(texture2D(tDiffuse,uv).rgb,vec3(4.0))*texture2D(tAo,uv).r; }
+    for (int i=0;i<96;i++) { float a = 2.39996*float(i); vec2 uv = vUv+vec2(cos(a),sin(a))*sqrt((float(i)+0.5)/96.0)*0.03*vec2(size.y/size.x,1.0); sum += min(texture2D(tDiffuse,uv).rgb+texture2D(tBloom,uv).rgb,vec3(4.0))*texture2D(tAo,uv).r; }
     gl_FragColor = vec4(sum/96.0,1.0);
   }`;
 const PANE = [`varying vec4 seen; void main() { gl_Position = seen = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
@@ -72,11 +75,13 @@ export function createLook(renderer,scene,camera) {
   const target = new THREE.WebGLRenderTarget(1,1,{ type:THREE.HalfFloatType,samples:4 });
   target.depthTexture = new THREE.DepthTexture(1,1,THREE.FloatType);
   const ao = screenAo(renderer,camera,target.depthTexture,{ samples:9 }), bloom = new UnrealBloomPass(new THREE.Vector2(256,256),0.3,0.7,1.5);
+  // FILM adds the bloom. Blended into `target` by three.js, all its samples would be loaded, stored and resolved a second time.
+  const quad = bloom._fsQuad, draw = quad.render, tBloom = { value:bloom.renderTargetsHorizontal[0].texture }; quad.render = to => { if (quad.material!==bloom.blendMaterial) draw.call(quad,to); };
   const film = new ShaderPass(new THREE.ShaderMaterial({ vertexShader:VERT,fragmentShader:FILM,depthTest:false,depthWrite:false,
-    uniforms:{ tDiffuse:{ value:null },tDepth:{ value:null },size:{ value:new THREE.Vector2() },clip:{ value:new THREE.Vector2() },dusk:{ value:0 },focus:{ value:4 },lens:{ value:0 },seed:{ value:0 },rain:{ value:0 },flash:{ value:0 },now:{ value:0 },fuzz:{ value:0 } } }));
+    uniforms:{ tDiffuse:{ value:null },tDepth:{ value:null },tBloom,size:{ value:new THREE.Vector2() },clip:{ value:new THREE.Vector2() },dusk:{ value:0 },focus:{ value:4 },lens:{ value:0 },seed:{ value:0 },rain:{ value:0 },flash:{ value:0 },now:{ value:0 },fuzz:{ value:0 } } }));
   film.uniforms = film.material.uniforms; film.renderToScreen = true;
   ao.output(film);
-  const still = new THREE.WebGLRenderTarget(1,1,{ type:THREE.HalfFloatType,depthBuffer:false }), blur = new ShaderPass(new THREE.ShaderMaterial({ vertexShader:VERT,fragmentShader:BLUR,depthTest:false,depthWrite:false,uniforms:{ tDiffuse:{ value:null },tAo:film.uniforms.tAo } }));
+  const still = new THREE.WebGLRenderTarget(1,1,{ type:THREE.HalfFloatType,depthBuffer:false }), blur = new ShaderPass(new THREE.ShaderMaterial({ vertexShader:VERT,fragmentShader:BLUR,depthTest:false,depthWrite:false,uniforms:{ tDiffuse:{ value:null },tAo:film.uniforms.tAo,tBloom } }));
   blur.uniforms = blur.material.uniforms;
   return {
     target,film,ao,bloom,
