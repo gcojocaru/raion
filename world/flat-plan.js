@@ -42,6 +42,9 @@ export const WALLS = Object.entries(ROOMS).flatMap(([room,[a0,a1,b0,b1]])=>{
 });
 
 export const place = (a,b) => [HOME.left+a,HOME.near-b];
+// What one can do in the bathroom: a, b and the way each looks, for eggs.js.
+export const BATHING = [['toilet',0.34,1.35,RIGHT],['basin',1.08,1.71,OUT],['tub',0.6,0.3,IN],['news',0.5,1.9,OUT]].map(([id,a,b,turn])=>({ id,a,b,turn }));
+
 const solid = (a,b,w,d,turn = 0) => { const [x,z] = place(a,b); return { x,z,w,d,turn,tall:true }; };
 export const flatSolids = [...WALLS.filter(w=>!w.y[0]).map(({ a,b })=>solid((a[0]+a[1])/2,(b[0]+b[1])/2,a[1]-a[0],b[1]-b[0])),...Object.values(THINGS).map(t=>solid(...t))];
 
@@ -57,6 +60,8 @@ function seenAt(list,{ x,z },yaw,reach,most) {
 export const switchAt = (who,yaw) => seenAt(SWITCHES,who,yaw,1.3,0.75);
 // The bed keeps one away from the posters, so they are seen from further off, but only from the bedroom.
 export const posterAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] ? seenAt(POSTERS,who,yaw,2.7,0.9) : null;
+
+export const bathAt = (who,yaw) => { const a = who.x-HOME.left, b = HOME.near-who.z; return a<ROOMS.bath[1] && b<ROOMS.bath[3] && a>0 && b>0 ? seenAt(BATHING,who,yaw,1.4,0.75) : null; };
 
 // Where the game begins: beside the bed, with the way to the front door ahead.
 const [bedX,bedZ] = place(6.85,3.7);

@@ -1,11 +1,11 @@
 // Small things to find in the yard and at home. No errand leads to them and nobody asks for them. What one finds is a line to read, and the
 // journal counts it. `at` is where one stands about, `y` the height of the floor there, `does` what F offers. Every next F
 // brings the next line of `says`, and tools/voice-finds.mjs gives it a voice. `sound` is one of the sounds in world/sound.js, or one for each line,
-// `play` what moves then (world/play.js).
+// `play` what moves then (world/play.js), `bath` what runs then (world/bathroom.js), and `wait` how many seconds that is louder than the hero.
 import places from './world/places.js';
 import { ENTRY, BASE, RISE, FLOOR, BACK, HALF, FLIGHT } from './world/stair-plan.js';
 import { STOP } from './world/timetable.js';
-import { posterAt } from './world/flat-plan.js';
+import { posterAt, bathAt } from './world/flat-plan.js';
 
 const prop = kind => { const { x,z } = places.props.find(p=>p.kind===kind) ?? { x:NaN,z:NaN }; return [x,z]; };
 // The doors around the three landings. 79 is home, so it opens by itself (main.js).
@@ -36,13 +36,24 @@ export const PINUPS = {
 };
 export const pinupAt = (who,yaw) => PINUPS[posterAt(who,yaw)?.id] ?? null;
 
+// What one does in the bathroom, by where it is done (world/flat-plan.js), and world/bathroom.js moves the water. `back` is for whoever does not aim: one pees where one looks.
+export const BATHROOM = {
+  toilet:{ id:'pee',does:'fă pipi',bath:'pee',says:['Of. Aici se gîndește cel mai bine. Nimeni nu te întreabă nică.','Ia uite, colacu’ l-ai ridicat. Cineva te-a crescut bine.','De la etaju’ patru se aude la fel. Ce să-i faci, blocu’ îi o familie.'],back:'Ei, pe lîngă! Cîrpa-i sub vană, și tu știi asta.' },
+  flush:{ id:'flush',does:'trage apa',bath:'flush',sound:'flush',wait:2.4,says:['Măi, vuiește ca Nistru’ primăvara. Amu știe tăt blocu’.','Apă rece îi? Îi. Va să zică, astăzi ești om bogat.'] },
+  basin:{ id:'tap',does:'deschide apa rece',bath:'tap',wait:1.6,says:['Tușește, scuipă ruginiu… Hai, măi, adu-ți aminte că ești apă.','Mda. Te uiți în oglindă, și oglinda se uită în altă parte.'] },
+  tub:{ id:'tub',does:'deschide apa caldă',sound:'groan',wait:2.8,says:['Apă caldă? Din mai n-a mai fost. Robinetu’ roșu îi așa, pentru frumusețe.','Gem țevile. Lasă, te speli cu ceainicu’, ca tătă lumea.'] },
+  news:{ id:'news',does:'citește ziaru’',sound:'paper',says:['Ia să vedem ce-a zis președintele… Da’ cui a zis, îi pe altă bucată.','Pe verso îi horoscopu’: „Săptămîna asta vă așteaptă o ușurare.” Măi, nu minte.'] }
+};
+// While something is in the toilet, that comes first.
+export const washAt = (who,yaw,dirty) => { const id = bathAt(who,yaw)?.id; return BATHROOM[id==='toilet' && dirty ? 'flush' : id] ?? null; };
+
 // These two come by themselves: the light goes out, and one has stood about for a minute.
 export const BLACKOUT = { id:'blackout',says:['S-a stins. Tăt blocu’ a zis același cuvînt deodată.'],back:'S-a dat lumina! Undeva, la etaju’ patru, un copil strigă „ura”.' };
 export const IDLE = { id:'idle',says:['Ai stat un minut întreg și n-ai făcut nică. Sandu ar fi mîndru.','Iar ai stat. Corpu’ care stă, tăt stă.'] };
 
 export const SNOW = 'Ninge. Genunchii lu’ tanti Liuba iar n-au mințit.';
 
-export const FINDS = [...SPOTS,...Object.values(PINUPS),BLACKOUT,IDLE], EGGS = new Set(FINDS.map(e=>e.id)).size;
+export const FINDS = [...SPOTS,...Object.values(PINUPS),...Object.values(BATHROOM),BLACKOUT,IDLE], EGGS = new Set(FINDS.map(e=>e.id)).size;
 // How many of them somebody has found, in words, or nothing while there is none.
 export const count = found => FINDS.filter((e,i)=>found[e.id] && FINDS.findIndex(o=>o.id===e.id)===i).length;
 export const tally = found => { const n = count(found); return n ? `${n} din ${EGGS}` : ''; };

@@ -26,7 +26,7 @@ import { drawPockets, pockets, purse, affords, lei } from './pockets.js';
 import { drawCard } from './buletin.js';
 import { mountPage } from './paper.js';
 import { lesson, unseen } from './lessons.js';
-import { eggAt, pinupAt, heard, BLACKOUT, IDLE, SNOW } from './eggs.js';
+import { eggAt, pinupAt, washAt, heard, BATHROOM, BLACKOUT, IDLE, SNOW } from './eggs.js';
 import VOICED from './world/find-voices.js';
 import { createPillowcase } from './world/pillowcase.js';
 import { createPlay } from './world/play.js';
@@ -83,15 +83,16 @@ function restart() { if (sky==='snow') setWeather('overcast'); flags.clear(); st
 const nearestCar = () => places.props.filter(p=>p.kind==='car').sort((a,b)=>Math.hypot(a.x-walker.x,a.z-walker.z)-Math.hypot(b.x-walker.x,b.z-walker.z))[0];
 const pillowcase = createPillowcase(scene,places.props), play = createPlay(scene,{ ...district,yard:YARD },places.props,sound), OFF = { does:'dă-te jos' }; let tool = null;
 // Small things to find (eggs.js). What there is to say about one stands where the hints do, for as long as it takes to read.
+let glance = null; // Where the view turns by itself, until it is there or somebody turns it.
 let remark = null; // A neighbour is heard through their door, once the bell is done.
 const say = (says,{ door,at,y,wait = door ? 1.1 : 0.4 } = {}) => {
-  const list = heard(says,door).map(([who,text])=>[VOICED[who+': '+text],...(who==='me' ? [] : [[at[0],y+1.5,at[1]],true])]).filter(([name])=>name);
+  const list = heard(says,door).map(([who,text])=>[VOICED[who+': '+text],...(who==='me' ? [null,false,!says.includes('„'+text)] : [[at[0],y+1.5,at[1]],true])]).filter(([name])=>name);
   remark = { says,left:list.length ? 3.5+0.09*says.length : 2.5+0.06*says.length,list,wait };
 };
 function find(egg) {
   const times = stats.found[egg.id] ?? 0, n = times%egg.says.length, noise = Array.isArray(egg.sound) ? egg.sound[n] : egg.sound;
   stats.found[egg.id] = times+1; say(egg.says[n],noise==='strum' ? { ...egg,wait:2 } : egg); // the guitar first, then the words
-  if (egg.play) { held.clear(); play.start(egg.play,walker); } if (noise) sound[noise](); if (!times) sound.pencil(); journal.draw(); keep();
+  if (egg.bath) { held.clear(); glance = flat.bath.start(egg.bath,walker); } if (egg.play) { held.clear(); play.start(egg.play,walker); } if (noise) sound[noise](); if (!times) sound.pencil(); journal.draw(); keep();
 }
 
 // Four lamps really light the yard: the nearest ones. Another warms the portrait in the evening.
@@ -123,7 +124,7 @@ function portraitView(home) {
 // Where the walker goes on from after the character is made: on the stairs or at home, where the game begins.
 let paused = BEDSIDE;
 function setMode(next) {
-  const from = mode; talk.end(); play.stop(); meet(null); closeDoor();
+  const from = mode; talk.end(); play.stop(); flat?.bath.stop(); glance = null; meet(null); closeDoor();
   if (from==='build' && next!=='build') builder.close();
   const indoors = stairAt(walker.x,walker.z,walker.height).height>0;
   if (next==='create' && (indoors || from==='start') || next==='start' && from==='walk') {
@@ -207,7 +208,7 @@ async function build() {
 // The hero's own flat. On every way into it or out of it the picture is dark.
 const DOOR = {}; let flat = null, making = null;
 async function makeFlat() {
-  const { buildFlat } = await import('./world/flat.js'), next = buildFlat(); next.root.visible = false;
+  const { buildFlat } = await import('./world/flat.js'), next = buildFlat({ sound,missed:()=>say(BATHROOM.toilet.back) }); next.root.visible = false;
   await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); flat = next;
 }
 async function through(says,move,dark = 350) {
@@ -370,7 +371,7 @@ function follow(delta) {
   if ($('hint').textContent!==text) $('hint').textContent = text;
 }
 for (const type of ['pointermove','pointerdown','focusin']) addEventListener(type,()=>{ quiet = Math.min(quiet,0); });
-const liveIn = delta => flat.step(delta,{ dusk:flow.dusk.value,power:flow.power.value,walker,camera,calm:calm.matches });
+const liveIn = delta => flat.step(delta,{ dusk:flow.dusk.value,power:flow.power.value,walker,camera,calm:calm.matches,yaw,pitch });
 function frame(delta) {
   if (flight && delta) {
     flight.t += delta;
@@ -389,9 +390,11 @@ function frame(delta) {
   else { const front = (indoors ? WARDROBE.heading : Math.PI)+turn; walker.speed = 0; walker.heading = drag ? front : turnTo(walker.heading,front,delta*9); }
   // While building, everything happens around the spot the editor looks at.
   const building = mode==='build', starting = mode==='start', away = building || starting, spot = building ? builder.spot : starting ? { x:0,z:-2 } : walker, stairs = away ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
+  if (drag || way.some(Boolean) || mode!=='walk') glance = null;
+  if (glance) { yaw = turnTo(yaw,glance.yaw,delta*4); pitch += (glance.pitch-pitch)*(1-Math.exp(-delta*7)); if (Math.abs(turnTo(yaw,glance.yaw,Infinity)-yaw)+Math.abs(glance.pitch-pitch)<0.01) glance = null; }
   if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   hero.root.visible = !away && (mode==='create' || stairs.close<0.81); if (flat) flat.root.visible = !!stairs.home;
-  if (mode==='walk' && !talk.person && !crossing) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && (switchAt(walker,yaw) || pinupAt(walker,yaw)) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
+  if (mode==='walk' && !talk.person && !crossing) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && (switchAt(walker,yaw) || pinupAt(walker,yaw) || !flat.bath.busy && washAt(walker,yaw,flat.bath.dirty)) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
   hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   hero.advance(delta,{ speed:walker.speed,act:busy?.act });
   follow(delta); pillowcase(story.has('pillowcase_told'),walker);

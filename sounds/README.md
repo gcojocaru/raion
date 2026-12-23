@@ -25,5 +25,8 @@ leaves, the trolleybus, the light switches, the match, the paper of the journal,
 The doors of flat 79 were made with ElevenLabs (`eleven_text_to_sound_v3`) and are not in the public domain: `key.mp3` is a lock and a bunch of keys laid over
 each other, `hinge.mp3` a dry hinge and `shut.mp3` the door falling shut. Each holds three takes, one after the other.
 
+So was the water in its bathroom: `pee.mp3` runs into the toilet, `splatter.mp3` lands beside it and `tap.mp3` fills the basin. These three are loops, and their
+lengths are in `RUNS` in `world/sound.js`. `flush.mp3` is the cistern, and `pipes.mp3` the hot tap, which has only air to give.
+
 The music of the start screen, `title.mp3`, was made with ElevenLabs too (`eleven_music_v2_5`), and is not in the public domain either. It is a loop of 16 bars
 at 60 beats a minute. To put another in its place, keep a quarter of a second more on both ends, and write its length in `LOOPS` in `world/sound.js`.
