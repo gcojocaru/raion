@@ -153,6 +153,10 @@ export default {
       "name": "Chapter 1 is over"
     },
     {
+      "id": "chapter_two",
+      "name": "Chapter 2 is over"
+    },
+    {
       "id": "seeds",
       "name": "Took sunflower seeds from Lena",
       "gives": "Coji de răsărită. Lena a zis în buzunar, îs în buzunar."

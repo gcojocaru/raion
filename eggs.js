@@ -3,7 +3,7 @@
 // brings the next line of `says`, and tools/voice-finds.mjs gives it a voice. `sound` is one of the sounds in world/sound.js, or one for each line,
 // `play` what moves then (world/play.js), `bath` what runs then (world/bathroom.js), and `wait` how many seconds that is louder than the hero.
 import places from './world/places.js';
-import { LETTER } from './chapter.js';
+import { CHAPTERS } from './chapter.js';
 import { ENTRY, BASE, RISE, FLOOR, BACK, HALF, FLIGHT } from './world/stair-plan.js';
 import { STOP } from './world/timetable.js';
 import { posterAt, bathAt } from './world/flat-plan.js';
@@ -76,4 +76,4 @@ export function heard(says,door) {
   let turn = 0; return [...says.matchAll(/„([^”]*)”|[^„”]+/g)].map(([all,quote])=>[quote!==undefined && turn++%2===0 ? door : 'me',(quote ?? all).trim()]).filter(([,text])=>/\p{L}/u.test(text));
 }
 // Everything there is to voice.
-export const ALOUD = [...FINDS.flatMap(e=>[...e.says,...(e.back ? [e.back] : [])].flatMap(says=>heard(says,e.door))),...[...RADIO.on.says,RADIO.on.lost].flatMap(says=>heard(says)),...heard(SNOW),...LETTER.flatMap(l=>heard(l.says))];
+export const ALOUD = [...FINDS.flatMap(e=>[...e.says,...(e.back ? [e.back] : [])].flatMap(says=>heard(says,e.door))),...[...RADIO.on.says,RADIO.on.lost].flatMap(says=>heard(says)),...heard(SNOW),...CHAPTERS.flatMap(c=>c.letter).flatMap(l=>heard(l.says))];

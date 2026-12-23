@@ -22,8 +22,9 @@ The game opens on the start screen: **Continuă** where the story stands, **Pove
 the mouse. The menu leads back to it. It is always dusk there, whatever the time of day in the game, it has music of its own, and there is static on the picture (`fuzz` in `look.js`).
 **Începe**, **Poveste nouă** and **Personaj** fly to a window beside the entrance and through it into the bedroom, where the character is made before the wardrobe (`fly` in
 `main.js`). Any key or a click skips the flight, and with reduced motion there is none. The music goes on until **Joacă**.
-A story begins with a card that says which day it is, and a click or a key skips it. `chapter.js` holds that day with its time and weather, and the letter the hero
-writes home after the report. Until the chapter is finished both stay as the chapter says, and T, E and their buttons do nothing.
+A story begins with a card that says which day it is, and a click or a key skips it. `chapter.js` lists the chapters, each with its day, time, weather and starting place, and the letter the hero
+writes home after the report. The save remembers which one is being played. Until the chapter is finished time and weather stay as the chapter says, and T, E and their buttons do nothing.
+Chapter 2 has only its beginning so far, and nothing in the game leads there. With `npm run dev` add `?capitol=2` to the address to try it; **Poveste nouă** goes back to chapter 1.
 Esc opens the menu: day or evening (T), the weather (E), the sound (M), the frame rate with the pixel ratio (P), and the version, which
 comes from `package.json`. The letters also work without the menu. The sound starts with the first click or key.
 
@@ -76,8 +77,8 @@ change to a text only that one is silent again. To hear one anew, delete its lin
 
 A flag can also write in the player's journal: open the line under it and give it an **errand** and a **note**. The notes of an
 errand follow the order of the flags, the last one set is what to do now, and one that **finishes the errand** ticks it off. A
-note without an errand stands by itself. When every errand is finished, the flag `yard_known` sets itself, and `chapter_one`
-opens the report, so keep those two. The car starts on `key_back`, and the pillowcase goes home on `pillowcase_told`.
+note without an errand stands by itself. When every errand is finished, the flag `yard_known` sets itself, and the flag that ends
+a chapter (`chapter_one`, `chapter_two`) opens the report, so keep those. The car starts on `key_back`, and the pillowcase goes home on `pillowcase_told`.
 `radio` lets the player put the radio on its table, which sets `radio_home`. `clothes` puts the clothes of tanti Liuba into the wardrobe (`GIFTS` in `closet.js`); opening it sets `clothes_home`, and `clothes_on` is set while one wears any of them. A reply that sets
 a flag of a finished errand is not offered any more, without a condition of its own.
 

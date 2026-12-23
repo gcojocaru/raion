@@ -33,10 +33,10 @@ import { createPillowcase } from './world/pillowcase.js';
 import { createPlay } from './world/play.js';
 import { hold } from './character/held.js';
 import { mountReport, fresh } from './report.js';
-import { CHAPTER, letterOf } from './chapter.js';
+import { CHAPTERS, chapterAt, letterOf } from './chapter.js';
 import { el } from './tools/dom.js';
 
-const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', HEARD = 'raion-heard-v1', STATS = 'raion-stats-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
+const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', CHAPTER = 'raion-chapter-v1', HEARD = 'raion-heard-v1', STATS = 'raion-stats-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
 const TITLE = document.title, store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } },set(key,value) { try { localStorage.setItem(key,value); } catch { /* private window */ } } };
 const canvas = $('view');
 let renderer;
@@ -57,6 +57,8 @@ let said = new Set(); try { said = new Set(JSON.parse(store.get(HEARD))); } catc
 let stats = fresh(), known = new Set(), did = unseen(), ended = false, starts = false, news = [], saved = 0;
 try { stats = { ...stats,...JSON.parse(store.get(STATS)) }; known = new Set(JSON.parse(store.get(LEARNED))); } catch { /* unreadable: count and explain anew */ }
 const begun = () => flags.size>0 || stats.seconds>0;
+// The chapter being played, and whether the card with its day is still to be shown.
+let chapter = chapterAt(store.get(CHAPTER)), opening = !begun();
 const back = comeBack(kept,own,begun(),FIRST); own = back.own; // The clothes the story began in.
 const hero = createCharacter(back.look,{ shadows:true }), walker = { x:START[0],z:START[1],heading:Math.PI,speed:0 };
 scene.add(hero.root);
@@ -64,13 +66,13 @@ function wear(look) { hero.setAppearance(look); editor.setValue(hero.value); sav
 // Until the story begins, what one wears is what one will own.
 function save() { if (!begun()) own = clothesOf(hero.value); store.set(SAVED,serializeCharacter(hero.value)); store.set(OWN,JSON.stringify(own)); }
 save();
-const counting = () => mode==='walk' && (ended || !flags.has('chapter_one')), keep = () => { store.set(STATS,JSON.stringify(stats)); store.set(LEARNED,JSON.stringify([...known])); };
-const story = { has:id=>flags.has(id),heard:(person,line)=>mode!=='build' && said.has(person+':'+line),over:id=>settled(places.flags,flags,id),affords:id=>affords(places.flags,flags,id),set(id,on = true) { const gift = on && mode==='walk' && !flags.has(id) && places.flags.find(f=>f.id===id && f.gives); if (gift) receive(gift); if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id==='chapter_one') ended = true; if (id==='key_back') starts = true; } tell(); } };
+const counting = () => mode==='walk' && (ended || !flags.has(chapter.done)), keep = () => { store.set(STATS,JSON.stringify(stats)); store.set(LEARNED,JSON.stringify([...known])); };
+const story = { has:id=>flags.has(id),heard:(person,line)=>mode!=='build' && said.has(person+':'+line),over:id=>settled(places.flags,flags,id),affords:id=>affords(places.flags,flags,id),set(id,on = true) { const gift = on && mode==='walk' && !flags.has(id) && places.flags.find(f=>f.id===id && f.gives); if (gift) receive(gift); if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id===chapter.done) ended = true; if (id==='key_back') starts = true; } tell(); } };
 const report = mountReport($('report'),lines=>sound.say(lines.map(text=>[VOICED['me: '+text],null,false,true]).filter(([name])=>name),0.6)), showReport = (first = false) => { held.clear();
   // Tanti Liuba’s knees have never lied.
-  if (first) $('report').addEventListener('close',()=>{ setWeather('snow'); say(SNOW); },{ once:true });
-  sound[first ? 'chapter' : 'stamp'](0.5); report.show(stats,new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet'),purse(places.flags,flags),letterOf(id=>flags.has(id))); };
-const journal = mountJournal({ page:$('journal'),track:$('track'),flags:()=>places.flags,set:flags,over:()=>flags.has('chapter_one'),found:()=>stats.found,onReport:()=>showReport(),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
+  if (first && chapter===CHAPTERS[0]) $('report').addEventListener('close',()=>{ setWeather('snow'); say(SNOW); },{ once:true });
+  sound[first ? 'chapter' : 'stamp'](0.5); report.show(stats,new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet'),purse(places.flags,flags),chapter.day,letterOf(chapter,id=>flags.has(id))); };
+const journal = mountJournal({ page:$('journal'),track:$('track'),title:()=>chapter.name,flags:()=>places.flags,set:flags,over:()=>flags.has(chapter.done),found:()=>stats.found,onReport:()=>showReport(),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
 let picture = '', money = purse(places.flags,flags);
 const bag = mountPage($('pockets'),()=>drawPockets(places.flags,flags),open=>sound.click(open)), card = mountPage($('buletin'),()=>drawCard(hero.value,picture),open=>sound.click(open));
 // What somebody has just handed over shows at once, while they still speak.
@@ -91,7 +93,8 @@ const breath = createBreath(scene), folk = createFolk(scene,district.solids,stor
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
 let builder = null, near = null; tell();
-function restart() { flags.clear(); obey(); remark = null; said.clear(); store.set(HEARD,'[]'); stats = fresh(); known.clear(); did = unseen(); news = []; tuned = false; tunings = station = 0; paused = BEDSIDE; show(); wear({ ...hero.value,...BASIC }); tell(); }
+function begin(next) { chapter = next; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; paused = { ...next.start }; obey(); }
+function restart() { flags.clear(); begin(CHAPTERS[0]); remark = null; said.clear(); store.set(HEARD,'[]'); stats = fresh(); known.clear(); did = unseen(); news = []; tuned = false; tunings = station = 0; show(); wear({ ...hero.value,...BASIC }); tell(); }
 
 // The car the walker stands beside.
 const nearestCar = () => places.props.filter(p=>p.kind==='car').sort((a,b)=>Math.hypot(a.x-walker.x,a.z-walker.z)-Math.hypot(b.x-walker.x,b.z-walker.z))[0];
@@ -210,7 +213,7 @@ function dress() { sound.hinge(); if (story.has('clothes')) story.set('clothes_h
 function showStart() {
   const on = begun(), all = countQuests(places.flags), done = quests(places.flags,flags).filter(q=>q.done).length;
   $('continue').hidden = $('character').hidden = !on; $('new').textContent = on ? 'Poveste nouă' : 'Începe';
-  $('progress').textContent = `Capitolul 1: ${flags.has('chapter_one') ? 'gata' : `${done} din ${all}`}`;
+  $('progress').textContent = `${chapter.name.split(':')[0]}: ${flags.has(chapter.done) ? 'gata' : `${done} din ${all}`}`;
   $(on ? 'continue' : 'new').focus({ preventScroll:true });
 }
 // From the start screen to the character: a light comes on in a window of the block, the camera flies up to it, and behind the glass is the bedroom. The windows of the flat itself
@@ -304,10 +307,10 @@ function cross(delta) {
 // Also for whoever leaves for the character or the editor halfway.
 function closeDoor() { crossing = null; district.door.rotation.y = 0; if (flat) flat.door.rotation.y = 0; }
 function go() {
-  if (!paused || !stairAt(paused.x,paused.z,paused.height).home) return setMode('walk');
+  if (!opening && (!paused || !stairAt(paused.x,paused.z,paused.height).home)) return setMode('walk');
   // Without the flat there is still the yard.
-  const first = !begun(), says = first ? [el('b',{ textContent:CHAPTER.day }),el('span',{ textContent:CHAPTER.name }),el('i',{ textContent:CHAPTER.remark })] : dressing ? '' : 'Te trezești…';
-  if (ready) through(says,()=>setMode('walk'),first ? 4500 : 350,first).catch(error=>{ paused = null; setMode('walk'); throw error; });
+  const first = opening, says = first ? [el('b',{ textContent:chapter.day }),el('span',{ textContent:chapter.name }),el('i',{ textContent:chapter.remark })] : dressing ? '' : 'Te trezești…';
+  if (ready) opening = false, through(says,()=>setMode('walk'),first ? 4500 : 350,first).catch(error=>{ paused = null; setMode('walk'); throw error; });
 }
 // Offer a talk with whoever stands close, something to look at, a light switch, or the way through the hero's own door.
 function meet(who) { if (who?.room) { near = who; const says = flat.isOn(who.room) ? 'F – stinge lumina' : 'F – aprinde lumina'; if ($('near').textContent!==says) $('near').textContent = says; return; } if (who===near) return; near = who; if (who?.does) return $('near').textContent = `F – ${who.does}`+(who===RADIO.off ? `, R – ${RADIO.next.does} (${STATIONS[station].name})` : ''); if (who===DOOR) return $('near').textContent = stairAt(walker.x,walker.z,walker.height).home ? 'F – ieși pe scară' : 'F – intră acasă, ap. 79'; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
@@ -340,13 +343,17 @@ const hushed = () => document.body.classList.contains('hush'), unhush = () => { 
 addEventListener('pointerup',()=>{ unhush(); skip(); });
 // Any key or a click ends the flight at once.
 function skip() { if (flight) flight.t = OUT+IN; }
-setEvening(store.get(EVENING)==='1',false); setWeather(store.get(WEATHER),false); obey(); showClose(); setMode('start');
+setEvening(store.get(EVENING)==='1',false); setWeather(store.get(WEATHER),false); obey(); showClose();
+// To try a chapter that nothing leads to yet: ?capitol=2, with those before it finished. Not on the published page.
+const wanted = local && CHAPTERS[new URLSearchParams(location.search).get('capitol')-1];
+if (wanted) { for (const c of CHAPTERS.slice(0,CHAPTERS.indexOf(wanted))) flags.add(c.done); flags.delete(wanted.done); tell(); begin(wanted); }
+setMode('start');
 
 // The character controls live in a shadow root, so ask for the element inside it.
 const typing = e => e.composedPath()[0].matches?.('select,textarea,input:not([type=range],[type=checkbox],[type=color])');
 // Until its chapter is finished the story decides the time of day and the weather. The editor may try all of them.
-function ruled() { return mode!=='build' && !flags.has(CHAPTER.done); }
-function obey() { if (ruled()) { setEvening(CHAPTER.evening,false); setWeather(CHAPTER.weather,false); } }
+function ruled() { return mode!=='build' && !flags.has(chapter.done); }
+function obey() { if (ruled()) { setEvening(chapter.evening,false); setWeather(chapter.weather,false); } }
 const switches = { KeyT:()=>ruled() || setEvening(!isEvening()),KeyM:()=>setSound(!sound.on),KeyP:()=>setFps($('fps').hidden),
   KeyE:()=>ruled() || setWeather(WEATHERS[(WEATHERS.findIndex(w=>w.kind===sky)+1)%WEATHERS.length].kind) };
 addEventListener('keydown',e=>{
