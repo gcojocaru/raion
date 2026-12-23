@@ -208,12 +208,12 @@ function complexion(ctx,L,closed,separateEyes=false) {
   }
   // Keep the chosen complexion under the flush on the nose and cheeks.
   ctx.globalCompositeOperation = 'soft-light';
-  shade(ctx,0,28,22,25,'#d6574346');
+  shade(ctx,0,28,22,25,'#d6474380');
   shade(ctx,0,3,9,24,'#f3c39641');
   shade(ctx,0,67,29,19,'#a1483924');
   shade(ctx,0,-31,54,30,'#ffc58048');
   for (const side of [-1,1]) {
-    shade(ctx,side*43,24,35,29,'#ce60472c');
+    shade(ctx,side*43,24,35,29,'#ce504766');
     shade(ctx,side*57,-3,17,25,'#62495128');
     shade(ctx,side*30,10,22,8,'#603d521e');
     shade(ctx,side*28,29,14,19,'#f1977748');
@@ -222,7 +222,7 @@ function complexion(ctx,L,closed,separateEyes=false) {
     shade(ctx,side*11,22,6,17,'#702e2929');
     shade(ctx,side*27,8,22,9,'#4024371b');
     shade(ctx,side*37,15,17,8,'#ffdab838');
-    shade(ctx,side*51,55,28,26,'#60475522');
+    shade(ctx,side*51,55,28,26,'#60475530');
   }
   // A shaved chin still looks cooler than the cheeks.
   if (L.body!=='female') for (const [x,y,w,h] of [[0,80,40,26],[-38,62,22,30],[38,62,22,30],[0,50,24,7]]) shade(ctx,x,y,w,h,'#48525c3a');

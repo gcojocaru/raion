@@ -5,7 +5,7 @@ import { mountEditor } from './character/character-editor.js';
 import { serializeCharacter, parseCharacter } from './character/character.js';
 import { buildDistrict, YARD, YARD_SIDE, START } from './world/district.js';
 import { ENTRY, BASE, FLOOR, BACK, HOME, stairAt, porchCeiling } from './world/stair-plan.js';
-import { flatSolids, atDoor, INSIDE, LANDING, BEDSIDE, WARDROBE, VIEW, GLASS, switchAt, radioAt, RADIO as TABLE, place } from './world/flat-plan.js';
+import { flatSolids, atDoor, closetAt, INSIDE, LANDING, BEDSIDE, WARDROBE, VIEW, GLASS, switchAt, radioAt, RADIO as TABLE, place } from './world/flat-plan.js';
 import { createLight, flow } from './world/light.js';
 import { WEATHERS } from './world/weather.js';
 import { photosReady } from './world/stock.js';
@@ -17,6 +17,7 @@ import { rankFade } from './world/geom.js';
 import { createLook } from './look.js';
 import { steer, isWalkKey, stepWalker, chase, closeUp, trail, turnTo } from './walk.js';
 import { FIRST, stranger } from './people.js';
+import { BASIC, comeBack, clothesOf, basics, owned, choosy, wears } from './closet.js';
 import { createFolk } from './folk.js';
 import { low } from './character/acts.js';
 import { mountTalk } from './talk.js';
@@ -34,7 +35,7 @@ import { hold } from './character/held.js';
 import { mountReport, fresh } from './report.js';
 import { el } from './tools/dom.js';
 
-const SAVED = 'raion-character-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', STATS = 'raion-stats-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
+const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', STATS = 'raion-stats-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
 const TITLE = document.title, store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } },set(key,value) { try { localStorage.setItem(key,value); } catch { /* private window */ } } };
 const canvas = $('view');
 let renderer;
@@ -44,16 +45,22 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30,1,0.1,700);
 const light = createLight(renderer,scene), look = createLook(renderer,scene,camera), district = buildDistrict(scene), sound = createSound(district.doors,district.lamps.find(p=>p[3]===FAILING));
 
-let value = FIRST;
-try { const json = store.get(SAVED); if (json) value = parseCharacter(json); } catch { /* an unreadable save starts over */ }
-const hero = createCharacter(value,{ shadows:true }), walker = { x:START[0],z:START[1],heading:Math.PI,speed:0 };
-scene.add(hero.root);
+let kept = null, own = null;
+try { const json = store.get(SAVED); if (json) kept = parseCharacter(json); own = JSON.parse(store.get(OWN)); } catch { /* an unreadable save starts over */ }
 // What has happened so far: the flags that replies have set, without those the yard no longer knows.
 const flags = new Set();
 try { for (const id of JSON.parse(store.get(STORY)) ?? []) if (places.flags.some(f=>f.id===id)) flags.add(id); } catch { /* an unreadable story starts over */ }
 // What the player did in the chapter, what was found on the way, and which hints are no longer needed.
 let stats = fresh(), known = new Set(), did = unseen(), ended = false, starts = false, news = [], saved = 0;
 try { stats = { ...stats,...JSON.parse(store.get(STATS)) }; known = new Set(JSON.parse(store.get(LEARNED))); } catch { /* unreadable: count and explain anew */ }
+const begun = () => flags.size>0 || stats.seconds>0;
+const back = comeBack(kept,own,begun(),FIRST); own = back.own; // The clothes the story began in.
+const hero = createCharacter(back.look,{ shadows:true }), walker = { x:START[0],z:START[1],heading:Math.PI,speed:0 };
+scene.add(hero.root);
+function wear(look) { hero.setAppearance(look); editor.setValue(hero.value); save(); }
+// Until the story begins, what one wears is what one will own.
+function save() { if (!begun()) own = clothesOf(hero.value); store.set(SAVED,serializeCharacter(hero.value)); store.set(OWN,JSON.stringify(own)); }
+save();
 const counting = () => mode==='walk' && (ended || !flags.has('chapter_one')), keep = () => { store.set(STATS,JSON.stringify(stats)); store.set(LEARNED,JSON.stringify([...known])); };
 const story = { has:id=>flags.has(id),over:id=>settled(places.flags,flags,id),affords:id=>affords(places.flags,flags,id),set(id,on = true) { if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id==='chapter_one') ended = true; if (id==='key_back') starts = true; } tell(); } };
 const report = mountReport($('report')), showReport = (first = false) => { held.clear();
@@ -76,8 +83,8 @@ const breath = createBreath(scene), folk = createFolk(scene,district.solids,stor
   });
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
-let builder = null, near = null; const begun = () => flags.size>0 || stats.seconds>0; tell();
-function restart() { if (sky==='snow') setWeather('overcast'); flags.clear(); stats = fresh(); known.clear(); did = unseen(); news = []; tuned = false; tunings = station = 0; paused = BEDSIDE; show(); tell(); }
+let builder = null, near = null; tell();
+function restart() { if (sky==='snow') setWeather('overcast'); flags.clear(); stats = fresh(); known.clear(); did = unseen(); news = []; tuned = false; tunings = station = 0; paused = BEDSIDE; show(); wear({ ...hero.value,...BASIC }); tell(); }
 
 // The car the walker stands beside.
 const nearestCar = () => places.props.filter(p=>p.kind==='car').sort((a,b)=>Math.hypot(a.x-walker.x,a.z-walker.z)-Math.hypot(b.x-walker.x,b.z-walker.z))[0];
@@ -115,7 +122,7 @@ const rim = new THREE.PointLight('#ffbf86',0,5,1.4); scene.add(rim);
 for (const [i,[x,z]] of district.doors.entries()) district.lamps.push([x+(Math.abs(z+23)<2 ? 0 : x<0 ? 0.6 : -0.6),2.9,z,STAIRS+i]);
 
 // Two camera set-ups, and `k` to glide between them.
-let mode = 'create', music = false, k = 0, close = false, zoom = 0, turn = 0.32, yaw = 0, pitch = 0.1, ready = false;
+let mode = 'create', dressing = false, music = false, k = 0, close = false, zoom = 0, turn = 0.32, yaw = 0, pitch = 0.1, ready = false;
 const held = new Set(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
 const sight = new THREE.Frustum(), seen = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(),2.5);
 const glide = t => t*t*(3-2*t);
@@ -166,7 +173,7 @@ function setMode(next) {
   }
   // The music of the start screen goes on while the character is made, if one comes from there.
   if (next!=='create') music = next==='start';
-  mode = next; held.clear(); document.body.dataset.mode = next;
+  mode = next; held.clear(); document.body.dataset.mode = next; if (next!=='create') dressing = false; else arrange();
   $('panel').inert = $('bar').inert = next!=='create'; $('hud').inert = next!=='walk'; $('start').inert = next!=='start';
   // The start screen is always seen at dusk, whatever the time of day in the game, and so is the room one flies into from there. It is cut to and from, not glided.
   if (next==='start' || next!=='create' && from!=='walk') light.set(next==='start' || isEvening(),false);
@@ -186,6 +193,13 @@ function setMode(next) {
   } else if (next==='build') builder.open();
   else { turn = 0.32; close = false; showClose(); if (next==='start') showStart(); }
 }
+// What there is to change: everything before the story begins, then only who one is, and before the wardrobe only what one wears.
+function arrange() {
+  document.body.classList.toggle('dressing',dressing); $('go').textContent = dressing ? 'Gata' : 'Joacă';
+  editor.arrange(dressing ? ['outfit'] : ['body','face','skin','hair',...(begun() ? [] : ['outfit'])],begun() ? owned(own,flags) : basics());
+}
+const CLOSET = { does:'deschide dulapu’' };
+function dress() { sound.hinge(); if (story.has('clothes')) story.set('clothes_home'); dressing = true; setMode('create'); }
 function showStart() {
   const on = begun(), all = countQuests(places.flags), done = quests(places.flags,flags).filter(q=>q.done).length;
   $('continue').hidden = $('character').hidden = !on; $('new').textContent = on ? 'Poveste nouă' : 'Începe';
@@ -285,16 +299,16 @@ function closeDoor() { crossing = null; district.door.rotation.y = 0; if (flat) 
 function go() {
   if (!paused || !stairAt(paused.x,paused.z,paused.height).home) return setMode('walk');
   // Without the flat there is still the yard.
-  if (ready) through('Te trezești…',()=>setMode('walk')).catch(error=>{ paused = null; setMode('walk'); throw error; });
+  if (ready) through(dressing ? '' : 'Te trezești…',()=>setMode('walk')).catch(error=>{ paused = null; setMode('walk'); throw error; });
 }
 // Offer a talk with whoever stands close, something to look at, a light switch, or the way through the hero's own door.
 function meet(who) { if (who?.room) { near = who; const says = flat.isOn(who.room) ? 'F – stinge lumina' : 'F – aprinde lumina'; if ($('near').textContent!==says) $('near').textContent = says; return; } if (who===near) return; near = who; if (who?.does) return $('near').textContent = `F – ${who.does}`+(who===RADIO.off ? `, R – ${RADIO.next.does} (${STATIONS[station].name})` : ''); if (who===DOOR) return $('near').textContent = stairAt(walker.x,walker.z,walker.height).home ? 'F – ieși pe scară' : 'F – intră acasă, ap. 79'; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); $('near').textContent = who ? `F – vorbește cu ${who.name}` : ''; }
-const editor = mountEditor($('editor'),{ value:hero.value,onChange(next) { hero.setAppearance(next,{ glide:true }); store.set(SAVED,serializeCharacter(hero.value)); },
+const editor = mountEditor($('editor'),{ value:hero.value,bodies:['male'],onChange(next) { hero.setAppearance(next,{ glide:true }); save(); if (dressing) story.set('clothes_on',wears(hero.value,'clothes')); },
   onSectionChange(section) { close = section!=='body' && section!=='outfit'; showClose(); } });
 function showClose() { $('close').setAttribute('aria-pressed',close); $('full').setAttribute('aria-pressed',!close); }
 function setEvening(on,smooth = true) { light.set(on,smooth); store.set(EVENING,on ? '1' : '0'); for (const el of document.querySelectorAll('[data-time]')) el.setAttribute('aria-pressed',(el.dataset.time==='evening')===on); }
 $('full').onclick = () => { close = false; showClose(); }; $('close').onclick = () => { close = true; showClose(); };
-$('random').onclick = () => { hero.setAppearance(stranger()); editor.setValue(hero.value); store.set(SAVED,serializeCharacter(hero.value)); };
+$('random').onclick = () => wear({ ...stranger(Math.random,false),...clothesOf(hero.value) });
 $('go').onclick = $('continue').onclick = go; $('character').onclick = fly;
 $('new').onclick = () => begun() ? $('again').showModal() : fly(); $('sure').onclick = () => { restart(); fly(); };
 for (const el of document.querySelectorAll('[data-start]')) el.onclick = () => { menu.close(); setMode('start'); };
@@ -335,6 +349,7 @@ addEventListener('keydown',e=>{
   if (mode==='walk' && (e.code==='KeyI' || e.key==='Escape' && bag.open)) return openPockets();
   if (mode==='walk' && (e.code==='KeyU' || e.key==='Escape' && card.open)) return show(card);
   // The same key press would close the menu again. While building, Escape belongs to the editor.
+  if (e.key==='Escape' && dressing) return go();
   if (e.key==='Escape' && mode!=='build') { e.preventDefault(); return openMenu(); }
   if (mode==='start' && isWalkKey(e.code)) {
     const all = [...document.querySelectorAll('#start button:not([hidden])')]; e.preventDefault();
@@ -346,6 +361,7 @@ addEventListener('keydown',e=>{
   if (e.code==='KeyF' && near===OFF) return play.leave();
   if (e.code==='KeyF' && Object.values(RADIO).includes(near)) { touchRadio(near); return meet(null); }
   if (e.code==='KeyR' && !e.repeat && near===RADIO.off) { touchRadio(RADIO.next); return meet(null); }
+  if (e.code==='KeyF' && near===CLOSET) return ready && dress();
   if (e.code==='KeyF' && near?.does) return find(near);
   if (e.code==='KeyF' && near) { if (counting()) stats.talks[near.name] = (stats.talks[near.name] ?? 0)+1; held.clear(); talk.start(near); return meet(null); }
   if (isWalkKey(e.code) || e.key==='Shift') { held.add(e.key==='Shift' ? 'Shift' : e.code); if (e.key!=='Shift') e.preventDefault(); }
@@ -429,7 +445,7 @@ function frame(delta) {
   if (glance) { yaw = turnTo(yaw,glance.yaw,delta*4); pitch += (glance.pitch-pitch)*(1-Math.exp(-delta*7)); if (Math.abs(turnTo(yaw,glance.yaw,Infinity)-yaw)+Math.abs(glance.pitch-pitch)<0.01) glance = null; }
   if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   hero.root.visible = !away && (mode==='create' || stairs.close<0.81); if (flat) { flat.root.visible = !!stairs.home; flat.radio.visible = story.has('radio_home'); }
-  if (mode==='walk' && !talk.person && !crossing) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && (switchAt(walker,yaw) || radioNow(yaw) || pinupAt(walker,yaw) || !flat.bath.busy && washAt(walker,yaw,flat.bath.dirty)) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
+  if (mode==='walk' && !talk.person && !crossing) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && (switchAt(walker,yaw) || radioNow(yaw) || pinupAt(walker,yaw) || !flat.bath.busy && washAt(walker,yaw,flat.bath.dirty) || closetAt(walker,yaw) && choosy(owned(own,flags)) && CLOSET) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
   hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   hero.advance(delta,{ speed:walker.speed,act:busy?.act });
   follow(delta); pillowcase(story.has('pillowcase_told'),walker);

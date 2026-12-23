@@ -35,6 +35,8 @@ test('every errand can be finished, and the chapter is over with the last, told 
     assert.equal(finished(flags,set.add(secret)),true);
   }
   assert.equal(finished([],new Set()),false);
+  // The letter is not the end of its errand: tanti Liuba still has something to give.
+  assert.equal(finished(flags,new Set([...ends.filter(id=>id!=='clothes'),'letter_told'])),false);
   // Whatever finishes an errand is really said by someone, and so is the end. Only the radio is put on its table without a word (main.js).
   const said = places.people.flatMap(p=>p.talk ?? []).flatMap(l=>l.replies.map(r=>r.set));
   for (const id of [...flags.filter(f=>f.quest && f.id!=='radio_home').map(f=>f.id),'chapter_one']) assert.ok(said.includes(id),id);

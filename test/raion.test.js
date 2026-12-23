@@ -31,6 +31,7 @@ test('a stranger only wears things that exist',()=>{
   for (let i=0;i<300;i++) {
     const look = stranger(random), read = readCharacter(look);
     for (const key of ['hat','hatColour','jacket','jacketColour','top','shirt','bottom','trousers','footwear','shoes','hairStyle','beard','iris','height','skin']) assert.equal(read[key],look[key],key);
+    assert.equal(stranger(random,false).body,'male');
     assert.deepEqual(Object.keys(look.face).filter(k=>read.face[k]!==look.face[k]),[]);
   }
   assert.ok(JACKETS.length && TOPS.length && BOTTOMS.length && FOOTWEAR.length);
@@ -225,7 +226,7 @@ test('every hairstyle is whole, and its loose layers stay close to the head',asy
 
 test('everything one can wear is whole and stays on the body',async()=>{
   registerHooks({ resolve:(name,context,next)=>next(name==='three' ? new URL('../vendor/three-0.184.0/build/three.module.js',import.meta.url).href : name,context) });
-  const { reference } = await import('../character/human-model.js'), { sewOutfit } = await import('../character/wardrobe.js'), { hatShapes } = await import('../character/hats.js');
+  const { reference } = await import('../character/human-model.js'), { sewOutfit,foldRegion } = await import('../character/wardrobe.js'), { default:folds } = await import('../character/folds.js'), { hatShapes } = await import('../character/hats.js');
   for (const sex of ['male','female']) for (const [i,jacket] of JACKETS.entries()) {
     // Every top and every bottom comes round under some jacket.
     const wear = { jacket,top:TOPS[i%TOPS.length],bottom:BOTTOMS[i%BOTTOMS.length] }, name = [sex,...Object.values(wear)].join(), base = reference(sex), steps = sewOutfit(sex,base,base.bones,wear);
@@ -235,6 +236,20 @@ test('everything one can wear is whole and stays on the body',async()=>{
       assert.ok(position.every((v,k)=>cut[Math.floor(k/3)]<0 || Math.abs(v-base.skin.position[k])<0.12),name);
     }
     for (const { position,edge,index } of step.value.extras) assert.ok(position.every(v=>Math.abs(v)<1) && edge.every(Number.isFinite) && index.every(k=>k<edge.length),name);
+  }
+  // The folds were made for these very bodies. After a change to a body or a cut: node tools/cloth-folds.mjs
+  for (const sex of ['male','female']) for (const kind of ['tee','sailor','shirt','sweater',...JACKETS.filter(j=>j!=='none'),'jeans','trousers','track pants']) {
+    const base = reference(sex); assert.equal(atob(folds[`${kind} ${sex}`] ?? '').length,foldRegion(base.limbs,base.skin.position,/jeans|trousers|pants/.test(kind)).length,`${kind} ${sex}`);
+  }
+  // The thinnest jacket still lies over each top, all the way round.
+  for (const sex of ['male','female']) for (const top of TOPS) {
+    const base = reference(sex), { position:P,normal:N } = base.skin, steps = sewOutfit(sex,base,base.bones,{ jacket:'denim',top,bottom:'jeans' });
+    let step; do step = steps.next(); while (!step.done);
+    const [,under,over] = step.value.layers;
+    // Deeper inside than this the top is not drawn.
+    for (let i=0;i<over.cut.length;i++) if (over.cut[i]>0.004 && over.cut[i]<=0.12 && under.cut[i]>0.004 && P[3*i+1]>-0.1) {
+      const gap = [0,1,2].reduce((sum,k)=>sum+(over.position[3*i+k]-under.position[3*i+k])*N[3*i+k],0); assert.ok(gap>=0,`${sex} ${top} ${gap}`);
+    }
   }
   for (const hat of HATS) {
     const shapes = hatShapes(hat); assert.equal(shapes.length>0,hat!=='none',hat);

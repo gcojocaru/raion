@@ -20,6 +20,42 @@ export function unpack(base64) {
 // The stride needs longer legs than the reference body. Take most of the difference
 // in the legs and share the rest with the trunk. `size` brings the total back to 1.76 m.
 const TRUNK = { male:0.98, female:1.11 };
+// The packed bodies have the wrists and the waist of a doll. These bring them to the girths of a slim adult: the means of
+// ANSUR II (6068 people, NATICK/TR-15/007) less about 0.8 of a deviation, and make the chest as deep
+// as it should be instead of wide. Fractions to widen by, at heights over the hip
+// joint for the trunk (`front` and `back` in metres) and at shares of the length for the limbs. The arms move `inward` by metres.
+const FLESH = {
+  male:{ side:[[-0.1,0],[0,0.03],[0.08,0.06],[0.15,0.1],[0.22,0.01],[0.29,-0.075],[0.41,-0.06],[0.5,0]],front:[[-0.06,0],[0.04,0.006],[0.12,0.013],[0.2,0.011],[0.31,0.013],[0.4,0.006],[0.48,0]],back:[[-0.12,0],[-0.02,0.018],[0.06,0.013],[0.15,0.008],[0.3,0.013],[0.4,0.007],[0.5,0]],
+    neck:0.07,inward:0.009,upper:[[0,-0.05],[0.25,-0.03],[0.5,0.07],[1,0.13]],fore:[[0,0.13],[0.3,0.16],[1,0.18],[1.18,0.08],[1.4,0]],thigh:[[0,0.03],[0.3,0.08],[1,0.1]],shin:[[0,0.1],[0.25,0.05],[1,0.06]],hand:0.95 },
+  female:{ side:[[-0.1,0],[0,0.05],[0.1,0.1],[0.2,0.16],[0.3,0.01],[0.4,-0.02],[0.48,0]],front:[[-0.06,0],[0.04,0.007],[0.14,0.012],[0.24,0.009],[0.33,0.008],[0.42,0]],back:[[-0.12,0],[-0.02,0.012],[0.08,0.012],[0.2,0.012],[0.32,0.014],[0.45,0]],
+    neck:0.08,inward:0.003,upper:[[0,-0.02],[0.4,0.1],[1,0.15]],fore:[[0,0.15],[0.3,0.13],[1,0.19],[1.18,0.08],[1.4,0]],thigh:[[0,0.04],[0.3,0.11],[1,0.15]],shin:[[0,0.15],[0.25,0.11],[1,0.08]],hand:1.03 }
+};
+function at(knots,t) {
+  if (t<=knots[0][0]) return knots[0][1];
+  const k = knots.findIndex(([x])=>x>t); if (k<0) return knots.at(-1)[1];
+  const [a,u] = knots[k-1], [b,v] = knots[k]; return u+(v-u)*smooth(t,a,b);
+}
+function flesh(position,J,parts,{ side,front,back,neck,inward,upper,fore,thigh,shin,hand }) {
+  const limbs = ['l-','r-'].map(s=>[['shoulder','elbow',upper,1],['elbow','hand',fore,2],['upper-leg','knee',thigh,4],['knee','ankle',shin,5]].map(([from,to,knots,part])=>{
+    const a = J[s+from], d = J[s+to].map((v,k)=>v-a[k]), l = Math.hypot(...d); return { a,d:d.map(v=>v/l),l,knots,part };
+  }));
+  for (let i=0;i<position.length;i+=3) {
+    const p = position.subarray(i,i+3), w = parts.subarray(PARTS.length*i/3,PARTS.length*(i/3+1)), [x,y,z] = p, half = x<0 ? 0 : 1;
+    const trunk = Math.max(0,1-w[1]-w[2]-w[3]-w[4]-w[5]-w[6]-w[7])+0.6*w[4]*smooth(y,-0.16,0);
+    p[0] += trunk*x*at(side,y);
+    // Most in the middle of the back and the belly, none at the sides.
+    const out = z+0.03, round = trunk*smooth(Math.abs(out),0,0.08); p[2] += round*(out<0 ? -at(front,y) : at(back,y));
+    const throat = w[7]*(1-smooth(y,J.head[1]-0.05,J.head[1]+0.01)); p[0] += throat*neck*x; p[2] += throat*neck*(z-J.neck[2]-0.4*(J.head[2]-J.neck[2]));
+    for (const { a,d,l,knots,part } of limbs[half]) {
+      const k = w[part]+(part===2 ? w[3] : 0); if (!k) continue;
+      const q = [x-a[0],y-a[1],z-a[2]], along = q[0]*d[0]+q[1]*d[1]+q[2]*d[2], grow = k*at(knots,along/l);
+      for (let c=0;c<3;c++) p[c] += grow*(q[c]-along*d[c]);
+    }
+    // The arm as a whole, and the collarbone along its length.
+    p[0] -= (half ? 1 : -1)*inward*(w[1]+w[2]+w[3]+w[0]*Math.min(1,Math.abs(x)/J['r-shoulder'][0]));
+    const wrist = J[(half ? 'r-' : 'l-')+'hand']; for (let c=0;c<3;c++) p[c] += w[3]*(hand-1)*(p[c]-wrist[c]);
+  }
+}
 export function fitBody(pack,sex) {
   const k = TRUNK[sex]/10, raw = pack.joints[sex];
   const hip = raw['l-upper-leg'];
@@ -32,6 +68,9 @@ export function fitBody(pack,sex) {
     position.set(p,i);
     top = Math.max(top,p[1]);
   }
+  const { hand,inward } = FLESH[sex]; flesh(position,joints,partWeights(pack,pack.bones),FLESH[sex]);
+  for (const [name,p] of Object.entries(joints)) if (name.includes('finger')) { const wrist = joints[name.slice(0,2)+'hand']; joints[name] = p.map((v,c)=>wrist[c]+hand*(v-wrist[c])); }
+  for (const [name,p] of Object.entries(joints)) if (/^[lr]-(shoulder|elbow|hand|finger)/.test(name)) p[0] -= Math.sign(p[0])*inward;
   return { position,joints,size:1.76/(0.979+top) };
 }
 
@@ -184,7 +223,7 @@ export function partWeights({ skinIndex,skinWeight },bones) {
   const out = new Float32Array(PARTS.length*skinIndex.length/4);
   for (let i=0;i<skinIndex.length;i++) {
     const k = part[skinIndex[i]];
-    if (k>=0) out[PARTS.length*(i>>2)+k] += skinWeight[i];
+    if (k>=0) out[PARTS.length*(i>>2)+k] += skinWeight[i]/(skinWeight instanceof Uint8Array ? 255 : 1);
   }
   return out;
 }

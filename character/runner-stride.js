@@ -143,7 +143,7 @@ export function walkPose(phase,speed,scale,width = 1,stanceBias = 0) {
   const stance = 0.62, long = Math.min(1.2,stride/1.64), rest = stanceBias*(1-blend)**2, much = long*blend;
   // The foot lands a little closer to the body than it leaves.
   const reach = 0.39*stance*stride, pitchAt = t => much*recorded('foot',t), pelvisAt = p => much*recorded('pelvis',p);
-  const tiltAt = p => much*recorded('tilt',p)+Math.asin(0.006*rest/(0.09*width)), high = 0.979-0.004*Math.abs(rest)-0.006*much;
+  const tiltAt = p => much*recorded('tilt',p)+Math.asin(0.006*rest/(0.09*width)), still = 1-blend, high = 0.979+0.005*still-0.004*Math.abs(rest)-0.006*much;
   // Where the ankle and the hip joint are over a foot on the ground: [ankle height, distance behind the hip, how far the hip joint is above the hips].
   function over(t,offset,side) {
     const p = t-offset, [y,back] = rolling(pitchAt(t));
@@ -155,7 +155,7 @@ export function walkPose(phase,speed,scale,width = 1,stanceBias = 0) {
     for (const [offset,side] of [[0,-1],[0.5,1]]) {
       // The leg that has just left, or is about to land, lets go of the hips little by little.
       let t = (p+offset+1)%1; if (t>0.8) t--; const free = Math.max(0,-t,t-stance); if (free>0.09) continue;
-      const [y,dz,up] = over(t,offset,side); hip = softMin(hip,y+Math.sqrt(Math.max(0,0.8875**2-dz*dz))-up+1.5*free+40*free**2,0.012*blend+1e-6);
+      const [y,dz,up] = over(t,offset,side); hip = softMin(hip,y+Math.sqrt(Math.max(0,(0.8875+0.0019*still)**2-dz*dz))-up+1.5*free+40*free**2,0.012*blend+1e-6);
     }
     return hip;
   }
@@ -184,9 +184,9 @@ export function walkPose(phase,speed,scale,width = 1,stanceBias = 0) {
       kneeY = (hipY+y)/2-dz*bend; kneeZ = (hipZ+z)/2+dy*bend;
     }
     // Hardly anyone swings both arms alike. The person recorded bent the elbows more than most.
-    const swing = Math.cos(TAU*(t-0.02)), drive = 0.45*much*swing, arm = key => blend*recorded(key,t), still = 1-blend;
+    const swing = Math.cos(TAU*(t-0.02)), drive = 0.45*much*swing, arm = key => blend*recorded(key,t);
     return { z,y,pitch,t,lift,hipY,hipZ,kneeZ,kneeY,swing,drive,shoulderZ:0.03*drive-0.012*Math.abs(rest),shoulderY:-0.007*Math.abs(rest)-0.01*blend,
-      arm:side*rest*0.048-0.18*still+(1-0.08*side)*arm('arm'),armYaw:side*(0.16*still+arm('armYaw')),armSpread:side*(0.135*still+arm('armSpread')),elbow:0.036*side*rest+0.355*still+0.8*arm('elbow') };
+      arm:side*rest*0.048-0.1*still+(1-0.08*side)*arm('arm'),armYaw:side*(0.16*still+arm('armYaw')),armSpread:side*(0.07*still+arm('armSpread')),elbow:0.036*side*rest+0.24*still+0.8*arm('elbow') };
   }
   return { hip:hipAt(phase),blend:0.34*blend,sprint:0,twist:0,sway:rest*0.028*width+blend*recorded('sway',phase),pelvis:pelvisAt(phase),tilt:tiltAt(phase),rate,stance,left:step(0,-1),right:step(0.5,1) };
 }

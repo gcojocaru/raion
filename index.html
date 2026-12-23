@@ -54,7 +54,7 @@ select{font:inherit;font-weight:600;color:inherit;background:none;border:0;paddi
 #go{margin:16px 24px 22px;padding:16px;background:var(--rust);color:#fff;font-size:16px}#go:hover{background:#d56d36}
 [hidden]{display:none!important}.group{display:flex;gap:2px;background:#1b1c1bd9;padding:4px;border-radius:5px}
 #bar{position:fixed;left:32px;right:422px;bottom:28px;pointer-events:none;display:flex;gap:10px;flex-wrap:wrap}
-#bar .group{pointer-events:auto}body:is(:not([data-mode=create]),.flying) #bar .group{pointer-events:none}
+#bar .group{pointer-events:auto}body:is(:not([data-mode=create]),.flying) #bar .group{pointer-events:none}.dressing #bar .group:has([data-start],#random){display:none}
 #hud{position:fixed;left:32px;right:32px;bottom:28px;display:flex;gap:10px;align-items:center;opacity:0;pointer-events:none}
 #hud button{white-space:nowrap}#hud p{margin:0 0 0 auto;color:#e9e2d2c4;text-shadow:0 1px 8px #000c}
 #panel,#bar,#hud,#place,#place+p{transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .5s}
