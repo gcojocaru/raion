@@ -1,7 +1,7 @@
 // Walking about: which way to go, how fast, and where the camera follows. No page or renderer here.
 import { pushOut, freeWay } from './world/solid.js';
 
-export const WALK = 1.6, JOG = 3.6, BODY = 0.28;
+export const WALK = 1.35, JOG = 3.6, BODY = 0.28;
 const KEYS = { KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0] };
 export const isWalkKey = code => code in KEYS;
 export const steer = held => { let x = 0, y = 0; for (const code of held) if (KEYS[code]) { x += KEYS[code][0]; y += KEYS[code][1]; } const l = Math.hypot(x,y); return l ? [x/l,y/l] : [0,0]; };
@@ -13,7 +13,7 @@ export function stepWalker(who,delta,{ aim,yaw,jog,solids,yard }) {
   const [ax,ay] = aim, going = ax || ay, off = going ? between(who.heading,yaw-Math.atan2(ax,ay)) : 0;
   // Turn on the spot rather than walk an arc.
   const goal = going ? (jog ? JOG : WALK)*Math.max(0.15,Math.cos(off)) : 0;
-  who.speed += (goal-who.speed)*(1-Math.exp(-delta*(goal>who.speed ? 9 : 14)));
+  who.speed += (goal-who.speed)*(1-Math.exp(-delta*(goal>who.speed ? 6 : 9)));
   if (who.speed<0.03 && !going) who.speed = 0;
   if (going) who.heading += off*(1-Math.exp(-delta*12));
   const step = who.speed*delta, x0 = who.x, z0 = who.z;

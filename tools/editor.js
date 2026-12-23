@@ -180,12 +180,15 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
     flags.replaceChildren(el('h2',{ textContent:'Flags' }),...places.flags.map(flag=>{
       const tick = el('input',{ type:'checkbox',ariaLabel:'Set now: '+flag.name,title:'Set now' }), name = el('input',{ value:flag.name,ariaLabel:'Name of the flag' });
       tick.onchange = () => story.set(flag.id,tick.checked); ticks.push(()=>{ tick.checked = story.has(flag.id); });
-      name.oninput = () => { change('flag'+flag.id,()=>{ flag.name = name.value; }); for (const o of detail.querySelectorAll('option[data-lead]')) if (o.value.replace('!','')===flag.id) o.textContent = o.dataset.lead+flag.name; };
+      name.oninput = () => { change('flag'+flag.id,()=>{ flag.name = name.value; }); for (const o of [...detail.querySelectorAll('option[data-lead]'),...flags.querySelectorAll('option[data-lead]')]) if (o.value.replace('!','')===flag.id) o.textContent = o.dataset.lead+flag.name; };
       // What the player's journal says once it is set (journal.js).
       const text = (tag,key,label) => { const input = el(tag,{ value:flag[key] ?? '',placeholder:label,ariaLabel:`${label}: ${flag.name}` }); input.oninput = () => change(key+flag.id,()=>{ if (input.value) flag[key] = input.value; else delete flag[key]; }); return input; };
       const ends = el('input',{ type:'checkbox',checked:!!flag.ends }); ends.onchange = () => change(null,()=>{ if (ends.checked) flag.ends = true; else delete flag.ends; });
+      // What it puts into the player's inventory or takes out of it (pockets.js).
+      const lei = el('input',{ type:'number',step:1,value:flag.lei ?? '',placeholder:'Lei, below 0 is a price',ariaLabel:'Lei: '+flag.name }); lei.oninput = () => change('lei'+flag.id,()=>{ const n = Math.round(lei.valueAsNumber); if (n) flag.lei = n; else delete flag.lei; });
       return el('div',{},el('div',{ className:'flag' },tick,name,button('✕',()=>removeFlag(flag.id),{ ariaLabel:'Delete flag '+flag.name })),
-        el('details',{},el('summary',{ textContent:flag.quest ? 'Journal: '+flag.quest : flag.note ? 'Journal' : 'Not in the journal' }),text('input','quest','Errand'),text('textarea','note','Note'),el('label',{},ends,'Finishes the errand')));
+        el('details',{},el('summary',{ textContent:flag.quest ? 'Journal: '+flag.quest : flag.note ? 'Journal' : 'Not in the journal' }),text('input','quest','Errand'),text('textarea','note','Note'),el('label',{},ends,'Finishes the errand')),
+        el('details',{},el('summary',{ textContent:flag.gives || flag.takes || flag.lei ? 'Inventory' : 'Not in the inventory' }),text('input','gives','Gets: name. What it is.'),flagSelect(flag,'takes','Takes nothing away',{ 'Takes what came with: ':'' },'Takes away: '+flag.name),lei));
     }),button('Add a flag',()=>{ change(null,newFlag); nameFlag(); }));
     tell();
   }
@@ -195,7 +198,7 @@ export function createEditor({ canvas,camera,places,folk,props,solids,talk,story
   function nameFlag() { drawFlags(); drawDetail(); const last = [...flags.querySelectorAll('.flag input:not([type=checkbox])')].at(-1); last.focus(); last.select(); }
   function removeFlag(id) {
     change(null,()=>{
-      places.flags = places.flags.filter(f=>f.id!==id);
+      places.flags = places.flags.filter(f=>f.id!==id); for (const f of places.flags) if (f.takes===id) delete f.takes;
       for (const o of places.people.flatMap(p=>[p,...(p.talk ?? []).flatMap(line=>[line,...line.replies])])) { if (o.set===id) delete o.set; if (o.if?.replace('!','')===id) delete o.if; }
     });
     drawFlags(); drawDetail();

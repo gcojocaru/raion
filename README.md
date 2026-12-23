@@ -11,7 +11,8 @@ npm run dev     # then open http://localhost:5190
 npm test
 ```
 
-WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal.
+WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal,
+I the inventory with their money, U the hero's identity card (buletin), with a photo taken before the wardrobe. Nothing in chapter 1 pays yet.
 At home F also works the light switch one looks at.
 The game opens on the start screen: **Continuă** where the story stands, **Poveste nouă**, **Personaj** or **Setări** (the settings), with the arrows and Enter or
 the mouse. The menu leads back to it. It is always dusk there, whatever the time of day in the game, it has music of its own, and there is static on the picture (`fuzz` in `look.js`).
@@ -67,6 +68,9 @@ note without an errand stands by itself. When every errand is finished, the flag
 opens the report, so keep those two. The car starts on `key_back`, and the pillowcase goes home on `pillowcase_told`. A reply that sets
 a flag of a finished errand is not offered any more, without a condition of its own.
 
+A flag can also fill the player's inventory: open the second line under it. The player **gets** a thing (what stands after the first full stop describes
+it), it **takes away** what came with another flag, and brings lei, or costs them with a number below 0. A reply that costs more than the player has is not offered. Each flag pays once.
+
 **Story map** shows how it all hangs together, drawn from the yard itself: which flags follow from which, who sets them and
 what they change. Click a person to see their conversation as a chart, and a line in it to write. Lore has two places: the
 notes of each person, and the lore of the yard on the map. Players do not see either, but both are in `world/places.js` and
@@ -84,8 +88,8 @@ A new kind of prop is one more entry in `world/props.js`.
   the evening, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive),
   `sound.js` what one hears.
 - `look.js` is the film look, `walk.js` the walking and the camera, `people.js` ready-made looks, `folk.js` the
-  residents, `talk.js` the conversations, `journal.js` the journal, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `main.js` the page. `tools/` has the dev server and the editor.
+  residents, `talk.js` the conversations, `journal.js` the journal, `pockets.js` the inventory and the money, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `main.js` the page. `tools/` has the dev server and the editor.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, credited in
-`textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, the hero's doors and the music, which were made with [ElevenLabs](https://elevenlabs.io). The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
+`textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, the hero's doors and the music, which were made with [ElevenLabs](https://elevenlabs.io). How people walk was measured from recording 07_01 of the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
 Bastioni, Data Collection AB, Joel Palmius and Jonas Hauquier.

@@ -31,3 +31,12 @@ export async function fold(page,opening) {
   await Promise.allSettled(moves.map(m=>m.finished));
   if (sheet===mine) { mine.remove(); sheet = null; page.style.visibility = ''; }
 }
+
+// A page that comes and goes with a key. `draw` gives what is on it, and `move` hears whether it opens or closes, while it can be seen.
+export function mountPage(page,draw,move) {
+  return {
+    get open() { return !page.hidden; },
+    draw() { if (!page.hidden) page.replaceChildren(...draw()); },
+    toggle(open = page.hidden) { if (open!==page.hidden) return; if (open) { page.hidden = false; this.draw(); } move(open); page.hidden = !open; }
+  };
+}

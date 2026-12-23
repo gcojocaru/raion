@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { readCharacter, updateCharacter, serializeCharacter, parseCharacter, JACKETS, TOPS, BOTTOMS, FOOTWEAR, HAIR_STYLES } from '../character/character.js';
-import { gaitPose, pivotHeight, outflow, idlePose, runningBreath } from '../character/runner-stride.js';
+import { OUTSOLE, gaitPose, pivotHeight, outflow, idlePose, runningBreath } from '../character/runner-stride.js';
 import { strideRate } from '../character/cadence.js';
 import { WEATHERS, airOf, ease } from '../world/weather.js';
 import { mixOf, thunderAt, footing, voiceGain } from '../world/sound.js';
@@ -44,8 +44,10 @@ test('walking keeps a foot on the ground, never sinks and never overstretches a 
         const a = pose[side], b = next[side], reach = Math.hypot(a.y-a.hipY,a.z-a.hipZ);
         assert.ok(reach<=0.8901,`leg ${reach} at ${speed}, ${p}`);
         assert.ok(a.y>0.0955,`ankle ${a.y} at ${speed}, ${p}`);
-        // The planted sole travels backwards exactly as fast as the body goes forwards.
-        if (a.t>0.16 && a.t<0.32 && b.t>a.t) assert.ok(Math.abs((b.z-a.z)/(0.001/rate)-speed)<0.05*speed,`slip at ${speed}, ${a.t}`);
+        // Whatever part of the sole is down, heel, flat or toe, travels backwards exactly as fast as the body goes forwards.
+        const at = ({ y,z,pitch },[toe,lift]) => { const c = Math.cos(pitch), s = Math.sin(pitch), d = lift/1000-0.096; return [y+d*c-toe/1000*s,z+d*s+toe/1000*c]; };
+        const lowest = foot => OUTSOLE.reduce((low,point)=>at(foot,point)[0]<at(foot,low)[0] ? point : low), down = lowest(a);
+        if (a.t<0.6 && b.t>a.t && down===lowest(b)) assert.ok(Math.abs((at(b,down)[1]-at(a,down)[1])/(0.001/rate)-speed)<0.05*speed,`slip at ${speed}, ${a.t}`);
         assert.ok(Math.hypot(b.y-a.y,b.z-a.z)<0.02,'no jumps');
       }
       assert.ok(pose.left.t<0.62 || pose.right.t<0.62);
@@ -53,8 +55,21 @@ test('walking keeps a foot on the ground, never sinks and never overstretches a 
     // Upright, not crouching: the standing leg is nearly straight, and the shoe clears the ground as the knee folds past it.
     const bend = ({ y,z,hipY,hipZ }) => 2*Math.acos(Math.min(1,Math.hypot(y-hipY,z-hipZ)/0.89))*180/Math.PI;
     assert.ok(bend(gaitPose(0.35,speed,1,0,1,1).left)<20,`crouches at ${speed}`); assert.ok(speed<0.7 || bend(gaitPose(0.74,speed,1,0,1,1).left)>45,`stiff knee at ${speed}`);
+    // As the other heel lands, this leg trails behind the hip instead of folding under it.
+    const last = gaitPose(0.499,speed,1,0,1,1).left; assert.ok(bend(last)<22,`folds before the step at ${speed}`); assert.ok(speed<WALK || Math.atan2(last.kneeZ-last.hipZ,last.hipY-last.kneeY)>0.17,`no push-off at ${speed}`);
     for (let p=0;p<1;p+=0.01) { const { y,pitch } = gaitPose(p,speed,1,0,1,1).left; assert.ok(y-pivotHeight(-pitch)>-0.007,`through the ground at ${speed}, ${p}`); }
   }
+});
+
+test('a walk moves as recorded: the hips drop, sway and sink, the chest stays quieter, both sides alike',async ()=>{
+  const { carriage } = await import('../character/posture.js'), at = Array.from({ length:100 },(_,i)=>carriage({ phase:i/100,speed:WALK,seconds:1 },1,1));
+  const span = read => { const all = at.map(read), most = Math.max(...all), least = Math.min(...all); return [most-least,most+least]; };
+  const [roll,rolled] = span(c=>c.roll), [tilt,tilted] = span(c=>c.gait.tilt), [sway,swayed] = span(c=>c.gait.sway), [sink] = span(c=>c.gait.hip);
+  assert.ok(tilt>0.17 && sway>0.05 && sink>0.03 && sink<0.06,`stiff hips: ${[tilt,sway,sink]}`); assert.ok(roll>0.05 && roll<tilt/2,`chest ${roll}`);
+  assert.ok(Math.max(...[rolled,tilted,swayed].map(Math.abs))<0.01,'lopsided');
+  // While the left foot carries, the hips are over it and the right one hangs.
+  assert.ok(at[35].gait.tilt<-0.03 && at[35].gait.sway<-0.02);
+  for (let i=0;i<100;i++) assert.ok(Math.abs(at[i].gait.hip-at[(i+1)%100].gait.hip)<0.005,`the hips jump at ${i}`);
 });
 
 test('nobody walks through walls',()=>{

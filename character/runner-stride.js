@@ -2,6 +2,7 @@
 // replay share the speed and cadence used to advance the phase in run-session.
 import { running, strideRate } from './cadence.js';
 import { doing, exhaling } from './acts.js';
+import { recorded } from './recorded-walk.js';
 
 const TAU = 2*Math.PI;
 const LEG = 0.89;
@@ -132,50 +133,62 @@ function rolling(pitch) {
   for (const [z,lift] of OUTSOLE) { const d = ANKLE-lift/1000, h = d*c+z/1000*s; if (h>y) { y = h; back = z/1000*(1-c)+d*s; } }
   return [y,back];
 }
-const eased = (x,a,b) => { const t = Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
+const softMin = (a,b,k) => Math.min(a,b)-Math.max(0,k-Math.abs(a-b))**2/(4*k);
 const hermite = (s,a,b,ta,tb) => a*(1+2*s)*(1-s)**2+ta*s*(1-s)**2+b*s*s*(3-2*s)+tb*s*s*(s-1);
 
-// A walk: one foot always on the ground, landing on the heel, rolling over the toe, the arms hanging.
-// The planted leg follows its foot. The free one swings from the hip, the knee folding and opening again, as people do.
+// A walk, after a recording of a real one. One foot is always on the ground, and the planted leg follows it. The free leg swings as
+// recorded, eased at both ends into the leg that stands. Shorter steps move everything less.
 export function walkPose(phase,speed,scale,width = 1,stanceBias = 0) {
-  const blend = Math.min(1,speed/0.7), rate = strideRate(speed), stride = rate ? speed/(rate*scale) : 0;
-  const stance = 0.62, long = Math.min(1,stride/1.35), rest = stanceBias*(1-blend)**2;
+  const blend = Math.min(1,speed), rate = strideRate(speed), stride = rate ? speed/(rate*scale) : 0;
+  const stance = 0.62, long = Math.min(1.2,stride/1.64), rest = stanceBias*(1-blend)**2, much = long*blend;
   // The foot lands a little closer to the body than it leaves.
-  const reach = 0.41*stance*stride, strike = 0.33*long*blend, off = -1.15*long*blend;
-  const pitchAt = t => strike*(1-eased(t,0,0.13))+off*eased(t,0.31,stance+0.08)**1.5;
-  // Tall over the standing leg, and just low enough for the other heel to reach the ground.
-  const high = 0.979-0.004*Math.abs(rest)-0.01*blend, [heelY,heelZ] = rolling(strike);
-  const dip = Math.max(0,high-heelY-Math.sqrt((LEG-0.001)**2-(reach-heelZ-0.0108*blend*long)**2))/(1+Math.cos(2*TAU*0.055));
-  const hipAt = p => high-dip*(1+Math.cos(2*TAU*(p-0.055)));
-  const supportAt = p => Math.cos(TAU*(p-stance/2)), pelvisAt = p => -0.12*blend*long*Math.cos(TAU*(p+0.02));
-  const tiltAt = p => -0.045*blend*supportAt(p)+Math.asin(0.006*rest/(0.09*width));
+  const reach = 0.39*stance*stride, pitchAt = t => much*recorded('foot',t), pelvisAt = p => much*recorded('pelvis',p);
+  const tiltAt = p => much*recorded('tilt',p)+Math.asin(0.006*rest/(0.09*width)), high = 0.979-0.004*Math.abs(rest)-0.006*much;
+  // Where the ankle and the hip joint are over a foot on the ground: [ankle height, distance behind the hip, how far the hip joint is above the hips].
+  function over(t,offset,side) {
+    const p = t-offset, [y,back] = rolling(pitchAt(t));
+    return [y,t*stride-reach+back+Math.min(0,side*rest)*0.097+side*0.09*width*Math.sin(pelvisAt(p)),side*0.09*width*Math.sin(tiltAt(p))];
+  }
+  // The hips sink as recorded, and never stand higher than a planted leg can reach.
+  function hipAt(p) {
+    let hip = high-much*recorded('drop',p);
+    for (const [offset,side] of [[0,-1],[0.5,1]]) {
+      // The leg that has just left, or is about to land, lets go of the hips little by little.
+      let t = (p+offset+1)%1; if (t>0.8) t--; const free = Math.max(0,-t,t-stance); if (free>0.09) continue;
+      const [y,dz,up] = over(t,offset,side); hip = softMin(hip,y+Math.sqrt(Math.max(0,0.8875**2-dz*dz))-up+1.5*free+40*free**2,0.012*blend+1e-6);
+    }
+    return hip;
+  }
   function step(offset,side) {
-    const start = Math.min(0,side*rest)*0.097, t = (phase+offset)%1;
-    const hipOf = t => [hipAt(t-offset)+side*0.09*width*Math.sin(tiltAt(t-offset)),-side*0.09*width*Math.sin(pelvisAt(t-offset))];
+    const t = (phase+offset)%1, hip = hipAt(phase), [,,up] = over(t,offset,side), hipY = hip+up, hipZ = -side*0.09*width*Math.sin(pelvisAt(phase));
     // Thigh forward of vertical, and knee, for a foot on the ground.
     function planted(t) {
-      const [hipY,hipZ] = hipOf(t), [y,back] = rolling(pitchAt(t)), down = hipY-y, dz = t*stride-reach+back+start-hipZ;
-      const knee = 2*Math.acos(Math.min(1,Math.hypot(down,dz)/LEG));
+      const [y,dz,up] = over(t,offset,side), down = hipAt(t-offset)+up-y, knee = 2*Math.acos(Math.min(1,Math.hypot(down,dz)/LEG));
       return [Math.atan2(-dz,down)+knee/2,knee];
     }
-    const [hipY,hipZ] = hipOf(t), e = 1e-3;
-    let thigh, knee, pitch, lift = 0;
-    if (t<stance) { [thigh,knee] = planted(t); pitch = pitchAt(t); }
+    const pitch = pitchAt(t), e = 1e-3;
+    let thigh, knee, lift = 0;
+    if (t<stance) [thigh,knee] = planted(t);
     else {
-      const s = (t-stance)/(1-stance), leave = planted(stance), before = planted(stance-e), land = planted(0), after = planted(e), per = (1-stance)/e;
-      const fold = leave[1]+Math.max(0,0.72+0.36*long-leave[1])*blend, top = 0.3, high = 0.62, reachOut = land[0]+0.05*long*blend;
-      thigh = s<high ? hermite(s/high,leave[0],reachOut,Math.max(0,leave[0]-before[0])*per*high,0) : hermite((s-high)/(1-high),reachOut,land[0],0,0);
-      knee = s<top ? hermite(s/top,leave[1],fold,(leave[1]-before[1])*per*top,0) : hermite((s-top)/(1-top),fold,land[1],0,0);
-      pitch = hermite(s,pitchAt(stance),strike,(pitchAt(stance)-pitchAt(stance-e))*per,0);
+      const s = (t-stance)/(1-stance), per = 0.4*(1-stance)/e, off = t => { const [thigh,knee] = planted(t); return [thigh-much*recorded('thigh',t),knee-much*recorded('knee',t)]; };
+      const before = off(stance-e), leave = off(stance), land = off(0), after = off(e), out = Math.min(1,s/0.4), back = Math.max(0,1-(1-s)/0.4);
+      [thigh,knee] = ['thigh','knee'].map((key,i)=>much*recorded(key,t)+hermite(out,leave[i],0,(leave[i]-before[i])*per,0)+hermite(back,0,land[i],0,(after[i]-land[i])*per));
       lift = Math.sin(Math.PI*s)**2*blend;
     }
-    const kneeY = hipY-LEG/2*Math.cos(thigh), kneeZ = hipZ-LEG/2*Math.sin(thigh);
-    const y = kneeY-LEG/2*Math.cos(thigh-knee), z = kneeZ-LEG/2*Math.sin(thigh-knee);
-    const swing = Math.cos(TAU*(t-0.02)), drive = 0.5*blend*long*swing;
-    return { z,y,pitch,t,lift,hipY,hipZ,kneeZ,kneeY,swing,drive,shoulderZ:0.03*drive-0.012*Math.abs(rest),shoulderY:-0.007*Math.abs(rest),
-      arm:side*rest*0.048-0.18+0.1*blend-0.72*drive,armYaw:side*0.16,armSpread:side*0.135,elbow:0.355+0.036*side*rest-0.03*blend-0.32*drive };
+    let kneeY = hipY-LEG/2*Math.cos(thigh), kneeZ = hipZ-LEG/2*Math.sin(thigh);
+    let y = kneeY-LEG/2*Math.cos(thigh-knee); const z = kneeZ-LEG/2*Math.sin(thigh-knee);
+    // The shoe is stiffer than a foot: bend the knee a little more where its toe would scrape.
+    if (t>stance) {
+      const free = Math.sin(Math.PI*(t-stance)/(1-stance)); y = -softMin(-y,-rolling(pitch)[0]-0.012*free*blend,0.02*free+1e-6);
+      const dy = y-hipY, dz = z-hipZ, length = Math.min(LEG,Math.hypot(dy,dz)), bend = Math.sqrt(LEG**2-length**2)/(2*length);
+      kneeY = (hipY+y)/2-dz*bend; kneeZ = (hipZ+z)/2+dy*bend;
+    }
+    // Hardly anyone swings both arms alike. The person recorded bent the elbows more than most.
+    const swing = Math.cos(TAU*(t-0.02)), drive = 0.45*much*swing, arm = key => blend*recorded(key,t), still = 1-blend;
+    return { z,y,pitch,t,lift,hipY,hipZ,kneeZ,kneeY,swing,drive,shoulderZ:0.03*drive-0.012*Math.abs(rest),shoulderY:-0.007*Math.abs(rest)-0.01*blend,
+      arm:side*rest*0.048-0.18*still+(1-0.08*side)*arm('arm'),armYaw:side*(0.16*still+arm('armYaw')),armSpread:side*(0.135*still+arm('armSpread')),elbow:0.036*side*rest+0.355*still+0.8*arm('elbow') };
   }
-  return { hip:hipAt(phase),blend:0.34*blend,sprint:0,twist:0.12*blend*long,sway:rest*0.028*width-0.02*blend*supportAt(phase),pelvis:pelvisAt(phase),tilt:tiltAt(phase),rate,stance,left:step(0,-1),right:step(0.5,1) };
+  return { hip:hipAt(phase),blend:0.34*blend,sprint:0,twist:0,sway:rest*0.028*width+blend*recorded('sway',phase),pelvis:pelvisAt(phase),tilt:tiltAt(phase),rate,stance,left:step(0,-1),right:step(0.5,1) };
 }
 
 // Legs folded under hips at this height, the feet flat and this far ahead of them. They may also hang: `lift` off the ground, the
