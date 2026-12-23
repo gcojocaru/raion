@@ -1,5 +1,5 @@
 // The chapters in the order they are played. Each begins on its `day` at its `start`. Until its flag `done` is set it keeps its time of day and its weather,
-// and at the end come the report, headed by `end` and `sums`, and the `letter` home. One that is `soon` is only announced to players. Nothing in a letter is a lie, and nothing is quite true: the player was there. A line with an `if` needs that flag.
+// and at the end come the report, headed by `end` and `sums`, and the `letter` home. One that is `soon` is only announced to players, and in one with `mud` the yard is soaked. Nothing in a letter is a lie, and nothing is quite true: the player was there. A line with an `if` needs that flag.
 import { BEDSIDE } from './world/flat-plan.js';
 
 export const CHAPTERS = [
@@ -16,7 +16,7 @@ export const CHAPTERS = [
     { says:'Mănînc. Al matale, știi tu cine.' }
   ] },
   // Remove `soon` once it can be played to its end.
-  { done:'chapter_two',name:'Capitolul 2: Zahăru’',day:'Marți, 21 noiembrie',at:'cinci dimineața',remark:'Marți îs trei ceasuri rele. Atîta ține și rîndu’.',hour:'night',weather:'clear',start:BEDSIDE,
+  { done:'chapter_two',name:'Capitolul 2: Zahăru’',day:'Marți, 21 noiembrie',at:'cinci dimineața',remark:'Marți îs trei ceasuri rele. Atîta ține și rîndu’.',hour:'night',weather:'clear',mud:true,start:BEDSIDE,
     end:'Sfîrșitul capitolului al doilea',sums:'Nimeni n-a stat la zahăr. Zahăru’ s-a terminat.',letter:[],soon:'Zahăr încă nu-i. Mai treci marți.' }
 ];
 // Which one a save is in. Those from before there were two are in the first, and so are unreadable ones.

@@ -16,7 +16,7 @@ import { createSound, footing, STATIONS } from './world/sound.js';
 import { flowUniforms } from './world/world-kit.js';
 import { rankFade } from './world/geom.js';
 import { createLook } from './look.js';
-import { steer, isWalkKey, stepWalker, chase, closeUp, trail, turnTo } from './walk.js';
+import { steer, isWalkKey, stepWalker, chase, closeUp, trail, turnTo, WALK } from './walk.js';
 import { FIRST, stranger } from './people.js';
 import { BASIC, comeBack, clothesOf, basics, owned, choosy, wears } from './closet.js';
 import { createFolk } from './folk.js';
@@ -32,6 +32,11 @@ import { eggAt, pinupAt, washAt, heard, BATHROOM, BLACKOUT, IDLE, SNOW, RADIO } 
 import VOICED from './world/find-voices.js';
 import { createPillowcase } from './world/pillowcase.js';
 import { createPlay } from './world/play.js';
+import { createRace } from './world/race.js';
+import { createTaps, LEGS } from './tap.js';
+import { createHandheld } from './handheld.js';
+import { createPuddles } from './world/puddles.js';
+import { LAMP as POST, FROM, DOOR as SHOP, RIVAL, PUDDLES, firm, inPuddle, puddleAhead, onward, sill, tinOf } from './world/race-plan.js';
 import { hold } from './character/held.js';
 import { mountReport, fresh, turnPage } from './report.js';
 import { CHAPTERS, chapterAt, flagsOf, letterOf } from './chapter.js';
@@ -86,7 +91,7 @@ function tell() {
   did.notes = quests(places.flags,flags).length; did.items = pockets(places.flags,flags).length; journal.draw(); bag.draw(); keep(); store.set(STORY,JSON.stringify([...flags])); builder?.tell();
   const more = purse(places.flags,flags)-money; money += more; if (more && counting()) stats.lei += more; if (more && mode==='walk') say(`${more>0 ? '+' : '−'} ${lei(Math.abs(more)).toLowerCase()}`);
 }
-const breath = createBreath(scene), folk = createFolk(scene,district.solids,story,YARD), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (starts) { starts = false; sound.engine(nearestCar()); } if (ended) { ended = false; keep(); showReport(true); } },
+const breath = createBreath(scene), yard = { ...YARD,muddy:(x,z)=>!!chapter.mud && z>YARD.far && firm(district.ground(x,z))<0.5 }, folk = createFolk(scene,district.solids,story,yard), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (starts) { starts = false; sound.engine(nearestCar()); } if (ended) { ended = false; keep(); showReport(true); } },
   // The player is heard first, close by, and then the person from where they are. In the editor the camera may be anywhere, so all is close by.
   (line,reply)=>{
     if (line && mode==='walk') { said.add(talk.person.id+':'+line.id); store.set(HEARD,JSON.stringify([...said])); }
@@ -96,12 +101,72 @@ const breath = createBreath(scene), folk = createFolk(scene,district.solids,stor
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
 let builder = null, near = null; tell();
-function begin(next) { ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; paused = { ...next.start }; obey(); }
+function begin(next) { race.stop(); ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; $('debug').querySelector('[data-do=race]').disabled = !next.mud; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; paused = { ...next.start }; obey(); }
 function restart() { flags.clear(); begin(CHAPTERS[0]); remark = null; said.clear(); store.set(HEARD,'[]'); stats = fresh(); known.clear(); did = unseen(); news = []; tuned = false; tunings = station = 0; show(); wear({ ...hero.value,...BASIC }); tell(); }
 
 // The car the walker stands beside.
 const nearestCar = () => places.props.filter(p=>p.kind==='car').sort((a,b)=>Math.hypot(a.x-walker.x,a.z-walker.z)-Math.hypot(b.x-walker.x,b.z-walker.z))[0];
 const pillowcase = createPillowcase(scene,places.props), play = createPlay(scene,{ ...district,yard:YARD },places.props,sound), OFF = { does:'dă-te jos' }; let tool = null;
+// The race of chapter 2 (world/race.js). It begins at the lamp in the yard, and ends at the door of the shop with one of two flags.
+// shortcut: the lamp and what the hint says at the end stand in for the talks before and after, only with `npm run dev`; replace them once chapter 2 has its queue and its shop.
+const LAMP = { does:'așteaptă pînă la opt' }, waits = () => local && chapter.mud && !race.on && !race.order.length && race.ready && Math.hypot(walker.x-POST.x,walker.z-POST.z)<2.5;
+const race = createRace({ scene,folk,solids:district.solids,yard,sound,done(order) {
+  const flag = tinOf(order), win = flag==='tin', time = taps.clock, was = Number(store.get('raion-race')) || null, best = win ? Math.min(time,was ?? time) : was;
+  story.set(flag); if (win) { store.set('raion-race',best.toFixed(1)); sound.done(); } else sound.kick(); result = { win,time,best,left:15,x:walker.x,z:walker.z };
+} });
+// In the race each note is a key, one for each leg (tap.js, handheld.js), and the space bar jumps over a puddle.
+const taps = createTaps(), toy = createHandheld($('toy')), puddles = createPuddles(scene), WHOLE = onward(FROM).left;
+let result = null, cleared = null, ahead = false, windy = false, going = false, rush = 0, aloft = 0, beat = 0, row = 0;
+function tapLeg(leg) {
+  if (!race.on || race.waiting) return; const how = taps.tap(leg,hero.motion.phase); toy.press(leg,how);
+  if (how && (how==='slip' || sound.song.at===null)) sound.pluck(how==='slip' ? null : taps.notes.find(n=>n.when===taps.clock).slot,how==='just');
+}
+function jumpNow() {
+  if (!race.on || race.waiting) return; const how = taps.jump(hero.motion.phase); toy.press(2,how); if (!how) return; if (how==='slip') return sound.pluck(null);
+  cleared = puddleAhead(walker)?.puddle ?? null; if (sound.song.at===null) sound.pluck(0,true);
+}
+// A word or two flies up in the middle, and is gone.
+function cheer(text,bad = false) {
+  const word = $('cheer'); word.textContent = text; word.classList.toggle('bad',bad); word.getAnimations().forEach(a=>a.cancel());
+  word.animate(calm.matches ? [{ opacity:1 },{ opacity:1,offset:0.7 },{ opacity:0 }] : [{ opacity:0,scale:0.6 },{ opacity:1,scale:1.12,offset:0.12 },{ scale:1,opacity:1,offset:0.65 },{ opacity:0,scale:1,translate:'0 -24px' }],{ duration:bad ? 700 : 1200,easing:'ease-out' });
+}
+// After the body has moved: the water, the tune, the second wind, and who is before whom.
+function runRace(delta) {
+  const on = race.on && mode==='walk', wind = on && taps.wind; rush += ((on ? wind ? 1 : 0.35 : 0)-rush)*(1-Math.exp(-3*delta));
+  // The view looks lower, so that the little game at the bottom does not cover him.
+  if (on || result && ((result.left -= delta)<0 || mode!=='walk' || talk.person || Math.hypot(walker.x-result.x,walker.z-result.z)>1.5)) result = null;
+  aloft += ((on || result ? 1 : 0)-aloft)*(1-Math.exp(-3*delta)); if (!on && aloft<0.01) aloft = 0;
+  $('race').hidden = $('way').hidden = !on; $('toy').hidden = !on && !result; puddles.group.visible = on; if (!on) { sound.song.stop(); if (result) toy.draw(delta,taps,{ result,calm:calm.matches }); return; }
+  if (!race.waiting) {
+    const water = PUDDLES.find(p=>inPuddle(walker,p));
+    if (water && water!==cleared && taps.high===null) { cleared = water; taps.stumble(); walker.speed *= 0.5; puddles.splash(walker,innerHeight*ratio/2); sound.splash(); cheer('Pleosc!',true); }
+    if (!going) { going = true; cheer('Fugi!'); }
+    if (wind && !windy) cheer('Ai prins suflu’!'); windy = wind;
+    if (taps.beat!==beat) { beat = taps.beat; if (sound.song.at===null) sound.drum(beat); }
+    if (taps.streak<row) sound.song.miss(); row = taps.streak;
+  }
+  toy.draw(delta,taps,{ waiting:race.waiting,calm:calm.matches });
+  const left = onward(walker).left, his = onward(race.rival).left, share = v => `${100*Math.max(0,Math.min(1,1-v/WHOLE))}%`;
+  if (!race.waiting && his<WHOLE-8 && !race.order.includes(RIVAL) && (left<his-0.7)!==ahead && Math.abs(left-his)>0.7) { ahead = !ahead; cheer(ahead ? `L-ai întrecut pe ${RIVAL}!` : `Te-a întrecut ${RIVAL}!`,!ahead); }
+  $('me').style.left = share(left); $('him').style.left = share(his); write($('way').querySelector('span'),`${Math.round(left)} m`);
+}
+const write = (el,text) => { if (el.textContent!==text) el.textContent = text; };
+// The last tin hangs over the door of the shop. When the door is out of the picture it waits at the edge on that side.
+function showWay() {
+  if ($('way').hidden) return; a.set(SHOP.x,5,SHOP.z).applyMatrix4(camera.matrixWorldInverse); const behind = a.z>0; a.applyMatrix4(camera.projectionMatrix);
+  const x = behind ? (a.x>0 ? -9 : 9) : a.x, wide = innerWidth/2-70, px = Math.max(-wide,Math.min(wide,x*innerWidth/2)); $('way').dataset.side = px===x*innerWidth/2 ? 'here' : px<0 ? 'left' : 'right';
+  $('way').style.translate = `${innerWidth/2+px}px ${Math.max(150,Math.min(innerHeight-260,behind ? innerHeight/2 : (1-a.y)*innerHeight/2))}px`;
+}
+function startRace(quick = false) {
+  if (!local || !chapter.mud || mode!=='walk' || !ready || !race.ready) return false;
+  sound.song.prepare(); show(); talk.end(); play.stop(); for (const flag of ['tin','tin_lost']) story.set(flag,false);
+  through(quick ? '' : [el('b',{ textContent:'Fugi la alimentară!' }),el('span',{ textContent:`Ajungi la ușă înaintea lui ${RIVAL} și ultima zgușoncă-i a ta.` }),el('i',{ textContent:'Prinde zgușonca în ritm, cînd ajunge jos: A și D. SPACE – sari peste băltoacă.' }),el('i',{ textContent:'Drumu’ îl știi singur. ← → doar dacă vrei să ocolești noroiu’.' })],()=>{ if (mode!=='walk') return; race.start(walker); taps.reset(); cleared = null; ahead = windy = going = false; yaw = walker.heading; pitch = 0.1; setHour('dawn',0); setHour('day',240); },quick ? 350 : 7000,!quick); return true;
+}
+// The debug menu, only with `npm run dev`. A chapter from its start forgets what was done in it.
+const jump = ({ x,z }) => { if (!ready) return; talk.end(); play.stop(); through('',()=>{ race.stop(); Object.assign(walker,{ x,z,height:0,speed:0,slide:undefined }); }); };
+const debug = { race:()=>startRace(true) || ready && say('Cursa încă nu poate începe: vecinii se încarcă.'),lamp:()=>jump(FROM),shop:()=>jump({ x:35.5,z:20.1 }),one:()=>location.assign('?capitol=1'),two:()=>location.assign('?capitol=2') };
+$('debug').hidden = !local; $('debug').querySelector('[data-do=race]').disabled = !chapter.mud;
+$('debug').addEventListener('click',e=>{ const act = debug[e.target.closest('button')?.dataset.do]; if (act) { act(); canvas.focus({ preventScroll:true }); } });
 // Small things to find (eggs.js). What there is to say about one stands where the hints do, for as long as it takes to read.
 let glance = null; // Where the view turns by itself, until it is there or somebody turns it.
 let remark = null; // A neighbour is heard through their door, once the bell is done.
@@ -350,7 +415,7 @@ function skip() { if (flight) flight.t = OUT+IN; }
 setHour(hourOf(store.get(HOUR)),0); setWeather(store.get(WEATHER),false); obey(); showClose();
 // To try a chapter that nothing leads to yet: ?capitol=2, with those before it finished. Not on the published page.
 const wanted = local && CHAPTERS[new URLSearchParams(location.search).get('capitol')-1];
-if (wanted) { for (const c of CHAPTERS.slice(0,CHAPTERS.indexOf(wanted))) flags.add(c.done); flags.delete(wanted.done); tell(); begin(wanted); }
+if (wanted) { for (const c of CHAPTERS.slice(0,CHAPTERS.indexOf(wanted))) flags.add(c.done); for (const f of flagsOf(wanted,places.flags)) flags.delete(f.id); tell(); begin(wanted); }
 setMode('start');
 
 // The character controls live in a shadow root, so ask for the element inside it.
@@ -384,9 +449,13 @@ addEventListener('keydown',e=>{
   if (e.code==='KeyF' && near===OFF) return play.leave();
   if (e.code==='KeyF' && Object.values(RADIO).includes(near)) { touchRadio(near); return meet(null); }
   if (e.code==='KeyR' && !e.repeat && near===RADIO.off) { touchRadio(RADIO.next); return meet(null); }
+  if (e.code==='KeyR' && !e.repeat && local && chapter.mud && mode==='walk') return debug.race();
   if (e.code==='KeyF' && near===CLOSET) return ready && dress();
+  if (e.code==='KeyF' && near===LAMP) return startRace();
   if (e.code==='KeyF' && near?.does) return find(near);
   if (e.code==='KeyF' && near) { if (counting()) stats.talks[near.name] = (stats.talks[near.name] ?? 0)+1; held.clear(); talk.start(near); return meet(null); }
+  if (race.on && e.code==='Space') { e.preventDefault(); return e.repeat || jumpNow(); }
+  if (race.on && e.code in LEGS) { e.preventDefault(); return e.repeat || tapLeg(LEGS[e.code]); }
   if (isWalkKey(e.code) || e.key==='Shift') { held.add(e.key==='Shift' ? 'Shift' : e.code); if (e.key!=='Shift') e.preventDefault(); }
   else if (e.code==='KeyC') setMode('create'); else switches[e.code]?.();
 });
@@ -430,7 +499,7 @@ function tellNews(one) {
 let stepped = 0, quiet = 0, trod = [0,0], still = 0;
 // Counts what the player does outside, and shows the hint that is due, or that the journal has something new.
 function follow(delta) {
-  const step = Math.hypot(walker.x-trod[0],walker.z-trod[1]), run = held.has('Shift'); trod = [walker.x,walker.z];
+  const step = Math.hypot(walker.x-trod[0],walker.z-trod[1]), run = held.has('Shift') || race.on && taps.pace>2; trod = [walker.x,walker.z];
   if (mode!=='walk') return;
   did.home = !!stairAt(walker.x,walker.z,walker.height).home;
   // Anything longer is a way through a door, not a step.
@@ -455,25 +524,30 @@ function frame(delta) {
   zoom += ((close ? 1 : 0)-zoom)*(1-Math.exp(-delta*5)); k = Math.max(0,Math.min(1,k+(mode==='walk' ? 1 : -1)*delta/1.7));
   if (play.busy && steer(held).some(Boolean)) play.leave();
   // Whoever is on a swing or at the carpet is moved by play.js until they are done.
-  const busy = play.step(delta,walker,{ height:innerHeight*ratio,wind:flowUniforms.flowWind.value }), way = talk.person || busy || crossing ? [0,0] : steer(held);
+  const busy = play.step(delta,walker,{ height:innerHeight*ratio,wind:flowUniforms.flowWind.value }), way = talk.person || busy || crossing || race.waiting ? [0,0] : race.on && taps.pace>0.3 ? [0.7*steer(held)[0],1] : steer(held);
   if (busy?.heading!==undefined) walker.heading = turnTo(walker.heading,busy.heading,delta*6);
   tool = hold(hero,tool,busy?.act?.beat===undefined ? null : 'beat');
   if (talk.person && mode==='walk') { const at = folk.where(talk.person); walker.heading = turnTo(walker.heading,Math.atan2(walker.x-at.x,walker.z-at.z),delta*5); }
-  if (crossing) cross(delta); else if (mode==='walk') { if (k>0.35 && !busy) stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift'),solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : YARD }); }
+  if (crossing) cross(delta); else if (mode==='walk') { if (k>0.35 && !busy) { walker.grip = race.on ? taps.grip : undefined; stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift') && !race.on,pace:race.on && taps.pace>0.3 ? taps.pace : undefined,solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : yard }); } if (ready) race.step(delta,walker); }
   else { const front = (indoors ? WARDROBE.heading : Math.PI)+turn; walker.speed = 0; walker.heading = drag ? front : turnTo(walker.heading,front,delta*9); }
   // While building, everything happens around the spot the editor looks at.
   const building = mode==='build', starting = mode==='start', away = building || starting, spot = building ? builder.spot : starting ? { x:0,z:-2 } : walker, stairs = away ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
   if (drag || way.some(Boolean) || mode!=='walk') glance = null;
   if (glance) { yaw = turnTo(yaw,glance.yaw,delta*4); pitch += (glance.pitch-pitch)*(1-Math.exp(-delta*7)); if (Math.abs(turnTo(yaw,glance.yaw,Infinity)-yaw)+Math.abs(glance.pitch-pitch)<0.01) glance = null; }
-  if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
+  // In the race the way is known: whoever steers nowhere is led along the nearer one.
+  if (race.on && mode==='walk' && !drag && !steer(held)[0]) { const [x,z] = onward(walker).aim; yaw = turnTo(yaw,Math.atan2(walker.x-x,walker.z-z),delta*2.5); }
+  else if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   hero.root.visible = !away && (mode==='create' || stairs.close<0.81); if (flat) { flat.root.visible = !!stairs.home; flat.radio.visible = story.has('radio_home'); }
-  if (mode==='walk' && !talk.person && !crossing) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && (switchAt(walker,yaw) || radioNow(yaw) || pinupAt(walker,yaw) || !flat.bath.busy && washAt(walker,yaw,flat.bath.dirty) || closetAt(walker,yaw) && choosy(owned(own,flags)) && CLOSET) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
-  hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
+  if (mode==='walk' && !talk.person && !crossing) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && (switchAt(walker,yaw) || radioNow(yaw) || pinupAt(walker,yaw) || !flat.bath.busy && washAt(walker,yaw,flat.bath.dirty) || closetAt(walker,yaw) && choosy(owned(own,flags)) && CLOSET) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : race.on ? null : waits() ? LAMP : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
+  hero.root.position.set(walker.x,Math.max(stairs.height,sill(walker.x,walker.z)),walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   hero.advance(delta,{ speed:walker.speed,act:busy?.act });
+  // The legs meet the taps: there are always two whole strides to go back by.
+  if (race.on && mode==='walk' && !race.waiting) { hero.root.position.y += taps.high ?? 0; if (!taps.clock) sound.song.start(); else if (sound.song.at!==null) taps.follow(sound.song.at); const shift = taps.step(delta,walker.speed,puddleAhead(walker,cleared)?.left); if (Math.abs(shift)>1e-4) hero.pose({ ...hero.motion,phase:hero.motion.phase+2+shift }); }
+  runRace(delta);
   follow(delta); pillowcase(story.has('pillowcase_told'),walker);
   // Two steps in every stride.
   const foot = Math.floor(hero.motion.phase*2);
-  if (foot!==stepped) {
+  if (foot!==stepped && taps.high===null) {
     stepped = foot;
     if (walker.speed>0.3) sound.foot(stairs.home ? 'floor' : stairs.height>0 ? 'stone' : footing(district.ground(walker.x,walker.z),district.leafy(walker.x,walker.z),light.air.snow),walker.speed);
   }
@@ -484,8 +558,8 @@ function frame(delta) {
   // From beside the carpet, swaying a little.
   else if (starting) { eye.set(17+(calm.matches ? 0 : 1.2*Math.sin(flow.now.value*0.09)),2.2,21); aim.set(-24,8,-20); camera.fov = flight ? travel(42) : 42; focus = eye.distanceTo(aim); }
   else if (k>0) {
-    const view = chase(busy?.k ? { x:walker.x+(busy.rest[0]-walker.x)*busy.k,z:walker.z+(busy.rest[1]-walker.z)*busy.k } : walker,yaw,pitch,3.3,district.solids,hero.value.height/176,stairs), t = glide(k); a.set(...view.eye); b.set(...view.target);
-    eye.lerp(a,t); aim.lerp(b,t); camera.fov = 30+(18+22*stairs.close)*t; focus = focus+(a.distanceTo(b)-focus)*t;
+    const view = chase(busy?.k ? { x:walker.x+(busy.rest[0]-walker.x)*busy.k,z:walker.z+(busy.rest[1]-walker.z)*busy.k } : walker,yaw,pitch+0.04*aloft,3.3+1.4*aloft,district.solids,hero.value.height/176,stairs), t = glide(k); a.set(...view.eye); b.set(...view.target); b.y -= 0.7*aloft;
+    eye.lerp(a,t); aim.lerp(b,t); camera.fov = 30+(18+22*stairs.close+12*rush)*t; focus = focus+(a.distanceTo(b)-focus)*t;
     frameTalk(delta);
     if (cut) {
       const t = glide(cut); eye.lerp(a.set(...shot.eye).add(face),t); aim.lerp(b.set(...shot.target).add(face),t); camera.fov += (28-camera.fov)*t; focus += (a.distanceTo(face)-focus)*t;
@@ -495,7 +569,7 @@ function frame(delta) {
     }
   } else { camera.fov = flight ? travel(view) : view; focus = eye.distanceTo(aim); }
   if (!stairs.inside && !away) eye.y = Math.min(eye.y,porchCeiling(eye.x,eye.z));
-  camera.updateProjectionMatrix(); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
+  camera.updateProjectionMatrix(); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld(); showWay();
   // A neighbour is a hundred thousand triangles, so only those in view (or just outside, for their shadow) are drawn, and none from the flat, which looks the other way.
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for (const one of folk.all.values()) {
@@ -520,7 +594,7 @@ function frame(delta) {
 addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ăi! Unde te-ai dus?' : TITLE; });
 
 // For looking around from the console and for checks.
-window.raion = { renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,fly,get flight() { return flight; },get flat() { return flat; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
+window.raion = { renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,fly,race:startRace,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
 let last = 0, frames = 0, since = 0, worked = 0, asking = false, capped = false;
 // To save the battery some browsers draw only 30 times a second, and fewer pixels do not help against that. If frames come no faster while nothing is drawn, it is not the drawing.
 async function drawLess() {
