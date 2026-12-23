@@ -21,7 +21,9 @@ export function mixOf({ rain,snow,storm },dusk,gust) {
     dull:snow ? 9000*(1-0.8*snow) : 9000,crow:4*day*(1-0.75*rain)*(1-storm),sparrow:5*day*dry*(1-0.6*snow),pigeon:1.5*day*dry*(1-snow) };
 }
 // High frequencies die away first behind the door. Runoff at the entrance stays distinct. The yard steps back while someone talks: even a storm stays under the voices.
-export function shelter(cover,talking) {
+export function shelter(cover,talking,home) {
+  // Two more walls and shut windows: at home the street is a murmur, and no runoff is near.
+  if (home) return { cutoff:600,level:talking ? 0.03 : 0.08,gutter:1 };
   return { cutoff:20000*0.075**cover,level:(talking ? 0.18 : 0.5)*(1-0.53*cover),gutter:1+0.42*cover };
 }
 // What a foot lands on, from the plan of the ground [asphalt, worn earth, concrete].
@@ -204,15 +206,15 @@ export function createSound(doors,failing) {
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
-    step(delta,{ camera,title,talking,cover = 0,echo:hollow = true,air,dusk,gust,strikes,trolley,power }) {
+    step(delta,{ camera,title,talking,cover = 0,home = false,air,dusk,gust,strikes,trolley,power }) {
       if (ctx?.state!=='running') { struck = strikes; return; }
       if (strikes!==struck) { struck = strikes; thunder(); }
       const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
       // Firefox has no other way to turn the listener.
       l.setPosition(ear.x,ear.y,ear.z); l.setOrientation(-e[8],-e[9],-e[10],e[4],e[5],e[6]);
       if ((wait -= delta)>0) return; wait += 0.1;
-      const mix = mixOf(air,dusk,gust), room = shelter(cover,talking);
-      ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level*(title ? 0.4 : 1),0.3); ease(echo.gain,hollow ? 0.23*cover : 0,0.08);
+      const mix = mixOf(air,dusk,gust), room = shelter(cover,talking,home);
+      ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level*(title ? 0.4 : 1),0.3); ease(echo.gain,home ? 0 : 0.23*cover,0.08);
       mix.gutter *= room.gutter;
       // With the power gone the radio stops, the relays drop and the hum of the city sinks.
       mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 && !title ? 0.6 : 0; mix.title = title ? 0.45 : 0;

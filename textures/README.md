@@ -1,6 +1,6 @@
 # Textures
 
-All photos are from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) and released under
+All photos but the posters are from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) and released under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain), shrunk to 512 × 512 px, or up to 2048 px for
 the hero's flat, where one stands close to them. `_nor` files are the matching normal maps.
 
@@ -24,6 +24,7 @@ the hero's flat, where one stands close to them. `_nor` files are the matching n
 | `wallpaper001a.jpg`, `wallpaper001a_nor.jpg` | ambientCG [Wallpaper001A](https://ambientcg.com/view?id=Wallpaper001A) |
 | `walnut_veneer.jpg`, `walnut_veneer_nor.jpg` | [walnut_veneer](https://polyhaven.com/a/walnut_veneer) |
 | `wool_boucle.jpg`, `wool_boucle_nor.jpg` | [wool_boucle](https://polyhaven.com/a/wool_boucle) |
+| `posters.jpg` | the posters in the bedroom of flat 79: Bruce Lee, Nirvana, Backstreet Boys. **Not CC0**: scans of printed posters that belong to their owners, no licence cleared |
 | `paper-folded.jpg` | made for this game: a sheet drawn by a program, with its folds and creases |
 | `broadleaf-bough.webp`, `broadleaf-distant.webp`, `tree-bark.jpg` | cropped or rendered from [Tree Small 02](https://polyhaven.com/a/tree_small_02) |
 | `fir-bough.webp`, `fir-distant.webp` | cropped or rendered from [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) |

@@ -75,6 +75,7 @@ test('the walls soften the rain without silencing the rain or gutter',()=>{
   assert.ok(yard.level>door.level && door.level>hall.level);
   assert.ok(hall.level*air.rain>0 && hall.level*hall.gutter*air.gutter>0);
   assert.ok(hall.gutter>yard.gutter);
+  for (const talking of [false,true]) { const home = shelter(1,talking,true), stairs = shelter(1,talking); assert.ok(home.level>0 && home.level<stairs.level/2 && home.cutoff<stairs.cutoff/2 && home.gutter<stairs.gutter); }
 });
 
 test('switch back twice, stop at the grille, and descend the same stairs to the yard',()=>{
