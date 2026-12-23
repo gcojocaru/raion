@@ -2,9 +2,11 @@
 import { LANE } from './timetable.js';
 import { STAIRS, CITY, FAILING } from './power.js';
 
-const FILES = ['title','rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut'];
+const FILES = ['title','rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut','pee','splatter','tap','flush','pipes'];
 // The loops repeat after so many seconds. Their files hold a little more on both ends, so an mp3 decoder may add silence without a gap.
 const LOOPS = { rain:18,gutter:13,street:48,children:42,waltz:40,title:64 }, PAD = 0.25;
+// Water that runs only when somebody lets it, and repeats too. Where it lands: the recording, how loud and how bright.
+const RUNS = { pee:5.2,splatter:5.4,tap:3.2 }, LANDS = { water:['pee',0.4,9000],china:['splatter',0.3,9000],floor:['splatter',0.5,2600],basin:['tap',0.5,9000] };
 // Birds that are heard now and then: where one may end in the recording (or how long a piece of it to take), how far away and how high they sit.
 const BIRDS = { crow:{ ends:[0.95,2,3.2],far:[18,60],high:16,loud:0.75 },sparrow:{ piece:[2,5],of:10.6,far:[7,22],high:4,loud:0.6 },pigeon:{ ends:[2.1,4.3,6.8],far:[10,28],high:12,loud:0.3 } };
 // Sounds laid out in one file, one after the other: how many and how many seconds apart. Snow is dry leaves, slower and duller.
@@ -179,6 +181,18 @@ export function createSound(doors,failing) {
     const amp = new WaveShaperNode(ctx,{ curve:Float32Array.from({ length:257 },(_,i)=>Math.tanh((i/128-1)*7)),oversample:'2x' }); chain(amp,filter('highpass',90),filter('lowpass',2400),new GainNode(ctx,{ gain:0.13 }),out);
     for (const [at,root,long] of [[0,82.4,0.55],[0.6,82.4,0.25],[0.9,110,1.7]]) for (const [i,k] of [1,1.498,2].entries()) { const t = at+0.012*i; tone('sawtooth',[[0,root*k],[at+long,root*k]],[[0,0],[t,0],[t+0.006,0.3],[at+0.7*long,0.16],[at+long,0]],amp); }
   });
+  // Water that runs for as long as it is told to, `much` of it from 0 to 1.
+  const runs = {}, pour = awake((much,what)=>{
+    const [wanted,loud,bright] = much ? LANDS[what] : [];
+    if (wanted && !runs[wanted] && tape[wanted]) {
+      const s = new AudioBufferSourceNode(ctx,{ buffer:tape[wanted],loop:true,loopStart:PAD,loopEnd:PAD+RUNS[wanted] }), tone = filter('lowpass',bright), gain = new GainNode(ctx,{ gain:0 });
+      chain(s,tone,gain,steps); s.start(0,PAD); runs[wanted] = { tone,gain };
+    }
+    for (const name in runs) ease(runs[name].gain.gain,name===wanted ? much*loud : 0,0.03);
+    if (runs[wanted]) ease(runs[wanted].tone.frequency,bright,0.04);
+  });
+  // The chain, the lever, all the water at once, and the last of it going down with a gulp. And the hot tap: no water, only pipes that groan and knock.
+  const flush = awake(()=>once('flush',filter('lowpass',12000),{ loud:0.5,destination:steps })), groan = awake(()=>once('pipes',filter('lowpass',9000),{ loud:0.55,destination:steps }));
   // An errand ends on two notes, the chapter on a turn of a waltz.
   const done = wait => { stamp(wait); chime([[wait+0.2,784,0.8],[wait+0.36,1047,1]]); };
   const chapter = wait => { stamp(wait); chime([[0,523,0.9],[0.24,659,0.6],[0.48,784,0.6],[0.72,1047,1],[0.96,988,0.6],[1.2,880,0.6],[1.44,784,0.9],[1.68,659,0.6],[1.92,587,0.6],[2.16,523,1],[2.16,784,0.6],[2.16,1047,0.5]].map(([at,...n])=>[wait+0.35+at,...n])); };
@@ -191,17 +205,24 @@ export function createSound(doors,failing) {
   }
   // Fetches what someone may say before it is needed.
   function prepare(names) { if (on && ctx) for (const name of names) if (name) recording(name); }
-  // `list` is what to say, one after the other: [file, where, if anywhere, whether through a door], after `wait` seconds.
+  // A thought is nowhere in the room: soft, close, and a little late in each ear, as one hears oneself.
+  function inward(from) {
+    const soft = chain(from,new GainNode(ctx,{ gain:0.75 }),new BiquadFilterNode(ctx,{ type:'lowshelf',frequency:240,gain:3 }),filter('lowpass',5200)); soft.connect(out);
+    for (const [delayTime,pan,gain] of [[0.013,-0.9,0.35],[0.021,0.9,0.35],[0.09,-0.4,0.12],[0.13,0.4,0.09]]) chain(soft,new DelayNode(ctx,{ delayTime }),filter('lowpass',2200),new GainNode(ctx,{ gain }),new StereoPannerNode(ctx,{ pan }),out);
+    return soft;
+  }
+  // `list` is what to say, one after the other: [file, where, if anywhere, whether through a door, whether it is only thought], after `wait` seconds.
   async function say(list,wait = 0) {
     if (saying?.gain) { ease(saying.gain.gain,0,0.02); saying.tape.stop(ctx.currentTime+0.15); }
     const now = saying = {}; if (!list.length) return;
     wake(); if (!on || !ctx) return;
     const tapes = list.map(([name])=>recording(name));
     if (wait) { await new Promise(done=>setTimeout(done,1000*wait)); if (saying!==now) return; }
-    for (const [i,[,at,shut]] of list.entries()) {
+    for (const [i,[,at,shut,thought]] of list.entries()) {
       const buffer = await tapes[i]; if (saying!==now) return; if (!buffer) continue;
-      now.tape = new AudioBufferSourceNode(ctx,{ buffer }); now.gain = new GainNode(ctx,{ gain:voiceGain(buffer.getChannelData(0)) }); const end = at ? place(at,3) : now.gain;
-      chain(now.tape,now.gain,...(shut ? [filter('lowpass',1300)] : []),...(at ? [end] : [])).connect(out); now.tape.start();
+      now.tape = new AudioBufferSourceNode(ctx,{ buffer }); now.gain = new GainNode(ctx,{ gain:voiceGain(buffer.getChannelData(0)) }); let end = at ? place(at,3) : now.gain;
+      if (thought) end = inward(chain(now.tape,now.gain)); else chain(now.tape,now.gain,...(shut ? [filter('lowpass',1300)] : []),...(at ? [end] : [])).connect(out);
+      now.tape.start();
       await new Promise(done=>{ now.tape.onended = done; }); end.disconnect(); if (saying!==now) return;
     }
     saying = null;
@@ -210,7 +231,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) ctx?.suspend(); else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,kick,pipe,strum,key,hinge,shut,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,kick,pipe,strum,pour,flush,groan,key,hinge,shut,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },

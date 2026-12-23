@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Stock, surface } from './stock.js';
 import { FITTINGS } from './fittings.js';
 import { createCandles } from './candles.js';
+import { createBath } from './bathroom.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, TALL, HEAD, DEEP, place } from './flat-plan.js';
 
@@ -24,11 +25,14 @@ const BLOCKS = [['dining',0,0,0.475,0.3,0.717,0.745],['stool',0,0,0.17,0.17,0.4,
   ['table',0,0,0.475,0.23,0.726,0.754],['sofa',0,0.05,0.9,0.4,0.1,0.45],['sofa',0,-0.3,0.85,0.09,0.45,0.87]].map(([name,x,z,w,d,y0,y1])=>{
   const [a,b,c] = upon(name,x,z); return [[a,(y0+y1)/2,b],[c ? w : d,(y1-y0)/2-0.004,c ? d : w]];
 });
-// Shared by everything in the flat: how bright each lamp burns, how each candle does, and where the hero stands.
-const LIVE = { lights:{ value:new Float32Array(names.length) },fire:{ value:null },who:{ value:new THREE.Vector3() } };
+// Shared by everything in the flat: how bright each lamp burns, how each candle does, where the hero stands.
+const LIVE = { lights:{ value:new Float32Array(names.length) },fire:{ value:null },who:{ value:new THREE.Vector3() },
+  // The bathroom: the colour of what runs, how yellow the toilet is and how much its water moves.
+  liquid:{ value:new THREE.Vector3() },bowl:{ value:new THREE.Vector2() } };
+const BATH = names.indexOf('bath');
 
 const DECLARE = `
-  uniform float lights[${names.length}]; uniform vec4 fire[${BURNING.length}]; uniform vec3 who;
+  uniform float lights[${names.length}]; uniform vec4 fire[${BURNING.length}]; uniform vec3 who, liquid; uniform vec2 bowl;
   ${table('vec3','MID',names.map(n=>{ const [a0,a1,b0,b1] = ROOMS[n]; return [(a0+a1)/2,TALL/2,(b0+b1)/2]; }))}
   ${table('vec3','HALF',names.map(n=>{ const [a0,a1,b0,b1] = ROOMS[n]; return [(a1-a0)/2,TALL/2,(b1-b0)/2]; }))}
   ${table('vec4','LAMP',names.map(n=>LAMPS[n]))}
@@ -98,10 +102,14 @@ function materials(hung = false) {
     kitchen:inside({ ...both('beige_wall_001'),size:1.8,depth:1.2,age:`
       float line = 1.5+0.004*grain(at*7.0); if (here.y<line) { paint *= vec3(0.43,0.66,0.6); rough = 0.38; } if (abs(here.y-line)<0.012) paint *= 0.5;
       paint *= 0.9+0.14*cloud(at*2.0);` }),
-    tiled:inside({ ...both('tiles036'),size:1.5,depth:0.8,rough:0.16,age:'paint *= 0.9+0.14*cloud(at*2.0);' }),
+    tiled:inside({ ...both('tiles036'),size:1.5,depth:0.8,rough:0.16,age:`paint *= 0.9+0.14*cloud(at*2.0);
+      // Between the tiles of the bath the damp has settled, most of all above the tub.
+      if (here.z<2.0 && here.x<1.7) { float damp = 0.75*smoothstep(0.35,0.65,cloud(at*1.7+3.0))+exp(-abs(here.y-0.62)/0.09)*smoothstep(0.9,0.6,here.z); paint *= mix(vec3(1.0),vec3(0.5,0.43,0.33),smoothstep(0.97,0.78,shot.g)*min(1.0,damp)); rough += 0.25*smoothstep(0.5,0.75,cloud(at*2.6)); }` }),
     white:inside({ ...both('beige_wall_001'),size:1.8,depth:1.2,rough:0.95,age:`paint *= 0.92+0.1*cloud(at*2.0);
       // The slabs of the ceiling meet in a crack, and somebody upstairs once forgot a tap.
-      if (n3.y<-0.5) { paint *= 1.0-0.35*smoothstep(0.012,0.002,abs(here.x-4.62+0.006*grain(at*9.0))); float ring = length(here.xz-vec2(3.5,4.7))+0.14*cloud(at*5.0); paint = mix(paint,paint*vec3(0.8,0.66,0.44),0.6*smoothstep(0.42,0.36,ring)*(0.35+0.65*smoothstep(0.24,0.36,ring))); }` }),
+      if (n3.y<-0.5) { paint *= 1.0-0.35*smoothstep(0.012,0.002,abs(here.x-4.62+0.006*grain(at*9.0))); float ring = length(here.xz-vec2(3.5,4.7))+0.14*cloud(at*5.0); paint = mix(paint,paint*vec3(0.8,0.66,0.44),0.6*smoothstep(0.42,0.36,ring)*(0.35+0.65*smoothstep(0.24,0.36,ring))); }
+      // Where the pipes come down into the bath it has been wet too, and the paint blisters.
+      if (n3.x>0.5 && here.x<0.05 && here.z<1.9) { float ring = length(here.zy-vec2(0.8,2.62))+0.2*cloud(at*5.0), flake = smoothstep(0.52,0.55,cloud(at*11.0))*smoothstep(0.55,0.35,ring); paint = mix(paint,paint*vec3(0.82,0.7,0.48),0.6*smoothstep(0.56,0.48,ring)*(0.4+0.6*smoothstep(0.3,0.48,ring))); paint *= 1.0-0.3*flake; }` }),
     parquet:inside({ ...both('herringbone_parquet'),size:2.2,depth:1.5,rough:0.34,age:own+'paint *= vec3(1.75,1.3,0.85); rough += 0.3*smoothstep(0.4,0.65,cloud(here.xz*1.3));' }),
     lino:inside({ ...both('old_linoleum_flooring_01'),size:1.7,rough:0.36,age:own+'float worn = smoothstep(0.5,0.68,cloud(here.xz*1.7+4.0)); paint *= 1.0-0.25*worn; rough += 0.3*worn;' }),
     clay:inside({ ...both('patterned_terracotta_tiling'),size:1.3,rough:0.4,age:own }),
@@ -110,6 +118,14 @@ function materials(hung = false) {
     // Old brush strokes over wood: only its relief is left.
     paint:inside({ hung,normal:'walnut_veneer_nor.jpg',size:0.9,depth:0.7,rough:0.42,age:'paint *= 0.9+0.14*cloud(at*5.0);' }),
     enamel:inside({ rough:0.14,age:'paint *= 0.95+0.07*cloud(at*3.0);' }),
+    // Cast iron under old enamel: a run of rust from the overflow to the drain, and it is dull where people sit.
+    iron:inside({ rough:0.13,age:`paint *= 0.94+0.08*cloud(at*3.0); if (here.y<0.55 && n3.y>-0.2) {
+      float run = smoothstep(0.03,0.004,abs(here.z-0.35+0.012*(grain(at*14.0)-0.5)))*smoothstep(0.36,0.2,here.x)+0.8*smoothstep(0.075,0.03,length(here.xz-vec2(0.26,0.35)));
+      paint = mix(paint,paint*vec3(0.72,0.47,0.25),0.75*min(1.0,run)*(0.5+0.5*cloud(at*9.0))); rough += 0.3*smoothstep(0.3,0.2,here.y); }` }),
+    // A quarter of a newspaper: a headline, two columns, and lines of letters too small to read.
+    news:inside({ rough:0.95,age:`vec2 p2 = vFace*vec2(0.11,0.15); float line = fract(p2.y/0.0042), column = step(0.006,abs(p2.x-0.055))*step(0.006,min(p2.x,0.11-p2.x)), body = step(p2.y,0.116)*step(0.006,p2.y);
+      paint = vec3(0.62,0.58,0.47)*(0.9+0.15*cloud(p2*30.0)); paint *= 1.0-0.6*body*column*step(0.4,line)*smoothstep(0.3,0.6,grain(vec2(p2.x*900.0,floor(p2.y/0.0042)*7.3)));
+      paint *= 1.0-0.8*step(0.122,p2.y)*step(p2.y,0.138)*step(0.01,min(p2.x,0.11-p2.x))*smoothstep(0.35,0.5,grain(vec2(p2.x*230.0,3.0)));` }),
     metal:inside({ hung,rough:0.3,age:'paint *= 0.8+0.3*grain(at*30.0);' }),
     cloth:inside({ ...both('rough_linen'),size:0.3,depth:1.4,rough:0.97,age:'paint *= 0.86+0.22*cloud(at*6.0);' }),
     plaid:inside({ ...both('wool_boucle'),size:0.5,depth:1.4,rough:1,age:own }),
@@ -118,7 +134,16 @@ function materials(hung = false) {
     bulb:inside({ rough:0.3,extra:true,age:'glow = paint*vec3(1.0,0.72,0.42)*vExtra.x*max(0.0,live)*lights[int(vExtra.y+0.5)];' }),
     // The flame shines through the top of the candle.
     wax:inside({ rough:0.35,age:`vec4 mine = here.z>2.9 ? CANDLE[${names.indexOf('kitchen')}] : CANDLE[${names.indexOf('living')}]; glow = fire[int(mine.w)-1].w*vec3(1.5,0.62,0.17)*exp(-34.0*max(0.0,mine.y-0.02-here.y));` }),
-    mirror:inside({ rough:0.05,age:'paint = mix(vec3(0.2,0.22,0.23),vec3(0.5,0.52,0.5),smoothstep(0.25,0.75,vFace.y*0.6+0.4*vFace.x+0.1*cloud(at*2.0))); paint *= 1.0-0.4*smoothstep(0.46,0.5,max(abs(vFace.x-0.5),abs(vFace.y-0.5)));' }),
+    // The mirror over the basin shows the walls of the bath, worked out like its light, and somebody in front of it, vaguely: the silver has gone blind at the edges.
+    mirror:inside({ rough:0.05,age:`{
+      vec3 r = reflect(normalize(vSpot-cameraPosition)*vec3(1.0,1.0,-1.0),n3), k = (sign(r)*HALF[${BATH}]-(here-MID[${BATH}]))/(r+vec3(1e-5)); float far = min(k.x,min(k.y,k.z)); vec3 hit = here+r*far, l = LAMP[${BATH}].xyz-hit;
+      bool side = k.x<=far; vec2 q = (side ? hit.zy : hit.xy)/0.15; float gap = max(abs(fract(q.x)-0.5),abs(fract(q.y)-0.5));
+      vec3 back = hit.y>1.5 ? vec3(0.62,0.68,0.68) : (hit.y>1.35 ? vec3(0.2,0.36,0.45) : vec3(0.5,0.53,0.52))*(1.0-0.45*smoothstep(0.45,0.49,gap));
+      if (side && r.x>0.0 && hit.z>0.95 && hit.y<2.05) back = hit.z<1.02 || hit.y>1.98 ? vec3(0.66,0.62,0.54) : vec3(0.1,0.075,0.05);
+      vec2 way = r.xz*far; float t = clamp(dot(who.xy-here.xz,way)/max(dot(way,way),1e-4),0.0,1.0), tall = here.y+r.y*far*t;
+      back = mix(mix(vec3(0.05,0.052,0.06),vec3(0.34,0.22,0.15),smoothstep(1.4,1.48,tall)),back,seen(here,hit));
+      float worn = smoothstep(0.36,0.5,max(abs(vFace.x-0.5),abs(vFace.y-0.5))+0.12*cloud(at*14.0)-0.04), on = max(0.0,live)*lights[${BATH}];
+      glow = back*(on*vec3(1.0,0.66,0.35)*mix(1.15,0.7,dusk)/(0.7+0.5*dot(l,l))+0.02*mix(vec3(1.0),vec3(0.05,0.07,0.1),dusk)+0.05*max(0.0,live)*lights[0])*(1.0-0.75*worn)*(0.85+0.2*cloud(at*3.0)); paint = mix(vec3(0.02),vec3(0.1,0.085,0.06),worn); }` }),
     // Posters out of magazines, side by side in one photo. extra: which one, its width and height. They were folded in four, and the sun has been at them.
     poster:inside({ map:'posters.jpg',strength:0,rough:0.42,extra:true,age:`
       vec2 size = vExtra.yz, spot2 = vFace*size, rim = min(spot2,size-spot2), pic = clamp((spot2-0.009)/(size-0.018),0.002,0.998), fold = spot2-size*0.5; vec3 paper = vec3(0.74,0.7,0.6);
@@ -133,14 +158,14 @@ function materials(hung = false) {
   };
 }
 
-export function buildFlat() {
+export function buildFlat(heard) {
   const group = new THREE.Group(), s = new Stock(materials(),FITTINGS), own = new Stock(materials(true)).at(-0.51,0.045), white = '#ddd8ca', wood = '#7a4426', grey = '#c2c8c6';
   const at = (a,b,turn = 0,y = 0) => { const [x,z] = place(a,b); return s.at(x,z,turn,HOME.height+y); };
   // A saucer, the candle and its wick. The flame is in candles.js.
   const candle = room => { const [,x,z,y] = STANDS[room]; s.add('tube','enamel',[x,y+0.004,z],[0.09,0.008,0.09],white); s.add('cone','enamel',[x,y+0.01,z],[0.14,0.012,0.14],white,[Math.PI,0,0]); s.add('candle','wax',[x,y+0.014,z],[1,1,1],'#e6dcc0'); s.bar('paint',[x,y+0.142,z],[x+0.001,y+0.157,z],0.003,'#1c1815'); };
 
   // The shell: papered walls, floors, the ceiling, skirting.
-  const walls = { hall:['embossed','#c9ae84'],store:['white','#ffffff'],bath:['white','#dfe9ea'],kitchen:['kitchen','#ffffff'],living:['damask','#dcbd88'],bedroom:['damask','#b4c0c0'] };
+  const walls = { hall:['embossed','#c9ae84'],store:['white','#ffffff'],bath:['white','#c3d6d8'],kitchen:['kitchen','#ffffff'],living:['damask','#dcbd88'],bedroom:['damask','#b4c0c0'] };
   for (const { room,a,b,y } of WALLS) at((a[0]+a[1])/2,(b[0]+b[1])/2).box(walls[room][0],[0,(y[0]+y[1])/2,0],[a[1]-a[0],y[1]-y[0],b[1]-b[0]],walls[room][1]);
   const floors = { hall:'lino',store:'lino',bath:'clay',kitchen:'lino',living:'parquet',bedroom:'parquet' };
   for (const [room,[a0,a1,b0,b1]] of Object.entries(ROOMS)) {
@@ -152,8 +177,8 @@ export function buildFlat() {
     const pa = across ? (a[0]<a0 ? a0+0.008 : a1-0.008) : (a[0]+a[1])/2, pb = across ? (b[0]+b[1])/2 : b[0]<b0 ? b0+0.008 : b1-0.008;
     at(pa,pb).box('paint',[0,0.035,0],across ? [0.018,0.07,b[1]-b[0]] : [a[1]-a[0],0.07,0.018],'#6e4527');
   }
-  // White tiles, a finger thick: around the bath up to the shoulder, and over the stove and the sink.
-  for (const { room,a,b,y } of WALLS) if (room==='bath' && !y[0]) at((a[0]+a[1])/2,(b[0]+b[1])/2).box('tiled',[0,0.75,0],[a[1]-a[0]+0.016,1.5,b[1]-b[0]+0.016],grey);
+  // White tiles, a finger thick: around the bath up to the shoulder, with a blue row on top, and over the stove and the sink.
+  for (const { room,a,b,y } of WALLS) if (room==='bath' && !y[0]) for (const [y,h,tone] of [[0.675,1.35,grey],[1.425,0.15,'#6f9db3']]) at((a[0]+a[1])/2,(b[0]+b[1])/2).box('tiled',[0,y,0],[a[1]-a[0]+0.016,h,b[1]-b[0]+0.016],tone);
   at(0,4.1).box('tiled',[0,1.2,0],[0.016,0.6,1.2],grey);
   // Door frames, and the doors themselves standing open against the wall.
   for (const [a0,a1,b0,b1,,top] of DOORS) if (top===HEAD) {
@@ -214,19 +239,69 @@ export function buildFlat() {
   at(1.62,2.4,Math.PI/2); for (const e of [-1,1]) { s.box('paint',[e*0.2,2.35,0.085],[0.38,0.44,0.03],white); s.add('ball','metal',[e*0.05,2.3,0.11],[0.025,0.025,0.025],'#8b8578'); }
 
   const polish = (p,size,tone = wood,turn) => s.box('polish',p,size,tone,turn), knob = (x,y,z) => s.add('ball','metal',[x,y,z],[0.026,0.026,0.026],'#c0a35c');
+  const steel = '#80837f', chrome = '#b4b4ad';
+  // A pair of taps `wide` apart: a cross on each, hot on the left.
+  const taps = (y,z,wide) => { for (const e of [-1,1]) {
+    s.bar('metal',[e*wide,y,z],[e*(wide+0.06),y,z],0.026,steel,'tube'); for (const t of [0.5,0.5+Math.PI/2]) s.bar('enamel',[e*(wide+0.065),y-0.036*Math.sin(t),z-0.036*Math.cos(t)],[e*(wide+0.065),y+0.036*Math.sin(t),z+0.036*Math.cos(t)],0.016,white,'tube');
+    s.bar('enamel',[e*(wide+0.057),y,z],[e*(wide+0.077),y,z],0.024,e<0 ? '#a8392b' : '#2f5f86','tube');
+  } s.bar('metal',[-wide-0.005,y,z],[wide+0.005,y,z],0.034,steel,'tube'); };
+  // The mixer on a wall: two pipes out of the tiles and a long spout that swings.
+  const mixer = (y,wall) => { const z = wall+0.067; taps(y,z,0.075);
+    for (const e of [-1,1]) { s.bar('metal',[e*0.075,y,wall],[e*0.075,y,wall+0.01],0.06,steel,'tube'); s.bar('metal',[e*0.075,y,wall+0.002],[e*0.075,y,z],0.026,steel,'tube'); s.bar('metal',[e*0.075,y,wall+0.037],[e*0.075,y,wall+0.054],0.04,steel,'thin'); }
+    s.bar('metal',[0,y,z],[0,y,z+0.035],0.03,steel,'thin'); s.add('spout','metal',[0,y,z+0.02],[1,1,1],steel); s.bar('metal',[0,y+0.012,z+0.24],[0,y-0.01,z+0.241],0.025,steel,'tube');
+  };
+  // A pipe through points of the plan [a, height, b], with a joint at every bend.
+  const pipe = (thick,tone,...points) => { at(0,0); points.forEach(([a,y,b],i)=>{ if (i) s.bar('paint',[points[i-1][0],points[i-1][1],-points[i-1][2]],[a,y,-b],thick,tone,'tube'); if (i && i<points.length-1) s.add('ball','paint',[a,y,-b],[thick*1.35,thick*1.35,thick*1.35],tone); }); };
+  const drain = (y,z,r = 0.05) => { s.add('tube','metal',[0,y,z],[r*1.4,0.004,r*1.4],chrome); s.add('tube','metal',[0,y+0.002,z],[r,0.004,r],'#1f1e1c'); for (const t of [0,Math.PI/2]) s.box('metal',[0,y+0.004,z],[r,0.004,0.006],chrome,[0,t,0]); };
   const DRAW = {
     coats() { polish([0,1.72,-0.11],[1.1,0.12,0.025]); polish([0,1.96,0],[1.1,0.02,0.26]); for (const x of [-0.36,-0.02,0.33]) s.add('ball','metal',[x,1.71,-0.07],[0.03,0.03,0.05],'#8b8578');
       s.add('cone','cloth',[-0.36,1.12,-0.01],[0.34,1.0,0.2],'#3a3430'); for (const e of [-1,1]) s.add('tube','cloth',[-0.36+e*0.13,1.27,0],[0.09,0.58,0.1],'#3a3430',[0,0,e*0.09]); },
     tub() {
-      s.box('enamel',[0,0.3,0.335],[1.58,0.52,0.02],'#d6d8d2'); for (const [x,z,w,d] of [[0,0.31,1.6,0.08],[0,-0.31,1.6,0.08],[-0.75,0,0.1,0.7],[0.75,0,0.1,0.7]]) s.box('enamel',[x,0.57,z],[w,0.06,d],'#e4e4dc'); s.box('enamel',[0,0.2,0],[1.44,0.04,0.58],'#c9c8bb'); for (const e of [-1,1]) { s.box('enamel',[0,0.38,e*0.275],[1.44,0.36,0.02],'#dcdcd3'); s.box('enamel',[e*0.71,0.38,0],[0.02,0.36,0.58],'#dcdcd3'); }
-      s.bar('metal',[-0.72,0.86,-0.3],[-0.72,0.86,0.02],0.03,'#a9a9a2','tube'); s.bar('metal',[-0.72,0.86,-0.3],[-0.72,1.9,-0.31],0.018,'#a9a9a2'); s.add('cone','metal',[-0.66,1.92,-0.25],[0.1,0.05,0.1],'#a9a9a2',[0.5,0,0]);
+      const one = [1,1,1], tone = '#e6e5dc'; s.add('tub','iron',[0,0,0],one,tone); for (const x of [-0.5,0.5]) for (const z of [-0.17,0.17]) s.add('foot','paint',[x,0,z],one,'#b9b4a4');
+      // The end with the drain is the one by the pipes: the overflow, the drain, its plug on a chain, and the trap below.
+      const [a,b] = THINGS.tub, end = 0.26; at(end,b); drain(0.186,0,0.05); at(0.09,b,Math.PI/2).bar('metal',[0,0.46,0],[0,0.462,0.02],0.07,chrome,'tube'); s.add('ball','metal',[0,0.463,0.021],[0.02,0.02,0.01],steel);
+      for (let k=0;k<13;k++) s.add('ball','metal',[0.004*Math.sin(k*2.1),0.44-0.0195*k,0.028+0.0062*k],[0.006,0.012,0.006],steel); s.add('tube','paint',[0.035,0.2,0.13],[0.045,0.018,0.045],'#25231f');
+      pipe(0.05,'#4a4843',[end,0.16,b],[end,0.07,b],[0.1,0.06,b+0.2],[0.09,0.06,0.8]);
+      // The mixer over it, with the hose of the shower going up to its hook.
+      at(0,b,Math.PI/2); mixer(0.84,0.008); s.bar('metal',[0,0.84,0.075],[0,0.8,0.075],0.022,steel,'tube'); s.add('shower','metal',[0,0.8,0.075],one,'#9a9b96');
+      s.box('metal',[0.17,1.8,0.02],[0.03,0.06,0.03],steel); s.bar('metal',[0.17,1.78,0.12],[0.17,1.87,0.1],0.022,steel,'tube'); s.bar('metal',[0.17,1.8,0.02],[0.17,1.805,0.115],0.014,steel); s.bar('metal',[0.17,1.86,0.1],[0.17,1.92,0.135],0.018,steel,'tube'); s.add('cone','metal',[0.17,1.915,0.155],[0.085,0.035,0.085],chrome,[0.75,0,0]);
+      // The rail for towels, a bend of the hot pipe itself.
+      at(1.592,0.42,-Math.PI/2).add('rail','paint',[0,1.15,0],one,'#cfc9b8'); for (const [x,y] of [[-0.2,1.15],[0.2,1.51]]) s.bar('metal',[x,y,0],[x,y,0.012],0.055,steel,'tube');
     },
-    toilet() { s.add('cone','enamel',[0,0.2,0.06],[0.3,0.4,0.4],'#e2e2da',[Math.PI,0,0]); s.add('tube','enamel',[0,0.39,0.08],[0.36,0.04,0.44],'#e2e2da'); s.add('ring','polish',[0,0.42,0.08],[0.38,0.46,0.1],'#5a3320',[Math.PI/2,0,0]); s.add('tube','mirror',[0,0.409,0.08],[0.2,0.01,0.26]);
-      s.box('enamel',[0,1.95,-0.22],[0.42,0.3,0.17],'#d9d9d0'); s.bar('paint',[0,1.8,-0.24],[0,0.4,-0.2],0.045,'#c9c4b4','tube'); s.bar('metal',[0.17,1.86,-0.14],[0.17,1.2,-0.14],0.006,'#8b8578'); s.add('ball','polish',[0.17,1.17,-0.14],[0.03,0.06,0.03],'#5a3320'); },
-    basin() { s.box('enamel',[0,0.8,0],[0.5,0.13,0.38],'#e4e4dc'); s.box('enamel',[0,0.862,0.02],[0.38,0.01,0.25],'#b9bbb2'); s.bar('metal',[0,0.74,0],[0,0.2,-0.1],0.045,'#8b8578','tube'); s.bar('metal',[0,0.88,-0.15],[0,1.0,-0.15],0.025,'#a9a9a2','tube'); s.bar('metal',[0,0.99,-0.15],[0,0.97,0],0.022,'#a9a9a2','tube');
-      s.box('mirror',[0,1.5,-0.175],[0.4,0.5,0.01]); s.box('paint',[0,1.2,-0.12],[0.46,0.015,0.12],white); },
+    toilet() {
+      const one = [1,1,1], china = '#e9e8df'; s.add('pan','enamel',[0,0,0],one,china); s.add('horn','enamel',[0,0.35,-0.15],[1,1,1],china); s.add('elbow','paint',[0,0,0],one,'#cdc7b6');
+      for (const e of [-1,1]) { s.add('ball','metal',[e*0.095,0.018,0.03],[0.02,0.016,0.02],'#8b6a45'); s.add('tube','metal',[e*0.06,0.408,-0.165],[0.026,0.012,0.026],steel); }
+      // The cistern: painted cast iron on two brackets, its lever, and the pipe down.
+      s.add('tank','paint',[0,1.95,-0.215],one,'#d6d3c6'); for (const e of [-1,1]) { s.bar('paint',[e*0.13,1.79,-0.3],[e*0.13,1.79,-0.14],0.016,'#8f897a'); s.bar('paint',[e*0.13,1.66,-0.3],[e*0.13,1.785,-0.16],0.012,'#8f897a'); }
+      s.bar('paint',[0,1.8,-0.245],[0,0.61,-0.245],0.04,'#cdc7b6','tube'); s.bar('metal',[0,1.8,-0.245],[0,1.765,-0.245],0.055,'#8d7a4c','thin'); s.bar('metal',[0,0.64,-0.245],[0,0.61,-0.245],0.052,'#8d7a4c','thin'); s.bar('metal',[0,1.2,-0.3],[0,1.2,-0.24],0.012,steel); s.bar('metal',[0,1.19,-0.245],[0,1.21,-0.245],0.046,steel,'tube');
+      s.bar('metal',[0.17,2.03,-0.2],[0.255,2.0,-0.2],0.012,steel); s.add('ball','metal',[0.17,2.03,-0.2],[0.03,0.03,0.03],steel);
+      // The squares of newspaper on their nail.
+      at(0.5,1.9,0,1.02); for (let k=0;k<4;k++) s.box('news',[0.004*Math.sin(k*2.3),-0.002*k,0.012+0.0022*k],[0.11,0.15,0.0012],undefined,[-0.03*k*0.4,0,0.05*Math.sin(k*1.9)]); s.bar('metal',[0,0.062,0.006],[0,0.068,0.032],0.004,steel); s.add('ball','metal',[0,0.068,0.032],[0.009,0.009,0.004],steel);
+      // What runs down the corner between the bath and the toilet: the cast iron stack with its sockets, the cold and the hot pipe, and where all of them go.
+      const old = '#c4bda9', way = [0.075,0.83]; at(...way).bar('paint',[0,0,0],[0,TALL,0],0.11,old,'tube'); for (const y of [0.42,1.72]) { s.bar('paint',[0,y,0],[0,y+0.1,0],0.142,old,'tube'); s.bar('paint',[0,y+0.1,0],[0,y+0.108,0],0.13,'#8f8878','tube'); }
+      pipe(0.1,old,[0.09,0.2,1.3],[0.075,0.16,0.86]); at(0.1,1.3,Math.PI/2).bar('enamel',[0,0.2,0],[0,0.205,0.1],0.115,china,'tube');
+      for (const [i,b] of [0.95,1.02].entries()) { pipe(0.027,old,[0.035,0,b],[0.035,TALL,b]); at(0.035,b,Math.PI/2).bar('metal',[0,0.66,0],[0,0.72,0],0.042,'#a08a55','thin'); s.bar('metal',[0,0.69,0],[0,0.69,0.045],0.016,'#a08a55'); s.box('metal',[0,0.69,0.05],[0.06,0.014,0.008],i ? '#8c2a1c' : '#2f5f86'); }
+      pipe(0.02,old,[0.035,0.82,0.95],[0.024,0.835,0.42]); pipe(0.02,old,[0.035,0.86,1.02],[0.024,0.875,0.28]);
+      pipe(0.02,old,[0.035,0.3,0.95],[0.026,0.3,1.875],[1.02,0.3,1.875],[1.02,0.42,1.875]); pipe(0.02,old,[0.035,0.35,1.02],[0.026,0.35,1.875],[1.14,0.35,1.875],[1.14,0.42,1.875]); pipe(0.016,old,[0.035,1.62,0.95],[0.03,1.62,1.12],[0.06,1.8,1.16]);
+      // The air goes out through a grate under the ceiling.
+      at(0,1.05,Math.PI/2).box('paint',[0,2.42,0.006],[0.2,0.17,0.012],white); for (let k=0;k<7;k++) s.box('enamel',[0,2.36+0.02*k,0.0125],[0.15,0.009,0.002],'#1b1a18');
+    },
+    basin() {
+      const one = [1,1,1], china = '#e9e8df', y = 0.85; s.add('basin','enamel',[0,y,0],one,china); drain(y-0.129,0.025,0.032);
+      for (const e of [-1,1]) { s.bar('paint',[e*0.15,y-0.085,-0.188],[e*0.15,y-0.085,-0.1],0.018,'#b9b4a4'); s.bar('paint',[e*0.15,y-0.2,-0.188],[e*0.15,y-0.09,-0.1],0.014,'#b9b4a4'); }
+      // The mixer stands on its back, two hoses reach it from below, and the trap is plastic.
+      s.bar('metal',[0,y-0.004,-0.14],[0,y+0.012,-0.14],0.05,steel,'tube'); s.bar('metal',[0,y,-0.14],[0,y+0.055,-0.14],0.034,steel,'tube'); taps(y+0.055,-0.14,0.045);
+      s.bar('metal',[0,y+0.055,-0.14],[0,y+0.1,-0.115],0.024,steel,'tube'); s.bar('metal',[0,y+0.1,-0.115],[0,y+0.095,0.026],0.02,steel,'tube'); s.add('ball','metal',[0,y+0.1,-0.115],[0.026,0.026,0.026],steel); s.bar('metal',[0,y+0.1,0.03],[0,y+0.066,0.03],0.024,steel,'tube');
+      for (const e of [-1,1]) s.bar('metal',[e*0.06,0.42,-0.165],[e*0.02,y-0.1,-0.14],0.013,'#8b8f8b','tube');
+      s.bar('enamel',[0,y-0.19,-0.0],[0,y-0.3,0],0.036,white,'tube'); s.bar('enamel',[0,y-0.29,0],[0,y-0.41,0],0.07,white,'tube'); s.bar('enamel',[0,y-0.31,0],[0,y-0.31,-0.19],0.034,white,'tube'); s.bar('enamel',[0,y-0.31,-0.176],[0,y-0.31,-0.19],0.06,white,'tube');
+      // A piece of soap. Over it a glass shelf with a mug and a toothbrush, and the mirror in its clips.
+      s.add('soap','enamel',[0.17,y+0.012,-0.125],one,'#a9825a');
+      s.box('ribbed',[0,1.2,-0.115],[0.46,0.006,0.12],'#b4cbc4'); s.box('ribbed',[0,1.2,-0.055],[0.46,0.006,0.003],'#7fa596'); for (const e of [-1,1]) { s.box('metal',[e*0.19,1.194,-0.15],[0.014,0.012,0.07],chrome); s.box('metal',[e*0.19,1.2,-0.18],[0.02,0.05,0.008],chrome); }
+      s.add('mug','enamel',[0.14,1.203,-0.115],one,'#e4e3da'); s.add('ring','enamel',[0.14,1.25,-0.075],[0.05,0.05,0.03],'#e4e3da',[0,Math.PI/2,0]); s.bar('enamel',[0.15,1.215,-0.105],[0.108,1.375,-0.13],0.007,'#b8362a'); s.box('enamel',[0.111,1.366,-0.12],[0.009,0.026,0.014],'#e8e6dc',[0,0,0.24]);
+      s.box('mirror',[0,1.53,-0.178],[0.4,0.52,0.006]); for (const e of [-1,1]) for (const y of [1.272,1.788]) s.box('metal',[e*0.12,y,-0.177],[0.025,0.018,0.013],chrome);
+    },
     stove() {
-      const one = [1,1,1], iron = '#23211f', chrome = '#b4b4ad', cream = '#e4e3da', front = Math.PI/2;
+      const one = [1,1,1], iron = '#23211f', cream = '#e4e3da', front = Math.PI/2;
       for (const x of [-0.21,0.21]) for (const z of [-0.23,0.22]) s.add('tube','metal',[x,0.03,z],[0.035,0.06,0.035],iron);
       s.add('body','enamel',[0,0.425,-0.005],one,'#e0dfd6'); s.add('hob','enamel',[0,0.85,-0.005],one,cream);
       s.add('panel','enamel',[0,0.755,0.27],one,'#d2d1c6'); s.add('oven','enamel',[0,0.475,0.28],one,cream); s.add('drawer','enamel',[0,0.17,0.28],one,cream);
@@ -246,18 +321,12 @@ export function buildFlat() {
       s.bar('paint',[0.225,0.8,-0.279],[0.225,TALL,-0.279],0.024,'#b99a3c','tube'); s.bar('metal',[0.225,1.39,-0.279],[0.225,1.46,-0.279],0.036,'#a08a55','thin'); s.bar('metal',[0.225,1.425,-0.279],[0.225,1.425,-0.235],0.02,'#a08a55','tube'); s.box('paint',[0.225,1.4,-0.235],[0.014,0.075,0.008],'#8c2a1c');
     },
     sink() {
-      const one = [1,1,1], chrome = '#b4b4ad', steel = '#80837f', body = '#d8d2bd', z = -0.205;
+      const one = [1,1,1], body = '#d8d2bd';
       // The cupboard stops short of the bowl, and only its sides reach up to the enamel.
       s.box('paint',[0,0.035,-0.02],[0.56,0.07,0.44],'#4a443a'); s.box('paint',[0,0.36,-0.01],[0.594,0.58,0.49],body); s.box('paint',[0,0.725,0.225],[0.594,0.17,0.02],body); for (const e of [-1,1]) s.box('paint',[e*0.288,0.4,-0.01],[0.018,0.82,0.49],body);
       for (const e of [-1,1]) { s.add('door','paint',[e*0.147,0.435,0.247],one,'#e0dac6'); s.bar('metal',[e*0.03,0.58,0.275],[e*0.03,0.7,0.275],0.011,chrome,'tube'); for (const y of [0.59,0.69]) s.bar('metal',[e*0.03,y,0.25],[e*0.03,y,0.276],0.009,chrome); }
-      s.add('bowl','enamel',[0,0.86,0],one,'#dfded4'); s.add('tube','metal',[0,0.687,0.03],[0.075,0.006,0.075],chrome); s.add('tube','metal',[0,0.689,0.03],[0.05,0.006,0.05],'#1f1e1c'); for (const t of [0,Math.PI/2]) s.box('metal',[0,0.692,0.03],[0.05,0.004,0.006],chrome,[0,t,0]);
-      // The mixer on the wall: two pipes out of the tiles, a cross on each, and a long spout that swings.
-      for (const e of [-1,1]) {
-        s.bar('metal',[e*0.075,1.05,-0.272],[e*0.075,1.05,-0.262],0.06,steel,'tube'); s.bar('metal',[e*0.075,1.05,-0.27],[e*0.075,1.05,z],0.026,steel,'tube'); s.bar('metal',[e*0.075,1.05,-0.235],[e*0.075,1.05,-0.218],0.04,steel,'thin');
-        s.bar('metal',[e*0.075,1.05,z],[e*0.135,1.05,z],0.026,steel,'tube'); for (const t of [0.5,0.5+Math.PI/2]) s.bar('enamel',[e*0.14,1.05-0.036*Math.sin(t),z-0.036*Math.cos(t)],[e*0.14,1.05+0.036*Math.sin(t),z+0.036*Math.cos(t)],0.016,white,'tube');
-        s.bar('enamel',[e*0.132,1.05,z],[e*0.152,1.05,z],0.024,e<0 ? '#a8392b' : '#2f5f86','tube');
-      }
-      s.bar('metal',[-0.08,1.05,z],[0.08,1.05,z],0.034,steel,'tube'); s.bar('metal',[0,1.05,z],[0,1.05,z+0.035],0.03,steel,'thin'); s.add('spout','metal',[0,1.05,z+0.02],one,steel); s.bar('metal',[0,1.062,z+0.24],[0,1.04,z+0.241],0.025,steel,'tube');
+      s.add('bowl','enamel',[0,0.86,0],one,'#dfded4'); drain(0.687,0.03);
+      mixer(1.05,-0.272);
       s.box('paint',[0,1.86,-0.12],[0.6,0.62,0.28],body); for (const e of [-1,1]) { s.add('leaf','paint',[e*0.147,1.86,0.029],one,'#e0dac6'); s.bar('metal',[e*0.03,1.6,0.057],[e*0.03,1.72,0.057],0.011,chrome,'tube'); for (const y of [1.61,1.71]) s.bar('metal',[e*0.03,y,0.03],[e*0.03,y,0.058],0.009,chrome); }
     },
     dining() { s.add('slab','paint',[0,0.731,0],[1,1,1],'#9fb3ac'); for (const e of [-1,1]) { s.box('metal',[0,0.695,e*0.25],[0.84,0.04,0.018],'#a9a9a2'); s.box('metal',[e*0.4,0.695,0],[0.018,0.04,0.5],'#a9a9a2'); } for (const x of [-0.4,0.4]) for (const z of [-0.25,0.25]) { s.bar('metal',[x*1.05,0,z*1.06],[x,0.718,z],0.028,'#a9a9a2','tube'); s.add('tube','paint',[x*1.05,0.015,z*1.06],[0.036,0.03,0.036],'#24221f'); } candle('kitchen'); },
@@ -283,18 +352,23 @@ export function buildFlat() {
     at(a,b,turn,1.35).add('plate','enamel',[0,0,0.007],[1,1,1],'#cfc8b4'); const holder = new THREE.Group(), key = new THREE.Mesh(rocker,ivory), [x,z] = place(a,b);
     holder.position.set(x,HOME.height+1.35,z); holder.rotation.y = turn; key.position.z = 0.014; holder.add(key); group.add(holder); return { room,key };
   });
+  // The bath: what runs there, the seat of the toilet, and the chain with its handle.
+  const bath = createBath(inside,LIVE,heard), links = new Stock(materials(),FITTINGS), [seatX,seatZ] = place(THINGS.toilet[0]-0.187,THINGS.toilet[1]), [chainX,chainZ] = place(THINGS.toilet[0]-0.2,THINGS.toilet[1]+0.255);
+  bath.hinge.position.set(seatX,HOME.height+0.408,seatZ); bath.hinge.rotation.set(0,Math.PI/2,0,'YXZ'); const seat = new THREE.Mesh(FITTINGS.brim(),inside({ rough:0.24,color:'#4f2c1b',age:'paint *= 0.9+0.16*cloud(at*8.0);' })); bath.hinge.add(seat);
+  links.at(chainX,chainZ,Math.PI/2); for (let k=0;k<43;k++) links.add('ring','metal',[0,1.99-0.0182*k,0],[0.012,0.025,0.012],'#8b8578',[0,k%2*Math.PI/2,0]); links.add('handle','polish',[0,1.17,0],[1,1,1],'#c98d5c'); links.build(bath.chain); group.add(bath.root);
   s.build(group); group.name = 'flat 79'; const door = own.hang(group,[HOME.door+0.51,HOME.height,HOME.near-0.045],[HOME.door,HOME.height+1.05,HOME.near-0.004],[1,2.1]);
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
   // Until a switch is touched, a room with a window is lit only after dark, the others always.
   const chosen = {}, dark = dusk => Math.max(0,Math.min(1,(dusk-0.25)/0.65)), wants = (room,dusk) => room in chosen ? +chosen[room] : LOOKS[room] ? dark(dusk) : 1; let evening = 0;
   const isOn = room => wants(room,evening)>0.5;
-  return { root:group,door,isOn,flip(room) { chosen[room] = !isOn(room); },
+  return { root:group,door,bath,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
-    step(delta,{ dusk,power,walker,camera,calm }) {
+    step(delta,{ dusk,power,walker,camera,calm,yaw,pitch }) {
       evening = dusk; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
       // A bulb warms up and cools down, faster than one can follow but not at once.
       names.forEach((name,i)=>{ lights[i] += (wants(name==='store' ? 'hall' : name,dusk)-lights[i])*(1-Math.exp(-delta*22)); });
       for (const { room,key } of rockers) key.rotation.x += ((isOn(room) ? 0.2 : -0.2)-key.rotation.x)*(1-Math.exp(-delta*40));
+      bath.step(delta,{ walker,yaw,pitch });
       return candles.step(delta,{ dusk,live:power[ENTRY.line],walker,camera,calm });
     } };
 }

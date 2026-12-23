@@ -43,5 +43,17 @@ export default {
   "me: A murit anu’ trecut, la douăzeci și șapte. La noi la vîrsta asta abia te lasă mama fără căciulă.": "gind-a-murit-anu-trecut-la-douazeci-si-sapt.mp3",
   "me: Avea bani, slavă și America, și tăt i-a fost urît. Tu măcar știi de ce ți-i urît.": "gind-avea-bani-slava-si-america-si-tat-i-a.mp3",
   "me: L-ai pus ca să le placă la fete. Fete n-au venit. Băieții au rămas.": "gind-l-ai-pus-ca-sa-le-placa-la-fete-fete-n.mp3",
-  "me: Pantaloni din folie. La noi cu așa ceva se învelește peretele după calorifer.": "gind-pantaloni-din-folie-la-noi-cu-asa-ceva.mp3"
+  "me: Pantaloni din folie. La noi cu așa ceva se învelește peretele după calorifer.": "gind-pantaloni-din-folie-la-noi-cu-asa-ceva.mp3",
+  "me: Of. Aici se gîndește cel mai bine. Nimeni nu te întreabă nică.": "gind-of-aici-se-gindeste-cel-mai-bine-nimen.mp3",
+  "me: Ia uite, colacu’ l-ai ridicat. Cineva te-a crescut bine.": "gind-ia-uite-colacu-l-ai-ridicat-cineva-te.mp3",
+  "me: De la etaju’ patru se aude la fel. Ce să-i faci, blocu’ îi o familie.": "gind-de-la-etaju-patru-se-aude-la-fel-ce-sa.mp3",
+  "me: Ei, pe lîngă! Cîrpa-i sub vană, și tu știi asta.": "gind-ei-pe-linga-cirpa-i-sub-vana-si-tu-st.mp3",
+  "me: Măi, vuiește ca Nistru’ primăvara. Amu știe tăt blocu’.": "gind-mai-vuieste-ca-nistru-primavara-amu-s.mp3",
+  "me: Apă rece îi? Îi. Va să zică, astăzi ești om bogat.": "gind-apa-rece-ii-ii-va-sa-zica-astazi-esti.mp3",
+  "me: Tușește, scuipă ruginiu… Hai, măi, adu-ți aminte că ești apă.": "gind-tuseste-scuipa-ruginiu-hai-mai-adu-t.mp3",
+  "me: Mda. Te uiți în oglindă, și oglinda se uită în altă parte.": "gind-mda-te-uiti-in-oglinda-si-oglinda-se-u.mp3",
+  "me: Apă caldă? Din mai n-a mai fost. Robinetu’ roșu îi așa, pentru frumusețe.": "gind-apa-calda-din-mai-n-a-mai-fost-robinet.mp3",
+  "me: Gem țevile. Lasă, te speli cu ceainicu’, ca tătă lumea.": "gind-gem-tevile-lasa-te-speli-cu-ceainicu.mp3",
+  "me: Ia să vedem ce-a zis președintele… Da’ cui a zis, îi pe altă bucată.": "gind-ia-sa-vedem-ce-a-zis-presedintele-da-c.mp3",
+  "me: Pe verso îi horoscopu’: „Săptămîna asta vă așteaptă o ușurare.” Măi, nu minte.": "gind-pe-verso-ii-horoscopu-saptamina-asta.mp3"
 };

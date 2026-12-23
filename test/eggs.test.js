@@ -3,19 +3,20 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import places from '../world/places.js';
-import { PINUPS, pinupAt, FINDS, EGGS, IDLE, BLACKOUT, ALOUD, BEHIND, heard, eggAt, tally } from '../eggs.js';
+import { PINUPS, pinupAt, BATHROOM, washAt, FINDS, EGGS, IDLE, BLACKOUT, ALOUD, BEHIND, heard, eggAt, tally } from '../eggs.js';
 import voices from '../world/find-voices.js';
 import { fresh, rowsOf, titleOf } from '../report.js';
 import { offered } from '../talk.js';
 import { settled } from '../journal.js';
 import { pushOut } from '../world/solid.js';
-import { atDoor, POSTERS, flatSolids, place } from '../world/flat-plan.js';
+import { atDoor, POSTERS, BATHING, THINGS, switchAt, flatSolids, place } from '../world/flat-plan.js';
 import { ENTRY, stairAt } from '../world/stair-plan.js';
 import { STAIRS } from '../world/power.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
 const { pendulum,wide,billow,stroke,HIT } = await import('../world/play.js');
+const { lands,pressure } = await import('../world/bathroom.js');
 const { footprint } = await import('../world/props.js'), { block } = await import('../world/blocks.js'), { YARD } = await import('../world/district.js');
 const solids = places.props.flatMap(footprint), stock = { at() {},box() {},bar() {},add() {} };
 block({ solids,doors:[],stock },{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
@@ -45,6 +46,22 @@ test('every poster is seen from beside the bed, and never through a wall',()=>{
     // One line for every sound, or the last ones are silent.
     const { sound,says } = PINUPS[p.id]; if (sound) assert.equal(sound.length,says.length,p.id);
   }
+});
+
+test('everything in the bathroom is reached from its middle, one at a time, and never from the hall',()=>{
+  const from = (a,b,p) => { const [x,z] = place(a,b), [px,pz] = place(p.a,p.b); return [{ x,z },Math.atan2(x-px,z-pz)]; };
+  for (const p of BATHING) {
+    const [who,yaw] = from(1.1,1.1,p); assert.deepEqual(pushOut(flatSolids,who.x,who.z,0.28),[who.x,who.z]);
+    assert.equal(washAt(who,yaw,false),BATHROOM[p.id],p.id); assert.equal(washAt(who,yaw,true),BATHROOM[p.id==='toilet' ? 'flush' : p.id]); assert.equal(switchAt(who,yaw),null); assert.equal(washAt(...from(2.2,1.3,p),false),null);
+  }
+});
+
+test('whoever aims hits the water, whoever does not hits the floor, and it stops by itself',()=>{
+  assert.equal(lands(0,0.03)[0],'water'); assert.equal(lands(0.1,0.03)[0],'china'); assert.deepEqual(lands(0.17,0.03),['china',0.405]); assert.equal(lands(0.3,0.03)[0],'floor'); assert.equal(lands(0,0.45)[0],'floor');
+  // The rim of the pan stays inside what stands on the plan.
+  assert.ok(THINGS.toilet[3]/2>=0.03+0.267);
+  let all = 0; for (let t=0;t<12;t+=1/60) { const p = pressure(t,8.5); assert.ok(p>=0 && p<=1,String(t)); all += p/60; }
+  assert.ok(all>5 && all<8,String(all)); assert.deepEqual([pressure(0.5,8.5),pressure(4,8.5),pressure(8.6,8.5)],[0,1,0]);
 });
 
 test('what was found is counted once each, and stays a secret until the first',()=>{
