@@ -29,8 +29,8 @@ export function current(flags,set) {
 export const changes = (before,after) => after.filter(q=>{ const old = before.find(o=>o.name===q.name); return !old || old.notes.at(-1)!==q.notes.at(-1) || q.done && !old.done; })
   .map(q=>({ name:q.name,done:q.done && !before.find(o=>o.name===q.name)?.done }));
 
-// `page` is the notebook, `track` the note in the corner. `onNews` hears what `changes` finds, and how many errands are done, `onFold` whether the paper opens or closes.
-export function mountJournal({ page,track,title,flags,set,over,found,onNews,onReport,onFold }) {
+// `page` is the notebook, `track` the note in the corner. `onNews` hears what `changes` finds, and how many errands are done, `past` are the chapters before this one, `onReport` opens the report of one of them or of this one, `onFold` whether the paper opens or closes.
+export function mountJournal({ page,track,title,past,flags,set,over,found,onNews,onReport,onFold }) {
   let known = null;
   return {
     get open() { return !page.hidden; },
@@ -45,7 +45,8 @@ export function mountJournal({ page,track,title,flags,set,over,found,onNews,onRe
         el('h2',{ textContent:title() }),el('p',{ textContent:count }),
         ...[...list].sort((a,b)=>a.done-b.done || b.at-a.at).map(q=>el('section',{},el('h3',{},q.name,...(q.done ? [el('em',{ className:'stamp',textContent:'gata' })] : [])),
           ...q.notes.map((text,i)=>el('p',{},el(i<q.notes.length-1 ? 's' : 'span',{ textContent:text }))))),
-        ...(over() ? [button('Vezi tabelu’ →',onReport)] : name ? [] : [el('p',{ textContent:note })]),...(tally(found()) ? [el('p',{ className:'found',textContent:`Mărunțișuri găsite: ${tally(found())}` })] : []));
+        ...(over() ? [button('Vezi tabelu’ →',()=>onReport())] : name ? [] : [el('p',{ textContent:note })]),...(tally(found()) ? [el('p',{ className:'found',textContent:`Mărunțișuri găsite: ${tally(found())}` })] : []),
+        ...past().map(c=>button(c.name+' →',()=>onReport(c))));
       for (const one of news) onNews(one,count);
     }
   };

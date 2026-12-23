@@ -32,11 +32,11 @@ import VOICED from './world/find-voices.js';
 import { createPillowcase } from './world/pillowcase.js';
 import { createPlay } from './world/play.js';
 import { hold } from './character/held.js';
-import { mountReport, fresh } from './report.js';
-import { CHAPTERS, chapterAt, letterOf } from './chapter.js';
+import { mountReport, fresh, turnPage } from './report.js';
+import { CHAPTERS, chapterAt, flagsOf, letterOf } from './chapter.js';
 import { el } from './tools/dom.js';
 
-const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', CHAPTER = 'raion-chapter-v1', HEARD = 'raion-heard-v1', STATS = 'raion-stats-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
+const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', EVENING = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', CHAPTER = 'raion-chapter-v1', HEARD = 'raion-heard-v1', STATS = 'raion-stats-v1', PAST = 'raion-past-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
 const TITLE = document.title, store = { get(key) { try { return localStorage.getItem(key); } catch { return null; } },set(key,value) { try { localStorage.setItem(key,value); } catch { /* private window */ } } };
 const canvas = $('view');
 let renderer;
@@ -54,8 +54,10 @@ try { for (const id of JSON.parse(store.get(STORY)) ?? []) if (places.flags.some
 // The lines that were heard, as 'person:line', so that nobody begins with the same one again.
 let said = new Set(); try { said = new Set(JSON.parse(store.get(HEARD))); } catch { /* unreadable: they say it once more */ }
 // What the player did in the chapter, what was found on the way, and which hints are no longer needed.
-let stats = fresh(), known = new Set(), did = unseen(), ended = false, starts = false, news = [], saved = 0;
+let stats = fresh(), known = new Set(), did = unseen(), ended = false, starts = false, news = [], saved = 0, past = [];
 try { stats = { ...stats,...JSON.parse(store.get(STATS)) }; known = new Set(JSON.parse(store.get(LEARNED))); } catch { /* unreadable: count and explain anew */ }
+// The same figures for the chapters before this one.
+try { past = [...JSON.parse(store.get(PAST)) ?? []]; } catch { /* unreadable: their reports begin at nought */ }
 const begun = () => flags.size>0 || stats.seconds>0;
 // The chapter being played, and whether the card with its day is still to be shown.
 let chapter = chapterAt(store.get(CHAPTER)), opening = !begun();
@@ -68,20 +70,20 @@ function save() { if (!begun()) own = clothesOf(hero.value); store.set(SAVED,ser
 save();
 const counting = () => mode==='walk' && (ended || !flags.has(chapter.done)), keep = () => { store.set(STATS,JSON.stringify(stats)); store.set(LEARNED,JSON.stringify([...known])); };
 const story = { has:id=>flags.has(id),heard:(person,line)=>mode!=='build' && said.has(person+':'+line),over:id=>settled(places.flags,flags,id),affords:id=>affords(places.flags,flags,id),set(id,on = true) { const gift = on && mode==='walk' && !flags.has(id) && places.flags.find(f=>f.id===id && f.gives); if (gift) receive(gift); if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id===chapter.done) ended = true; if (id==='key_back') starts = true; } tell(); } };
-const report = mountReport($('report'),lines=>sound.say(lines.map(text=>[VOICED['me: '+text],null,false,true]).filter(([name])=>name),0.6)), showReport = (first = false) => { held.clear();
+const report = mountReport($('report'),lines=>sound.say(lines.map(text=>[VOICED['me: '+text],null,false,true]).filter(([name])=>name),0.6)), showReport = (first = false,of = chapter) => { held.clear(); const at = CHAPTERS.indexOf(of), next = of===chapter && CHAPTERS[at+1];
   // Tanti Liuba’s knees have never lied.
-  if (first && chapter===CHAPTERS[0]) $('report').addEventListener('close',()=>{ setWeather('snow'); say(SNOW); },{ once:true });
-  sound[first ? 'chapter' : 'stamp'](0.5); report.show(stats,new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet'),purse(places.flags,flags),chapter.day,letterOf(chapter,id=>flags.has(id))); };
-const journal = mountJournal({ page:$('journal'),track:$('track'),title:()=>chapter.name,flags:()=>places.flags,set:flags,over:()=>flags.has(chapter.done),found:()=>stats.found,onReport:()=>showReport(),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
+  if (first && chapter===CHAPTERS[0]) $('report').addEventListener('close',()=>{ if (!ruled()) { setWeather('snow'); say(SNOW); } },{ once:true });
+  sound[first ? 'chapter' : 'stamp'](0.5); report.show(of===chapter ? stats : { ...fresh(),...past[at],found:stats.found },new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet'),of,letterOf(of,id=>flags.has(id)),next && { chapter:next,begin:next.soon && !local ? null : ()=>{ show(); begin(next); tell(); go(); } }); };
+const journal = mountJournal({ page:$('journal'),track:$('track'),title:()=>chapter.name,past:()=>CHAPTERS.slice(0,CHAPTERS.indexOf(chapter)),flags:()=>flagsOf(chapter,places.flags),set:flags,over:()=>flags.has(chapter.done),found:()=>stats.found,onReport:of=>showReport(false,of),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
 let picture = '', money = purse(places.flags,flags);
 const bag = mountPage($('pockets'),()=>drawPockets(places.flags,flags),open=>sound.click(open)), card = mountPage($('buletin'),()=>drawCard(hero.value,picture),open=>sound.click(open));
 // What somebody has just handed over shows at once, while they still speak.
 let gone = 0;
 function receive(flag) { $('got').replaceChildren(...drawGift(flag)); sound.click(true); clearTimeout(gone); gone = setTimeout(()=>$('got').replaceChildren(),6000); }
 function tell() {
-  if (finished(places.flags,flags) && places.flags.some(f=>f.id==='yard_known')) flags.add('yard_known');
+  if (finished(flagsOf(CHAPTERS[0],places.flags),flags) && places.flags.some(f=>f.id==='yard_known')) flags.add('yard_known');
   did.notes = quests(places.flags,flags).length; did.items = pockets(places.flags,flags).length; journal.draw(); bag.draw(); keep(); store.set(STORY,JSON.stringify([...flags])); builder?.tell();
-  const more = purse(places.flags,flags)-money; money += more; if (more && mode==='walk') say(`${more>0 ? '+' : '−'} ${lei(Math.abs(more)).toLowerCase()}`);
+  const more = purse(places.flags,flags)-money; money += more; if (more && counting()) stats.lei += more; if (more && mode==='walk') say(`${more>0 ? '+' : '−'} ${lei(Math.abs(more)).toLowerCase()}`);
 }
 const breath = createBreath(scene), folk = createFolk(scene,district.solids,story,YARD), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (starts) { starts = false; sound.engine(nearestCar()); } if (ended) { ended = false; keep(); showReport(true); } },
   // The player is heard first, close by, and then the person from where they are. In the editor the camera may be anywhere, so all is close by.
@@ -93,7 +95,7 @@ const breath = createBreath(scene), folk = createFolk(scene,district.solids,stor
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
 let builder = null, near = null; tell();
-function begin(next) { chapter = next; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; paused = { ...next.start }; obey(); }
+function begin(next) { ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; paused = { ...next.start }; obey(); }
 function restart() { flags.clear(); begin(CHAPTERS[0]); remark = null; said.clear(); store.set(HEARD,'[]'); stats = fresh(); known.clear(); did = unseen(); news = []; tuned = false; tunings = station = 0; show(); wear({ ...hero.value,...BASIC }); tell(); }
 
 // The car the walker stands beside.
@@ -211,7 +213,7 @@ function arrange() {
 const CLOSET = { does:'deschide dulapu’' };
 function dress() { sound.hinge(); if (story.has('clothes')) story.set('clothes_home'); dressing = true; setMode('create'); }
 function showStart() {
-  const on = begun(), all = countQuests(places.flags), done = quests(places.flags,flags).filter(q=>q.done).length;
+  const on = begun(), mine = flagsOf(chapter,places.flags), all = countQuests(mine), done = quests(mine,flags).filter(q=>q.done).length;
   $('continue').hidden = $('character').hidden = !on; $('new').textContent = on ? 'Poveste nouă' : 'Începe';
   $('progress').textContent = `${chapter.name.split(':')[0]}: ${flags.has(chapter.done) ? 'gata' : `${done} din ${all}`}`;
   $(on ? 'continue' : 'new').focus({ preventScroll:true });

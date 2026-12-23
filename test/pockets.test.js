@@ -21,7 +21,7 @@ test('money is what came in without what was spent, and nobody can spend more th
   const line = { replies:[{ says:'Dă una.',set:'gum' },{ says:'Pa.' }] }, says = set => offered(line,{ has:id=>set.has(id),over:()=>false,affords:id=>affords(flags,set,id) }).length;
   assert.deepEqual([says(after()),says(after('work'))],[1,2]);
   assert.deepEqual([0,1,5,20].map(lei),['0 lei','Un leu','5 lei','20 de lei']);
-  assert.equal(rowsOf(fresh(),15,false,20).at(-1)[1],'20 de lei');
+  assert.equal(rowsOf({ ...fresh(),lei:20 },15,false).at(-1)[1],'20 de lei');
 });
 
 test('whatever a flag gives, takes or pays really happens in a talk, and a broken one is not saved',()=>{

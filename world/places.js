@@ -154,7 +154,8 @@ export default {
     },
     {
       "id": "chapter_two",
-      "name": "Chapter 2 is over"
+      "name": "Chapter 2 is over",
+      "chapter": 2
     },
     {
       "id": "seeds",

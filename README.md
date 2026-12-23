@@ -24,7 +24,8 @@ the mouse. The menu leads back to it. It is always dusk there, whatever the time
 `main.js`). Any key or a click skips the flight, and with reduced motion there is none. The music goes on until **Joacă**.
 A story begins with a card that says which day it is, and a click or a key skips it. `chapter.js` lists the chapters, each with its day, time, weather and starting place, and the letter the hero
 writes home after the report. The save remembers which one is being played. Until the chapter is finished time and weather stay as the chapter says, and T, E and their buttons do nothing.
-Chapter 2 has only its beginning so far, and nothing in the game leads there. With `npm run dev` add `?capitol=2` to the address to try it; **Poveste nouă** goes back to chapter 1.
+The button after the letter leads to the next chapter. The report counts each chapter by itself, what was found counts for the whole game, and the journal opens the reports of the chapters before.
+Chapter 2 has only its beginning so far: it is marked `soon`, so players are only told that it is coming. With `npm run dev` the button does begin it, and so does `?capitol=2` in the address; **Poveste nouă** goes back to chapter 1.
 Esc opens the menu: day or evening (T), the weather (E), the sound (M), the frame rate with the pixel ratio (P), and the version, which
 comes from `package.json`. The letters also work without the menu. The sound starts with the first click or key.
 
@@ -78,7 +79,7 @@ change to a text only that one is silent again. To hear one anew, delete its lin
 A flag can also write in the player's journal: open the line under it and give it an **errand** and a **note**. The notes of an
 errand follow the order of the flags, the last one set is what to do now, and one that **finishes the errand** ticks it off. A
 note without an errand stands by itself. When every errand is finished, the flag `yard_known` sets itself, and the flag that ends
-a chapter (`chapter_one`, `chapter_two`) opens the report, so keep those. The car starts on `key_back`, and the pillowcase goes home on `pillowcase_told`.
+a chapter (`chapter_one`, `chapter_two`) opens the report, so keep those. A flag of a later chapter needs `"chapter": 2` in `world/places.js`, by hand: the journal shows only the errands of the chapter being played. The car starts on `key_back`, and the pillowcase goes home on `pillowcase_told`.
 `radio` lets the player put the radio on its table, which sets `radio_home`. `clothes` puts the clothes of tanti Liuba into the wardrobe (`GIFTS` in `closet.js`); opening it sets `clothes_home`, and `clothes_on` is set while one wears any of them. A reply that sets
 a flag of a finished errand is not offered any more, without a condition of its own.
 
