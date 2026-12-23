@@ -1,6 +1,6 @@
 // How the trunk and the face go with each stride, and letting go of a figure. From character-model.js of the SDK.
 import { foldLegs, gaitPose, idlePose, runningBreath } from './runner-stride.js';
-import { perform } from './acts.js';
+import { carried, perform } from './acts.js';
 import { recorded } from './recorded-walk.js';
 
 const TAU = 2*Math.PI;
@@ -8,19 +8,21 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
   const gait = gaitPose(phase,speed,scale,worn,hips,1);
   // Walking, 0 to 1: the trunk follows the recording, bent forward a little.
   const walk = Math.min(1,speed)*(1-gait.run), still = (1-Math.min(1,speed))**2; gait.slack = walk;
-  const { blend } = gait, play = act && !speed ? perform(skirt && /^squat/.test(act) ? 'stand' : act,seconds,sex) : { busy:0,lean:0,shift:0,yaw:0,pitch:0 }, { low } = play, up = low ? 1-(low.part ?? 1) : 1;
+  const { blend } = gait, part = carried(act) ? 1 : still, play = act && part ? perform(skirt && /^squat/.test(act) ? 'stand' : act,seconds,sex) : { busy:0,lean:0,shift:0,yaw:0,pitch:0 }, low = !speed && play.low, up = low ? 1-(low.part ?? 1) : 1;
+  // Whoever sets off lets go of what they did little by little.
+  for (const key of ['busy','lean','shift','yaw','pitch']) play[key] *= still;
   for (const [name,side] of [['left',-1],['right',1]]) {
-    const step = gait[name], to = play[name]; if (play.hunch) step.shoulderY += play.hunch;
-    if (to) { const [arm,yaw,spread,elbow,x,y,z,grip] = to; Object.assign(step,{ arm,armYaw:side*yaw,armSpread:side*spread,elbow,hand:[x,side*y,side*z],grip }); }
+    const step = gait[name], to = play[name]; if (play.hunch) step.shoulderY += play.hunch*part;
+    if (to) { const [arm,yaw,spread,elbow,x,y,z,grip] = to; for (const [key,v] of [['arm',arm],['armYaw',side*yaw],['armSpread',side*spread],['elbow',elbow]]) step[key] += (v-step[key])*part; Object.assign(step,{ hand:[x,side*y,side*z],grip,part }); }
   }
   // The feet stay where they are and the hips move over them.
   gait.sway -= 0.046*play.shift;
   if (low) foldLegs(gait,low.hip ?? low.seat/scale,low.foot,skirt ? -0.1 : low.open,low);
-  const [toward,mind] = heed ?? [0,0], care = mind*(1-play.busy);
+  const [toward,mind,raise = 0] = heed ?? [0,0], care = mind*(1-play.busy);
   const idle = idlePose(seconds,speed);
   const breath = runningBreath(phase,blend,gait.sprint,worn);
   return {
-    gait,look:[play.yaw+(toward-play.yaw)*care,play.pitch*(1-care)+walk*(recorded('nod',phase)-0.03)],blink:idle.blink,effort:breath.expression*gait.run,lift:idle.breath+breath.lift,
+    gait,look:[play.yaw+(toward-play.yaw)*care,play.pitch+(raise-play.pitch)*care+walk*(recorded('nod',phase)-0.03)],blink:idle.blink,effort:breath.expression*gait.run,lift:idle.breath+breath.lift,
     sweat:moisture ?? 0.4*gait.run*blend,
     lean:play.lean+0.008*idle.breath-blend*(0.062+0.019*speed+0.12*worn)*(1.5-0.5*gait.run)+walk*(recorded('lean',phase)-0.045),
     turn:(play.turn ?? 0)-0.072*up*still+gait.twist*Math.cos(TAU*(phase+0.108))+walk*recorded('turn',phase),

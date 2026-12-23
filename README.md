@@ -44,7 +44,9 @@ it. **Doing** is what they do meanwhile: smoke, wave, read a newspaper, squat an
 moves onto a bench within reach. Flags remember what happened: a reply can set one, a reply can be offered only if one is
 set (or not), and a later line can open the talk instead of the first. A person can be there only if a flag is set (or not);
 they come and go while nobody looks, and the editor always shows them. To move someone, add them twice under one name with
-opposite conditions. The tick beside a flag sets it now, for trying things out. **Walk here** (or B) tries it out at once, and F talks to whoever stands close.
+opposite conditions. Someone can also walk a round: `walk` in `world/places.js` lists the
+stops after the place where they stand, each with `x`, `z`, `turn` and, if not ten, the seconds to `wait`. It is written by hand, on free ground in straight lines, and the editor keeps
+it. They wait for whoever comes close, and those who sit or squat cannot walk. The tick beside a flag sets it now, for trying things out. **Walk here** (or B) tries it out at once, and F talks to whoever stands close.
 
 Lines and replies can have a sound (mp3, m4a, ogg or wav, up to 20 MB). **Sounds** lists everything that is said with its
 sound beside it: drop a file on a text, or drop several and drag each one to its text. Copies are kept in `sounds/talk`, and
@@ -109,8 +111,8 @@ published again. A commit made straight on `main` raises nothing.
   `stairwell.js` the inside of entrance 3, `flat-plan.js`, `flat.js`, `fittings.js`, `bathroom.js` and `candles.js` the hero's flat (its plan, what is in it, the shapes of its radiators, sink, stove and bath, the water that runs, and the candles for when the power goes), `pillowcase.js` the pillowcase of tanti Valentina, `play.js` how the swings and the carpet move, `find-voices.js` which recording belongs to which find, `street.js` the car, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `light.js` the day and
   the evening, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive),
   `sound.js` what one hears.
-- `look.js` is the film look, `walk.js` the walking and the camera, `people.js` ready-made looks, `folk.js` the
-  residents, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `closet.js` the hero's own clothes, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `main.js` the page. `tools/` has the dev server and the editor.
+- `look.js` is the film look, `walk.js` the walking, the rounds of the neighbours and the camera, `people.js` ready-made looks, `folk.js` the
+  residents and whom they look at, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `closet.js` the hero's own clothes, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `main.js` the page. `tools/` has the dev server and the editor.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, credited in
 `textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, the hero's doors and the music, which were made with [ElevenLabs](https://elevenlabs.io). How people walk was measured from recording 07_01 of the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel

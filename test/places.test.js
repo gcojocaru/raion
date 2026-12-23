@@ -8,11 +8,12 @@ import { holds, opening } from '../talk.js';
 import { heard, stories } from '../tools/story-map.js';
 import { spare, spoken, textsOf } from '../tools/sound-sheet.js';
 import { speak } from '../tools/voice.mjs';
+import { stroll } from '../walk.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
 const { PROPS, footprint, seatNear } = await import('../world/props.js');
-const { carriage } = await import('../character/posture.js'), { ACTS } = await import('../character/acts.js');
+const { carriage } = await import('../character/posture.js'), { ACTS, low } = await import('../character/acts.js');
 
 test('the saved yard is what the editor would write, and only holds props that exist',()=>{
   assert.equal(readFileSync('world/places.js','utf8'),printPlaces(checkPlaces(places)));
@@ -28,6 +29,8 @@ test('a broken yard is not saved',()=>{
   const yard = (people,props = [],flags = [{ id:'f',name:'Gave him a cigarette' }]) => () => checkPlaces({ people,props,flags });
   const says = (line,reply = {}) => yard([{ ...person,talk:[{ ...line,id:'1',says:'',replies:[{ says:'',...reply }] }] }]);
   assert.doesNotThrow(says({ if:'!f' },{ set:'f',if:'f' }));
+  assert.doesNotThrow(yard([{ ...person,walk:[{ x:1,z:0,turn:0 },{ x:1,z:1,turn:0,wait:3 }] }]));
+  for (const broken of [{ walk:[] },{ walk:[{ x:1,z:0 }] },{ walk:[{ x:1,z:0,turn:0,wait:'3' }] },{ act:'sit',walk:[{ x:1,z:0,turn:0 }] }]) assert.throws(yard([{ ...person,...broken }]),/stop of their walk/);
   assert.doesNotThrow(yard([{ ...person,talk:[line] }],[{ id:'1',kind:'bin',x:1,z:2,turn:0 }]));
   assert.doesNotThrow(yard([{ ...person,if:'!f' }]));
   assert.doesNotThrow(yard([{ ...person,act:'smoke',notes:'Lives at 3' }]));
@@ -107,6 +110,29 @@ test('what people do moves without jumps, and only while they stand',()=>{
     const now = at(act,s), next = at(act,s+1/60);
     assert.ok(now.every((v,i)=>Number.isFinite(v) && Math.abs(next[i]-v)<0.12),`${act} at ${s}`);
   }
+  // Setting off or stopping, the arms let go of it little by little, and hands behind the back stay there.
+  for (const act of Object.keys(ACTS).filter(act=>!low(act))) for (let speed=0;speed<1.2;speed+=0.01) {
+    const arms = speed => { const { gait,look,roll } = carriage({ phase:0,speed,seconds:4,act,sex:'female' },1,1); return [gait.sway,roll,...look,...[gait.left,gait.right].flatMap(s=>[s.arm,s.armYaw,s.armSpread,s.elbow,s.shoulderY])]; };
+    const now = arms(speed), next = arms(speed+0.01); assert.ok(now.every((v,i)=>Math.abs(next[i]-v)<0.12),`${act} at ${speed} m/s`);
+  }
+  const arm = (act,speed) => carriage({ phase:0,speed,seconds:5,act,sex:'male' },1,1).gait.right.armYaw; assert.equal(arm('behind',0.95),arm('behind',0));
   assert.deepEqual(at('smoke',5,1.3),at(undefined,5,1.3));
   assert.deepEqual(at('smoke',5,0,[1,1]),at('smoke',5));
+});
+
+test('whoever walks gets round, waits for the hero and turns to them in a talk',()=>{
+  const yard = { left:-49,right:55,far:-23.6,near:45 }, walkers = places.people.filter(p=>p.walk); assert.ok(walkers.length);
+  for (const person of walkers) {
+    const { x,z,turn,walk,name } = person, stops = [person,...walk], solids = [...places.props.flatMap(footprint),...places.people.filter(p=>p.name!==name).map(p=>({ x:p.x,z:p.z,r:0.26 }))];
+    const who = { x,z,heading:turn,speed:0,height:0,stop:0,wait:10,pace:0 }, go = (seconds,walker,talking) => { for (let t=0;t<seconds;t+=1/60) stroll(who,1/60,stops,{ walker,talking,solids,yard }); };
+    const reached = new Set();
+    for (let s=0;s<120;s++) { go(1); const i = who.stop%stops.length; if (Math.hypot(who.x-stops[i].x,who.z-stops[i].z)<0.2 && !who.speed) reached.add(i); }
+    assert.equal(reached.size,stops.length,`${name} reaches every stop`);
+    // On the way to the next stop the hero steps up from behind.
+    while (who.speed<0.8) go(0.1);
+    const hero = { x:who.x+1.5*Math.sin(who.heading),z:who.z+1.5*Math.cos(who.heading) }, { stop } = who;
+    go(30,hero,true); assert.equal(who.speed,0); assert.equal(who.stop,stop);
+    assert.ok(Math.cos(who.heading-Math.atan2(who.x-hero.x,who.z-hero.z))>0.99,`${name} turns to the hero`);
+    go(25); assert.ok(who.stop>stop,`${name} goes on`);
+  }
 });

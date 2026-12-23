@@ -15,7 +15,7 @@ export function motionFrame({ seconds = 0,speed = 0,phase,fatigue = 0,moisture,s
   seconds = limited(seconds,Number.MAX_SAFE_INTEGER);
   speed = limited(speed,10);
   const cycles = Number.isFinite(phase) ? phase : seconds*strideRate(speed);
-  // `act` is what they do while standing (acts.js), `heed` a yaw to look along and how much: [yaw,0 to 1].
+  // `act` is what they do while standing (acts.js), `heed` where to look and how much: [yaw,0 to 1,pitch].
   // A `smile` below 0 is a sad mouth and a `focus` below 0 lifts the brows. `jaw` is how far a speaker's mouth is open.
   return { seconds,speed,act,heed,phase:cycles%2,fatigue:limited(fatigue,1),jaw:limited(jaw,1),
     smile:signed(smile),focus:focus===undefined ? undefined : signed(focus),

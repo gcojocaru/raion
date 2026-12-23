@@ -5,6 +5,8 @@ export const ACTS = { stand:'Standing',smoke:'Smoking',warm:'Keeping warm',cross
   sit:'Sitting on a bench','sit read':'On a bench with a newspaper','sit seeds':'On a bench with sunflower seeds' };
 // Two words are a way to be down and what the hands do meanwhile.
 export const doing = act => act?.split?.(' ').at(-1), low = act => /^(sit|squat)/.test(act);
+// The hands can go on with these while the legs walk.
+export const carried = act => /^(cross|behind|pockets)$/.test(act);
 
 const eased = (x,a,b) => { const t = Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
 const chance = k => { const v = Math.sin(k*127.1+311.7)*43758.5453; return v-Math.floor(v); };

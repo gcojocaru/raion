@@ -959,6 +959,20 @@ export default {
       "x": -11.6,
       "z": -18.7,
       "turn": -0.46,
+      "walk": [
+        {
+          "x": -10.5,
+          "z": -20.6,
+          "turn": 0,
+          "wait": 8
+        },
+        {
+          "x": -9.2,
+          "z": -18.3,
+          "turn": 0.5,
+          "wait": 6
+        }
+      ],
       "look": {
         "body": "female",
         "bodyHair": "smooth",
@@ -1692,6 +1706,14 @@ export default {
       "x": 19.5,
       "z": 43.3,
       "turn": -2.85,
+      "walk": [
+        {
+          "x": 23.4,
+          "z": 43.9,
+          "turn": -2.21,
+          "wait": 4
+        }
+      ],
       "look": {
         "hairStyle": "curls",
         "hair": "#281f20",
@@ -2154,6 +2176,18 @@ export default {
       "x": 11,
       "z": 9.4,
       "turn": -1.42,
+      "walk": [
+        {
+          "x": 11.3,
+          "z": 12.8,
+          "turn": -0.6
+        },
+        {
+          "x": 16.4,
+          "z": 12,
+          "turn": 0.64
+        }
+      ],
       "look": {
         "complexion": {
           "texture": 75,
