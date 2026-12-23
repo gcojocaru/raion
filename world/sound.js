@@ -171,6 +171,14 @@ export function createSound(doors,failing) {
   const knock = awake(()=>{ for (const wait of [0,0.21,0.42]) once('thud',filter('lowpass',1700),{ long:0.35,loud:0.4,wait,rate:1.9,destination:steps }); });
   // A blow on a carpet, and the dust.
   const beat = awake(()=>{ once('thud',filter('lowpass',1100),{ long:0.6,loud:0.55,rate:1.15,destination:steps }); grains(0.5,[[0.02,0.012,0.6],[0.03,0.09,0.12]],filter('lowpass',3200),new GainNode(ctx,{ gain:0.22 })); });
+  // A foot against a concrete wall. The second time somebody below answers on the heating pipe.
+  const kick = awake(()=>once('thud',filter('lowpass',900),{ long:0.6,loud:0.7,rate:0.95,destination:steps }));
+  const pipe = awake(()=>{ kick(); for (const at of [0.9,1.12,1.34,1.75,1.97]) for (const [hz,loud,ring] of [[410,0.12,0.3],[1130,0.09,0.2],[2270,0.05,0.1]]) tone('sine',[[0,hz],[at+ring,hz]],[[0,0],[at,0],[at+0.003,loud],[at+0.3*ring,loud*0.3],[at+ring,0]],filter('lowpass',2600),steps); });
+  // Two chords on an electric guitar that is only in one's head: root, fifth and octave through a small amplifier turned up too far.
+  const strum = awake(()=>{
+    const amp = new WaveShaperNode(ctx,{ curve:Float32Array.from({ length:257 },(_,i)=>Math.tanh((i/128-1)*7)),oversample:'2x' }); chain(amp,filter('highpass',90),filter('lowpass',2400),new GainNode(ctx,{ gain:0.13 }),out);
+    for (const [at,root,long] of [[0,82.4,0.55],[0.6,82.4,0.25],[0.9,110,1.7]]) for (const [i,k] of [1,1.498,2].entries()) { const t = at+0.012*i; tone('sawtooth',[[0,root*k],[at+long,root*k]],[[0,0],[t,0],[t+0.006,0.3],[at+0.7*long,0.16],[at+long,0]],amp); }
+  });
   // An errand ends on two notes, the chapter on a turn of a waltz.
   const done = wait => { stamp(wait); chime([[wait+0.2,784,0.8],[wait+0.36,1047,1]]); };
   const chapter = wait => { stamp(wait); chime([[0,523,0.9],[0.24,659,0.6],[0.48,784,0.6],[0.72,1047,1],[0.96,988,0.6],[1.2,880,0.6],[1.44,784,0.9],[1.68,659,0.6],[1.92,587,0.6],[2.16,523,1],[2.16,784,0.6],[2.16,1047,0.5]].map(([at,...n])=>[wait+0.35+at,...n])); };
@@ -202,7 +210,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) ctx?.suspend(); else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,key,hinge,shut,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,kick,pipe,strum,key,hinge,shut,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },

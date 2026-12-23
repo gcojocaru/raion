@@ -5,7 +5,7 @@ import { Stock, surface } from './stock.js';
 import { FITTINGS } from './fittings.js';
 import { createCandles } from './candles.js';
 import { ENTRY, HOME } from './stair-plan.js';
-import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, TALL, HEAD, DEEP, place } from './flat-plan.js';
+import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, TALL, HEAD, DEEP, place } from './flat-plan.js';
 
 const names = Object.keys(ROOMS), f = v => v.toFixed(3), vec = list => `vec${list.length}(${list.map(f)})`;
 const table = (type,name,rows) => `const ${type} ${name}[${rows.length}] = ${type}[](${rows.map(vec)});`;
@@ -271,8 +271,7 @@ export function buildFlat() {
     wardrobe() { polish([0,1.05,-0.01],[1.3,2.0,0.52]); for (let k=0;k<3;k++) { polish([-0.43+0.43*k,1.07,0.26],[0.42,1.9,0.022],'#8a4f2c'); knob(-0.43+0.43*k+(k ? -0.16 : 0.16),1.05,0.28); } for (const e of [-1,1]) polish([e*0.6,0.03,0],[0.06,0.06,0.4]); }
   };
   for (const [name,[a,b,,,turn]] of Object.entries(THINGS)) { at(a,b,turn); DRAW[name](); }
-  // Posters over the bed, none quite straight: which one, where, width, height, tilt, and whether pins hold it or tape.
-  for (const [n,a,b,turn,y,w,h,tilt,pins] of [[0,8.8,2.8,-Math.PI/2,1.6,0.62,0.8,0.02,true],[1,7.72,1.5,Math.PI,1.6,0.53,0.8,-0.026,false],[2,8.38,1.5,Math.PI,1.64,0.6,0.92,0.014,false]]) {
+  for (const { n,a,b,turn,y,w,h,tilt,pins } of POSTERS) {
     at(a,b,turn,y).box('poster',[0,0,0.002],[w,h,0.003],undefined,[0,0,tilt],[n,w,h,0]);
     for (const [e,i] of [[-1,1],[1,1],[-1,-1],[1,-1]]) {
       const [x,up] = pins ? [e*(w/2-0.022),i*(h/2-0.022)] : [e*(w/2-0.006),i*(h/2-0.006)], c = x*Math.cos(tilt)-up*Math.sin(tilt), d = x*Math.sin(tilt)+up*Math.cos(tilt);

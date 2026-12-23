@@ -23,7 +23,7 @@ import { mountTalk } from './talk.js';
 import places from './world/places.js';
 import { mountJournal, quests, countQuests, finished, settled } from './journal.js';
 import { lesson, unseen } from './lessons.js';
-import { eggAt, heard, BLACKOUT, IDLE, SNOW } from './eggs.js';
+import { eggAt, pinupAt, heard, BLACKOUT, IDLE, SNOW } from './eggs.js';
 import VOICED from './world/find-voices.js';
 import { createPillowcase } from './world/pillowcase.js';
 import { createPlay } from './world/play.js';
@@ -78,13 +78,14 @@ const nearestCar = () => places.props.filter(p=>p.kind==='car').sort((a,b)=>Math
 const pillowcase = createPillowcase(scene,places.props), play = createPlay(scene,{ ...district,yard:YARD },places.props,sound), OFF = { does:'dă-te jos' }; let tool = null;
 // Small things to find (eggs.js). What there is to say about one stands where the hints do, for as long as it takes to read.
 let remark = null; // A neighbour is heard through their door, once the bell is done.
-const say = (says,{ door,at,y } = {}) => {
+const say = (says,{ door,at,y,wait = door ? 1.1 : 0.4 } = {}) => {
   const list = heard(says,door).map(([who,text])=>[VOICED[who+': '+text],...(who==='me' ? [] : [[at[0],y+1.5,at[1]],true])]).filter(([name])=>name);
-  remark = { says,left:list.length ? 3.5+0.09*says.length : 2.5+0.06*says.length,list,wait:door ? 1.1 : 0.4 };
+  remark = { says,left:list.length ? 3.5+0.09*says.length : 2.5+0.06*says.length,list,wait };
 };
 function find(egg) {
-  const times = stats.found[egg.id] ?? 0; stats.found[egg.id] = times+1; say(egg.says[times%egg.says.length],egg);
-  if (egg.play) { held.clear(); play.start(egg.play,walker); } if (egg.sound) sound[egg.sound](); if (!times) sound.pencil(); journal.draw(); keep();
+  const times = stats.found[egg.id] ?? 0, n = times%egg.says.length, noise = Array.isArray(egg.sound) ? egg.sound[n] : egg.sound;
+  stats.found[egg.id] = times+1; say(egg.says[n],noise==='strum' ? { ...egg,wait:2 } : egg); // the guitar first, then the words
+  if (egg.play) { held.clear(); play.start(egg.play,walker); } if (noise) sound[noise](); if (!times) sound.pencil(); journal.draw(); keep();
 }
 
 // Four lamps really light the yard: the nearest ones. Another warms the portrait in the evening.
@@ -368,7 +369,7 @@ function frame(delta) {
   const building = mode==='build', starting = mode==='start', away = building || starting, spot = building ? builder.spot : starting ? { x:0,z:-2 } : walker, stairs = away ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
   if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   hero.root.visible = !away && (mode==='create' || stairs.close<0.81); if (flat) flat.root.visible = !!stairs.home;
-  if (mode==='walk' && !talk.person && !crossing) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && switchAt(walker,yaw) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
+  if (mode==='walk' && !talk.person && !crossing) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && (switchAt(walker,yaw) || pinupAt(walker,yaw)) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
   hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   hero.advance(delta,{ speed:walker.speed,act:busy?.act });
   follow(delta); pillowcase(story.has('pillowcase_told'),walker);
