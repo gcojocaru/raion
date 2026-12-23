@@ -271,9 +271,10 @@ export function buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
       // The toes stay on the ground while the heel rises.
       curl:Math.min(0.95,Math.max(0,-pitch))*(1-THREE.MathUtils.smoothstep(clear,0,0.09)) };
   }
-  function poseLimb({ side,chain,digits,leg,flat,toes,ball,shoe,shade },step,{ blend,sprint,sway }) {
+  function poseLimb({ side,chain,digits,leg,flat,toes,ball,shoe,shade },step,{ blend,sprint,sway,run,slack }) {
     const { y,z,hipY,hipZ,kneeY,kneeZ,pitch,swing,lift,curl = 0,open = 0 } = bare ? barefoot(step,ball) : step, x = side*hipX;
-    const footX = x*(1-blend*(0.55-0.36*lift));
+    // Walkers put their feet nearly in line.
+    const footX = x*(1-blend*(0.55-0.36*lift)-0.25*slack);
     // An open leg turns outwards at the hip, as a whole.
     const c = Math.cos(open), s = side*Math.sin(open), across = new THREE.Vector3(c,0,s);
     hip.set(x+sway,hipY,hipZ); ankle.set(footX+s*(hipZ-z),y,hipZ-c*(hipZ-z));
@@ -288,7 +289,8 @@ export function buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     leg[2].position.copy(ankle); leg[2].quaternion.copy(shoe.quaternion).multiply(flat);
     toes.position.copy(ball).applyQuaternion(shoe.quaternion).add(ankle);
     toes.quaternion.setFromEuler(turn.set(pitch+curl,-side*(0.065+open),0,'YXZ')).multiply(flat);
-    const grip = step.grip ?? blend*(0.73+0.18*sprint-0.045*swing);
+    // A walker's fingers hang half curled.
+    const grip = step.grip ?? blend*(0.73+0.18*sprint-0.045*swing+0.7*(1-run));
     chain.hand.rotation.set(...step.hand ?? [0.065*blend*swing,side*(0.19+0.21*blend),-side*(0.055+0.074*grip)]);
     for (const [i,bone] of digits.entries()) {
       const f = Math.floor(i/3), k = i%3;
