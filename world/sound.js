@@ -2,13 +2,13 @@
 import { LANE } from './timetable.js';
 import { STAIRS, CITY, FAILING } from './power.js';
 
-const FILES = ['rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud'];
+const FILES = ['rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut'];
 // The loops repeat after so many seconds. Their files hold a little more on both ends, so an mp3 decoder may add silence without a gap.
 const LOOPS = { rain:18,gutter:13,street:48,children:42,waltz:40 }, PAD = 0.25;
 // Birds that are heard now and then: where one may end in the recording (or how long a piece of it to take), how far away and how high they sit.
 const BIRDS = { crow:{ ends:[0.95,2,3.2],far:[18,60],high:16,loud:0.75 },sparrow:{ piece:[2,5],of:10.6,far:[7,22],high:4,loud:0.6 },pigeon:{ ends:[2.1,4.3,6.8],far:[10,28],high:12,loud:0.3 } };
 // Sounds laid out in one file, one after the other: how many and how many seconds apart. Snow is dry leaves, slower and duller.
-const SHEETS = { 'step-leaves':[7,0.5],'step-earth':[12,0.5],'step-stone':[14,0.5],door:[2,2],cough:[3,1.6],thud:[1,0.8] };
+const SHEETS = { 'step-leaves':[7,0.5],'step-earth':[12,0.5],'step-stone':[14,0.5],door:[2,2],cough:[3,1.6],thud:[1,0.8],key:[3,1],hinge:[3,1.5],shut:[3,1.1] };
 const STEPS = { stone:['step-stone',0.3,7000,1],earth:['step-earth',0.34,2600,0.85],leaves:['step-leaves',0.32,8000,1],snow:['step-leaves',0.4,2400,0.6],floor:['step-stone',0.17,1300,0.85] };
 // Another yard's playground, behind the limestone block.
 const ELSEWHERE = [-82,2,26];
@@ -161,6 +161,8 @@ export function createSound(doors,failing) {
       tone(type,[[0,k*by*150],[at,k*by*150],[at+0.05,k*by*265],[at+0.16,k*by*120]],[[0,0],[at,0],[at+0.02,loud],[at+0.09,loud*0.7],[at+0.17,0]],filter('bandpass',620,0.9),door);
     grains(3.7,Array.from({ length:16 },(_,i)=>[2.5+0.065*i+0.012*Math.random(),0.004,0.7*(1-i/17)]),filter('bandpass',1700,1.2),new GainNode(ctx,{ gain:0.5 }));
   });
+  // The hero's own doors: the key turns twice, the hinge complains for as long as the door swings, and it falls shut. The one in the hall is padded.
+  const key = awake(()=>one('key',filter('lowpass',12000),0.4,1,steps)), hinge = awake(()=>one('hinge',filter('lowpass',9000),0.32,1,steps)), shut = awake(padded=>one('shut',filter('lowpass',padded ? 2600 : 10000),0.6,1,steps));
   // Knuckles on a padded door.
   const knock = awake(()=>{ for (const wait of [0,0.21,0.42]) once('thud',filter('lowpass',1700),{ long:0.35,loud:0.4,wait,rate:1.9,destination:steps }); });
   // A blow on a carpet, and the dust.
@@ -196,7 +198,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) ctx?.suspend(); else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,key,hinge,shut,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },

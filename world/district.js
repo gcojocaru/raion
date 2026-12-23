@@ -30,7 +30,7 @@ export function buildDistrict(scene) {
   block(kit,{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
   block(kit,{ x:-58,z:12,turn:Math.PI/2,sections:4,floors:5,tone:'#cbb98f',seed:31,line:STAIRS+4,brick:true });
   block(kit,{ x:70,z:4,turn:-Math.PI/2,sections:4,floors:9,tone:'#a9a396',seed:203,line:STAIRS+8 });
-  const lamp = stairwell(kit);
+  const { lamp,door } = stairwell(kit);
   horizon(stock); shop(kit); garages(kit); yard(kit); const props = createProps(scene,stock.materials,solids); props.show(places.props); const trolley = trolleyLine(kit); vines(kit);
   const ways = plan(doors,solids), trees = plant(scene,solids);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE));
@@ -41,7 +41,7 @@ export function buildDistrict(scene) {
   // `trolley` is where the trolleybus is and how fast it goes.
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
-  return { solids,doors,lamps,lamp,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,step(delta,camera) {
+  return { solids,doors,lamps,lamp,door,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
     trees.forEach(update=>update(camera.position.x,camera.position.z)); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22);
   } };

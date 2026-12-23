@@ -51,6 +51,16 @@ const FILM = `
     gl_FragColor = vec4(c,1.0);
   }`;
 
+// The last picture out of focus, and a pane that shows it in its place on the screen, however close one stands.
+const BLUR = `uniform sampler2D tDiffuse, tAo; varying vec2 vUv;
+  void main() {
+    vec2 size = vec2(textureSize(tDiffuse,0)); vec3 sum = vec3(0.0);
+    for (int i=0;i<96;i++) { float a = 2.39996*float(i); vec2 uv = vUv+vec2(cos(a),sin(a))*sqrt((float(i)+0.5)/96.0)*0.03*vec2(size.y/size.x,1.0); sum += min(texture2D(tDiffuse,uv).rgb,vec3(4.0))*texture2D(tAo,uv).r; }
+    gl_FragColor = vec4(sum/96.0,1.0);
+  }`;
+const PANE = [`varying vec4 seen; void main() { gl_Position = seen = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  `uniform sampler2D still; varying vec4 seen; void main() { gl_FragColor = vec4(texture2D(still,0.5+0.5*seen.xy/seen.w).rgb,1.0); }`];
+
 export function createLook(renderer,scene,camera) {
   const target = new THREE.WebGLRenderTarget(1,1,{ type:THREE.HalfFloatType,samples:4 });
   target.depthTexture = new THREE.DepthTexture(1,1,THREE.FloatType);
@@ -59,8 +69,18 @@ export function createLook(renderer,scene,camera) {
     uniforms:{ tDiffuse:{ value:null },tDepth:{ value:null },size:{ value:new THREE.Vector2() },clip:{ value:new THREE.Vector2() },dusk:{ value:0 },focus:{ value:4 },lens:{ value:0 },seed:{ value:0 },rain:{ value:0 },flash:{ value:0 },now:{ value:0 } } }));
   film.uniforms = film.material.uniforms; film.renderToScreen = true;
   ao.output(film);
+  const still = new THREE.WebGLRenderTarget(1,1,{ type:THREE.HalfFloatType,depthBuffer:false }), blur = new ShaderPass(new THREE.ShaderMaterial({ vertexShader:VERT,fragmentShader:BLUR,depthTest:false,depthWrite:false,uniforms:{ tDiffuse:{ value:null },tAo:film.uniforms.tAo } }));
+  blur.uniforms = blur.material.uniforms;
   return {
     target,film,ao,bloom,
+    pane:new THREE.ShaderMaterial({ side:THREE.DoubleSide,vertexShader:PANE[0],fragmentShader:PANE[1],uniforms:{ still:{ value:still.texture } } }),
+    // Compiles for this picture and not for the page itself, or the first frame that shows `root` would stall.
+    async prepare(root) {
+      renderer.setRenderTarget(target); const plane = new THREE.PlaneGeometry(), quad = new THREE.Mesh(plane,blur.material);
+      const all = [renderer.compileAsync(root,camera,scene),renderer.compileAsync(new THREE.Mesh(plane,this.pane),camera,scene),renderer.compileAsync(quad,camera)];
+      renderer.setRenderTarget(null); await Promise.all(all);
+    },
+    keep() { still.setSize(Math.ceil(target.width/3),Math.ceil(target.height/3)); blur.render(renderer,still,target); },
     resize(w,h,ratio) {
       const x = Math.round(w*ratio), y = Math.round(h*ratio);
       target.setSize(x,y); ao.setSize(x,y); bloom.setSize(x/2,y/2); film.uniforms.size.value.set(x,y);

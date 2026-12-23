@@ -4,7 +4,7 @@ import { createCharacter } from './character/character-three.js';
 import { mountEditor } from './character/character-editor.js';
 import { serializeCharacter, parseCharacter } from './character/character.js';
 import { buildDistrict, YARD, START } from './world/district.js';
-import { ENTRY, HOME, stairAt, porchCeiling } from './world/stair-plan.js';
+import { ENTRY, BACK, HOME, stairAt, porchCeiling } from './world/stair-plan.js';
 import { flatSolids, atDoor, INSIDE, LANDING, BEDSIDE, switchAt } from './world/flat-plan.js';
 import { createLight, flow } from './world/light.js';
 import { WEATHERS } from './world/weather.js';
@@ -109,7 +109,7 @@ function portraitView() {
 // The portrait camera needs several metres of space. Keep the walker's place on the stairs or at home, where the game begins.
 let paused = BEDSIDE;
 function setMode(next) {
-  const from = mode; talk.end(); play.stop(); meet(null);
+  const from = mode; talk.end(); play.stop(); meet(null); closeDoor();
   if (from==='build' && next!=='build') builder.close();
   if (next==='create' && stairAt(walker.x,walker.z,walker.height).height>0) {
     paused = { ...walker,yaw,pitch }; walker.x = START[0]; walker.z = START[1]; walker.height = 0; k = 0;
@@ -139,24 +139,47 @@ async function build() {
 const DOOR = {}; let flat = null, making = null;
 async function makeFlat() {
   const { buildFlat } = await import('./world/flat.js'), next = buildFlat(); next.root.visible = false;
-  await Promise.all([photosReady(),renderer.compileAsync(next.root,camera,scene)]); scene.add(next.root); flat = next;
+  await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); flat = next;
 }
-async function through(says,move) {
+async function through(says,move,dark = 350) {
   held.clear(); meet(null);
   ready = false; $('loading').textContent = says; document.body.classList.remove('ready');
-  await new Promise(done=>setTimeout(done,350));
+  await new Promise(done=>setTimeout(done,dark));
   try {
     await (making ??= makeFlat());
     move();
   } catch (error) { making = null; throw error; } finally { ready = true; document.body.classList.add('ready'); }
 }
+// Through the front door: the key, the door swings open, and behind it is a blurred picture of the other side, which one walks into. `crossing` is where that began and how long ago.
+let crossing = null; const share = (at,long) => glide(Math.max(0,Math.min(1,(crossing.t-at)/long)));
 function pass() {
   const inside = stairAt(walker.x,walker.z,walker.height).home;
-  return through(inside ? '' : 'Opening the door…',()=>{
+  held.clear(); sound.key();
+  if (calm.matches || !flat) return through(flat ? '' : 'Opening the door…',()=>{
     // The way back to the character may have been taken meanwhile.
-    if (mode==='walk') { Object.assign(walker,inside ? LANDING : INSIDE,{ speed:0 }); yaw = walker.heading; pitch = 0.08; }
-  });
+    if (mode==='walk') { arrive(inside); sound.shut(!inside); }
+  },900);
+  const { x,z } = walker, from = { inside,x,z,yaw,pitch }; glimpse(inside); Object.assign(walker,{ x,z,heading:from.yaw }); meet(null); crossing = { ...from,t:0 };
 }
+function arrive(inside) { Object.assign(walker,inside ? LANDING : INSIDE,{ speed:0 }); yaw = walker.heading; pitch = 0.08; }
+// Draws one frame from the other side and keeps it. The next frame is drawn before anyone sees this one.
+function glimpse(inside) {
+  arrive(inside); if (!inside) liveIn(0.3); odd = false; frame(0); look.keep(); odd = false;
+  (inside ? flat : district).door.behind.material = look.pane;
+}
+function cross(delta) {
+  const c = crossing, { inside } = c, before = c.t, [wall,out,turn,leaf,wide] = inside ? [HOME.near,-1,Math.PI,flat.door,-1.3] : [ENTRY.z-BACK,1,0,district.door,1.75];
+  c.t += delta; if (before<0.75 && c.t>=0.75) sound.hinge();
+  if (c.t>2.45) { closeDoor(); arrive(inside); sound.shut(!inside); canvas.animate([{ filter:'blur(1.5vh)',transform:'scale(1.03)' },{ filter:'blur(0)',transform:'none' }],{ duration:750,easing:'ease-out' }); return; }
+  // First back, out of the way of the door, then past it.
+  const back = share(0,0.7), on = share(1.5,1), mix = THREE.MathUtils.lerp, { x,z } = walker;
+  walker.x = mix(mix(c.x,HOME.door-0.12,back),HOME.door,on); walker.z = wall+out*mix(mix(Math.abs(c.z-wall),1.4,back),0.25,on);
+  yaw = walker.heading = mix(c.yaw,turnTo(c.yaw,turn,Infinity),back); pitch = mix(c.pitch,0.16,back);
+  walker.speed = delta && Math.hypot(walker.x-x,walker.z-z)/delta;
+  leaf.rotation.y = wide*share(0.75,1.25);
+}
+// Also for whoever leaves for the character or the editor halfway.
+function closeDoor() { crossing = null; district.door.rotation.y = 0; if (flat) flat.door.rotation.y = 0; }
 function go() {
   if (!paused || !stairAt(paused.x,paused.z,paused.height).home) return setMode('walk');
   // Without the flat there is still the yard.
@@ -259,22 +282,23 @@ function follow(delta) {
   if ($('hint').textContent!==text) $('hint').textContent = text;
 }
 for (const type of ['pointermove','pointerdown','focusin']) addEventListener(type,()=>{ quiet = Math.min(quiet,0); });
+const liveIn = delta => flat.step(delta,{ dusk:flow.dusk.value,power:flow.power.value,walker,camera,calm:calm.matches });
 function frame(delta) {
   const indoors = stairAt(walker.x,walker.z,walker.height).home;
   zoom += ((close ? 1 : 0)-zoom)*(1-Math.exp(-delta*5)); k = Math.max(0,Math.min(1,k+(mode==='walk' ? 1 : -1)*delta/1.7));
   if (play.busy && steer(held).some(Boolean)) play.leave();
   // Whoever is on a swing or at the carpet is moved by play.js until they are done.
-  const busy = play.step(delta,walker,{ height:innerHeight*ratio,wind:flowUniforms.flowWind.value }), way = talk.person || busy ? [0,0] : steer(held);
+  const busy = play.step(delta,walker,{ height:innerHeight*ratio,wind:flowUniforms.flowWind.value }), way = talk.person || busy || crossing ? [0,0] : steer(held);
   if (busy?.heading!==undefined) walker.heading = turnTo(walker.heading,busy.heading,delta*6);
   tool = hold(hero,tool,busy?.act?.beat===undefined ? null : 'beat');
   if (talk.person && mode==='walk') walker.heading = turnTo(walker.heading,Math.atan2(walker.x-talk.person.x,walker.z-talk.person.z),delta*5);
-  if (mode==='walk') { if (k>0.35 && !busy) stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift'),solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : YARD }); }
+  if (crossing) cross(delta); else if (mode==='walk') { if (k>0.35 && !busy) stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift'),solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : YARD }); }
   else { walker.speed = 0; walker.heading = turnTo(walker.heading,Math.PI+turn,delta*9); if (drag) walker.heading = Math.PI+turn; }
   // While building, everything happens around the spot the editor looks at.
   const building = mode==='build', spot = building ? builder.spot : walker, stairs = building ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
   if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   hero.root.visible = !building && stairs.close<0.81; if (flat) flat.root.visible = !!stairs.home;
-  if (mode==='walk' && !talk.person) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && switchAt(walker,yaw) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
+  if (mode==='walk' && !talk.person && !crossing) meet(busy ? busy.riding ? OFF : null : stairs.height>0 ? stairs.home && flat && switchAt(walker,yaw) || (atDoor(walker) ? DOOR : eggAt(walker,district)) : folk.near(walker.x,walker.z) ?? eggAt(walker,district));
   hero.root.position.set(walker.x,stairs.height,walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   hero.advance(delta,{ speed:walker.speed,act:busy?.act });
   follow(delta); pillowcase(story.has('pillowcase_told'),walker);
@@ -304,7 +328,7 @@ function frame(delta) {
     if (mode==='create' || mode==='walk' && !inView && talk.person!==person) folk.settle(one);
     if (c.root.visible = one.here && inView && !stairs.home) folk.live(one,delta,mode==='walk' && walker);
   }
-  light.step(delta,spot.x,spot.z,building || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); if (flat && stairs.home && flat.step(delta,{ dusk:flow.dusk.value,power:flow.power.value,walker,camera,calm:calm.matches })) sound.match(); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
+  light.step(delta,spot.x,spot.z,building || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); if (flat && stairs.home && liveIn(delta)) sound.match(); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
   breath(delta,[hero,...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:0.5+0.5*k,lamps:lit(STREET) });
   sound.step(delta,{ camera,talking:!!talk.person,cover:stairs.cover,echo:!stairs.home,air:light.air,dusk:flow.dusk.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value });
   // While walking, the shadows are drawn on every second frame.
@@ -329,7 +353,7 @@ renderer.setAnimationLoop(now=>{
 });
 
 await photosReady(); light.set(isEvening(),false);
-await renderer.compileAsync(scene,camera); ready = true;
+await look.prepare(scene); ready = true;
 document.body.classList.add('ready');
 // The game begins in the flat, so it is built while the player looks at the character. If that fails, `go` tries again.
 making = makeFlat(); making.catch(()=>{ making = null; });
@@ -339,3 +363,5 @@ for (let i=1;i<=places.people.length;i++) {
   folk.show(places.people.slice(0,Math.max(i,folk.all.size)),mode==='build');
 }
 document.body.dataset.residents = folk.all.size;
+// What they wear is compiled now, not when the first of them comes into view.
+look.prepare(scene);

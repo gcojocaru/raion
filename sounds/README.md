@@ -1,6 +1,6 @@
 # Sounds
 
-All recordings are in the public domain and come from Wikimedia Commons. They are cut, filtered to take out rumble, and set to
+The recordings in the table are in the public domain and come from Wikimedia Commons. They are cut, filtered to take out rumble, and set to
 the same loudness. The five loops are faded into themselves, with a quarter of a second more on both ends. The wind, the
 leaves, the trolleybus, the light switches, the match, the paper of the journal, the pencil and the little tunes of a finished errand are made in `world/sound.js`.
 
@@ -21,3 +21,6 @@ leaves, the trolleybus, the light switches, the match, the paper of the journal,
 | `cough.mp3` | [Cough 1](https://commons.wikimedia.org/wiki/File:Cough_1.ogg) | ezwa, PDSounds |
 | `thud.mp3` | [Dull thud](https://commons.wikimedia.org/wiki/File:Dull_thud.ogg) | gregoryweir, PDSounds |
 | `waltz.mp3` | [On the Hills of Manchuria](https://commons.wikimedia.org/wiki/File:On_the_Hills_of_Manchuria_-_Zonophone_-_1909.ogg), from 0:15 | a grenadier artillery brigade's band, Moscow, 1909 |
+
+The doors of flat 79 were made with ElevenLabs (`eleven_text_to_sound_v3`) and are not in the public domain: `key.mp3` is a lock and a bunch of keys laid over
+each other, `hinge.mp3` a dry hinge and `shut.mp3` the door falling shut. Each holds three takes, one after the other.

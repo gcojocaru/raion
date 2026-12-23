@@ -41,18 +41,19 @@ const WORLD_VERTEX = `
   #endif
   vSpot = (modelMatrix*spot).xyz; vOut = normalize(mat3(modelMatrix)*out3);`;
 
-// A surface: paint times a photo, and `age` in GLSL for how it has weathered. It may change `paint`, `rough` and `metal`.
-export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal = 0,age = '',depth = 1,indoor = false,extra = false,once = false,uniforms = {},declare = '',...options }) {
+// A surface: paint times a photo, and `age` in GLSL for how it has weathered. It may change `paint`, `rough` and `metal`. What is `hung` on a hinge takes its wear along.
+export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal = 0,age = '',depth = 1,indoor = false,extra = false,once = false,hung = false,uniforms = {},declare = '',...options }) {
   const material = new THREE.MeshStandardMaterial({ roughness:rough,metalness:metal,...options });
   const colour = map && photo(map), bump = normal && photo(normal,false);
   material.userData.extra = extra;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms,{ photoMap:{ value:colour?.map },photoMean:colour?.mean ?? { value:null },photoBump:{ value:bump?.map },wet:flow.wet,dusk:flow.dusk,now:flow.now,snow:flow.snow,power:flow.power },uniforms);
-    shader.vertexShader = 'varying vec3 vSpot, vOut; varying vec2 vFace; varying vec4 vExtra;'+(extra ? 'attribute vec4 extra;' : '')+'\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFace = uv; vExtra = '+(extra ? 'extra' : 'vec4(0.0)')+';'+WORLD_VERTEX);
-    shader.fragmentShader = `varying vec3 vSpot, vOut; varying vec2 vFace; varying vec4 vExtra; ${declare} uniform sampler2D photoMap, photoBump; uniform vec3 photoMean; uniform float wet, dusk, now, snow, power[${LINES}];\n${NOISE}
+    const rest = hung ? 'varying vec3 vRest, vRestOut; ' : '';
+    shader.vertexShader = rest+'varying vec3 vSpot, vOut; varying vec2 vFace; varying vec4 vExtra;'+(extra ? 'attribute vec4 extra;' : '')+'\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFace = uv; vExtra = '+(extra ? 'extra' : 'vec4(0.0)')+';'+WORLD_VERTEX+(hung ? ' vRest = spot.xyz; vRestOut = normalize(out3);' : ''));
+    shader.fragmentShader = `${rest}varying vec3 vSpot, vOut; varying vec2 vFace; varying vec4 vExtra; ${declare} uniform sampler2D photoMap, photoBump; uniform vec3 photoMean; uniform float wet, dusk, now, snow, power[${LINES}];\n${NOISE}
       vec2 flat2(vec3 p,vec3 n) { vec3 a = abs(n); return a.y>0.6 ? p.xz : a.x>a.z ? vec2(p.z,p.y) : p.xy; }\n`+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
-        vec3 paint = diffuseColor.rgb; float rough = roughness, shine = metalness, still = 0.0, tread = 0.0; vec3 glow = vec3(0.0); vec2 at = flat2(vSpot,vOut);
+        vec3 paint = diffuseColor.rgb; float rough = roughness, shine = metalness, still = 0.0, tread = 0.0; vec3 glow = vec3(0.0); vec2 at = flat2(${hung ? 'vRest,vRestOut' : 'vSpot,vOut'});
         ${colour ? `vec3 shot = texture2D(photoMap,at/${size.toFixed(2)}).rgb/max(photoMean,vec3(0.02));
         // The same photo again at another size breaks up its repeat, unless it is a pattern.
         ${once ? '' : `shot = mix(shot,texture2D(photoMap,at/${(size*3.7).toFixed(2)}+0.37).rgb/max(photoMean,vec3(0.02)),0.35);`}
@@ -76,7 +77,7 @@ export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal =
       reflectedLight.indirectDiffuse *= 0.16;
       reflectedLight.indirectSpecular *= 0.1;`);
   };
-  material.customProgramCacheKey = () => [map,normal,size,strength,depth,indoor,extra,once,declare,age].join();
+  material.customProgramCacheKey = () => [map,normal,size,strength,depth,indoor,extra,once,hung,declare,age].join();
   return material;
 }
 
@@ -119,6 +120,11 @@ export class Stock {
     const turn = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),way.clone().divideScalar(length)));
     const mid = from.addScaledVector(way,0.5);
     this.add(shape,material,mid.toArray(),[thick,length,thick],colour,[turn.x,turn.y,turn.z]);
+  }
+  // A door on its hinge. `behind` is what one sees when it opens, dark until it gets a picture: where that is, [x, y, z], and how large.
+  hang(scene,[x,y,z],middle,size) {
+    const door = new THREE.Group(), behind = new THREE.Mesh(new THREE.PlaneGeometry(...size),new THREE.MeshBasicMaterial({ color:'#030302',side:THREE.DoubleSide }));
+    door.position.set(x,y,z); behind.position.set(...middle); this.build(door); scene.add(door,behind); return Object.assign(door,{ behind });
   }
   build(scene) {
     for (const [key,list] of this.batches) {
