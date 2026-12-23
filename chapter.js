@@ -3,7 +3,7 @@
 import { BEDSIDE } from './world/flat-plan.js';
 
 export const CHAPTERS = [
-  { done:'chapter_one',name:'Capitolul 1: Ograda',day:'Luni, 13 noiembrie',remark:'De luni tăți se lasă de ceva. Azi îi luni.',evening:false,weather:'overcast',start:BEDSIDE,
+  { done:'chapter_one',name:'Capitolul 1: Ograda',day:'Luni, 13 noiembrie',remark:'De luni tăți se lasă de ceva. Azi îi luni.',hour:'day',weather:'overcast',start:BEDSIDE,
     end:'Sfîrșitul capitolului întîi',sums:'Nimeni n-a plecat. Vitalik pleacă luni.',letter:[
     { says:'Dragă mamă. Îs bine. Lucrez cu mașini.' },
     { says:'La poștă mă știu.' },
@@ -15,8 +15,8 @@ export const CHAPTERS = [
     { says:'Mă întrebi dacă-i mai bine. Scameica-i rece, da’-i a noastră.' },
     { says:'Mănînc. Al matale, știi tu cine.' }
   ] },
-  // shortcut: it begins at five in the morning, and the evening is the darkest there is until there is a night. Remove `soon` once it can be played to its end.
-  { done:'chapter_two',name:'Capitolul 2: Zahăru’',day:'Marți, 21 noiembrie',remark:'Marți îs trei ceasuri rele. Atîta ține și rîndu’.',evening:true,weather:'clear',start:BEDSIDE,
+  // Remove `soon` once it can be played to its end.
+  { done:'chapter_two',name:'Capitolul 2: Zahăru’',day:'Marți, 21 noiembrie',at:'cinci dimineața',remark:'Marți îs trei ceasuri rele. Atîta ține și rîndu’.',hour:'night',weather:'clear',start:BEDSIDE,
     end:'Sfîrșitul capitolului al doilea',sums:'Nimeni n-a stat la zahăr. Zahăru’ s-a terminat.',letter:[],soon:'Zahăr încă nu-i. Mai treci marți.' }
 ];
 // Which one a save is in. Those from before there were two are in the first, and so are unreadable ones.

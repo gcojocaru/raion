@@ -17,10 +17,10 @@ const STEPS = { stone:['step-stone',0.3,7000,1],earth:['step-earth',0.34,2600,0.
 // Another yard's playground, behind the limestone block.
 const ELSEWHERE = [-82,2,26];
 
-// How loud everything is in this air, 0 to 1, and how many times a minute each bird calls. `gust` is how far the trees lean right now.
-export function mixOf({ rain,snow,storm },dusk,gust) {
+// How loud everything is in this air, 0 to 1, and how many times a minute each bird calls. `gust` is how far the trees lean right now, `asleep` how many people sleep.
+export function mixOf({ rain,snow,storm },dusk,gust,asleep = 0) {
   const day = 1-dusk, dry = Math.max(0,1-rain*1.6), hush = 1-0.55*snow;
-  return { rain:rain**0.9,gutter:rain,street:(0.5-0.18*dusk)*hush*(1-0.35*rain),children:0.55*day*dry*(1-storm)*hush,wind:0.5*gust**1.3,leaves:0.2*gust**1.8*(1-0.75*snow)*(1-0.4*rain),
+  return { rain:rain**0.9,gutter:rain,street:(0.5-0.18*dusk)*hush*(1-0.35*rain)*(1-0.6*asleep),children:0.55*day*dry*(1-storm)*hush*Math.max(0,1-2*asleep),wind:0.5*gust**1.3,leaves:0.2*gust**1.8*(1-0.75*snow)*(1-0.4*rain),
     // Snow lies on the ground like felt.
     dull:snow ? 9000*(1-0.8*snow) : 9000,crow:4*day*(1-0.75*rain)*(1-storm),sparrow:5*day*dry*(1-0.6*snow),pigeon:1.5*day*dry*(1-snow) };
 }
@@ -283,18 +283,18 @@ export function createSound(doors,failing) {
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
-    step(delta,{ camera,title,talking,cover = 0,home = false,radio = null,air,dusk,gust,strikes,trolley,power }) {
+    step(delta,{ camera,title,talking,cover = 0,home = false,radio = null,air,dusk,asleep,gust,strikes,trolley,power }) {
       if (ctx?.state!=='running') { struck = strikes; return detune(); }
       if (strikes!==struck) { struck = strikes; thunder(); }
       const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
       // Firefox has no other way to turn the listener.
       l.setPosition(ear.x,ear.y,ear.z); l.setOrientation(-e[8],-e[9],-e[10],e[4],e[5],e[6]);
       if ((wait -= delta)>0) return; wait += 0.1;
-      const mix = mixOf(air,dusk,gust), room = shelter(cover,talking,home);
+      const mix = mixOf(air,dusk,gust,asleep), room = shelter(cover,talking,home);
       ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level*(title ? 0.4 : 1),0.3); ease(echo.gain,home ? 0 : 0.23*cover,0.08);
       mix.gutter *= room.gutter;
       // With the power gone the radio stops, the relays drop and the hum of the city sinks.
-      mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 && !title ? 0.6 : 0; mix.title = title ? 0.45 : 0;
+      mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 && asleep<0.4 && !title ? 0.6 : 0; mix.title = title ? 0.45 : 0;
       spots.forEach((spot,i)=>{ const live = power[STAIRS+i]>0; if (had[i] && !live) one('thud',place([spot[0],1,spot[2]],8),0.5); had[i] = live; });
       ease(buzz.gain,0.09*dusk*Math.max(0,power[FAILING])*(0.4+0.6*Math.random()),0.02);
       if (Math.random()<1/450) one('door',place(any(spots),9),0.7); if (Math.random()<1/800) one('cough',place(any(spots),5),0.3);

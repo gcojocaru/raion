@@ -109,7 +109,7 @@ body:has(#talk:not([hidden])) #hint{left:auto;right:32px;top:auto;bottom:28px;tr
 #report dl{margin:18px 0}#report dl div{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid #23366f33}#report dd{margin:0}#report dd b{display:block;font-size:17px}#report i{opacity:.8}
 #report .title{font-size:17px}#report .title .stamp{transform:rotate(-3deg);font-size:22px;letter-spacing:.5px;text-transform:none;border-width:3px;padding:2px 12px}#report .day{text-align:right}#report .line{margin-top:14px;font:italic 20px/1.4 Georgia,"Times New Roman",serif}.ways{position:relative;display:flex;gap:10px;flex-wrap:wrap}#report .ways button:first-child{background:#23366f;color:#fff}
 #fps{position:fixed;left:8px;top:4px;z-index:9;margin:0;font:12px/1.4 ui-monospace,Menlo,monospace;pointer-events:none;text-shadow:0 1px 3px #000}
-#menu,#again{width:min(380px,calc(100vw - 24px));padding:20px 22px 22px;background:#1b1c1bf2;color:var(--paper);border:1px solid var(--edge);border-radius:5px;box-shadow:0 10px 50px #000a}#menu::backdrop,#again::backdrop{background:#0b0c0b59}
+#menu,#again{width:min(380px,calc(100vw - 24px));padding:20px 22px 22px;background:#1b1c1bf2;color:var(--paper);border:1px solid var(--edge);border-radius:5px;box-shadow:0 10px 50px #000a}#menu{width:min(490px,calc(100vw - 24px))}#menu::backdrop,#again::backdrop{background:#0b0c0b59}
 #menu h2,#again h2{margin:0 0 8px;font-size:21px;letter-spacing:-.3px}#menu .row{display:flex;align-items:center;justify-content:space-between;min-height:54px;border-bottom:1px solid var(--edge);font-weight:600}#menu .row label{flex:1;padding:12px 0;cursor:pointer}#menu .row .group{background:none;padding:0}
 #fixed{margin:10px 0 12px;color:var(--quiet)}#menu .row:has(:disabled){opacity:.5}#menu :disabled{cursor:default}#menu kbd{margin-left:6px;padding:1px 6px;font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--quiet);border:1px solid var(--edge);border-radius:3px}#version{color:var(--quiet)}
 #menu [role=switch]{appearance:none;width:42px;height:24px;margin:0;border-radius:12px;background:radial-gradient(circle at 12px 50%,var(--paper) 8px,#0000 8.5px) #ffffff2e;cursor:pointer}#menu [role=switch]:checked{background:radial-gradient(circle at 30px 50%,#fff 8px,#0000 8.5px) var(--rust)}
@@ -138,7 +138,7 @@ body:has(#talk:not([hidden])) #hint{left:auto;right:32px;top:auto;bottom:28px;tr
 <p>WASD sau săgeți – mergi, Shift – fugi, trage cu mausu’ – te uiți în jur, J – jurnalu’, U – buletinu’, I – inventaru’, Esc – meniu</p></div>
 <p id="fps" hidden></p>
 <dialog id="menu" aria-labelledby="menu-title"><h2 id="menu-title">Meniu</h2>
-<div class="row"><span>Momentul zilei <kbd>T</kbd></span><div class="group" role="group" aria-label="Momentul zilei"><button data-time="day">Zi</button><button data-time="evening">Seară</button></div></div>
+<div class="row"><span>Momentul zilei <kbd>T</kbd></span><div class="group" role="group" aria-label="Momentul zilei"><button data-time="dawn">Zori</button><button data-time="day">Zi</button><button data-time="evening">Seară</button><button data-time="night">Noapte</button></div></div>
 <div class="row"><label for="weather">Vremea <kbd>E</kbd></label><div class="group"><select id="weather"></select></div></div>
 <p id="fixed" hidden>Pînă la sfîrșitu’ capitolului, ceasu’ și vremea le hotărăște povestea.</p>
 <div class="row"><label for="sound">Sunet <kbd>M</kbd></label><input type="checkbox" role="switch" id="sound" checked></div>
