@@ -1,7 +1,7 @@
 # Raion: Chișinău, 1990s
 
 A small neighbourhood of Chișinău in November, some year in the nineties. Make a character, wake up at home, walk around.
-Chapter 1 is four small errands between the neighbours, and shows how to play as it goes. A report closes it, and then it snows. Chapter 2 is only announced.
+Chapter 1 is five small errands between the neighbours, and shows how to play as it goes. A report closes it, and then it snows. Chapter 2 is only announced.
 Nine small things are hidden around the yard, and more at home: the posters, and what a bathroom is for. The journal counts them from the first one on.
 
 Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
@@ -13,7 +13,9 @@ npm test
 
 WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal,
 I the inventory with their money, U the hero's identity card (buletin), with a photo taken before the wardrobe. Nothing in chapter 1 pays yet.
-At home F also works the light switch one looks at.
+At home F also works the light switch one looks at, and the radio once somebody has given it: it goes on the table in the living room, and plays without electricity too.
+R turns it to the next station, with static in between. The stations are real ones from Chișinău, live, so they need the internet; when one cannot be reached, the radio plays the old waltz.
+They are listed in `STATIONS` in `world/sound.js`. A new one needs an `https` address that lets other pages use its sound (an `Access-Control-Allow-Origin` header), or it stays silent.
 The game opens on the start screen: **Continuă** where the story stands, **Poveste nouă**, **Personaj** or **Setări** (the settings), with the arrows and Enter or
 the mouse. The menu leads back to it. It is always dusk there, whatever the time of day in the game, it has music of its own, and there is static on the picture (`fuzz` in `look.js`).
 **Începe**, **Poveste nouă** and **Personaj** fly to a window beside the entrance and through it into the bedroom, where the character is made before the wardrobe (`fly` in
@@ -47,6 +49,8 @@ sound beside it: drop a file on a text, or drop several and drag each one to its
 stay there when a sound is taken off. In a talk the reply is heard first, then the person, from where they stand. The files
 are part of the published page, so commit them, and use only recordings you may share.
 
+**Every text needs a sound.** `npm test` fails while a line, a reply or a thought of the hero is silent, and names it.
+
 **Generate**, beside a text, has [ElevenLabs](https://elevenlabs.io) say it. Put a key in a file named `.env` here, which git
 ignores, as `ELEVENLABS_API_KEY=…`, and start `npm run dev` again. On the Sounds page give each person a voice, and the player one:
 the ID that ElevenLabs copies from the menu of a voice. Listen, then **Keep** it or **Try again**; every try costs credits,
@@ -65,7 +69,8 @@ change to a text only that one is silent again. To hear one anew, delete its lin
 A flag can also write in the player's journal: open the line under it and give it an **errand** and a **note**. The notes of an
 errand follow the order of the flags, the last one set is what to do now, and one that **finishes the errand** ticks it off. A
 note without an errand stands by itself. When every errand is finished, the flag `yard_known` sets itself, and `chapter_one`
-opens the report, so keep those two. The car starts on `key_back`, and the pillowcase goes home on `pillowcase_told`. A reply that sets
+opens the report, so keep those two. The car starts on `key_back`, and the pillowcase goes home on `pillowcase_told`.
+`radio` lets the player put the radio on its table, which sets `radio_home`. A reply that sets
 a flag of a finished errand is not offered any more, without a condition of its own.
 
 A flag can also fill the player's inventory: open the second line under it. The player **gets** a thing (what stands after the first full stop describes

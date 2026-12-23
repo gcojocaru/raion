@@ -30,3 +30,6 @@ lengths are in `RUNS` in `world/sound.js`. `flush.mp3` is the cistern, and `pipe
 
 The music of the start screen, `title.mp3`, was made with ElevenLabs too (`eleven_music_v2_5`), and is not in the public domain either. It is a loop of 16 bars
 at 60 beats a minute. To put another in its place, keep a quarter of a second more on both ends, and write its length in `LOOPS` in `world/sound.js`.
+
+The radio in flat 79 plays the live streams of five stations from Chișinău: [Radio Vintage](https://radiovintage.md/), Retro FM, ROKS Tricolor, ROKS Classic Rock and Relax SanRemo.
+No song of theirs is kept here: each stream comes from the station's own server, and only while somebody listens. When it cannot be reached, `waltz.mp3` plays instead. The static between them is made in `world/sound.js`.

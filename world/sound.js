@@ -1,5 +1,7 @@
 // What the yard sounds like. Rain, thunder, birds, children and the street are recordings, the wind and the trolleybus are made here.
 import { LANE } from './timetable.js';
+import { HOME } from './stair-plan.js';
+import { RADIO, earshot } from './flat-plan.js';
 import { STAIRS, CITY, FAILING } from './power.js';
 
 const FILES = ['title','rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut','pee','splatter','tap','flush','pipes'];
@@ -47,9 +49,19 @@ export function lips(spectrum,step) {
   return [limit((middle-105)/105),limit(0.5+(band(1800,3000)-middle+35)/70)];
 }
 
+// What the hero's radio picks up: real stations from Chișinău, live, and where on its scale each lies. The game holds no copy of any song.
+export const STATIONS = [
+  { name:'Radio Vintage',at:0.62,stream:'https://live.radiovintage.md/vintage_main' }, // hits of the nineties
+  { name:'Retro FM',at:0.76,stream:'https://radio5.dixi.md/listen/station3/radio_retro128.aac' }, // Rotaru, Kuzmin, Roxette
+  { name:'ROKS Tricolor',at:0.9,stream:'https://radio5.dixi.md/listen/roks_tricolor/roks_tricolor128.aac' }, // rock in Romanian
+  { name:'Relax SanRemo',at:0.16,stream:'https://radio8.dixi.md/listen/relax_sanromero/relax_sanromero128.aac' }, // songs from Italy
+  { name:'ROKS Classic Rock',at:0.38,stream:'https://radio5.dixi.md/listen/classic_rock/roks_classic_rock128.aac' }];
+// What comes out of it: static while the needle travels and until the station is there, and the old waltz when the station fails or never comes.
+export const picked = ({ error,paused,readyState },sought,silent) => sought<1.4 ? 'static' : error || paused || silent>6 ? 'waltz' : readyState<3 ? 'static' : 'station';
+
 export function createSound(doors,failing) {
   const spots = doors.map(([x,z])=>[x,1.6,z]), between = ([a,b]) => a+(b-a)*Math.random(), any = list => list[Math.floor(Math.random()*list.length)];
-  let on = true, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road; const tape = {}, places = {};
+  let on = true, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road, aerial, whistle, sweep, through, direct, around, dial = null, sought = 0, silent = 0, playing = null; const tape = {}, places = {};
   const ease = (param,value,slow = 0.25) => param.setTargetAtTime(value,ctx.currentTime,slow);
   const filter = (type,frequency,Q = 0.7) => new BiquadFilterNode(ctx,{ type,frequency,Q });
   const place = ([x,y,z],near) => new PannerNode(ctx,{ panningModel:'HRTF',distanceModel:'inverse',refDistance:near,positionX:x,positionY:y,positionZ:z });
@@ -67,11 +79,28 @@ export function createSound(doors,failing) {
     echo.connect(out);
     noise = new AudioBuffer({ numberOfChannels:2,length:ctx.sampleRate*6,sampleRate:ctx.sampleRate });
     for (const c of [0,1]) { const d = noise.getChannelData(c); for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*0.5; }
-    for (const name of ['rain','gutter','street','children','waltz','title','wind','leaves']) level[name] = new GainNode(ctx,{ gain:0 });
+    for (const name of ['rain','gutter','street','children','waltz','radio','station','static','title','wind','leaves']) level[name] = new GainNode(ctx,{ gain:0 });
     places.gutter = place(spots[0],6); places.children = place(ELSEWHERE,30); places.dull = filter('lowpass',9000);
     chain(level.rain,yard); chain(level.gutter,places.gutter,yard); chain(level.street,places.dull,yard); chain(level.children,filter('lowpass',2600),places.children,yard);
     // An old waltz on somebody's radio, behind the ground-floor window beside the second door.
     chain(level.waltz,filter('lowpass',1100),place([spots[1][0]+4,1.8,spots[1][2]-0.6],3),yard);
+    // The hero's own radio, a small loudspeaker on the table at home: a station, the static between two of them, or the same waltz.
+    const speaker = new GainNode(ctx,{ channelCount:1,channelCountMode:'explicit' });
+    through = filter('lowpass',3300); direct = new GainNode(ctx,{ gain:0 }); around = new GainNode(ctx,{ gain:0 }); places.radio = place([0,HOME.height,0],1); places.radio.rolloffFactor = 0;
+    // Its warmth: one channel, an amplifier that rounds the peaks off, more on one side than on the other, and a wooden box that hums along with the low notes.
+    const round = Float32Array.from({ length:2049 },(_,i)=>(Math.tanh(3.5*(i/1024-1)+0.35)-Math.tanh(0.35))/6), box = new BiquadFilterNode(ctx,{ type:'peaking',frequency:260,Q:0.9,gain:5 });
+    chain(speaker,new WaveShaperNode(ctx,{ curve:round,oversample:'2x' }),filter('highpass',130),box,through);
+    // Straight from the loudspeaker, or from the doorway it comes through. How loud that is, step() works out, because the way there is not a straight line.
+    chain(through,direct,places.radio,out);
+    // And what the walls of the rooms throw back, from everywhere.
+    const walled = new AudioBuffer({ numberOfChannels:2,length:Math.round(ctx.sampleRate*0.4),sampleRate:ctx.sampleRate });
+    for (const c of [0,1]) { const d = walled.getChannelData(c); for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*Math.exp(-i/ctx.sampleRate/0.07); }
+    chain(through,new ConvolverNode(ctx,{ buffer:walled }),around,out);
+    aerial = new Audio(); aerial.crossOrigin = 'anonymous'; level.radio.connect(speaker);
+    // Some stations send twice as loud as others, and the radio evens them out.
+    chain(new MediaElementAudioSourceNode(ctx,{ mediaElement:aerial }),new DynamicsCompressorNode(ctx,{ threshold:-34,ratio:8,attack:0.02,release:0.6 }),level.station,speaker);
+    sweep = filter('bandpass',1500,0.6); chain(hiss(),sweep,level.static,speaker);
+    whistle = new OscillatorNode(ctx,{ frequency:60 }); chain(whistle,new GainNode(ctx,{ gain:0.06 }),level.static); whistle.start();
     // The music of the start screen is not in the yard, so nothing there muffles it.
     level.title.connect(out);
     const mains = new OscillatorNode(ctx,{ type:'sawtooth',frequency:100 }); buzz = new GainNode(ctx,{ gain:0 }); chain(mains,filter('highpass',500),filter('lowpass',3200),buzz,place(failing,2),yard); mains.start();
@@ -88,7 +117,7 @@ export function createSound(doors,failing) {
     try {
       const got = await fetch(new URL(`../sounds/${name}.mp3`,import.meta.url)); if (!got.ok) throw new Error(got.status);
       tape[name] = await ctx.decodeAudioData(await got.arrayBuffer());
-      if (LOOPS[name]) { const s = new AudioBufferSourceNode(ctx,{ buffer:tape[name],loop:true,loopStart:PAD,loopEnd:PAD+LOOPS[name] }); s.connect(level[name]); s.start(0,PAD+(name==='title' ? 0 : Math.random()*LOOPS[name])); }
+      if (LOOPS[name]) { const s = new AudioBufferSourceNode(ctx,{ buffer:tape[name],loop:true,loopStart:PAD,loopEnd:PAD+LOOPS[name] }); s.connect(level[name]); if (name==='waltz') s.connect(level.radio); s.start(0,PAD+(name==='title' ? 0 : Math.random()*LOOPS[name])); }
     } catch (error) { console.warn('No sound for',name,error); }
   }
   // Part of a recording, once, with soft ends.
@@ -240,16 +269,22 @@ export function createSound(doors,failing) {
   const heard = new Uint8Array(512);
   // The lips of whoever is speaking now, or null when nobody in sight is.
   function mouth() { if (!saying?.ear) return null; saying.ear.getByteFrequencyData(heard); return lips(heard,ctx.sampleRate/1024); }
+  // A station is fetched only while somebody listens.
+  function tune(stream = null) {
+    if (!aerial || aerial.getAttribute('src')===stream) return;
+    if (stream) { aerial.src = stream; aerial.play().catch(()=>{}); } else { aerial.removeAttribute('src'); aerial.load(); }
+  }
+  function detune() { tune(); dial = playing = null; }
   function wake() { if (!on || document.hidden) return; if (!ctx) build(); if (ctx.state!=='running') ctx.resume(); }
-  document.addEventListener('visibilitychange',()=>{ if (document.hidden) ctx?.suspend(); else if (ctx) wake(); });
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,kick,pipe,strum,pour,flush,groan,key,hinge,shut,get on() { return on; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,bark,knock,beat,kick,pipe,strum,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
-    step(delta,{ camera,title,talking,cover = 0,home = false,air,dusk,gust,strikes,trolley,power }) {
-      if (ctx?.state!=='running') { struck = strikes; return; }
+    step(delta,{ camera,title,talking,cover = 0,home = false,radio = null,air,dusk,gust,strikes,trolley,power }) {
+      if (ctx?.state!=='running') { struck = strikes; return detune(); }
       if (strikes!==struck) { struck = strikes; thunder(); }
       const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
       // Firefox has no other way to turn the listener.
@@ -264,6 +299,19 @@ export function createSound(doors,failing) {
       ease(buzz.gain,0.09*dusk*Math.max(0,power[FAILING])*(0.4+0.6*Math.random()),0.02);
       if (Math.random()<1/450) one('door',place(any(spots),9),0.7); if (Math.random()<1/800) one('cough',place(any(spots),5),0.3);
       for (const name in LOOPS) ease(level[name].gain,mix[name],name!=='title' ? 0.25 : title ? 0.8 : 1.5);
+      const to = home && !title ? radio : null; if (to!==dial) { dial = to; sought = silent = 0; }
+      sought += 0.1; silent = dial!==null && aerial.readyState<3 ? silent+0.1 : 0;
+      // The old station goes under in the static before the new one is asked for.
+      if (dial===null) tune(); else if (sought>0.4) tune(STATIONS[dial].stream);
+      playing = dial===null ? null : picked(aerial,sought,silent);
+      // Static comes at once, and what is found rises out of it while it fades. A little of it always stays, and the station swells and sinks a bit.
+      const lost = playing==='static', slow = lost ? 0.08 : playing ? 0.5 : 0.05;
+      ease(level.radio.gain,playing==='waltz' ? 0.8 : 0,slow); ease(level.station.gain,playing==='station' ? between([0.34,0.46]) : 0,slow); ease(level.static.gain,(lost ? 0.7 : playing ? 0.06 : 0)*between([0.6,1.4]),playing && !lost ? 0.8 : slow);
+      if (playing) {
+        const { at,far,doors } = earshot(ear), kept = 0.65**doors; move(places.radio,[at[0],HOME.height+RADIO.y+0.1,at[1]]);
+        ease(direct.gain,kept*Math.min(1.6,1.2/Math.max(0.1,far)),0.12); ease(around.gain,0.3*kept,0.2); ease(through.frequency,3300*0.55**doors,0.2);
+      }
+      ease(sweep.frequency,lost ? between([900,2800]) : 1500,0.2); ease(whistle.frequency,lost ? between([400,2400]) : 60,0.3);
       ease(places.dull.frequency,mix.dull); ease(level.wind.gain,mix.wind*(0.75+0.5*Math.random()),0.5); ease(wind.frequency,130+330*gust,0.6); ease(level.leaves.gain,mix.leaves*(0.4+1.2*Math.random()),0.12);
       // Water runs down beside the nearest door.
       move(places.gutter,spots.reduce((a,b)=>Math.hypot(a[0]-ear.x,a[2]-ear.z)<Math.hypot(b[0]-ear.x,b[2]-ear.z) ? a : b));

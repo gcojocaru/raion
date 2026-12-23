@@ -14,7 +14,7 @@ export const lei = n => many(n,'Un leu','lei');
 export const nameOf = says => says.split(/\. (.*)/s,2);
 
 // The pictures in textures/pockets, by the id of the flag. A thing without one is a parcel.
-const DRAWN = { key_found:'spanner',seeds:'husks' }, WIDE = 5, LEAST = 20;
+const DRAWN = { key_found:'spanner',seeds:'husks',radio:'radio' }, WIDE = 5, LEAST = 20;
 
 export function drawPockets(flags,set) {
   const things = [['key','Cheia de la 79. Ușa albastră, cu potcoavă.'],...pockets(flags,set).map(f=>[DRAWN[f.id] ?? 'parcel',f.gives])], about = el('p',{ className:'about' });

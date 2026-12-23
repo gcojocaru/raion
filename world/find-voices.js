@@ -55,5 +55,8 @@ export default {
   "me: Apă caldă? Din mai n-a mai fost. Robinetu’ roșu îi așa, pentru frumusețe.": "gind-apa-calda-din-mai-n-a-mai-fost-robinet.mp3",
   "me: Gem țevile. Lasă, te speli cu ceainicu’, ca tătă lumea.": "gind-gem-tevile-lasa-te-speli-cu-ceainicu.mp3",
   "me: Ia să vedem ce-a zis președintele… Da’ cui a zis, îi pe altă bucată.": "gind-ia-sa-vedem-ce-a-zis-presedintele-da-c.mp3",
-  "me: Pe verso îi horoscopu’: „Săptămîna asta vă așteaptă o ușurare.” Măi, nu minte.": "gind-pe-verso-ii-horoscopu-saptamina-asta.mp3"
+  "me: Pe verso îi horoscopu’: „Săptămîna asta vă așteaptă o ușurare.” Măi, nu minte.": "gind-pe-verso-ii-horoscopu-saptamina-asta.mp3",
+  "me: „Pînă duminică, fără precipitații.” Genunchii lu’ tanti Liuba zic altfel.": "gind-pina-duminica-fara-precipitatii-genu.mp3",
+  "me: Vals. Același ca la vecinii de la întîi. Amu-i stereo.": "gind-vals-acelasi-ca-la-vecinii-de-la-intii.mp3",
+  "me: „Leul este stabil.” Corpu’ care stă, tăt stă.": "gind-leul-este-stabil-corpu-care-sta-tat.mp3"
 };
