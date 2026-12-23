@@ -6,6 +6,7 @@ import { FITTINGS } from './fittings.js';
 import { createCandles } from './candles.js';
 import { createBath } from './bathroom.js';
 import { ENTRY, HOME } from './stair-plan.js';
+import { makeTex } from './world-kit.js';
 import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, RADIO, TALL, HEAD, DEEP, place } from './flat-plan.js';
 
 const names = Object.keys(ROOMS), f = v => v.toFixed(3), vec = list => `vec${list.length}(${list.map(f)})`;
@@ -15,6 +16,8 @@ const LAMPS = { hall:[2.25,2.3,1.5,1.5],store:[1.9,2.2,2.4,0.7],bath:[0.8,2.32,0
 const LOOKS = { kitchen:WINDOWS[0],living:WINDOWS[1],bedroom:WINDOWS[2] };
 // Where something on a thing is in the plan, from its place on that thing.
 const upon = (name,x,z) => { const [a,b,,,turn] = THINGS[name], c = Math.round(Math.cos(turn)), s = Math.round(Math.sin(turn)); return [a+x*c+z*s,b+x*s-z*c,c]; };
+// What whoever lived here before took along, from what it left on the walls: the wall it hung or stood at, from b to b, and from height to height.
+const GONE = { carpet:['n3.x>0.5 && here.x<3.0',2.66,4.86,0.7,2.1],piano:['n3.x<-0.5 && here.x>6.0 && here.x<6.2',3.2,4.65,0,1.27],picture:['n3.x<-0.5 && here.x>8.7',2.42,3.22,1.13,2.11],fridge:['n3.x>0.5 && here.x<0.05',2.94,3.48,0,1.4] };
 // The tables with a candle: where it stands on them, and how high they are. The wick ends 155 mm above.
 const STANDS = { kitchen:['dining',0.15,-0.01,0.745],living:['table',-0.27,0,0.757] };
 const CANDLES = Object.fromEntries(Object.entries(STANDS).map(([room,[name,x,z,y]])=>{ const [a,b] = upon(name,x,z); return [room,[a,y+0.155,b]]; })), BURNING = Object.keys(CANDLES);
@@ -44,6 +47,8 @@ const DECLARE = `
   ${table('vec4','PASSAGE',PASSAGES.map(([a,b,from,to])=>[a,b,names.indexOf(from),names.indexOf(to)]))}
   ${table('vec3','BLOCK',BLOCKS.map(b=>b[0]))}
   ${table('vec3','SIZE',BLOCKS.map(b=>b[1]))}
+  // How far inside a rectangle, below 0 outside of it.
+  float within(vec2 p,vec2 low,vec2 high) { vec2 d = min(p-low,high-p); return min(d.x,d.y); }
   // How much of a candle is seen from here, past the furniture and the hero. The further a shadow falls, the softer it is.
   float seen(vec3 here,vec3 flame) {
     vec3 way = flame-here, turn = 1.0/(way+vec3(1e-5)); float open = 1.0;
@@ -95,15 +100,18 @@ function inside({ age = '',...options }) {
 function materials(hung = false) {
   const own = 'paint *= photoMean;', both = name => ({ map:name+'.jpg',normal:name+'_nor.jpg' });
   const seams = 'if (abs(n3.y)<0.5) paint *= 1.0-0.14*smoothstep(0.494,0.498,abs(fract((abs(n3.x)>0.5 ? here.z : here.x)/0.53)-0.5)); paint *= 0.88+0.17*cloud(at*1.1);';
+  // Where something covered the wall it kept its colour, and dust settled along the edge.
+  const kept = (...what) => `{ float gone = ${what.map(n=>{ const [wall,b0,b1,y0,y1] = GONE[n]; return `${wall} ? within(here.zy,${vec([b0,y0])},${vec([b1,y1])}) : `; }).join('')}-1.0; gone += 0.006*(grain(at*23.0)-0.5);
+      paint = mix(paint,1.17*mix(vec3(dot(paint,vec3(0.33))),paint,1.14),smoothstep(-0.003,0.006,gone))*(1.0-0.24*exp(-abs(gone+0.004)/0.008)); }`;
   const glass = options => { const m = inside({ transparent:true,depthWrite:false,rough:0.08,...options }); m.userData.noShadow = true; return m; };
   return {
     // Wallpaper in lengths of half a metre: a damask in the rooms, an embossed one in the hall.
-    damask:inside({ ...both('floral_jacquard'),size:1.3,depth:1.3,rough:0.75,age:seams }),
+    damask:inside({ ...both('floral_jacquard'),size:1.3,depth:1.3,rough:0.75,age:seams+kept('carpet','piano','picture') }),
     embossed:inside({ ...both('wallpaper001a'),size:1.1,depth:1.6,rough:0.8,age:seams }),
     // Oil paint to the shoulder and whitewash above, with a hand-drawn line between them.
     kitchen:inside({ ...both('beige_wall_001'),size:1.8,depth:1.2,age:`
       float line = 1.5+0.004*grain(at*7.0); if (here.y<line) { paint *= vec3(0.43,0.66,0.6); rough = 0.38; } if (abs(here.y-line)<0.012) paint *= 0.5;
-      paint *= 0.9+0.14*cloud(at*2.0);` }),
+      paint *= 0.9+0.14*cloud(at*2.0); ${kept('fridge')}` }),
     tiled:inside({ ...both('tiles036'),size:1.5,depth:0.8,rough:0.16,age:`paint *= 0.9+0.14*cloud(at*2.0);
       // Between the tiles of the bath the damp has settled, most of all above the tub.
       if (here.z<2.0 && here.x<1.7) { float damp = 0.75*smoothstep(0.35,0.65,cloud(at*1.7+3.0))+exp(-abs(here.y-0.62)/0.09)*smoothstep(0.9,0.6,here.z); paint *= mix(vec3(1.0),vec3(0.5,0.43,0.33),smoothstep(0.97,0.78,shot.g)*min(1.0,damp)); rough += 0.25*smoothstep(0.5,0.75,cloud(at*2.6)); }` }),
@@ -112,8 +120,14 @@ function materials(hung = false) {
       if (n3.y<-0.5) { paint *= 1.0-0.35*smoothstep(0.012,0.002,abs(here.x-4.62+0.006*grain(at*9.0))); float ring = length(here.xz-vec2(3.5,4.7))+0.14*cloud(at*5.0); paint = mix(paint,paint*vec3(0.8,0.66,0.44),0.6*smoothstep(0.42,0.36,ring)*(0.35+0.65*smoothstep(0.24,0.36,ring))); }
       // Where the pipes come down into the bath it has been wet too, and the paint blisters.
       if (n3.x>0.5 && here.x<0.05 && here.z<1.9) { float ring = length(here.zy-vec2(0.8,2.62))+0.2*cloud(at*5.0), flake = smoothstep(0.52,0.55,cloud(at*11.0))*smoothstep(0.55,0.35,ring); paint = mix(paint,paint*vec3(0.82,0.7,0.48),0.6*smoothstep(0.56,0.48,ring)*(0.4+0.6*smoothstep(0.3,0.48,ring))); paint *= 1.0-0.3*flake; }` }),
-    parquet:inside({ ...both('herringbone_parquet'),size:2.2,depth:1.5,rough:0.34,age:own+'paint *= vec3(1.75,1.3,0.85); rough += 0.3*smoothstep(0.4,0.65,cloud(here.xz*1.3));' }),
-    lino:inside({ ...both('old_linoleum_flooring_01'),size:1.7,rough:0.36,age:own+'float worn = smoothstep(0.5,0.68,cloud(here.xz*1.7+4.0)); paint *= 1.0-0.25*worn; rough += 0.3*worn;' }),
+    parquet:inside({ ...both('herringbone_parquet'),size:2.2,depth:1.5,rough:0.34,age:own+`paint *= vec3(1.75,1.3,0.85); rough += 0.3*smoothstep(0.4,0.65,cloud(here.xz*1.3));
+      // Under the piano nobody ever walked, and its castors have sunk in.
+      float under = smoothstep(-0.01,0.02,within(here.xz,vec2(5.5,3.2),vec2(6.2,4.65))+0.012*(grain(at*19.0)-0.5)), castor = length(vec2(abs(here.x-5.77)-0.2,abs(here.z-3.925)-0.63));
+      if (n3.y>0.9) { paint *= 1.0+0.22*under; rough = mix(rough,0.26,under); paint *= 1.0-0.72*smoothstep(0.03,0.017,castor)+0.25*smoothstep(0.012,0.0,abs(castor-0.035)); }` }),
+    lino:inside({ ...both('old_linoleum_flooring_01'),size:1.7,rough:0.36,age:own+`float worn = smoothstep(0.5,0.68,cloud(here.xz*1.7+4.0)); paint *= 1.0-0.25*worn; rough += 0.3*worn;
+      // Where the fridge stood, and the rust of its two front feet.
+      float under = smoothstep(-0.01,0.015,within(here.xz,vec2(-0.1,2.94),vec2(0.58,3.48))+0.012*(grain(at*19.0)-0.5)), foot = length(vec2(here.x-0.52,abs(here.z-3.21)-0.21))+0.02*(cloud(at*30.0)-0.5);
+      paint *= 1.0+0.2*under; paint = mix(paint,vec3(0.2,0.075,0.025),0.85*smoothstep(0.036,0.02,foot)+0.3*smoothstep(0.075,0.03,foot));` }),
     clay:inside({ ...both('patterned_terracotta_tiling'),size:1.3,rough:0.4,age:own }),
     // Veneer under a thick polish, from Romania or from the Codru factory.
     polish:inside({ ...both('walnut_veneer'),size:1.1,rough:0.24 }),
@@ -163,8 +177,24 @@ function materials(hung = false) {
   };
 }
 
+// Somebody's height in pencil on the door frame, year after year, and every year less.
+const HEIGHTS = [1.63,1.612,1.588,1.565,1.535,1.51,1.478,1.44], FRAME = { w:0.066,low:1.42,high:1.66 };
+const DIGITS = { 0:[[0.5,0,0.15,0.4,0.25,0.9,0.6,1,0.85,0.55,0.75,0.1,0.45,0]],1:[[0.25,0.3,0.6,0,0.5,1]],4:[[0.55,0,0.1,0.62,0.95,0.56],[0.7,0.3,0.6,1]],5:[[0.9,0,0.35,0.04,0.25,0.45,0.65,0.4,0.85,0.68,0.6,0.97,0.12,0.9]],6:[[0.75,0,0.3,0.4,0.18,0.8,0.5,1,0.82,0.78,0.6,0.55,0.22,0.7]],
+  7:[[0.1,0.06,0.9,0,0.4,1],[0.3,0.5,0.8,0.46]],8:[[0.75,0.12,0.4,0,0.25,0.25,0.75,0.65,0.6,1,0.2,0.85,0.35,0.55,0.8,0.25,0.75,0.12]],9:[[0.8,0.2,0.4,0.02,0.2,0.32,0.55,0.5,0.8,0.2,0.75,0.6,0.45,1]] };
+const pencil = () => {
+  const dots = 7000, map = makeTex(Math.round(FRAME.w*dots),Math.round((FRAME.high-FRAME.low)*dots),c=>{
+    c.strokeStyle = '#000'; c.lineCap = c.lineJoin = 'round';
+    const line = (thick,points) => { c.lineWidth = thick; c.beginPath(); for (let i=0;i<points.length;i+=2) c.lineTo(points[i],points[i+1]); c.stroke(); };
+    HEIGHTS.forEach((y,i)=>{
+      const top = (FRAME.high-y)*dots, lean = 5*Math.sin(i*2.3); line(5,[14,top+lean,215+18*Math.sin(i*1.7),top-lean]);
+      [...String(1974+i)].forEach((d,k)=>{ for (const s of DIGITS[d]) line(5.5,s.map((v,j)=>j%2 ? top-46+3*Math.sin(i+k)+62*v : 246+44*k+34*v-10*s[j+1])); });
+    });
+  });
+  return inside({ transparent:true,depthWrite:false,rough:0.5,declare:DECLARE+'uniform sampler2D marks;',uniforms:{ ...LIVE,marks:{ value:map } },age:'paint = vec3(0.05,0.052,0.06); diffuseColor.a = texture2D(marks,vFace).a*(0.5+0.45*grain(at*900.0));' });
+};
+
 export function buildFlat(heard) {
-  const group = new THREE.Group(), s = new Stock(materials(),FITTINGS), own = new Stock(materials(true)).at(-0.51,0.045), white = '#ddd8ca', wood = '#7a4426', grey = '#c2c8c6';
+  const group = new THREE.Group(), s = new Stock({ ...materials(),pencil:pencil() },FITTINGS), own = new Stock(materials(true)).at(-0.51,0.045), white = '#ddd8ca', wood = '#7a4426', grey = '#c2c8c6';
   const at = (a,b,turn = 0,y = 0) => { const [x,z] = place(a,b); return s.at(x,z,turn,HOME.height+y); };
   // A saucer, the candle and its wick. The flame is in candles.js.
   const candle = room => { const [,x,z,y] = STANDS[room]; s.add('tube','enamel',[x,y+0.004,z],[0.09,0.008,0.09],white); s.add('cone','enamel',[x,y+0.01,z],[0.14,0.012,0.14],white,[Math.PI,0,0]); s.add('candle','wax',[x,y+0.014,z],[1,1,1],'#e6dcc0'); s.bar('paint',[x,y+0.142,z],[x+0.001,y+0.157,z],0.003,'#1c1815'); };
@@ -352,6 +382,16 @@ export function buildFlat(heard) {
       if (pins) s.add('ball','metal',[c,d,0.005],[0.017,0.017,0.009],'#d8b45c'); else s.box('tape',[c,d,0.0042],[0.085,0.026,0.0008],'#c9a65a',[0,0,-e*i*(0.72+0.12*Math.sin(n*5+e+2*i))]);
     }
   }
+  // What the one before left: the nails of the carpet, a nail over the poster, the heights on the frame of the kitchen door, and three telephones cut off.
+  at(2.9,(GONE.carpet[1]+GONE.carpet[2])/2,Math.PI/2); for (let k=0;k<10;k++) if (k!==3 && k!==8) { const x = -1.06+0.2355*k, y = 2.085+0.004*Math.sin(k*2.7); s.bar('metal',[x,y,0],[x+0.002*Math.sin(k),y+0.006,0.018],0.004,'#6b625a'); s.add('ball','metal',[x+0.002*Math.sin(k),y+0.006,0.018],[0.012,0.012,0.005],'#6b625a'); }
+  at(8.8,2.82,-Math.PI/2); s.bar('metal',[0,2.09,0],[0,2.097,0.018],0.004,'#6b625a'); s.add('ball','metal',[0,2.097,0.018],[0.012,0.012,0.005],'#6b625a');
+  at(2.68,2.783).box('pencil',[0,(FRAME.low+FRAME.high)/2,0.0008],[FRAME.w,FRAME.high-FRAME.low,0.0006]);
+  [[0.62,0.98,'#cfc3a4',0.13],[0.77,1.0,'#4a2a1c',0.07],[0.93,0.97,'#d9d2bd',0.19]].forEach(([b,y,tone,long],i)=>{
+    at(2.8,b,-Math.PI/2).box('enamel',[0,y,0.011],[0.062,0.062,0.022],tone,[0,0,0.05*Math.sin(i*4)]); s.bar('enamel',[0,y,0.02],[0,y,0.028],0.044,tone,'tube');
+    for (const [x,up] of [[-0.011,0.009],[0.011,0.009],[-0.011,-0.009],[0.011,-0.009]]) s.box('enamel',[x,y+up,0.0282],[0.003,0.01,0.001],'#15120f');
+    // The wire hangs out of it, cut through, with the copper showing.
+    const end = [0.012*Math.sin(i*3+1),y-0.03-long,0.022]; s.bar('enamel',[0,y-0.03,0.012],end,0.005,'#2a2622'); s.bar('metal',end,[end[0]+0.003,end[1]-0.012,0.025],0.002,'#c07a45');
+  });
   // The switches, each with a rocker that tips over.
   const rocker = FITTINGS.rocker(), ivory = inside({ rough:0.2,color:'#e2dccb' }), rockers = SWITCHES.map(({ room,a,b,turn })=>{
     at(a,b,turn,1.35).add('plate','enamel',[0,0,0.007],[1,1,1],'#cfc8b4'); const holder = new THREE.Group(), key = new THREE.Mesh(rocker,ivory), [x,z] = place(a,b);
