@@ -293,9 +293,9 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
     setFace(shape);
   }
 
-  function expression(closed,effort,seconds,smile,focus) {
-    smile = Math.max(smile,calm.smile*(1-effort));
-    const breath = 0.75*effort, lid = Math.max(closed,calm.close+Math.max(0.1*effort,0.16*smile,0.14*focus));
+  function expression(closed,effort,seconds,smile,focus,jaw = 0) {
+    const rest = calm.smile*(1-effort); smile = smile<0 ? rest+smile : Math.max(smile,rest);
+    const breath = Math.max(0.75*effort,jaw), lid = Math.max(closed,calm.close+Math.max(0.1*effort,0.16*smile,0.14*focus));
     const brow = browWeight(shape.brow,focus);
     [breath,smile,brow,lid].forEach((w,k)=>{ features.morphTargetInfluences[k] = w; });
     lashes.morphTargetInfluences[0] = lid; jaws.morphTargetInfluences[0] = breath;

@@ -27,7 +27,7 @@ export function* growCharacter(initial = {},{ shadows = false } = {}) {
   const part = (name,scale = 1) => Object.fromEntries(Object.entries(shown.now)
     .filter(([key])=>key.startsWith(name+'.')).map(([key,v])=>[key.slice(name.length+1),v*scale]));
   function applyFrame(target) {
-    target.pose(frame.phase,frame.speed,frame.fatigue,frame.seconds,frame.moisture,frame.smile,frame.focus,frame.act,frame.heed);
+    target.pose(frame.phase,frame.speed,frame.fatigue,frame.seconds,frame.moisture,frame.smile,frame.focus,frame.act,frame.heed,frame.jaw);
   }
   function* build(next) {
     const look = { ...next,face:{ ...next.face,...part('face') },complexion:part('complexion'),fit:part('fit',0.01),

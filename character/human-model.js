@@ -331,14 +331,14 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   }
 
   const gazing = new THREE.Euler(), glance = new THREE.Quaternion(), level = new THREE.Quaternion(), share = new THREE.Quaternion();
-  function pose(phase,speed,worn,seconds,moisture,smile = 0,focus,act,heed) {
+  function pose(phase,speed,worn,seconds,moisture,smile = 0,focus,act,heed,jaw) {
     const { gait,lift,turn,look,...move } = carriage({ phase,speed,worn,seconds,moisture,smile,focus,act,heed,sex,skirt:long },root.scale.y*size,hipX/0.09);
     sweat.value = move.sweat;
     rig.posture(gait,head,move.lean,turn,move.roll,lift);
     // The neck turns less than the head.
     glance.setFromEuler(gazing.set(look[1],look[0],0,'YXZ'));
     rig.neck.quaternion.multiply(share.copy(level).slerp(glance,0.4)); head.quaternion.multiply(share.copy(level).slerp(glance,0.6));
-    expression(move.blink,move.effort,move.gaze,smile,move.tension);
+    expression(move.blink,move.effort,move.gaze,smile,move.tension,jaw);
     for (const { morphTargetInfluences:sat } of skirts) sat[0] = gait.left.open===undefined ? 0 : 1;
     if (tail) tail.rotation.x = -0.1-move.tail;
     if (loose) loose.morphTargetInfluences.splice(0,2,...move.loose);

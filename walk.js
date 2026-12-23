@@ -30,6 +30,24 @@ export function stepWalker(who,delta,{ aim,yaw,jog,solids,yard }) {
 // `close` is eye level, 0 to 1, while a key is held: there the view turns even when a wall stops the walker.
 export const trail = (yaw,{ heading,speed },delta,close = 0) => yaw+Math.sin(between(yaw,heading))*Math.max(close,Math.min(1,speed/WALK))*(0.8+0.9*close)*delta;
 
+// The shot of whoever one talks with, relative to their head: from the front and a little to the side, so that they stand on the right, looking into
+// the picture, and the left is free for their words. It comes from elsewhere, or from closer, when a wall or somebody else is in the way.
+// `facing` is their heading and `width` how much one sees across at a distance of one metre.
+export function closeUp({ x,z },facing,solids,width) {
+  const near = 0.4, far = 1.35, at = (a,d) => [-Math.sin(a)*d,-Math.cos(a)*d], posts = solids.filter(s=>s.r!==undefined && Math.hypot(s.x-x,s.z-z)>0.01);
+  function room(a) {
+    const [x0,z0] = at(a,near), [x1,z1] = at(a,far); let free = freeWay(solids,x+x0,z+z0,x+x1,z+z1,0.12);
+    for (const s of posts) {
+      const dx = s.x-x, dz = s.z-z, along = -dx*Math.sin(a)-dz*Math.cos(a), aside = Math.abs(dx*Math.cos(a)-dz*Math.sin(a)), r = s.r+0.15;
+      if (along>0 && aside<r) free = Math.min(free,Math.max(0,(along-Math.sqrt(r*r-aside*aside)-near)/(far-near)));
+    }
+    return free;
+  }
+  const [best] = [0.3,-0.3,0.55,-0.55,0].map(side=>({ a:facing+side,free:room(facing+side) })).sort((p,q)=>q.free-p.free);
+  const d = Math.max(0.8,near+(far-near)*best.free), [ex,ez] = at(best.a,d), aside = 0.18*width*d;
+  return { eye:[ex,0.1,ez],target:[Math.cos(best.a)*aside,-0.08,-Math.sin(best.a)*aside] };
+}
+
 // Behind the shoulder, closer when a wall is in the way.
 export function chase({ x,z },yaw,pitch,distance,solids,scale = 1,{ height = 0,close = 0 } = {}) {
   const reach = distance*Math.cos(pitch), side = 0.42, cx = Math.cos(yaw), sx = Math.sin(yaw);

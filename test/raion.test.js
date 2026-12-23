@@ -8,9 +8,10 @@ import { readCharacter, updateCharacter, serializeCharacter, parseCharacter, JAC
 import { OUTSOLE, gaitPose, pivotHeight, outflow, idlePose, runningBreath } from '../character/runner-stride.js';
 import { strideRate } from '../character/cadence.js';
 import { WEATHERS, airOf, ease } from '../world/weather.js';
-import { mixOf, thunderAt, footing, voiceGain } from '../world/sound.js';
+import { mixOf, thunderAt, footing, voiceGain, lips } from '../world/sound.js';
 import { pushOut, freeWay } from '../world/solid.js';
-import { stepWalker, steer, chase, trail, WALK, JOG } from '../walk.js';
+import { moodOf } from '../mood.js';
+import { stepWalker, steer, chase, closeUp, trail, WALK, JOG } from '../walk.js';
 import { FIRST, stranger } from '../people.js';
 import places from '../world/places.js';
 
@@ -108,6 +109,28 @@ test('the camera stops at a wall behind the walker',()=>{
   const wall = { x:0,z:3,w:30,d:1,turn:0,tall:true };
   assert.equal(freeWay([],0,0,0,5),1); assert.ok(Math.abs(freeWay([wall],0,0,0,5,0)-0.5)<1e-9);
   assert.ok(chase({ x:0,z:0 },0,0.1,3.3,[wall]).eye[2]<2.4); assert.ok(chase({ x:0,z:0 },0,0.1,3.3,[]).eye[2]>3.2);
+});
+
+test('a talk is seen from the front, from where nobody and nothing is in the way',()=>{
+  // Whoever looks along -z is seen from there, a little from the side, and stands right of the middle.
+  const who = { x:2,z:1 }, self = { ...who,r:0.26 }, far = ({ eye }) => Math.hypot(eye[0],eye[2]), free = closeUp(who,0,[self],1);
+  assert.ok(free.eye[2]<-1.2 && free.eye[0]<0 && Math.abs(far(free)-1.35)<1e-9 && free.target[0]>0,JSON.stringify(free));
+  // Seen from there, x grows to the left.
+  const friend = { x:who.x+free.eye[0],z:who.z+free.eye[2],r:0.26 }, other = closeUp(who,0,[self,friend],1);
+  assert.ok(Math.hypot(who.x+other.eye[0]-friend.x,who.z+other.eye[2]-friend.z)>0.4,'not inside a friend');
+  assert.ok(who.z+closeUp(who,0,[{ x:2,z:-0.2,w:9,d:0.6,turn:0,tall:true }],1).eye[2]>0.1,'before the wall');
+});
+
+test('lips open with a loud vowel, spread for i and stay round for u',()=>{
+  const step = 43, voice = peaks => Uint8Array.from({ length:512 },(_,i)=>peaks.reduce((most,[at,loud])=>Math.max(most,loud-Math.abs(i*step-at)/12),0));
+  const [a,i,u,hush] = [[[800,230],[1300,210]],[[300,230],[2400,220]],[[300,230],[800,190]],[]].map(p=>lips(voice(p),step));
+  assert.ok(a[0]>i[0] && a[0]>0.4,`${a} ${i}`); assert.ok(i[1]>u[1],`${i} ${u}`); assert.equal(hush[0],0);
+  for (const v of [a,i,u,hush].flat()) assert.ok(v>=0 && v<=1);
+});
+
+test('every way to say a line has a face',()=>{
+  for (const { name,talk = [] } of places.people) for (const { tone } of talk) if (tone) assert.ok(moodOf(tone),`${name}: add a word of "${tone}" to mood.js`);
+  assert.deepEqual(moodOf('whispering, nervous'),moodOf('nervous')); assert.equal(moodOf(undefined),null);
 });
 
 test('the page only loads files that match their hashes, and every texture is credited',()=>{

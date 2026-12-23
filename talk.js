@@ -11,20 +11,20 @@ export const offered = (line,story) => line.replies.filter(r=>holds(r.if,story) 
 
 export function mountTalk(el,story,onEnd,onSay) {
   const [name,says,replies] = ['h2','p','div'].map(tag=>el.appendChild(document.createElement(tag)));
-  let person = null;
+  let person = null, now = null;
   // `reply` is what the player said to get here.
   function show(line,reply) {
     if (!line) return end(reply);
-    says.textContent = line.says || '…'; onSay?.(line,reply);
+    now = line; says.textContent = line.says || '…'; onSay?.(line,reply);
     const open = offered(line,story);
     replies.replaceChildren(...(open.length ? open : [{ says:'Hai, pa.' }]).map((reply,i)=>{
       const b = document.createElement('button'); b.textContent = `${i+1}. ${reply.says || '…'}`; b.onclick = () => { if (reply.set) story.set(reply.set); show(lineAt(person.talk,reply.to),reply); }; return b;
     }));
     replies.firstChild.focus({ preventScroll:true });
   }
-  function end(reply) { if (!person) return; person = null; el.hidden = true; onSay?.(null,reply); onEnd?.(); }
+  function end(reply) { if (!person) return; person = now = null; el.hidden = true; onSay?.(null,reply); onEnd?.(); }
   return {
-    get person() { return person; },end:()=>end(),
+    get person() { return person; },get line() { return now; },end:()=>end(),
     start(who) { person = who; name.textContent = who.name; el.hidden = false; show(opening(who.talk,story)); },
     // Number keys pick a reply, Escape walks away.
     key(e) { if (e.key==='Escape') end(); else if (/^[1-9]$/.test(e.key)) replies.children[e.key-1]?.click(); }
