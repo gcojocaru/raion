@@ -16,7 +16,8 @@ console.log(`${silent.length} of ${said.size} texts are silent, ${silent.reduce(
 if (!key && silent.length) { for (const [k] of silent) console.log('  '+k); console.error('Put ELEVENLABS_API_KEY=… in the file .env and run this again.'); process.exit(1); }
 await mkdir(folder,{ recursive:true });
 for (const [k,[who,text]] of silent) {
-  const [name,tone] = BEHIND[who] ?? [,'muttering to himself under his breath, half aloud, dry humour'], voice = name ? places.people.find(p=>p.name===name)?.voice : places.voice;
+  // A longer "muttering to himself…" tone made the hero's voice say the first words twice.
+  const [name,tone] = BEHIND[who] ?? [,'quietly, dry'], voice = name ? places.people.find(p=>p.name===name)?.voice : places.voice;
   const sound = await speak({ voice,text:`[${tone}] ${text}` },key), base = soundName(`${name ? 'usa '+who : 'gind'} ${text.slice(0,40)}.mp3`);
   let file = base; for (let n=2;existsSync(new URL(file,folder));n++) file = base.replace('.',`-${n}.`);
   // Kept at once, so that nothing is paid for twice if a later one fails.
