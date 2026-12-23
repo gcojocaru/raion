@@ -98,7 +98,7 @@ const leather = colour => makeTex(256,256,ctx=>{
 // Build one pair's shared geometry and materials. The foam follows the gear's
 // measured stack on the flat sections and rolls up at the toe and heel.
 export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim }) {
-  const { heel=27,drop=6,kind='daily' } = look, plain = look.footwear==='shoes';
+  const { heel=27,drop=6,kind='daily' } = look, plain = look.footwear!=='sneakers';
   const profile = profiles[look.shoeId] ?? profiles.ghost18;
   const tread = [], foam = [], upper = [];
   for (const [z,lift,w,h] of OUTSOLE) {

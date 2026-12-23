@@ -22,10 +22,13 @@ export function bodyShape(values) {
   }
   return shape;
 }
-export const JACKETS = ['denim','leather','tracksuit','none'];
-export const TOPS = ['striped shirt','shirt','sweater','tee'];
-export const BOTTOMS = ['jeans','track pants','skirt','plaid skirt'];
-export const FOOTWEAR = ['sneakers','shoes'];
+export const JACKETS = ['denim','leather','tracksuit','padded','quilted','sheepskin','sheepskin vest','coat','blazer','housecoat','none'];
+export const TOPS = ['striped shirt','shirt','checked shirt','sweater','cable sweater','turtleneck','sailor','tee'];
+export const BOTTOMS = ['jeans','trousers','track pants','camouflage','skirt','plaid skirt'];
+export const FOOTWEAR = ['sneakers','shoes','boots'];
+export const HATS = ['none','flat cap','beanie','beret','cushma','ushanka','headscarf'];
+// What reaches down to the knees keeps them together: no squatting in it.
+export const isLong = ({ jacket,bottom }) => /skirt/.test(bottom) || jacket==='coat' || jacket==='housecoat';
 
 export const CHARACTER_VERSION = 1;
 
@@ -51,7 +54,8 @@ export function readCharacter(raw = {}) {
     jacket:choice(raw.jacket,JACKETS,'denim'),jacketColour:colour(raw.jacketColour,'#4d6f94'),
     top:choice(raw.top,TOPS,'striped shirt'),shirt:colour(raw.shirt,'#6f5f49'),
     bottom:choice(raw.bottom,BOTTOMS,'jeans'),trousers:colour(raw.trousers,'#2c4263'),
-    footwear:choice(raw.footwear,FOOTWEAR,'sneakers'),shoes:colour(raw.shoes,'#dcd6c8')
+    footwear:choice(raw.footwear,FOOTWEAR,'sneakers'),shoes:colour(raw.shoes,'#dcd6c8'),
+    hat:choice(raw.hat,HATS,'none'),hatColour:colour(raw.hatColour,'#33343c')
   };
 }
 

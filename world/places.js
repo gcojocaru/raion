@@ -144,7 +144,9 @@ export default {
         "bottom": "jeans",
         "trousers": "#37424f",
         "footwear": "sneakers",
-        "shoes": "#cfc9ba"
+        "shoes": "#cfc9ba",
+        "hat": "beanie",
+        "hatColour": "#6e1f2c"
       },
       "talk": [
         {
@@ -419,13 +421,14 @@ export default {
           "texture": 80,
           "lines": 90
         },
-        "jacket": "none",
-        "top": "sweater",
-        "shirt": "#46503a",
-        "bottom": "track pants",
-        "trousers": "#1c2b45",
-        "footwear": "shoes",
-        "shoes": "#1c1815"
+        "jacket": "quilted",
+        "top": "sailor",
+        "shirt": "#26364a",
+        "bottom": "trousers",
+        "trousers": "#3b4350",
+        "footwear": "boots",
+        "shoes": "#1c1815",
+        "jacketColour": "#4c5238"
       },
       "talk": [
         {
@@ -654,13 +657,16 @@ export default {
           "mouth": 4,
           "lips": -30
         },
-        "jacket": "none",
+        "jacket": "sheepskin vest",
         "top": "sweater",
         "shirt": "#6e2f3a",
         "bottom": "skirt",
         "trousers": "#2b2a33",
-        "footwear": "shoes",
-        "shoes": "#141111"
+        "footwear": "boots",
+        "shoes": "#141111",
+        "hat": "headscarf",
+        "hatColour": "#8a3a2e",
+        "jacketColour": "#4a3020"
       },
       "talk": [
         {
@@ -844,13 +850,13 @@ export default {
         "complexion": {
           "lines": 35
         },
-        "jacket": "denim",
+        "jacket": "coat",
         "jacketColour": "#26365a",
         "top": "shirt",
         "shirt": "#8fa3b5",
-        "bottom": "jeans",
+        "bottom": "trousers",
         "trousers": "#23262d",
-        "footwear": "shoes",
+        "footwear": "boots",
         "shoes": "#2a1c14"
       },
       "talk": [
@@ -1008,12 +1014,12 @@ export default {
         },
         "jacket": "leather",
         "jacketColour": "#9a6526",
-        "top": "sweater",
-        "shirt": "#3a3f4a",
+        "top": "turtleneck",
+        "shirt": "#b9b19c",
         "bottom": "plaid skirt",
         "trousers": "#7a2a22",
-        "footwear": "sneakers",
-        "shoes": "#d8d3c6"
+        "footwear": "boots",
+        "shoes": "#5a3420"
       },
       "talk": [
         {
@@ -1163,14 +1169,16 @@ export default {
           "mouth": -8,
           "lips": 34
         },
-        "jacket": "leather",
-        "jacketColour": "#1a1718",
-        "top": "tee",
-        "shirt": "#6b1f24",
+        "jacket": "coat",
+        "jacketColour": "#5a2230",
+        "top": "turtleneck",
+        "shirt": "#33343c",
         "bottom": "skirt",
         "trousers": "#1d1a1c",
-        "footwear": "shoes",
-        "shoes": "#141111"
+        "footwear": "boots",
+        "shoes": "#141111",
+        "hat": "beret",
+        "hatColour": "#1d1a1c"
       },
       "talk": [
         {
@@ -1314,13 +1322,13 @@ export default {
           "mouth": 20,
           "lips": -22
         },
-        "jacket": "leather",
-        "jacketColour": "#4a2c1a",
-        "top": "shirt",
+        "jacket": "sheepskin",
+        "jacketColour": "#7a4a28",
+        "top": "cable sweater",
         "shirt": "#b9b19c",
         "bottom": "jeans",
         "trousers": "#38506e",
-        "footwear": "shoes",
+        "footwear": "boots",
         "shoes": "#2a1c14"
       },
       "talk": [
@@ -1433,14 +1441,16 @@ export default {
         "shape": {
           "waist": 10
         },
-        "jacket": "denim",
-        "jacketColour": "#36465a",
-        "top": "sweater",
-        "shirt": "#46503a",
+        "jacket": "padded",
+        "jacketColour": "#33343c",
+        "top": "checked shirt",
+        "shirt": "#7a3b30",
         "bottom": "jeans",
         "trousers": "#23262d",
-        "footwear": "shoes",
-        "shoes": "#2a1c14"
+        "footwear": "boots",
+        "shoes": "#2a1c14",
+        "hat": "ushanka",
+        "hatColour": "#33343c"
       },
       "talk": [
         {
@@ -1573,8 +1583,8 @@ export default {
         "jacketColour": "#1c1816",
         "top": "shirt",
         "shirt": "#b9b19c",
-        "bottom": "jeans",
-        "trousers": "#37424f",
+        "bottom": "trousers",
+        "trousers": "#23262d",
         "footwear": "shoes",
         "shoes": "#141111"
       },
@@ -1732,8 +1742,8 @@ export default {
         "jacketColour": "#1c1816",
         "top": "shirt",
         "shirt": "#b9b19c",
-        "bottom": "jeans",
-        "trousers": "#37424f",
+        "bottom": "trousers",
+        "trousers": "#23262d",
         "footwear": "shoes",
         "shoes": "#141111"
       },
@@ -1820,12 +1830,12 @@ export default {
         },
         "jacket": "leather",
         "jacketColour": "#9a6526",
-        "top": "sweater",
-        "shirt": "#3a3f4a",
+        "top": "turtleneck",
+        "shirt": "#b9b19c",
         "bottom": "plaid skirt",
         "trousers": "#7a2a22",
-        "footwear": "sneakers",
-        "shoes": "#d8d3c6"
+        "footwear": "boots",
+        "shoes": "#5a3420"
       },
       "talk": [
         {
@@ -1911,14 +1921,16 @@ export default {
           "mouth": 0,
           "lips": -34
         },
-        "jacket": "leather",
-        "jacketColour": "#1c1816",
+        "jacket": "coat",
+        "jacketColour": "#4a3b30",
         "top": "shirt",
         "shirt": "#b9b19c",
-        "bottom": "jeans",
+        "bottom": "trousers",
         "trousers": "#23262d",
         "footwear": "shoes",
-        "shoes": "#141111"
+        "shoes": "#141111",
+        "hat": "cushma",
+        "hatColour": "#33302c"
       },
       "talk": [
         {
@@ -2033,13 +2045,16 @@ export default {
           "mouth": 4,
           "lips": -18
         },
-        "jacket": "none",
-        "top": "sweater",
+        "jacket": "blazer",
+        "top": "turtleneck",
         "shirt": "#4e5a66",
-        "bottom": "jeans",
-        "trousers": "#37424f",
+        "bottom": "trousers",
+        "trousers": "#4b4a45",
         "footwear": "shoes",
-        "shoes": "#2a1c14"
+        "shoes": "#2a1c14",
+        "hat": "beret",
+        "hatColour": "#3b4350",
+        "jacketColour": "#5e4a35"
       },
       "talk": [
         {
@@ -2201,13 +2216,14 @@ export default {
         "complexion": {
           "lines": 55
         },
-        "jacket": "none",
+        "jacket": "housecoat",
         "top": "sweater",
         "shirt": "#8a6a2e",
         "bottom": "plaid skirt",
         "trousers": "#31513f",
         "footwear": "sneakers",
-        "shoes": "#cfc9ba"
+        "shoes": "#cfc9ba",
+        "jacketColour": "#3a4a7a"
       },
       "talk": [
         {
@@ -2418,14 +2434,16 @@ export default {
           "mouth": 6,
           "lips": 18
         },
-        "jacket": "tracksuit",
+        "jacket": "padded",
         "jacketColour": "#6e1f2c",
-        "top": "tee",
+        "top": "sweater",
         "shirt": "#b9b19c",
         "bottom": "jeans",
         "trousers": "#566473",
         "footwear": "sneakers",
-        "shoes": "#d8d3c6"
+        "shoes": "#d8d3c6",
+        "hat": "beanie",
+        "hatColour": "#b9b19c"
       },
       "talk": [
         {
@@ -2551,12 +2569,14 @@ export default {
         },
         "jacket": "tracksuit",
         "jacketColour": "#26407c",
-        "top": "tee",
+        "top": "sailor",
         "shirt": "#33343c",
         "bottom": "track pants",
         "trousers": "#1c2b45",
         "footwear": "sneakers",
-        "shoes": "#d8d3c6"
+        "shoes": "#d8d3c6",
+        "hat": "flat cap",
+        "hatColour": "#4e4a3f"
       },
       "talk": [
         {
@@ -2838,12 +2858,12 @@ export default {
         },
         "jacket": "denim",
         "jacketColour": "#7d8790",
-        "top": "striped shirt",
+        "top": "checked shirt",
         "shirt": "#7a3b30",
-        "bottom": "jeans",
-        "trousers": "#566473",
-        "footwear": "sneakers",
-        "shoes": "#3d4148"
+        "bottom": "camouflage",
+        "trousers": "#4c5238",
+        "footwear": "boots",
+        "shoes": "#141111"
       },
       "talk": [
         {
