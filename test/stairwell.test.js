@@ -7,7 +7,7 @@ import { airOf } from '../world/weather.js';
 import { stepWalker, chase } from '../walk.js';
 import { pushOut } from '../world/solid.js';
 import { ENTRY, BASE, BACK, FLIGHT, FLOOR, LEVELS, RISE, HOME, stairAt, porchCeiling } from '../world/stair-plan.js';
-import { ROOMS, DEEP, WALLS, SWITCHES, switchAt, INSIDE, LANDING, BEDSIDE, atDoor, flatSolids, place } from '../world/flat-plan.js';
+import { ROOMS, DEEP, WALLS, SWITCHES, switchAt, INSIDE, LANDING, BEDSIDE, WARDROBE, VIEW, atDoor, flatSolids, place } from '../world/flat-plan.js';
 
 import { block } from '../world/blocks.js';
 import { STAIRS } from '../world/power.js';
@@ -162,6 +162,12 @@ test('the walls and the furniture of the flat hold from every side',()=>{
     assert.ok(a>0.27 && a<8.53 && b>0.27 && b<DEEP-0.27,name+' '+a+' '+b);
     for (const s of flatSolids) { const c = Math.cos(s.turn), n = Math.sin(s.turn), dx = who.x-s.x, dz = who.z-s.z; assert.ok(Math.hypot(Math.max(0,Math.abs(c*dx-n*dz)-s.w/2),Math.max(0,Math.abs(n*dx+c*dz)-s.d/2))>0.2,name+' into something'); }
   }
+});
+
+test('before the wardrobe there is room for the hero, and for the camera all the way around them',()=>{
+  const free = (x,z,r) => { const [px,pz] = pushOut(flatSolids,x,z,r,HOME.height); return Math.hypot(px-x,pz-z)<1e-6; }, { x,z } = WARDROBE;
+  assert.equal(roomAt(WARDROBE),'bedroom'); assert.ok(free(x,z,0.28));
+  for (let s=0;s<=1;s+=0.05) { const [cx,cz] = [0,1].map(i=>(1-s)**2*VIEW[0][i]+2*s*(1-s)*VIEW[1][i]+s*s*VIEW[2][i]); assert.ok(free(cx,cz,0.12),`the camera is in a wall at ${s}`); assert.ok(Math.hypot(cx-x,cz-z)>0.8); }
 });
 
 test('only flat 79 opens',()=>{

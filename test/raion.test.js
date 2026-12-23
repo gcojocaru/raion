@@ -188,3 +188,9 @@ test('breath leaves the mouth only while the chest sinks',()=>{
     if (i%100) assert.equal(outflow({ seconds,phase,speed:1.35 })>1e-9,runningBreath(phase+e,1,0,0).lift<runningBreath(phase-e,1,0,0).lift,`steps ${phase}`);
   }
 });
+
+test('the character editor has a Romanian word for everything one can choose',async ()=>{
+  const c = await import('../character/character.js'), { WORDS } = await import('../character/character-editor.js');
+  const lists = [c.BODIES,c.BUILDS,c.HAIR_STYLES,c.BEARDS,c.BODY_HAIR,JACKETS,TOPS,BOTTOMS,FOOTWEAR,...[c.SHAPE_LIMITS,c.IRIS,c.FACE_PRESETS,c.FACE_GROUPS,c.COMPLEXIONS,c.COMPLEXIONS.natural].map(Object.keys)];
+  for (const word of lists.flat()) assert.ok(WORDS[word],word);
+});

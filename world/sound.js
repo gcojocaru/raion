@@ -2,9 +2,9 @@
 import { LANE } from './timetable.js';
 import { STAIRS, CITY, FAILING } from './power.js';
 
-const FILES = ['rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut'];
+const FILES = ['title','rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut'];
 // The loops repeat after so many seconds. Their files hold a little more on both ends, so an mp3 decoder may add silence without a gap.
-const LOOPS = { rain:18,gutter:13,street:48,children:42,waltz:40 }, PAD = 0.25;
+const LOOPS = { rain:18,gutter:13,street:48,children:42,waltz:40,title:64 }, PAD = 0.25;
 // Birds that are heard now and then: where one may end in the recording (or how long a piece of it to take), how far away and how high they sit.
 const BIRDS = { crow:{ ends:[0.95,2,3.2],far:[18,60],high:16,loud:0.75 },sparrow:{ piece:[2,5],of:10.6,far:[7,22],high:4,loud:0.6 },pigeon:{ ends:[2.1,4.3,6.8],far:[10,28],high:12,loud:0.3 } };
 // Sounds laid out in one file, one after the other: how many and how many seconds apart. Snow is dry leaves, slower and duller.
@@ -55,11 +55,13 @@ export function createSound(doors,failing) {
     echo.connect(out);
     noise = new AudioBuffer({ numberOfChannels:2,length:ctx.sampleRate*6,sampleRate:ctx.sampleRate });
     for (const c of [0,1]) { const d = noise.getChannelData(c); for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*0.5; }
-    for (const name of ['rain','gutter','street','children','waltz','wind','leaves']) level[name] = new GainNode(ctx,{ gain:0 });
+    for (const name of ['rain','gutter','street','children','waltz','title','wind','leaves']) level[name] = new GainNode(ctx,{ gain:0 });
     places.gutter = place(spots[0],6); places.children = place(ELSEWHERE,30); places.dull = filter('lowpass',9000);
     chain(level.rain,yard); chain(level.gutter,places.gutter,yard); chain(level.street,places.dull,yard); chain(level.children,filter('lowpass',2600),places.children,yard);
     // An old waltz on somebody's radio, behind the ground-floor window beside the second door.
     chain(level.waltz,filter('lowpass',1100),place([spots[1][0]+4,1.8,spots[1][2]-0.6],3),yard);
+    // The music of the start screen is not in the yard, so nothing there muffles it.
+    level.title.connect(out);
     const mains = new OscillatorNode(ctx,{ type:'sawtooth',frequency:100 }); buzz = new GainNode(ctx,{ gain:0 }); chain(mains,filter('highpass',500),filter('lowpass',3200),buzz,place(failing,2),yard); mains.start();
     wind = filter('bandpass',220,0.5); chain(hiss(),wind,level.wind,yard);
     chain(hiss(),filter('highpass',1900),filter('lowpass',6500),level.leaves,yard);
@@ -74,7 +76,7 @@ export function createSound(doors,failing) {
     try {
       const got = await fetch(new URL(`../sounds/${name}.mp3`,import.meta.url)); if (!got.ok) throw new Error(got.status);
       tape[name] = await ctx.decodeAudioData(await got.arrayBuffer());
-      if (LOOPS[name]) { const s = new AudioBufferSourceNode(ctx,{ buffer:tape[name],loop:true,loopStart:PAD,loopEnd:PAD+LOOPS[name] }); s.connect(level[name]); s.start(0,PAD+Math.random()*LOOPS[name]); }
+      if (LOOPS[name]) { const s = new AudioBufferSourceNode(ctx,{ buffer:tape[name],loop:true,loopStart:PAD,loopEnd:PAD+LOOPS[name] }); s.connect(level[name]); s.start(0,PAD+(name==='title' ? 0 : Math.random()*LOOPS[name])); }
     } catch (error) { console.warn('No sound for',name,error); }
   }
   // Part of a recording, once, with soft ends.
@@ -202,7 +204,7 @@ export function createSound(doors,failing) {
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
-    step(delta,{ camera,talking,cover = 0,echo:hollow = true,air,dusk,gust,strikes,trolley,power }) {
+    step(delta,{ camera,title,talking,cover = 0,echo:hollow = true,air,dusk,gust,strikes,trolley,power }) {
       if (ctx?.state!=='running') { struck = strikes; return; }
       if (strikes!==struck) { struck = strikes; thunder(); }
       const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
@@ -210,14 +212,14 @@ export function createSound(doors,failing) {
       l.setPosition(ear.x,ear.y,ear.z); l.setOrientation(-e[8],-e[9],-e[10],e[4],e[5],e[6]);
       if ((wait -= delta)>0) return; wait += 0.1;
       const mix = mixOf(air,dusk,gust), room = shelter(cover,talking);
-      ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level,0.3); ease(echo.gain,hollow ? 0.23*cover : 0,0.08);
+      ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level*(title ? 0.4 : 1),0.3); ease(echo.gain,hollow ? 0.23*cover : 0,0.08);
       mix.gutter *= room.gutter;
       // With the power gone the radio stops, the relays drop and the hum of the city sinks.
-      mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 ? 0.6 : 0;
+      mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 && !title ? 0.6 : 0; mix.title = title ? 0.45 : 0;
       spots.forEach((spot,i)=>{ const live = power[STAIRS+i]>0; if (had[i] && !live) one('thud',place([spot[0],1,spot[2]],8),0.5); had[i] = live; });
       ease(buzz.gain,0.09*dusk*Math.max(0,power[FAILING])*(0.4+0.6*Math.random()),0.02);
       if (Math.random()<1/450) one('door',place(any(spots),9),0.7); if (Math.random()<1/800) one('cough',place(any(spots),5),0.3);
-      for (const name in LOOPS) ease(level[name].gain,mix[name]);
+      for (const name in LOOPS) ease(level[name].gain,mix[name],name!=='title' ? 0.25 : title ? 0.8 : 1.5);
       ease(places.dull.frequency,mix.dull); ease(level.wind.gain,mix.wind*(0.75+0.5*Math.random()),0.5); ease(wind.frequency,130+330*gust,0.6); ease(level.leaves.gain,mix.leaves*(0.4+1.2*Math.random()),0.12);
       // Water runs down beside the nearest door.
       move(places.gutter,spots.reduce((a,b)=>Math.hypot(a[0]-ear.x,a[2]-ear.z)<Math.hypot(b[0]-ear.x,b[2]-ear.z) ? a : b));
