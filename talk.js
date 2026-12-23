@@ -6,8 +6,8 @@ export const holds = (condition,story) => !condition || (condition[0]==='!' ? !s
 // Lines with a condition take over the beginning as the story moves on. The last one that holds wins.
 export const opening = (talk,story) => talk.findLast(l=>l.if && holds(l.if,story)) ?? talk[0];
 
-// What one can answer. Nobody asks about an errand that is finished, or starts it again.
-export const offered = (line,story) => line.replies.filter(r=>holds(r.if,story) && !(r.set && story.over(r.set)));
+// What one can answer. Nobody asks about an errand that is finished, or starts it again, or offers money they do not have.
+export const offered = (line,story) => line.replies.filter(r=>holds(r.if,story) && !(r.set && (story.over(r.set) || !story.affords(r.set))));
 
 export function mountTalk(el,story,onEnd,onSay) {
   const [name,says,replies] = ['h2','p','div'].map(tag=>el.appendChild(document.createElement(tag)));

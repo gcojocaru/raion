@@ -25,6 +25,7 @@ export function checkPlaces(data) {
     need(items.every(i=>text(i?.id) && i.id) && new Set(items.map(i=>i.id)).size===items.length,`every ${kind} needs its own id`);
     if (kind==='flag') {
       need(items.every(f=>text(f.name) && f.id[0]!=='!'),'every flag needs a name');
+      for (const f of items) need((f.gives===undefined || text(f.gives) && f.gives) && known(f.takes) && (f.lei===undefined || Number.isInteger(f.lei)),`flag „${f.name}” gives a thing by its name, takes what a flag gave, or moves whole lei`);
       for (const f of items) need((f.note===undefined || text(f.note)) && (f.quest===undefined || text(f.quest) && text(f.note)) && (f.ends===undefined || f.ends===true),`flag „${f.name}” needs a note for its errand`);
     }
     else for (const i of items) need([i.x,i.z,i.turn].every(Number.isFinite),`${kind} ${i.id} needs x, z and turn`);

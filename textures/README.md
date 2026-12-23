@@ -26,5 +26,6 @@ the hero's flat, where one stands close to them. `_nor` files are the matching n
 | `wool_boucle.jpg`, `wool_boucle_nor.jpg` | [wool_boucle](https://polyhaven.com/a/wool_boucle) |
 | `posters.jpg` | the posters in the bedroom of flat 79: Bruce Lee, Nirvana, Backstreet Boys. **Not CC0**: scans of printed posters that belong to their owners, no licence cleared |
 | `paper-folded.jpg` | made for this game: a sheet drawn by a program, with its folds and creases |
+| `pockets/` | made for this game: the ground and the emblem of the hero's buletin, and the things in the inventory, as vector drawings |
 | `broadleaf-bough.webp`, `broadleaf-distant.webp`, `tree-bark.jpg` | cropped or rendered from [Tree Small 02](https://polyhaven.com/a/tree_small_02) |
 | `fir-bough.webp`, `fir-distant.webp` | cropped or rendered from [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) |
