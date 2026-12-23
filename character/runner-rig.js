@@ -200,12 +200,13 @@ export function makeRig(root,{ width,shoulderX,spread,thighs,definition },ghost,
 
   function posture(gait,head,lean,turn,roll,lift) {
     pelvis.position.set(gait.sway,gait.hip,0);
-    pelvis.rotation.set(0,gait.pelvis,gait.tilt);
+    // A walker's hips tip forward, the small of the back hollows and the shoulders round over it.
+    pelvis.rotation.set(-0.1*gait.slack,gait.pelvis,gait.tilt);
     // Split the relative rotation across both spine joints. The neck
     // takes most of the counter-turn so the gaze stays down the road.
     delta.setFromEuler(angles.set(lean,turn,roll,'XYZ'));
     delta.premultiply(inverse.copy(pelvis.quaternion).invert());
-    lumbar.quaternion.identity().slerp(delta,0.53);
+    lumbar.quaternion.identity().slerp(delta,0.53).multiply(inverse.setFromEuler(angles.set(0.09*gait.slack,0,0)));
     ribs.quaternion.copy(lumbar.quaternion).invert().multiply(delta);
     inhale = lift;
     ribs.scale.set(width,1+0.012*lift,1+0.022*lift);

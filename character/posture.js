@@ -1,10 +1,13 @@
 // How the trunk and the face go with each stride, and letting go of a figure. From character-model.js of the SDK.
 import { foldLegs, gaitPose, idlePose, runningBreath } from './runner-stride.js';
 import { perform } from './acts.js';
+import { recorded } from './recorded-walk.js';
 
 const TAU = 2*Math.PI;
 export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,focus,act,heed,sex,skirt },scale,hips) {
   const gait = gaitPose(phase,speed,scale,worn,hips,1);
+  // Walking, 0 to 1: the trunk follows the recording, bent forward a little.
+  const walk = Math.min(1,speed)*(1-gait.run), still = (1-Math.min(1,speed))**2; gait.slack = walk;
   const { blend } = gait, play = act && !speed ? perform(skirt && /^squat/.test(act) ? 'stand' : act,seconds,sex) : { busy:0,lean:0,shift:0,yaw:0,pitch:0 }, { low } = play, up = low ? 1-(low.part ?? 1) : 1;
   for (const [name,side] of [['left',-1],['right',1]]) {
     const step = gait[name], to = play[name]; if (play.hunch) step.shoulderY += play.hunch;
@@ -17,11 +20,11 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
   const idle = idlePose(seconds,speed);
   const breath = runningBreath(phase,blend,gait.sprint,worn);
   return {
-    gait,look:[play.yaw+(toward-play.yaw)*care,play.pitch*(1-care)],blink:idle.blink,effort:breath.expression*gait.run,lift:idle.breath+breath.lift,
+    gait,look:[play.yaw+(toward-play.yaw)*care,play.pitch*(1-care)+walk*(recorded('nod',phase)-0.03)],blink:idle.blink,effort:breath.expression*gait.run,lift:idle.breath+breath.lift,
     sweat:moisture ?? 0.4*gait.run*blend,
-    lean:play.lean+0.008*idle.breath-blend*(0.062+0.019*speed+0.12*worn)*(1.5-0.5*gait.run),
-    turn:(play.turn ?? 0)-0.072*up*(1-blend)**2+gait.twist*Math.cos(TAU*(phase+0.108)),
-    roll:(0.026+0.04*worn)*blend*Math.sin(TAU*phase)+up*(0.033*(1-blend)**2-0.055*play.shift),
+    lean:play.lean+0.008*idle.breath-blend*(0.062+0.019*speed+0.12*worn)*(1.5-0.5*gait.run)+walk*(recorded('lean',phase)-0.045),
+    turn:(play.turn ?? 0)-0.072*up*still+gait.twist*Math.cos(TAU*(phase+0.108))+walk*recorded('turn',phase),
+    roll:(0.026+0.04*worn)*gait.run*blend*Math.sin(TAU*phase)+walk*recorded('roll',phase)+up*(0.033*still-0.055*play.shift),
     // Brow tension follows sustained effort while the jaw follows each breath.
     tension:focus ?? gait.run*blend*Math.min(1,0.22+0.72*gait.sprint+0.38*worn)*(1-0.65*smile),
     gaze:speed===0 ? seconds : 0,tail:blend*(0.42+0.26*Math.sin(2*TAU*phase)),
