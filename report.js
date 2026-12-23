@@ -4,13 +4,13 @@ import { EGGS, count, tally } from './eggs.js';
 
 export const fresh = () => ({ seconds:0,metres:0,jogged:0,replies:0,talks:{},found:{} });
 
-const many = (n,one,more) => n===1 ? one : `${n} ${!n || n%100>0 && n%100<20 ? '' : 'de '}${more}`;
+export const many = (n,one,more) => n===1 ? one : `${n} ${!n || n%100>0 && n%100<20 ? '' : 'de '}${more}`;
 const far = m => m<995 ? `${Math.round(m/10)*10} m` : `${(m/1000).toFixed(1).replace('.',',')} km`;
 // `everyone` is how many people there are to talk to, `quiet` whether the pillowcase stayed a secret.
 export function titleOf({ metres,jogged,talks,found = {} },everyone,quiet) {
   return count(found)>=EGGS ? 'Ochii ogrăzii' : Object.keys(talks).length>=everyone ? 'Gura ogrăzii' : jogged>metres/2 ? 'Sportivu’' : quiet ? 'Mormînt' : 'Om de-al nostru';
 }
-export function rowsOf({ seconds,metres,jogged,replies,talks,found = {} },everyone,quiet) {
+export function rowsOf({ seconds,metres,jogged,replies,talks,found = {} },everyone,quiet,money = 0) {
   const minutes = Math.max(1,Math.round(seconds/60)), met = Object.keys(talks), best = met.sort((a,b)=>talks[b]-talks[a])[0];
   return [
     ['Timp în ogradă',many(minutes,'Un minut','minute'),minutes>10 ? 'Bădia Vasile zicea că-s zece.' : 'Bădia Vasile de atîta desface un bolt.'],
@@ -20,7 +20,7 @@ export function rowsOf({ seconds,metres,jogged,replies,talks,found = {} },everyo
     ...(best ? [['Cel mai des cu',best,'Să nu afle ceilalți.']] : []),
     ['Navolocica',quiet ? 'Ai tăcut' : 'Ai zis',quiet ? 'Tanti Valentina simte ceva. Soliarcă.' : 'Sandu a stat în picioare. Istoric.'],
     ...(tally(found) ? [['Mărunțișuri',tally(found),count(found)<EGGS ? 'Restu’ îs pe-aproape. Nu te grăbi.' : 'Nici tanti Valentina nu numără așa.']] : []),
-    ['Cîștig','0 lei','Da’ de amu îți zic „bună ziua”.']
+    ['Cîștig',many(money,'Un leu','lei'),'Da’ de amu îți zic „bună ziua”.']
   ];
 }
 
@@ -30,10 +30,10 @@ export function mountReport(dialog) {
   const next = () => show(el('h2',{ textContent:'Capitolul 2: Joi' }),el('p',{ textContent:'Zahăr încă nu-i. Mai treci joi.' }),el('div',{ className:'ways' },button('Înapoi în ogradă',()=>dialog.close())));
   return {
     get open() { return dialog.open; },
-    show(stats,everyone,quiet) {
+    show(stats,everyone,quiet,money) {
       if (!dialog.open) dialog.showModal();
       show(el('h2',{ textContent:'Sfîrșitul capitolului întîi' }),el('p',{ textContent:'Nimeni n-a plecat. Vitalik pleacă luni.' }),
-        el('dl',{},...rowsOf(stats,everyone,quiet).map(([what,much,remark])=>el('div',{},el('dt',{ textContent:what }),el('dd',{},el('b',{ textContent:much }),el('i',{ textContent:remark }))))),
+        el('dl',{},...rowsOf(stats,everyone,quiet,money).map(([what,much,remark])=>el('div',{},el('dt',{ textContent:what }),el('dd',{},el('b',{ textContent:much }),el('i',{ textContent:remark }))))),
         el('p',{ className:'title' },'Calificativ: ',el('strong',{ className:'stamp',textContent:titleOf(stats,everyone,quiet) })),
         el('div',{ className:'ways' },button('Capitolul 2: Joi →',next),button('Rămîi în ogradă',()=>dialog.close())));
     }

@@ -56,7 +56,7 @@ test('what was found is counted once each, and stays a secret until the first',(
 });
 
 test('nobody is asked about an errand that is finished',()=>{
-  const with_ = (...set) => { const flags = new Set(set); return { has:id=>flags.has(id),over:id=>settled(places.flags,flags,id) }; };
+  const with_ = (...set) => { const flags = new Set(set); return { has:id=>flags.has(id),over:id=>settled(places.flags,flags,id),affords:()=>true }; };
   const [marcel] = places.people, asks = (id,...set) => offered(marcel.talk.find(l=>l.id===id),with_(...set)).map(r=>r.set).filter(Boolean);
   assert.deepEqual(asks('6','key_back'),['letter_heard','pillowcase_lost','andrei_heard']);
   for (const secret of ['pillowcase_told','pillowcase_quiet']) assert.deepEqual(asks('6','key_back',secret),['letter_heard','andrei_heard']);

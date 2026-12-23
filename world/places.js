@@ -19,14 +19,16 @@ export default {
       "id": "key_found",
       "name": "Sandu gave back the 13 key",
       "quest": "Cliuciu’ de 13",
-      "note": "Cliuciu’ îi la mine. Șters. De dus la bădia Vasile, la al doilea podiezd."
+      "note": "Cliuciu’ îi la mine. Șters. De dus la bădia Vasile, la al doilea podiezd.",
+      "gives": "Cliuciu’ de 13. Îi a lu’ bădia Vasile. Șters."
     },
     {
       "id": "key_back",
       "name": "Vasile has his key",
       "quest": "Cliuciu’ de 13",
       "note": "S-a pornit din prima. A stins-o pe loc.",
-      "ends": true
+      "ends": true,
+      "takes": "key_found"
     },
     {
       "id": "letter_heard",
@@ -100,6 +102,11 @@ export default {
     {
       "id": "chapter_one",
       "name": "Chapter 1 is over"
+    },
+    {
+      "id": "seeds",
+      "name": "Took sunflower seeds from Lena",
+      "gives": "Coji de răsărită. Lena a zis în buzunar, îs în buzunar."
     }
   ],
   "people": [
@@ -1325,7 +1332,8 @@ export default {
               "says": "Mersi.",
               "to": "2",
               "tone": "warmly",
-              "sound": "player-mersi.mp3"
+              "sound": "player-mersi.mp3",
+              "set": "seeds"
             },
             {
               "says": "Nu, că pe urmă nu mă opresc.",

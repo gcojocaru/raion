@@ -22,6 +22,9 @@ import { low } from './character/acts.js';
 import { mountTalk } from './talk.js';
 import places from './world/places.js';
 import { mountJournal, quests, countQuests, finished, settled } from './journal.js';
+import { drawPockets, pockets, purse, affords, lei } from './pockets.js';
+import { drawCard } from './buletin.js';
+import { mountPage } from './paper.js';
 import { lesson, unseen } from './lessons.js';
 import { eggAt, pinupAt, heard, BLACKOUT, IDLE, SNOW } from './eggs.js';
 import VOICED from './world/find-voices.js';
@@ -52,15 +55,18 @@ try { for (const id of JSON.parse(store.get(STORY)) ?? []) if (places.flags.some
 let stats = fresh(), known = new Set(), did = unseen(), ended = false, starts = false, news = [], saved = 0;
 try { stats = { ...stats,...JSON.parse(store.get(STATS)) }; known = new Set(JSON.parse(store.get(LEARNED))); } catch { /* unreadable: count and explain anew */ }
 const counting = () => mode==='walk' && (ended || !flags.has('chapter_one')), keep = () => { store.set(STATS,JSON.stringify(stats)); store.set(LEARNED,JSON.stringify([...known])); };
-const story = { has:id=>flags.has(id),over:id=>settled(places.flags,flags,id),set(id,on = true) { if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id==='chapter_one') ended = true; if (id==='key_back') starts = true; } tell(); } };
+const story = { has:id=>flags.has(id),over:id=>settled(places.flags,flags,id),affords:id=>affords(places.flags,flags,id),set(id,on = true) { if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id==='chapter_one') ended = true; if (id==='key_back') starts = true; } tell(); } };
 const report = mountReport($('report')), showReport = (first = false) => { held.clear();
   // Tanti Liuba’s knees have never lied.
   if (first) $('report').addEventListener('close',()=>{ setWeather('snow'); say(SNOW); },{ once:true });
-  sound[first ? 'chapter' : 'stamp'](0.5); report.show(stats,new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')); };
+  sound[first ? 'chapter' : 'stamp'](0.5); report.show(stats,new Set(places.people.filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet'),purse(places.flags,flags)); };
 const journal = mountJournal({ page:$('journal'),track:$('track'),flags:()=>places.flags,set:flags,over:()=>flags.has('chapter_one'),found:()=>stats.found,onReport:()=>showReport(),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
+let picture = '', money = purse(places.flags,flags);
+const bag = mountPage($('pockets'),()=>drawPockets(places.flags,flags),open=>sound.click(open)), card = mountPage($('buletin'),()=>drawCard(hero.value,picture),open=>sound.click(open));
 function tell() {
   if (finished(places.flags,flags) && places.flags.some(f=>f.id==='yard_known')) flags.add('yard_known');
-  did.notes = quests(places.flags,flags).length; journal.draw(); keep(); store.set(STORY,JSON.stringify([...flags])); builder?.tell();
+  did.notes = quests(places.flags,flags).length; did.items = pockets(places.flags,flags).length; journal.draw(); bag.draw(); keep(); store.set(STORY,JSON.stringify([...flags])); builder?.tell();
+  const more = purse(places.flags,flags)-money; money += more; if (more && mode==='walk') say(`${more>0 ? '+' : '−'} ${lei(Math.abs(more)).toLowerCase()}`);
 }
 const breath = createBreath(scene), folk = createFolk(scene,district.solids,story), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (starts) { starts = false; sound.engine(nearestCar()); } if (ended) { ended = false; keep(); showReport(true); } },
   // The player is heard first, close by, and then the person from where they are. In the editor the camera may be anywhere, so all is close by.
@@ -71,7 +77,7 @@ const breath = createBreath(scene), folk = createFolk(scene,district.solids,stor
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
 let builder = null, near = null; const begun = () => flags.size>0 || stats.seconds>0; tell();
-function restart() { if (sky==='snow') setWeather('overcast'); flags.clear(); stats = fresh(); known.clear(); did = unseen(); news = []; paused = BEDSIDE; journal.toggle(false); tell(); }
+function restart() { if (sky==='snow') setWeather('overcast'); flags.clear(); stats = fresh(); known.clear(); did = unseen(); news = []; paused = BEDSIDE; show(); tell(); }
 
 // The car the walker stands beside.
 const nearestCar = () => places.props.filter(p=>p.kind==='car').sort((a,b)=>Math.hypot(a.x-walker.x,a.z-walker.z)-Math.hypot(b.x-walker.x,b.z-walker.z))[0];
@@ -133,6 +139,7 @@ function setMode(next) {
   if (next==='start' || next!=='create' && from!=='walk') light.set(next==='start' || isEvening(),false);
   if (ready && !flight && (next==='start' || next==='create' && from==='start')) canvas.animate([{ opacity:0 },{ opacity:1 }],700);
   if (next==='walk') {
+    picture = photo(); bag.draw(); card.draw();
     walker.heading = Math.PI-turn; yaw = 0; pitch = 0.08;
     if (from==='build') {
       const { x,z,yaw:facing } = builder.spot; paused = null; k = 1; yaw = facing;
@@ -162,6 +169,16 @@ for (const [x,y,w,h] of [[-GLASS.half+0.03,0,0.06,high],[GLASS.half-0.03,0,0.06,
 function peek(t) {
   const { x,z,height,heading } = walker; flight = { t }; mode = 'create'; Object.assign(walker,WARDROBE,{ heading:WARDROBE.heading+turn });
   liveIn(0.3); frame(0); mode = 'start'; Object.assign(walker,{ x,z,height,heading }); flight = null;
+}
+// The photo in the buletin: the hero before the wardrobe, drawn like the frame above, then once more alone on white and cut out of the page.
+function photo() {
+  const { x,z,height,heading } = walker, was = [mode,zoom,k,turn,flight]; [mode,zoom,k,turn,flight] = ['create',1,0,0,null];
+  Object.assign(walker,flat ? WARDROBE : { x:START[0],z:START[1],height:0,heading:Math.PI }); if (flat) liveIn(0.3);
+  frame(0); scene.traverse(o=>{ if (o.isLight) o.layers.enable(1); }); hero.root.traverse(o=>o.layers.enable(1));
+  camera.layers.set(1); scene.background = new THREE.Color(1.4,1.4,1.4); look.render(light.sun,{ dusk:0,focus:9,lens:0,rain:0,flash:0,now:0 }); camera.layers.set(0); scene.background = null;
+  [mode,zoom,k,turn,flight] = was; Object.assign(walker,{ x,z,height,heading }); odd = false;
+  const cut = el('canvas',{ width:240,height:320 }), h = 0.86*canvas.height, w = 0.75*h, middle = canvas.width/2*(1-(innerWidth>820 ? $('panel').offsetWidth/innerWidth : 0));
+  cut.getContext('2d').drawImage(canvas,middle-w/2,0.07*canvas.height,w,h,0,0,240,320); return cut.toDataURL();
 }
 async function fly() {
   $('start').inert = true; document.body.classList.add('flying');
@@ -282,6 +299,8 @@ addEventListener('keydown',e=>{
   if (talk.person) return talk.key(e);
   if (e.code==='KeyB') return mode==='build' ? setMode('walk') : build();
   if (mode==='walk' && (e.code==='KeyJ' || e.key==='Escape' && journal.open)) return openJournal();
+  if (mode==='walk' && (e.code==='KeyI' || e.key==='Escape' && bag.open)) return openPockets();
+  if (mode==='walk' && (e.code==='KeyU' || e.key==='Escape' && card.open)) return show(card);
   // The same key press would close the menu again. While building, Escape belongs to the editor.
   if (e.key==='Escape' && mode!=='build') { e.preventDefault(); return openMenu(); }
   if (mode==='start' && isWalkKey(e.code)) {
@@ -297,8 +316,11 @@ addEventListener('keydown',e=>{
   if (isWalkKey(e.code) || e.key==='Shift') { held.add(e.key==='Shift' ? 'Shift' : e.code); if (e.key!=='Shift') e.preventDefault(); }
   else if (e.code==='KeyC') setMode('create'); else switches[e.code]?.();
 });
-function openJournal() { journal.toggle(); did.opened++; news = []; }
-$('notes').onclick = () => { openJournal(); canvas.focus({ preventScroll:true }); };
+// The three lie in the same place, so the others go away for the one that comes. Without one they all go.
+function show(one) { for (const page of [journal,bag,card]) if (page!==one) page.toggle(false); one?.toggle(); }
+function openPockets() { show(bag); did.pocketed++; }
+function openJournal() { show(journal); did.opened++; news = []; }
+$('notes').onclick = () => { openJournal(); canvas.focus({ preventScroll:true }); }; $('hands').onclick = () => { openPockets(); canvas.focus({ preventScroll:true }); }; $('papers').onclick = () => { show(card); canvas.focus({ preventScroll:true }); };
 function isEvening() { return document.querySelector('[data-time=evening]').getAttribute('aria-pressed')==='true'; }
 addEventListener('keyup',e=>held.delete(e.key==='Shift' ? 'Shift' : e.code)); addEventListener('blur',()=>held.clear());
 let drag = null;

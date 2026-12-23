@@ -56,15 +56,15 @@ select{font:inherit;font-weight:600;color:inherit;background:none;border:0;paddi
 #bar{position:fixed;left:32px;right:422px;bottom:28px;pointer-events:none;display:flex;gap:10px;flex-wrap:wrap}
 #bar .group{pointer-events:auto}body:is(:not([data-mode=create]),.flying) #bar .group{pointer-events:none}
 #hud{position:fixed;left:32px;right:32px;bottom:28px;display:flex;gap:10px;align-items:center;opacity:0;pointer-events:none}
-#hud p{margin:0 0 0 auto;color:#e9e2d2c4;text-shadow:0 1px 8px #000c}
+#hud button{white-space:nowrap}#hud p{margin:0 0 0 auto;color:#e9e2d2c4;text-shadow:0 1px 8px #000c}
 #panel,#bar,#hud,#place,#place+p{transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .5s}
 body:is(:not([data-mode=create]),.flying) #panel{transform:translateX(100%)}body:is(:not([data-mode=create]),.flying) :is(#bar,#place,#place+p){opacity:0;pointer-events:none}[data-mode=walk] #hud{opacity:1;pointer-events:auto}
 [data-mode=walk].quiet #hud:not(:has(:focus-visible)){opacity:0}
-body:not([data-mode=walk]) :is(#track,#journal,#hint,#done){display:none}#hint:empty{display:none}
+body:not([data-mode=walk]) :is(#track,#journal,#pockets,#buletin,#hint,#done){display:none}#hint:empty{display:none}
 #hint{position:fixed;left:50%;top:26px;transform:translateX(-50%);margin:0;padding:9px 15px;max-width:max(300px,calc(100vw - 720px));font-weight:600;background:#1b1c1bf2;border:1px solid var(--edge);border-radius:5px}
 @media(max-width:1030px){#hint{top:150px}}
-/* The open journal covers the left, so the hint moves over. */
-body:has(#journal:not([hidden])) #hint{left:calc(50% + 202px);max-width:calc(100vw - 440px)}
+/* The open journal or the inventory covers the left, so the hint moves over. The buletin is wider. */
+body:has(:is(#journal,#pockets):not([hidden])) #hint{left:calc(50% + 202px);max-width:calc(100vw - 440px)}body:has(#buletin:not([hidden])) :is(#hint,#done){left:calc(50% + 272px)}body:has(#buletin:not([hidden])) #hint{max-width:calc(100vw - 580px)}
 /* An errand is finished: a slip of paper drops in, and half a second later the stamp comes down on it. */
 #done{position:fixed;left:50%;top:22px;width:min(330px,calc(100vw - 24px));margin-left:max(-165px,calc(12px - 50vw));padding:13px 104px 15px 60px;overflow:hidden;pointer-events:none;transform:rotate(-1.2deg);animation:slip .45s cubic-bezier(.2,.9,.3,1.15) backwards,jolt .16s .55s}#done:empty{display:none}#done b{display:block;font-size:17px;line-height:1.25}
 #done .stamp{position:absolute;right:14px;top:50%;margin:-19px 0 0;font-size:19px}
@@ -80,6 +80,26 @@ body:has(#talk:not([hidden])) #hint{top:auto;bottom:46px}body:has(#talk:not([hid
 .folding{position:fixed;z-index:2;perspective:1500px;pointer-events:none;filter:drop-shadow(0 10px 22px #0009)}.leaf,.face,.shade{position:absolute}.leaf{transform-style:preserve-3d}.face,.shade{inset:0;overflow:hidden;backface-visibility:hidden}.shade{background:#2b2417;opacity:0}
 .back{transform:rotateY(180deg);background:url(textures/paper-folded.jpg) 0 0/200% 300% #e2dbc8}
 .paper :is(h2,h3,p,dl){position:relative;margin:0}.paper h2{font-size:21px;letter-spacing:-.3px}.journal h3{margin:20px 0 4px;font-size:16px}.journal section p{margin:4px 0;font-style:italic}.journal s{opacity:.5}.journal .found{margin-top:20px;font-size:13px;opacity:.75}
+/* The hero's buletin. All of it is measured against its width, 712 of them wide and 502 high. */
+.buletin{position:fixed;left:24px;top:22px;width:min(520px,calc(100vw - 48px));aspect-ratio:712/502;container-type:inline-size;overflow:hidden;border-radius:14px;color:#2a2f33;color-scheme:light;background:url(textures/pockets/buletin.svg) 0 0/100% 100% #a7dbe8;box-shadow:inset 0 0 0 1px #ffffff73,0 1px 0 #0006,0 12px 50px #000a;animation:card .5s cubic-bezier(.2,.8,.3,1.05)}
+@keyframes card{from{transform:translate(-20px,80vh) rotate(-13deg)}}.buletin::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(112deg,#fff0 30%,#ffffff38 41%,#fff0 47%,#ffffff1f 60%,#fff0 68%)}
+.buletin :is(h2,p,dl,dd){margin:0}.buletin :is(h2,p,img,i,dl div){position:absolute;white-space:nowrap}
+.buletin h2{left:9.8%;top:6.2%;font:700 6.75cqw/1 "Times New Roman",Times,serif;color:#1c6a92;text-transform:uppercase;letter-spacing:-.01em}
+.buletin .kind{left:16.4%;right:16.5%;top:16.6%;display:flex;justify-content:space-between;font:700 3cqw/1 "Times New Roman",Times,serif;color:#1c6a92;text-transform:uppercase}
+.buletin .face{left:9.9%;top:23.6%;width:26.8%;height:47%;object-fit:cover;background:#fff;border:.4cqw solid #fff;filter:contrast(1.04) brightness(1.32)}
+.buletin .ghost{right:1.8%;top:15%;width:16%;height:29%;object-fit:cover;object-position:50% 40%;filter:grayscale(1) contrast(1.15);opacity:.5;mix-blend-mode:multiply;mask:radial-gradient(closest-side,#000 62%,#0000)}
+.buletin .emblem{left:52%;top:32%;width:35%;height:47%;background:url(textures/pockets/emblem.svg) 50%/contain no-repeat;opacity:.5}
+.buletin dl div{display:flex;flex-direction:column-reverse;left:38.4%}.buletin dt{font:italic 700 2.5cqw/1 "Times New Roman",Times,serif;letter-spacing:-.03em;color:#1b4f9c}.buletin dd{font:500 3.1cqw/1.12 "OCR B",Menlo,ui-monospace,"Courier New",monospace;letter-spacing:.02em;text-transform:uppercase}
+.buletin .n1{top:26%}.buletin .n2{top:35.2%}.buletin .n3{top:44.4%}.buletin .n4{top:53.6%}.buletin .n5{top:62.8%}.buletin .n6{top:72%}.buletin dl .office{left:66%;top:72%}.buletin dl .until{left:auto;right:1.8%;top:72%}.buletin dl .sex{left:auto;right:1.8%;top:44.4%;text-align:right}
+.buletin .seal{left:2.8%;top:59%;width:16.4%;aspect-ratio:1;border-radius:50%;display:grid;place-items:end center;padding-bottom:2.2%;font:700 2cqw/1 Arial,sans-serif;color:#2b2f33;background:url(textures/pockets/emblem.svg) 50% 34%/58% no-repeat,radial-gradient(closest-side,#0000 84%,#ffffff80 86% 90%,#0000 92%),conic-gradient(from 20deg,#8d99a4e6,#d5dde2e6,#a9b4a8e6,#c9c2d6e6,#8f9ca6e6,#dbe3e6e6,#9fb0b8e6,#8d99a4e6);background-blend-mode:luminosity,normal,normal}
+.buletin .sign{left:15%;top:82%;width:21%;height:13%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 64'%3E%3Cpath d='M6 48C20 8 28 4 26 26 25 44 20 52 34 30 44 12 46 14 44 32 43 46 52 42 60 32M58 12C72 8 88 8 100 10M80 11C76 26 72 40 70 52M84 40C92 28 96 34 90 42 86 48 98 44 104 34 108 28 104 44 110 42 118 36 124 26 146 20M40 58C74 52 104 50 138 52' fill='none' stroke='%231c3f9e' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") 50%/contain no-repeat}
+.buletin .number{left:51%;right:7%;top:88.6%;display:flex;justify-content:space-between;align-items:baseline;font:500 5cqw/1 "Times New Roman",Times,serif;color:#d2382f}.buletin small{font-size:2.8cqw;font-weight:700;color:#54467e}
+/* The inventory: slots, and below them what lies in the one that is picked. */
+.inventory{position:fixed;left:24px;top:22px;width:min(400px,calc(100vw - 48px));max-height:calc(100vh - 120px);overflow:auto;padding:16px 18px 18px;background:#1b1c1b;border:1px solid var(--edge);border-radius:5px;box-shadow:0 10px 50px #000a}
+.inventory header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}.inventory h2{margin:0;font-size:21px;letter-spacing:-.3px}.inventory output{font-size:17px;font-weight:700;color:#ee9a63}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.slot{display:grid;place-items:center;aspect-ratio:1;min-width:0;padding:0;overflow:hidden;background:#0c0d0c99;border:1px solid #ffffff1a;border-radius:4px;box-shadow:inset 0 2px 7px #0009}button.slot{background:#ffffff12}button.slot:hover{background:#ffffff1f}button.slot[aria-pressed=true]{background:#c65f2a33;border-color:var(--rust)}
+.slot img{width:84%;filter:drop-shadow(0 2px 2px #000a)}.slot:is(.key,.spanner) img{width:112%;transform:rotate(-42deg)}.slot.husks img{width:108%}
+.about{min-height:62px;margin:13px 0 0;padding-top:12px;border-top:1px solid var(--edge);color:#e9e2d2cc}.about b{display:block;font-size:16px;color:var(--paper)}
 .paper button{position:relative;border:1px solid #23366f66;margin-top:18px}.paper button:hover{background:#23366f1a}.paper :focus-visible{outline-color:#23366f}
 #report{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:26px 28px 26px 66px}#report::backdrop{background:#0b0c0be0}
 #report dl{margin:18px 0}#report dl div{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid #23366f33}#report dd{margin:0}#report dd b{display:block;font-size:17px}#report i{opacity:.8}
@@ -107,8 +127,8 @@ body:has(#talk:not([hidden])) #hint{top:auto;bottom:46px}body:has(#talk:not([hid
 <div class="group" role="group" aria-label="Încadrare"><button id="full">Întreg</button><button id="close">De aproape</button></div>
 <div class="group"><button id="random">La întîmplare</button></div><div class="group" hidden><button id="edit" lang="en">Edit the yard</button></div></div>
 <aside id="panel" aria-label="Personaj"><div id="editor"></div><button id="go">Joacă</button></aside>
-<div id="hud"><div class="group"><button data-menu>Meniu</button></div><div class="group"><button id="back">Schimbă personajul</button></div><div class="group"><button id="notes">Jurnal</button></div>
-<p>WASD sau săgeți – mergi, Shift – fugi, trage cu mausu’ – te uiți în jur, J – jurnalu’, Esc – meniu</p></div>
+<div id="hud"><div class="group"><button data-menu>Meniu</button></div><div class="group"><button id="back">Schimbă personajul</button></div><div class="group"><button id="notes">Jurnal</button></div><div class="group"><button id="papers">Buletin</button></div><div class="group"><button id="hands">Inventar</button></div>
+<p>WASD sau săgeți – mergi, Shift – fugi, trage cu mausu’ – te uiți în jur, J – jurnalu’, U – buletinu’, I – inventaru’, Esc – meniu</p></div>
 <p id="fps" hidden></p>
 <dialog id="menu" aria-labelledby="menu-title"><h2 id="menu-title">Meniu</h2>
 <div class="row"><span>Momentul zilei <kbd>T</kbd></span><div class="group" role="group" aria-label="Momentul zilei"><button data-time="day">Zi</button><button data-time="evening">Seară</button></div></div>
@@ -119,6 +139,6 @@ body:has(#talk:not([hidden])) #hint{top:auto;bottom:46px}body:has(#talk:not([hid
 <form method="dialog"><button id="resume">Înapoi în joc</button></form><button id="quit" data-start>Ecranul de start</button></dialog>
 <dialog id="again" aria-labelledby="again-title"><h2 id="again-title">Poveste nouă?</h2><p>Tot ce-ai făcut pînă amu se pierde.</p><form method="dialog"><button>Nu, rămîn</button><button id="sure">Da, de la capăt</button></form></dialog>
 <p id="near" role="status"></p><section id="talk" aria-label="Conversație" aria-live="polite" hidden></section>
-<p id="hint" role="status"></p><div id="done" class="paper" role="status"></div><div id="track"></div><section id="journal" class="paper journal" aria-label="Jurnal" hidden></section><dialog id="report" class="paper" aria-label="Capitolul 1"></dialog>
+<p id="hint" role="status"></p><div id="done" class="paper" role="status"></div><div id="track"></div><section id="journal" class="paper journal" aria-label="Jurnal" hidden></section><section id="pockets" class="inventory" aria-label="Inventar" hidden></section><section id="buletin" class="buletin" aria-label="Buletin" hidden></section><dialog id="report" class="paper" aria-label="Capitolul 1"></dialog>
 <script type="module" src="./main.js"></script>
 </body></html>
