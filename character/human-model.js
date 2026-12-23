@@ -303,8 +303,8 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     toes.position.copy(ball).applyQuaternion(shoe.quaternion).add(ankle);
     toes.quaternion.setFromEuler(turn.set(pitch+curl,-side*(0.065+open),0,'YXZ')).multiply(flat);
     // A walker's fingers hang half curled.
-    const grip = step.grip ?? blend*(0.73+0.18*sprint-0.045*swing+0.7*(1-run));
-    chain.hand.rotation.set(...step.hand ?? [0.065*blend*swing,side*(0.19+0.21*blend),-side*(0.055+0.074*grip)]);
+    const own = blend*(0.73+0.18*sprint-0.045*swing+0.7*(1-run)), part = step.part ?? 0, mix = (a,b) => part ? a+(b-a)*part : a, grip = mix(own,step.grip);
+    chain.hand.rotation.set(...[0.065*blend*swing,side*(0.19+0.21*blend),-side*(0.055+0.074*own)].map((v,i)=>mix(v,step.hand?.[i])));
     for (const [i,bone] of digits.entries()) {
       const f = Math.floor(i/3), k = i%3;
       bone.rotation.z = -side*(f ? [0.2+0.05*f+0.95*grip,0.46+1.04*grip,0.3+0.5*grip][k] : [0.02-0.22*grip,0.16+0.04*grip,0.24+0.21*grip][k]);

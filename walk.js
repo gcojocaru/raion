@@ -9,10 +9,10 @@ const between = (from,to) => ((to-from+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.P
 export const turnTo = (from,to,most) => from+Math.max(-most,Math.min(most,between(from,to)));
 
 // One step of the walker { x,z,heading,speed }. Heading 0 looks along -z, `yaw` is where the camera looks.
-export function stepWalker(who,delta,{ aim,yaw,jog,solids,yard }) {
+export function stepWalker(who,delta,{ aim,yaw,jog,pace = jog ? JOG : WALK,solids,yard }) {
   const [ax,ay] = aim, going = ax || ay, off = going ? between(who.heading,yaw-Math.atan2(ax,ay)) : 0;
   // Turn on the spot rather than walk an arc.
-  const goal = going ? (jog ? JOG : WALK)*Math.max(0.15,Math.cos(off)) : 0;
+  const goal = going ? pace*Math.max(0.15,Math.cos(off)) : 0;
   who.speed += (goal-who.speed)*(1-Math.exp(-delta*(goal>who.speed ? 6 : 9)));
   if (who.speed<0.03 && !going) who.speed = 0;
   if (going) who.heading += off*(1-Math.exp(-delta*12));
@@ -23,6 +23,22 @@ export function stepWalker(who,delta,{ aim,yaw,jog,solids,yard }) {
   if (yard.floorAt) who.height = yard.floorAt(x,z,who.height).height;
   // Against a wall the legs slow down with the body.
   if (delta>0 && step>0) who.speed = Math.min(who.speed,Math.max(0.0,Math.hypot(x-x0,z-z0)/delta*1.05+0.05));
+  return who;
+}
+
+// A neighbour for a moment: `who` is { x,z,heading,speed,height,stop,wait,pace }. Whoever has more than one of the `stops` { x,z,turn,wait } goes round them and
+// stays `wait` seconds at each. They let a `walker` come up to them, and turn to one they are `talking` with.
+const STROLL = 0.95;
+export function stroll(who,delta,stops,{ walker,talking,solids,yard }) {
+  const stop = stops[who.stop%stops.length], far = Math.hypot(stop.x-who.x,stop.z-who.z), there = stops.length<2 || far<0.2;
+  const toward = walker && Math.atan2(who.x-walker.x,who.z-walker.z), met = talking || walker && Math.hypot(walker.x-who.x,walker.z-who.z)<(who.speed ? 2.6 : 3.2);
+  who.pace += ((met || there ? 0 : Math.min(STROLL,far))-who.pace)*(1-Math.exp(-3*delta)); const going = who.pace>0.05;
+  if (stops.length>1) {
+    const way = there ? who.heading : Math.atan2(who.x-stop.x,who.z-stop.z);
+    stepWalker(who,delta,{ aim:[0,+going],yaw:turnTo(who.heading,way,0.25),pace:who.pace*Math.max(0.15,Math.cos(way-who.heading)),solids,yard });
+    if (there && !met && (who.wait -= delta)<0) who.wait = stops[++who.stop%stops.length].wait ?? 10;
+  }
+  if (!going) who.heading = turnTo(who.heading,talking || met && !there ? toward : there ? stop.turn : who.heading,delta*(talking ? 4 : 2));
   return who;
 }
 

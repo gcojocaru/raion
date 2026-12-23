@@ -75,11 +75,11 @@ function tell() {
   did.notes = quests(places.flags,flags).length; did.items = pockets(places.flags,flags).length; journal.draw(); bag.draw(); keep(); store.set(STORY,JSON.stringify([...flags])); builder?.tell();
   const more = purse(places.flags,flags)-money; money += more; if (more && mode==='walk') say(`${more>0 ? '+' : '−'} ${lei(Math.abs(more)).toLowerCase()}`);
 }
-const breath = createBreath(scene), folk = createFolk(scene,district.solids,story), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (starts) { starts = false; sound.engine(nearestCar()); } if (ended) { ended = false; keep(); showReport(true); } },
+const breath = createBreath(scene), folk = createFolk(scene,district.solids,story,YARD), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (starts) { starts = false; sound.engine(nearestCar()); } if (ended) { ended = false; keep(); showReport(true); } },
   // The player is heard first, close by, and then the person from where they are. In the editor the camera may be anywhere, so all is close by.
   (line,reply)=>{
     if (reply && counting()) { stats.replies++; did.replies++; }
-    sound.say([[reply?.sound],[line?.sound,line && mode==='walk' && [talk.person.x,1.6,talk.person.z]]].filter(([name])=>name));
+    sound.say([[reply?.sound],[line?.sound,line && mode==='walk' && [folk.where(talk.person).x,1.6,folk.where(talk.person).z]]].filter(([name])=>name));
   });
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
@@ -135,10 +135,10 @@ function frameTalk(delta) {
     const head = folk.all.get(person.id).character.anchors.head.getWorldPosition(a);
     if (shot?.person!==person || !cut) {
       // Whoever sits stays as they are, and turns only the head.
-      const toward = Math.atan2(person.x-walker.x,person.z-walker.z), facing = low(person.act) ? turnTo(person.turn,toward,0.8) : toward;
-      shot = { person,...closeUp(person,facing,district.solids,2*Math.tan(THREE.MathUtils.degToRad(14))*camera.aspect) }; face.copy(head);
+      const at = folk.where(person), toward = Math.atan2(at.x-walker.x,at.z-walker.z), facing = low(person.act) ? turnTo(person.turn,toward,0.8) : toward;
+      shot = { person,...closeUp(at,facing,district.solids,2*Math.tan(THREE.MathUtils.degToRad(14))*camera.aspect) }; face.copy(head);
       // The way from the hero to them, and which side of the hero the camera passes on.
-      const x = Math.sin(toward), z = Math.cos(toward), right = (person.z+shot.eye[2]-walker.z)*x-(person.x+shot.eye[0]-walker.x)*z>0;
+      const x = Math.sin(toward), z = Math.cos(toward), right = (at.z+shot.eye[2]-walker.z)*x-(at.x+shot.eye[0]-walker.x)*z>0;
       shot.way = [x,z]; shot.past = right ? [-z,x] : [z,-x];
     }
     face.lerp(head,1-Math.exp(-3*delta));
@@ -436,7 +436,7 @@ function frame(delta) {
   const busy = play.step(delta,walker,{ height:innerHeight*ratio,wind:flowUniforms.flowWind.value }), way = talk.person || busy || crossing ? [0,0] : steer(held);
   if (busy?.heading!==undefined) walker.heading = turnTo(walker.heading,busy.heading,delta*6);
   tool = hold(hero,tool,busy?.act?.beat===undefined ? null : 'beat');
-  if (talk.person && mode==='walk') walker.heading = turnTo(walker.heading,Math.atan2(walker.x-talk.person.x,walker.z-talk.person.z),delta*5);
+  if (talk.person && mode==='walk') { const at = folk.where(talk.person); walker.heading = turnTo(walker.heading,Math.atan2(walker.x-at.x,walker.z-at.z),delta*5); }
   if (crossing) cross(delta); else if (mode==='walk') { if (k>0.35 && !busy) stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift'),solids:indoors ? flatSolids : district.solids,yard:indoors ? HOME : YARD }); }
   else { const front = (indoors ? WARDROBE.heading : Math.PI)+turn; walker.speed = 0; walker.heading = drag ? front : turnTo(walker.heading,front,delta*9); }
   // While building, everything happens around the spot the editor looks at.
@@ -478,11 +478,11 @@ function frame(delta) {
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for (const one of folk.all.values()) {
     const { character:c,person } = one;
-    if (!building) c.root.rotation.y = turnTo(c.root.rotation.y,talk.person===person && !low(person.act) ? Math.atan2(person.x-walker.x,person.z-walker.z) : person.turn,delta*4);
+    if (!building) folk.go(one,delta,mode==='walk' && walker,talk.person===person);
     ball.center.copy(c.root.position).setY(0.9); const inView = sight.intersectsSphere(ball);
     // People come and go behind the walker's back, never before their eyes.
     if (mode==='create' || starting || mode==='walk' && !inView && talk.person!==person) folk.settle(one);
-    if (c.root.visible = one.here && inView && !stairs.home) folk.live(one,delta,mode==='walk' && walker,talk.person===person && { tone:talk.line.tone,lips:sound.mouth() });
+    if (c.root.visible = one.here && inView && !stairs.home) folk.live(one,delta,mode==='walk' && hero,talk.person===person && { tone:talk.line.tone,lips:sound.mouth() },talk.person && folk.all.get(talk.person.id));
   }
   light.step(delta,spot.x,spot.z,away || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); if (flat && stairs.home && liveIn(delta)) sound.match(); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
   breath(delta,[...(stairs.home ? [] : [hero]),...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:(0.5+0.5*k)*(1-0.8*cut),lamps:lit(STREET) });
