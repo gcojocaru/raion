@@ -119,6 +119,15 @@ function materials(hung = false) {
     // The flame shines through the top of the candle.
     wax:inside({ rough:0.35,age:`vec4 mine = here.z>2.9 ? CANDLE[${names.indexOf('kitchen')}] : CANDLE[${names.indexOf('living')}]; glow = fire[int(mine.w)-1].w*vec3(1.5,0.62,0.17)*exp(-34.0*max(0.0,mine.y-0.02-here.y));` }),
     mirror:inside({ rough:0.05,age:'paint = mix(vec3(0.2,0.22,0.23),vec3(0.5,0.52,0.5),smoothstep(0.25,0.75,vFace.y*0.6+0.4*vFace.x+0.1*cloud(at*2.0))); paint *= 1.0-0.4*smoothstep(0.46,0.5,max(abs(vFace.x-0.5),abs(vFace.y-0.5)));' }),
+    // Posters out of magazines, side by side in one photo. extra: which one, its width and height. They were folded in four, and the sun has been at them.
+    poster:inside({ map:'posters.jpg',strength:0,rough:0.42,extra:true,age:`
+      vec2 size = vExtra.yz, spot2 = vFace*size, rim = min(spot2,size-spot2), pic = clamp((spot2-0.009)/(size-0.018),0.002,0.998), fold = spot2-size*0.5; vec3 paper = vec3(0.74,0.7,0.6);
+      paint = texture2D(photoMap,vec2((vExtra.x+pic.x)/3.0,pic.y)).rgb; paint = mix(paint,vec3(dot(paint,vec3(0.3,0.6,0.1)))*vec3(1.1,1.0,0.82),0.16)*0.93+0.012;
+      float px = fwidth(spot2.x)+fwidth(spot2.y), worn = smoothstep(0.0012+px,0.0,min(abs(fold.x),abs(fold.y)))*(0.25+0.75*cloud(spot2*24.0))*min(1.0,0.0024/px);
+      paint = mix(paint,paper,max(0.55*worn,smoothstep(0.009+0.5*px,0.009-0.5*px,min(rim.x,rim.y)))); paint *= 0.93+0.1*cloud(spot2*6.0+vExtra.x*9.0);
+      vec2 bend = 0.22*sign(fold)*exp(-abs(fold)/0.018)+0.3*(vec2(cloud(spot2*5.0+vExtra.x*7.0),cloud(spot2*5.0+vExtra.x*7.0+30.0))-0.5);
+      n3 = normalize(n3+vec3(-n3.z*bend.x,bend.y,n3.x*bend.x));` }),
+    tape:glass({ opacity:0.72,rough:0.3,age:'paint *= 0.85+0.3*grain(at*90.0);' }),
     glass:glass({ opacity:0.1,age:'float streak = cloud(at*vec2(9.0,1.6)); diffuseColor.a *= 0.4+1.3*streak*streak; paint *= 0.6;' }),
     ribbed:glass({ opacity:0.62,age:'paint *= 0.72+0.4*sin(vFace.x*150.0)*sin(vFace.y*90.0); rough = 0.12;' })
   };
@@ -262,6 +271,14 @@ export function buildFlat() {
     wardrobe() { polish([0,1.05,-0.01],[1.3,2.0,0.52]); for (let k=0;k<3;k++) { polish([-0.43+0.43*k,1.07,0.26],[0.42,1.9,0.022],'#8a4f2c'); knob(-0.43+0.43*k+(k ? -0.16 : 0.16),1.05,0.28); } for (const e of [-1,1]) polish([e*0.6,0.03,0],[0.06,0.06,0.4]); }
   };
   for (const [name,[a,b,,,turn]] of Object.entries(THINGS)) { at(a,b,turn); DRAW[name](); }
+  // Posters over the bed, none quite straight: which one, where, width, height, tilt, and whether pins hold it or tape.
+  for (const [n,a,b,turn,y,w,h,tilt,pins] of [[0,8.8,2.8,-Math.PI/2,1.6,0.62,0.8,0.02,true],[1,7.72,1.5,Math.PI,1.6,0.53,0.8,-0.026,false],[2,8.38,1.5,Math.PI,1.64,0.6,0.92,0.014,false]]) {
+    at(a,b,turn,y).box('poster',[0,0,0.002],[w,h,0.003],undefined,[0,0,tilt],[n,w,h,0]);
+    for (const [e,i] of [[-1,1],[1,1],[-1,-1],[1,-1]]) {
+      const [x,up] = pins ? [e*(w/2-0.022),i*(h/2-0.022)] : [e*(w/2-0.006),i*(h/2-0.006)], c = x*Math.cos(tilt)-up*Math.sin(tilt), d = x*Math.sin(tilt)+up*Math.cos(tilt);
+      if (pins) s.add('ball','metal',[c,d,0.005],[0.017,0.017,0.009],'#d8b45c'); else s.box('tape',[c,d,0.0042],[0.085,0.026,0.0008],'#c9a65a',[0,0,-e*i*(0.72+0.12*Math.sin(n*5+e+2*i))]);
+    }
+  }
   // The switches, each with a rocker that tips over.
   const rocker = FITTINGS.rocker(), ivory = inside({ rough:0.2,color:'#e2dccb' }), rockers = SWITCHES.map(({ room,a,b,turn })=>{
     at(a,b,turn,1.35).add('plate','enamel',[0,0,0.007],[1,1,1],'#cfc8b4'); const holder = new THREE.Group(), key = new THREE.Mesh(rocker,ivory), [x,z] = place(a,b);
