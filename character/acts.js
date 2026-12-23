@@ -20,7 +20,7 @@ export const exhaling = seconds => { const t = seconds%PULL; return t>6.3 && t<8
 // Each pose of an arm: swing, yaw and spread at the shoulder, the elbow, three turns of the hand and the grip, as for the right
 // arm. Solved on the skeletons of both sexes and several builds, so that hands meet what they touch.
 const ARMS = {
-  rest:{ male:[-0.18,0.16,0.135,0.355,0,0.19,-0.055,0] },
+  rest:{ male:[-0.1,0.16,0.07,0.24,0,0.19,-0.055,0] },
   hold:{ male:[-0.02,0.28,0.1,0.75,0,0.1,0,0.12] },
   lips:{ male:[0.853,0.595,-0.3,2.124,-0.053,-0.75,-0.123,0.1],female:[1.015,0.492,-0.3,2.155,-0.252,-0.75,-0.16,0.1] },
   near:{ male:[-0.08,0.764,0.03,1.537,-0.056,-0.121,0.6,0.06] },

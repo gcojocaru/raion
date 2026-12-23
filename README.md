@@ -16,6 +16,8 @@ I the inventory with their money, U the hero's identity card (buletin), with a p
 At home F also works the light switch one looks at, and the radio once somebody has given it: it goes on the table in the living room, and plays without electricity too.
 R turns it to the next station, with static in between. The stations are real ones from Chișinău, live, so they need the internet; when one cannot be reached, the radio plays the old waltz.
 They are listed in `STATIONS` in `world/sound.js`. A new one needs an `https` address that lets other pages use its sound (an `Access-Control-Allow-Origin` header), or it stays silent.
+The hero is a man who begins in a tee, track pants and old sneakers, and before the story starts one chooses only their colours. More clothes come from the neighbours.
+At home F before the wardrobe in the bedroom changes them, once there is something to choose. A story begun before there was a wardrobe keeps what the hero wore.
 The game opens on the start screen: **Continuă** where the story stands, **Poveste nouă**, **Personaj** or **Setări** (the settings), with the arrows and Enter or
 the mouse. The menu leads back to it. It is always dusk there, whatever the time of day in the game, it has music of its own, and there is static on the picture (`fuzz` in `look.js`).
 **Începe**, **Poveste nouă** and **Personaj** fly to a window beside the entrance and through it into the bedroom, where the character is made before the wardrobe (`fly` in
@@ -70,7 +72,7 @@ A flag can also write in the player's journal: open the line under it and give i
 errand follow the order of the flags, the last one set is what to do now, and one that **finishes the errand** ticks it off. A
 note without an errand stands by itself. When every errand is finished, the flag `yard_known` sets itself, and `chapter_one`
 opens the report, so keep those two. The car starts on `key_back`, and the pillowcase goes home on `pillowcase_told`.
-`radio` lets the player put the radio on its table, which sets `radio_home`. A reply that sets
+`radio` lets the player put the radio on its table, which sets `radio_home`. `clothes` puts the clothes of tanti Liuba into the wardrobe (`GIFTS` in `closet.js`); opening it sets `clothes_home`, and `clothes_on` is set while one wears any of them. A reply that sets
 a flag of a finished errand is not offered any more, without a condition of its own.
 
 A flag can also fill the player's inventory: open the second line under it. The player **gets** a thing (what stands after the first full stop describes
@@ -100,14 +102,15 @@ published again. A commit made straight on `main` raises nothing.
 
 ## The code
 
-- `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric, `hats.js` makes the hats) and
+- `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric, `folds.js` holds how each one hangs, `hats.js` makes the hats) and
   walking. It started as a copy of character-creation-sdk 0.8.0.
+  After changing a body or a cut, run `node tools/cloth-folds.mjs`: it drops every garment on a standing body and writes `folds.js`.
 - `world/` is the neighbourhood: `places.js` says who and what stands where, `props.js` draws what can be moved, `district.js` builds the rest, `blocks.js` builds the panel and limestone blocks,
   `stairwell.js` the inside of entrance 3, `flat-plan.js`, `flat.js`, `fittings.js`, `bathroom.js` and `candles.js` the hero's flat (its plan, what is in it, the shapes of its radiators, sink, stove and bath, the water that runs, and the candles for when the power goes), `pillowcase.js` the pillowcase of tanti Valentina, `play.js` how the swings and the carpet move, `find-voices.js` which recording belongs to which find, `street.js` the car, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `light.js` the day and
   the evening, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive),
   `sound.js` what one hears.
 - `look.js` is the film look, `walk.js` the walking and the camera, `people.js` ready-made looks, `folk.js` the
-  residents, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `main.js` the page. `tools/` has the dev server and the editor.
+  residents, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `closet.js` the hero's own clothes, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `main.js` the page. `tools/` has the dev server and the editor.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, credited in
 `textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, the hero's doors and the music, which were made with [ElevenLabs](https://elevenlabs.io). How people walk was measured from recording 07_01 of the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel

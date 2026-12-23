@@ -45,7 +45,10 @@ const bodySurface = `
              + texture2D(roughnessMap,skinPoint.xy).rgb * skinBlend.z;
   float moisture = sweat * (0.32 + 0.60 * grain.b);
   float roughnessFactor = roughness + 0.24 * (grain.g - 0.5) - 0.17 * moisture;
-  diffuseColor.rgb *= 1.0 + vec3(0.20,0.26,0.32) * (grain.r - 0.5);
+  // More blood in one place, less in the next, over a hand's width as well as a fingertip's.
+  float ruddy = grain.r - 0.5 + 0.8 * (texture2D(roughnessMap,skinPoint.xy*0.23+skinPoint.z*0.19).r - 0.5);
+  diffuseColor.rgb *= 1.0 + vec3(0.14,0.46,0.50) * ruddy;
+  float relief = 0.00016 * grain.g; // metres
 `;
 
 // The face already has a linear surface map. Blue holds the distribution
@@ -62,7 +65,7 @@ const faceSurface = `
   diffuseColor.rgb *= 1.0 + vec3(0.20,0.26,0.32) * grain.r;
   // The surface map stores pigment variation in alpha.
   float skinTint = texelRoughness.a - 0.75 + 0.18 * (texelRoughness.r - 0.63);
-  diffuseColor.rgb *= 1.0 + skinTint * vec3(0.17,0.33,0.27);
+  diffuseColor.rgb *= 1.0 + skinTint * vec3(0.17,0.52,0.48);
   float moisture = sweat * texelRoughness.b;
   // Pores, creases and freckles share one texture lookup.
   vec3 detail = texture2D(bumpMap, vBumpMapUv).rgb;
@@ -141,7 +144,9 @@ export function shadeSkin(material,sweat,ear = false,hair = null,complexion = nu
         skinPoint = position * 6.0;
         skinBlend = normal * normal;
       `);
-      shader.fragmentShader = bodyVaryings + '#define RUNNER_BODY\nuniform float earTransmission;\n' + shader.fragmentShader;
+      shader.fragmentShader = bodyVaryings + '#define RUNNER_BODY\nuniform float earTransmission;\n' + shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy,normal), r2 = cross(normal,sx); float det = dot(sx,r1)*faceDirection;
+          vec3 bumped = abs(det)*normal-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2); if (dot(bumped,bumped)>0.0) normal = normalize(bumped); }`);
     } else {
       shader.uniforms.complexion = { value:complexion };
       shader.uniforms.bodyGrain = { value:grain };

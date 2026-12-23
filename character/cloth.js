@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const COMMON = `
-varying vec3 vRest; varying vec3 vLimb; varying vec2 vSpin; varying float vCut;
+varying vec3 vRest; varying vec3 vLimb; varying vec2 vSpin; varying float vCut, vDeep;
 uniform vec3 dye, second; uniform vec4 limbs; uniform float chest;
 float hash2(vec2 p) { p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float grain(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -79,7 +79,7 @@ float bend = onArm ? exp(-pow((run-limbs.y)/0.07,2.0)) : onLeg ? exp(-pow((run-l
 paint = dye; gloss = 0.88; relief = 0.0; metal = 0.0; pixel = max(0.7*length(fwidth(vRest)),1e-6);
 // Creases run across the limbs and gather at the joints.
 float creases = fold(q*(onArm || onLeg ? vec2(13.0,27.0) : vec2(11.0,9.0)));
-relief += 0.0013*(0.25+bend)*pow(creases,3.0);
+relief += 0.0009*(0.15+bend)*pow(creases,3.0);
 `;
 const vec = hex => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
 const THREAD = vec('#a97b45'), BRASS = vec('#a08a63');
@@ -93,7 +93,7 @@ const DENIM = `
 `;
 const WOOL = `
   float nap = grain(q*vec2(1500.0,900.0))*fine(q.x*1500.0)+0.5*(1.0-fine(q.x*1500.0));
-  paint *= 0.72+0.22*cloud(q*46.0)+0.2*nap; relief += 0.00016*nap; gloss = 0.97;`;
+  paint *= 0.8+0.07*cloud(q*46.0)+0.2*nap; relief += 0.00016*nap; gloss = 0.97;`;
 const HORN = 'dye*0.35+vec3(0.012)', SHOULDER = `seam((vLimb.x-0.5)*0.07,vRest.y,step(0.1,vRest.y)*step(0.02,vLimb.x),dye*0.5);`;
 // Suede, with the fleece turned out along every edge.
 const SUEDE = `
@@ -175,16 +175,16 @@ const KINDS = {
     if (onArm) { paint = mix(mix(second,pale,above(run-0.17)),dye,above(run-0.19)); float s = abs((turn-1.5708)*0.055); paint = mix(paint,pale,max(stroke(s-0.011,0.0045),0.0)*step(0.19,run)); }
     if (front>0.5 && trunk>0.5) { float bite = 0.5+0.5*sin(py*2400.0)*fine(py*2400.0), z = stroke(vRest.x,0.003)*step(py,0.31); paint = mix(paint,vec3(0.8)*(0.5+0.5*bite),z); seam(ax-0.012,py,step(py,0.3),dye*0.4); }
     seam((vLimb.x-0.5)*0.07,vRest.y,step(0.1,vRest.y)*step(0.02,vLimb.x),dye*0.5);
-    paint *= 0.86+0.2*cloud(q*21.0);
+    paint *= 0.95+0.04*cloud(q*21.0);
     rib(q.x,trunk>0.5 ? 1.0-smoothstep(0.038,0.041,hem) : onArm ? smoothstep(limbs.x-0.052,limbs.x-0.049,run) : 0.0);`,
   'track pants':`
     gloss = 0.64; relief += 0.001*pow(fold(q*vec2(13.0,28.0)),3.0)+0.0004*fold(q*vec2(34.0,56.0));
     float s = onLeg ? abs((turn-1.5708)*0.075) : abs(abs(around)-1.62)*0.15;
     paint = mix(paint,vec3(0.78,0.77,0.72),stroke(s-0.011,0.0045));
-    paint *= 0.86+0.2*cloud(q*21.0);
+    paint *= 0.95+0.04*cloud(q*21.0);
     rib(q.x,trunk*smoothstep(0.044,0.047,vRest.y));`,
   shirt:`
-    float weave = (q.x+q.y)*5200.0; paint *= 0.9+0.12*cloud(q*40.0)+0.05*sin(weave)*fine(weave); gloss = 0.84;
+    float weave = (q.x+q.y)*5200.0; paint *= 0.94+0.03*cloud(q*40.0)+0.05*sin(weave)*fine(weave); gloss = 0.84;
     if (front>0.5 && trunk>0.5) { seam(ax-0.015,py,step(py,0.44),dye*0.55); button(vec2(vRest.x,mod(py+0.018,0.084)-0.042),0.0052,vec3(0.62,0.55,0.44),0.0); }`,
   sweater:`
     // Rows of small knitted V shapes with a patterned band across the chest.
@@ -202,7 +202,7 @@ const KINDS = {
     paint *= 0.72+0.3*cloud(q*60.0)+0.16*on*sin(6.283*v);
     rib(q.x*0.5,max(trunk*(1.0-smoothstep(-0.004,0.0,vRest.y)),onArm ? smoothstep(limbs.x-0.055,limbs.x-0.05,run) : 0.0));
     rib(q.x*0.5,trunk*step(0.36,py)*(1.0-smoothstep(0.017,0.02,vCut)));`,
-  tee:`float weave = q.x*3600.0; paint *= 0.88+0.14*cloud(q*36.0)+0.04*sin(weave)*fine(weave); gloss = 0.92; paint *= 1.0-0.25*stroke(vCut-0.017,0.0008);`,
+  tee:`float weave = q.x*3600.0; paint *= 0.94+0.03*cloud(q*36.0)+0.04*sin(weave)*fine(weave); gloss = 0.92; paint *= 1.0-0.25*stroke(vCut-0.017,0.0008);`,
   tights:`gloss = 0.62; paint = mix(dye,vec3(0.2,0.12,0.09),0.16);`,
   skirt:`${WOOL} for (int i=0;i<4;i++) seam(around-0.785-1.571*float(i-2),vRest.y,1.0,dye*0.7); seam(vCut-0.022,q.x,1.0,dye*0.7);`,
   // Thick bands of nylon full of down, with a yoke of the second colour.
@@ -289,7 +289,7 @@ const KINDS = {
     if (onLeg) { vec2 k = vec2((turn-1.5708)*0.08,run-limbs.w+0.13); flap(vec2(k.x,k.y),vec2(0.056,0.066)); flap(vec2(k.x,k.y+0.056),vec2(0.059,0.018)); button(vec2(k.x,k.y+0.048),0.005,dye*0.5,0.0); seam((turn-1.5708)*0.075,run,1.0,dye*0.5); }
     else if (front>0.5) paint *= 1.0-0.5*stroke(vRest.x,0.0011)*step(-0.06,vRest.y);
     seam(0.044-vRest.y,q.x,trunk,dye*0.5);`,
-  turtleneck:`float p = q.x*900.0; relief += 0.0004*sin(p)*fine(p); paint *= 0.8+0.18*cloud(q*50.0)+0.12*sin(p)*fine(p); gloss = 0.95;
+  turtleneck:`float p = q.x*900.0; relief += 0.0004*sin(p)*fine(p); paint *= 0.88+0.05*cloud(q*50.0)+0.12*sin(p)*fine(p); gloss = 0.95;
     rib(q.x*0.5,max(trunk*(1.0-smoothstep(-0.004,0.0,vRest.y)),onArm ? smoothstep(limbs.x-0.055,limbs.x-0.05,run) : 0.0));`,
   // Two strands twist round each other in every column, between ridges of purl.
   'cable sweater':`
@@ -302,7 +302,7 @@ const KINDS = {
     rib(q.x*0.5,trunk*step(0.36,py)*(1.0-smoothstep(0.017,0.02,vCut)));`,
   sailor:`
     float at = (onArm ? run+0.004 : vRest.y)/0.023, wide = max(fwidth(at),1e-4), s = abs(fract(at)-0.5), line = clamp((0.2-s)/wide+0.5,0.0,1.0);
-    paint = mix(vec3(0.62,0.61,0.56),dye,mix(line,0.4,smoothstep(0.4,1.2,wide))); float weave = q.x*3600.0; paint *= 0.86+0.16*cloud(q*36.0)+0.04*sin(weave)*fine(weave); gloss = 0.92; paint *= 1.0-0.25*stroke(vCut-0.017,0.0008);`,
+    paint = mix(vec3(0.62,0.61,0.56),dye,mix(line,0.4,smoothstep(0.4,1.2,wide))); float weave = q.x*3600.0; paint *= 0.94+0.03*cloud(q*36.0)+0.04*sin(weave)*fine(weave); gloss = 0.92; paint *= 1.0-0.25*stroke(vCut-0.017,0.0008);`,
   'plaid skirt':`
     vec2 t = vec2(around*0.155,vRest.y)/0.062, c = abs(fract(t)-0.5);
     float wide = 0.5*step(c.x,0.14)+0.5*step(c.y,0.14), weave = (q.x+q.y)*3800.0;
@@ -335,9 +335,9 @@ export function clothMaterial(kind,colour,measures) {
     limbs:{ value:new THREE.Vector4(measures.arm,measures.elbow,measures.leg,measures.knee) },chest:{ value:measures.chest } };
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms,uniforms);
-    shader.vertexShader = `attribute vec3 rest, limb; attribute vec2 spin; attribute float cut;
-      varying vec3 vRest, vLimb; varying vec2 vSpin; varying float vCut;\n`+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n vRest = rest; vLimb = limb; vSpin = spin; vCut = cut;');
+    shader.vertexShader = `attribute vec3 rest, limb; attribute vec2 spin; attribute float cut, deep;
+      varying vec3 vRest, vLimb; varying vec2 vSpin; varying float vCut, vDeep;\n`+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n vRest = rest; vLimb = limb; vSpin = spin; vCut = cut; vDeep = deep;');
     shader.fragmentShader = COMMON+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         diffuseColor.a = clamp(vCut/max(fwidth(vCut),1e-6)+0.5,0.0,1.0);
@@ -346,6 +346,8 @@ export function clothMaterial(kind,colour,measures) {
         // A folded edge, and a dark inside.
         relief += 0.0008*smoothstep(0.0,0.0015,vCut)-0.0005*stroke(vCut-${edge.toFixed(4)},0.0007);
         paint *= mix(0.6,1.0,smoothstep(0.0,0.0014,vCut));
+        // Folds: dark at the bottom, a little pale along the top.
+        paint *= 1.0+clamp(vDeep*70.0,-0.42,0.12);
         if (!gl_FrontFacing) { paint *= 0.4; metal = 0.0; }
         diffuseColor.rgb = paint;`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor = clamp(gloss,0.05,1.0);')

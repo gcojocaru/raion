@@ -184,12 +184,15 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   const { ids,geometry:g } = compact(skin,(...q)=>!skin.headFaces(...q) && !covered(...q) && !q.every(socked));
   const tones = new THREE.BufferAttribute(new Float32Array(3*ids.length),3);
   g.setAttribute('color',tones);
+  // Blood shows where skin lies close over bone, and at the ends of the fingers: [place, reach, how much].
+  const flushed = ['l-','r-'].map(s=>[[J[s+'elbow'],0.045,0.55],...[1,2,3,4,5].flatMap(f=>[[1,0.015,0.6],[2,0.011,0.6],[3,0.009,0.5],[4,0.016,0.9]].map(([k,reach,much])=>[J[`${s}finger-${f}-${k}`],reach,much]))]);
+  const blood = Float32Array.from(ids,i=>{ const p = skin.position.subarray(3*i,3*i+3); return Math.max(...flushed[p[0]<0 ? 0 : 1].map(([q,reach,much])=>much*Math.exp(-(((p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2)/reach**2)))); });
   function shadeHollows(definition) {
     for (const [j,i] of ids.entries()) {
       // Broad hollows such as the spine need less shading than the creases of hands and feet.
       const fine = base.parts[8*i+3]+base.parts[8*i+6], amount = 0.65+0.95*Math.min(1,fine);
       const tone = 1+Math.max(-0.4,Math.min(0.2,amount*(1+0.8*definition)*skin.cavity[i]));
-      tones.setXYZ(j,tone,1.15*tone-0.15,1.25*tone-0.25);
+      tones.setXYZ(j,tone,(1.15*tone-0.15)*(1-0.24*blood[j]),(1.25*tone-0.25)*(1-0.26*blood[j]));
     }
     tones.needsUpdate = true;
   }

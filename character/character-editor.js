@@ -49,9 +49,12 @@ export const WORDS = {
   'flat cap':'Șapcă',beanie:'Fes',beret:'Beretă',cushma:'Cușmă',ushanka:'Căciulă cu urechi',headscarf:'Basma'
 };
 export const title = (word,field)=>WORDS[field+' '+word] ?? WORDS[word];
+// The clothes: label, field, what there is, and the field of its colour.
+export const SLOTS = [['Haină','jacket',JACKETS,'jacketColour'],['Cămașă sau bluză','top',TOPS,'shirt'],['Pantaloni sau fustă','bottom',BOTTOMS,'trousers'],['Încălțăminte','footwear',FOOTWEAR,'shoes'],['Pe cap','hat',HATS,'hatColour']];
 const sections = { body:'Corp',face:'Față',skin:'Piele',hair:'Păr',outfit:'Haine' };
 
-export function mountEditor(container,{ value = {},onChange,onSectionChange } = {}) {
+// With one entry in `bodies` there is nothing to choose, and nothing to ask.
+export function mountEditor(container,{ value = {},bodies = BODIES,onChange,onSectionChange } = {}) {
   let current = readCharacter(value);
   const host = document.createElement('div');
   const shadow = host.attachShadow({ mode:'open' });
@@ -142,7 +145,7 @@ export function mountEditor(container,{ value = {},onChange,onSectionChange } = 
     });
   }
   const { body,face,skin,hair,outfit } = Object.fromEntries(Object.entries(panels).map(([k,v])=>[k,v.panel]));
-  choices(body,'Corp',BODIES,(c,v)=>c.body===v,v=>({ body:v }));
+  if (bodies.length>1) choices(body,'Corp',bodies,(c,v)=>c.body===v,v=>({ body:v }));
   choices(body,'Constituție',BUILDS,(c,v)=>c.build===v,build=>({ build }));
   slider(body,'Înălțime','height',...HEIGHT);
   for (const [key,max] of Object.entries(SHAPE_LIMITS)) slider(body,title(key),key,-max,max,'shape');
@@ -167,14 +170,33 @@ export function mountEditor(container,{ value = {},onChange,onSectionChange } = 
   field(hair,'Păr pe corp','bodyHair',BODY_HAIR);
   // Dyes of the time: faded denim, brown leather, mustard, brick, bottle green.
   const fabric = ['#d8d3c6','#1c1816','#42648c','#26407c','#4a2c1a','#9a6526','#7a2a22','#46503a','#0f5f66'];
-  for (const [label,key,values,dye] of [['Haină','jacket',JACKETS,'jacketColour'],['Cămașă sau bluză','top',TOPS,'shirt'],['Pantaloni sau fustă','bottom',BOTTOMS,'trousers'],['Încălțăminte','footwear',FOOTWEAR,'shoes'],['Pe cap','hat',HATS,'hatColour']]) {
+  const others = sync.length;
+  for (const [label,key,values,dye] of SLOTS) {
     choices(outfit,label,values,(c,v)=>c[key]===v,v=>({ [key]:v }),false,true); palette(outfit,'Culoare: '+label.toLowerCase(),dye,fabric);
+  }
+  // Offers only these pieces, [slot, [[piece, colour], …]], in place of everything there is.
+  function offer(slots) {
+    sync.length = others; outfit.replaceChildren(outfit.firstChild);
+    for (const [key,pieces] of slots) {
+      const [label,,,dye] = SLOTS.find(s=>s[1]===key), one = pieces.every(([piece])=>piece===pieces[0][0]);
+      const is = (c,[piece,colour])=>c[key]===piece && (piece==='none' || c[dye]===colour), wear = ([piece,colour])=>({ [key]:piece,[dye]:colour });
+      add(outfit,'h3',one ? title(pieces[0][0]) : label);
+      const group = add(outfit,'div'); group.className = one ? 'swatches' : 'choices grid'; group.setAttribute('role','group'); group.setAttribute('aria-label',label);
+      for (const piece of pieces) {
+        const el = button(group,one ? '' : title(piece[0]),()=>edit(wear(piece)));
+        if (one) { el.style.backgroundColor = piece[1]; el.setAttribute('aria-label',title(piece[0])+' '+piece[1]); }
+        else if (piece[0]!=='none') el.style.boxShadow = 'inset 0 -5px '+piece[1];
+        sync.push(()=>el.setAttribute('aria-pressed',is(current,piece)));
+      }
+    }
   }
   select('body');
   refresh();
   container.append(host);
   return {
     get value() { return readCharacter(current); },
+    // Shows only these sections, and in the one for clothes only these pieces.
+    arrange(keys,slots) { for (const [id,{ tab }] of Object.entries(panels)) tab.hidden = !keys.includes(id); offer(slots); refresh(); select(keys[0]); },
     setValue(next) { current = readCharacter(next); refresh(); },
     dispose() { host.remove(); }
   };

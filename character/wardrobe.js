@@ -6,6 +6,7 @@ import { normals, relax, shapeBlend } from './human-body.js';
 import { sockShape, SOCK } from './runner-sock.js';
 import { clothMaterial } from './cloth.js';
 import { BOTTOMS } from './character.js';
+import folds from './folds.js';
 
 const { smoothstep:smooth, lerp } = THREE.MathUtils;
 const TAU = 2*Math.PI, WAIST = 0.088;
@@ -96,7 +97,7 @@ function lifter({ position:P,normal:N,rings }) {
 const quilt = (at,size) => 0.011*(Math.sqrt(Math.abs(Math.sin(Math.PI*at/size)))-0.6);
 
 // The outline of the trunk in 5 degree steps, hung from the widest point above each level.
-function drape(position,use,slope,span = false) {
+function drape(position,use,slope,span = false,passes = 5) {
   const bins = 72, step = 0.01, rows = 66, low = -0.08, table = new Float32Array(bins*rows);
   for (let i=0;i<use.length;i++) if (use[i]) {
     const x = position[3*i], z = position[3*i+2]-0.005, row = Math.round((position[3*i+1]-low)/step);
@@ -107,14 +108,14 @@ function drape(position,use,slope,span = false) {
     }
   }
   for (let j=rows-2;j>=0;j--) for (let b=0;b<bins;b++) table[j*bins+b] = Math.max(table[j*bins+b],table[(j+1)*bins+b]-slope*step);
-  // Cloth spans the hollow of the spine: each point of the back lies on or outside the line between its neighbours.
+  // Cloth spans the hollows of the spine, the chest and the belly: each point lies on or outside the line between its neighbours.
   const worn = span && table.slice();
-  if (span) for (let j=0;j<rows;j++) for (let b=bins/4;b<=3*bins/4;b++) for (let k=1;k<=8;k++) {
-    const p = worn[j*bins+b-k], q = worn[j*bins+b+k];
+  if (span) for (let j=0;j<rows;j++) for (let b=0;b<bins;b++) for (let k=1;k<=8;k++) {
+    const p = worn[j*bins+(b-k+bins)%bins], q = worn[j*bins+(b+k)%bins];
     if (p && q) table[j*bins+b] = Math.max(table[j*bins+b],2*p*q*Math.cos(TAU*k/bins)/(p+q));
   }
   let from = table;
-  for (let pass=0;pass<5;pass++) {
+  for (let pass=0;pass<passes;pass++) {
     const to = new Float32Array(from.length);
     for (let j=0;j<rows;j++) for (let b=0;b<bins;b++) {
       const at = (y,a) => from[Math.min(rows-1,Math.max(0,y))*bins+(a+bins)%bins];
@@ -305,29 +306,67 @@ function skirt(under,use,outline,{ top = 0.082,low = -0.335,waist = top,flare = 
   },{ position:under,use },{ closed:true,flip:true }) };
 }
 
+// The body as cloth feels it: the trunk without its small dense bumps, which only the skin shows.
+export function plain({ skin,parts }) {
+  const { position:P,rings,quads } = skin, position = P.slice(), small = [];
+  const near = (i,j) => Math.hypot(P[3*i]-P[3*j],P[3*i+1]-P[3*j+1],P[3*i+2]-P[3*j+2]);
+  let on = Uint8Array.from(rings,(ring,i)=>{ let limb = 0; for (let k=1;k<8;k++) limb += parts[8*i+k]; return limb<0.3 && (Math.abs(P[3*i])>0.04 ? P[3*i+1]>0.1 : P[3*i+2]<-0.06 && P[3*i+1]>0.08 && P[3*i+1]<0.22) && ring.reduce((sum,j)=>sum+near(i,j),0)/ring.length<0.0062 ? 1 : 0; });
+  for (let k=0;k<3;k++) on = on.map((v,i)=>v || rings[i].some(j=>on[j]) ? 1 : 0);
+  on.forEach((v,i)=>{ if (v) small.push(i); });
+  const even = (values,size,passes) => { for (let pass=0;pass<passes;pass++) for (const i of small) for (let d=0;d<size;d++) { let sum = 0; for (const j of rings[i]) sum += values[size*j+d]; values[size*i+d] = sum/rings[i].length; } return values; };
+  even(position,3,150); return { ...skin,position,even,normal:normals(position,quads) };
+}
+
+// The folds were made once by tools/cloth-folds.mjs, which lets every garment fall on a person who stands. Kept for the points of the
+// body that a top, or trousers, may cover, as steps square to the cloth.
+export const FOLD_STEP = 0.0003;
+export const foldRegion = ({ arms,legs },P,low) => { const out = []; for (let i=0;i<arms.length;i++) if (low ? arms[i]<0.02 && P[3*i+1]<0.1 && (legs[i]>0 || P[3*i+1]>-0.2) : P[3*i+1]>-0.12 && P[3*i+1]<0.56 && legs[i]<0.9) out.push(i); return out; };
+const SAME = { 'cable sweater':'sweater',turtleneck:'sweater','checked shirt':'shirt','striped shirt':'shirt',camouflage:'trousers' }, bytes = {};
+// Which way is out, at every point of a garment, as it was cut or as it `hangs`. In the armpit the cut can cross itself and face
+// inwards, and in the middle of the back a point can face anywhere, so each one asks its neighbours.
+export function outward(flat,skin,hangs = flat) {
+  const n = normals(hangs,skin.quads), cut = normals(flat,skin.quads), facing = skin.facing ??= relax(skin.normal,3,skin.rings,14);
+  for (let i=0;i<n.length;i+=3) if (cut[i]*facing[i]+cut[i+1]*facing[i+1]+cut[i+2]*facing[i+2]<0) for (let d=0;d<3;d++) n[i+d] *= -1;
+  const out = relax(n,3,skin.rings,3); for (let i=0;i<out.length;i+=3) { const l = Math.hypot(out[i],out[i+1],out[i+2]) || 1; for (let d=0;d<3;d++) out[i+d] /= l; }
+  return out;
+}
+
+function fold(layer,sex,field,skin,under,outer) {
+  const key = (SAME[layer.kind] ?? layer.kind)+' '+sex, text = folds[key]; if (!text) return layer.flat;
+  const steps = bytes[key] ??= Int8Array.from(atob(text),c=>c.charCodeAt(0)<<24>>24), low = layer.name==='trousers', region = field[low ? 'low' : 'high'] ??= foldRegion(field,skin.position,low), n = outward(layer.flat,skin), out = Float32Array.from(layer.flat);
+  // Smooth where a jacket lies on it, and never into what is worn under it, folds and all. There is a sock under the trousers.
+  const deep = new Float32Array(field.count); region.forEach((i,j)=>{ deep[i] = steps[j]*FOLD_STEP; });
+  skin.even(deep,1,40); // where the body's points are closer together than a step is deep
+  region.forEach(i=>{
+    let room = 0; for (let d=0;d<3;d++) room += (layer.flat[3*i+d]-under[3*i+d])*n[3*i+d];
+    const by = Math.max(deep[i]*(outer ? 1-smooth(outer[i],-0.03,0) : 1),layer.cut[i]>0 ? (low ? 0.006 : 0.002)-room : -1); if (by) for (let d=0;d<3;d++) out[3*i+d] += by*n[3*i+d]; deep[i] = by;
+  });
+  // Light does not get into the bottom of a fold.
+  const wide = relax(deep,1,skin.rings,8); layer.deep = skin.even(deep.map((v,i)=>v-wide[i]),1,60);
+  return out;
+}
+
 // Each combination on a reference body, layer by layer. Independent of colours and proportions. In steps, see human-model.js.
 const wardrobe = new Map();
 export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
   const key = [sex,top,jacket,bottom].join();
   if (wardrobe.has(key)) return wardrobe.get(key);
-  const { skin,joints:J } = base, { position:P,rings } = skin, field = base.limbs ??= limbs(skin,J,bones);
+  if (!base.plain) { base.plain = plain(base); yield; }
+  const { joints:J } = base, skin = base.plain, { position:P,rings } = skin, field = base.limbs ??= limbs(skin,J,bones);
   const { count,arms,legs,along,locate } = field, lift = lifter(skin), way = new THREE.Vector3();
   const skinIndex = base.sleeveIndex ??= sleeveWeights(skin,bones), scale = sex==='male' ? 1 : 0.92, chest = J['r-shoulder'][1]/0.457;
   const trunk = Uint8Array.from({ length:count },(_,i)=>arms[i]<0.25 && P[3*i+1]>-0.09 && P[3*i+1]<0.55 ? 1 : 0);
   const layers = [], clear = Float32Array.from(P);
-  const over = (layer,passes) => { for (let i=0;i<count;i++) if (layer.cut[i]>0) for (let d=0;d<3;d++) clear[3*i+d] = layer.position[3*i+d]; layers.push(layer); return passes; };
+  const over = layer => { for (let i=0;i<count;i++) if (layer.cut[i]>0) for (let d=0;d<3;d++) clear[3*i+d] = layer.position[3*i+d]; layers.push(layer); };
   const hangs = /skirt/.test(bottom), jeans = bottom==='jeans', cut = CUTS[jacket];
 
   // Trousers, or tights under a skirt.
   {
     const legs2 = field.leg, position = lift(i=>hangs ? 0.0016 : 0.007+0.006*smooth(legs[i],0.2,0.8),hangs ? 1 : 6,hangs ? 0.0014 : 0.006);
     if (!hangs) for (let i=0;i<count;i++) if (legs[i]>0.25) {
-      const { r,out,spin,dir } = locate(position,i,'leg',way), t = along[i], k = smooth(legs[i],0.35,0.9)*smooth(t,0.1,0.3);
-      const a = Math.atan2(...spin), knee = Math.exp(-(((t-field.knee)/0.07)**2)), low = smooth(t,0.62*legs2,legs2);
+      const { r,out,dir } = locate(position,i,'leg',way), t = along[i], k = smooth(legs[i],0.35,0.9)*smooth(t,0.1,0.3);
       const wide = scale*(jeans ? lerp(0.082,0.067,smooth(t,0.08,0.44)) : lerp(0.092,bottom==='track pants' ? 0.071 : 0.078,smooth(t,0.1,0.6)));
-      // Cloth gathers behind the knee and stacks up over the shoe.
-      const fold = 0.0035*knee*Math.sin(70*t+3*Math.cos(a))+0.0042*low*Math.sin(95*t+2.2*Math.sin(a+1)+(P[3*i]<0 ? 1.3 : 0))+0.002*Math.sin(3*a+13*t);
-      const push = k*(Math.max(r,wide)-r)+k*fold;
+      const push = k*(Math.max(r,wide)-r);
       for (let d=0;d<3;d++) position[3*i+d] += out.getComponent(d)*push+dir.getComponent(d)*0.034*smooth(t,0.55*legs2,legs2);
     }
     const cut = new Float32Array(count);
@@ -341,21 +380,25 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
   if (worn && !(cut?.low<worn.low)) extras.push({ name:'skirt',kind:bottom,...worn });
 
   // A body of cloth that hangs from the chest, with sleeves.
-  function bodice({ thick,above = 0.8*thick,hem,low,sleeve,wide,cuff,tuck,rib,pads = 0,neck,gap,crease = 1,puff }) {
-    const outline = drape(clear,trunk,0.08,true), pit = J['r-shoulder'][1]-0.1;
+  function bodice({ thick,above = 0.8*thick,hem,low,sleeve,wide,cuff,tuck,rib,pads = 0,neck,gap,puff,soft = 0 }) {
+    const outline = drape(clear,trunk,0.08,true,soft ? 12 : 5), hug = drape(clear,trunk,1,true), pit = J['r-shoulder'][1]-0.1;
     const position = lift(i=>above+pads*smooth(P[3*i+1],pit+0.05,pit+0.11)*(1-arms[i]),5,0.88*above);
+    // On the shoulders and the upper back a jacket lies over what is worn under it.
+    if (!soft) for (let i=0;i<count;i++) if (trunk[i] && P[3*i+1]>pit-0.1) {
+      let gap = 0; for (let d=0;d<3;d++) gap += (position[3*i+d]-clear[3*i+d])*skin.normal[3*i+d];
+      const push = Math.max(0,0.008-gap)*smooth(P[3*i+1],pit-0.1,pit); for (let d=0;d<3;d++) position[3*i+d] += push*skin.normal[3*i+d];
+    }
     for (let i=0;i<count;i++) {
-      const [x,y,z] = position.subarray(3*i,3*i+3), hang = (1-smooth(y,pit-0.07,pit+0.05))*(1-smooth(arms[i],0.1,0.45));
+      const [x,y,z] = position.subarray(3*i,3*i+3), hang = (1-(soft ? smooth(y,pit,pit+0.08) : smooth(y,pit-0.07,pit+0.05)))*(1-smooth(arms[i],0.1,0.45));
       if (hang>0) {
-        const r = Math.hypot(x,z-0.005), a = Math.atan2(x,-(z-0.005)), flank = smooth(Math.abs(x)/r,0.55,0.95);
-        const folds = crease*(0.0042*(1-smooth(y,0.02,0.22))*Math.sin(5*a+0.8*Math.sin(3*a)+14*y)+0.0034*flank*Math.sin(46*y+5*a)+0.002*Math.sin(11*a-22*y));
+        const r = Math.hypot(x,z-0.005), a = Math.atan2(x,-(z-0.005));
         const under = Math.hypot(clear[3*i],clear[3*i+2]-0.005);
-        let to = Math.max(r,outline(x,y,z)+thick)+folds;
+        let to = Math.max(soft ? 0 : r,outline(x,y,z)+thick);
         // Tucked into the waistband, or gathered by the knit at the hem.
-        if (tuck) to = lerp(under+0.004,to,smooth(y,0.085,0.17));
-        if (rib) to = lerp(under+(hangs ? 0.02 : 0.009),to+0.006*smooth(y,hem+0.04,hem+0.08)*(1-smooth(y,hem+0.1,hem+0.18)),smooth(y,hem+0.03,hem+0.075));
+        if (tuck) to = lerp(under+0.004,to,smooth(y,0.085,0.125));
+        if (rib) to = lerp(hug(x,y,z)+(hangs ? 0.02 : 0.009),to+0.006*smooth(y,hem+0.04,hem+0.08)*(1-smooth(y,hem+0.1,hem+0.18)),smooth(y,hem+0.03,hem+0.075));
         if (puff) to += quilt(y,puff)*smooth(y,hem+0.035,hem+0.06);
-        to = Math.max(to,under+(tuck ? 0.0035 : 0.007));
+        to = Math.max(to,under+(soft ? lerp(tuck ? 0.0035 : 0.011,-0.01,smooth(y,0.08,0.14)) : 0.007));
         // The sheet below takes over from exactly here.
         if (low) to = lerp(outline(x,y,z)+thick,to,smooth(y,hem+0.01,hem+0.07));
         // A skirt goes under whatever is not tucked into it.
@@ -364,11 +407,10 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
         position[3*i] = x*k; position[3*i+2] = 0.005+(z-0.005)*k;
       }
       if (arms[i]>0.3) {
-        const { r,out,spin } = locate(position,i,'arm',way), t = along[i], a = Math.atan2(...spin);
+        const { r,out } = locate(position,i,'arm',way), t = along[i];
         const free = smooth(t,0.03,0.14)*smooth(arms[i],0.3,0.8), end = smooth(t,sleeve-0.075,sleeve-0.045);
-        const bend = Math.exp(-(((t-field.elbow)/0.06)**2)), loose = scale*lerp(wide[0],wide[1],smooth(t,0.05,sleeve));
-        const fold = puff ? quilt(t,puff)*(1-end) : crease*(0.0036*bend*Math.sin(88*t+2*Math.sin(a))+0.0026*Math.sin(4*a+46*t)*(1-end)+0.0022*Math.sin(60*t+a)*(1-end));
-        const to = lerp(Math.max(r,loose),Math.max(r-0.002,scale*(cuff ?? wide[1])),end)+fold;
+        const loose = scale*lerp(wide[0],wide[1],smooth(t,0.05,sleeve));
+        const to = lerp(Math.max(r,loose),Math.max(r-0.002,scale*(cuff ?? wide[1])),end)+(puff ? quilt(t,puff)*(1-end) : 0);
         for (let d=0;d<3;d++) position[3*i+d] += out.getComponent(d)*0.94*free*(to-r);
       }
     }
@@ -379,14 +421,19 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
       cut[i] = Math.min((position[3*i+1]-hem)*(low ? 9 : 1),neckline(P,i,J,neck),arms[i]>0.5 ? sleeve-along[i] : 1);
       if (gap && P[3*i+2]<J.neck[2]-0.02) cut[i] = Math.min(cut[i],x-gap(y/chest));
     }
+    // Cloth does not follow every bump of the chest and the belly. Around the neck, on the arms and at the hem it stays as it is.
+    const hold = Float32Array.from(arms,(a,i)=>a>0.3 && sleeve<0.2 ? smooth(along[i],-0.02,0.04) : (1-smooth(a,0.02,0.3))*(1-smooth(P[3*i+1],pit+0.03,pit+0.1))*(tuck ? smooth(P[3*i+1],0.09,0.15) : smooth(P[3*i+1],hem+0.01,hem+0.09)));
     // A round neck is one soft line. An opening down the front stays crisp.
-    return { cut:relax(cut,1,rings,neck.vee || gap ? 3 : 10),position:relax(position,3,rings,2),outline };
+    return { cut:relax(cut,1,rings,neck.vee || gap ? 3 : 10),position:relax(relax(position,3,rings,2),3,rings,soft,hold),outline };
   }
 
   const covered = !!cut, short = covered && !cut.sleeve, high = top==='turtleneck';
+  // A tee and a sailor's shirt hang over the trousers. Under a jacket they are short and narrow enough to stay inside.
+  const loose = !knit && !shirt && !hangs, tee = top==='tee' && !covered;
   const upper = { name:'top',kind:top,...bodice(knit
-    ? { thick:high ? 0.009 : 0.012,hem:-0.045,sleeve:short ? 0.13 : field.arm-0.004,wide:[0.064,0.05],cuff:0.04,rib:true,neck:{ ring:high ? 0.058 : 0.062,dip:-0.018 } }
-    : { thick:0.007,hem:0.048,tuck:true,sleeve:short || top==='tee' ? 0.15 : field.arm-0.01,wide:[0.06,0.047],cuff:0.04,
+    ? { thick:high ? 0.009 : 0.012,hem:-0.045,sleeve:short ? 0.13 : field.arm-0.004,wide:[0.064,0.05],cuff:0.04,rib:true,soft:30,neck:{ ring:high ? 0.058 : 0.062,dip:-0.018 } }
+    : { thick:loose && !covered ? 0.012 : 0.007,hem:loose ? (covered ? -0.015 : -0.04) : 0.048,tuck:!loose,soft:30,
+      sleeve:tee ? 0.19 : short || top==='tee' ? 0.15 : field.arm-0.01,wide:tee ? [0.072,0.072] : [0.06,0.047],cuff:tee ? 0.072 : 0.04,
       neck:shirt ? { ring:0.064,dip:-0.012,vee:0.062 } : { ring:0.066,dip:-0.006 } }) };
   over(upper); yield;
   // Under a jacket the points of the collar are short enough to stay inside.
@@ -394,7 +441,7 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
   if (high) extras.push({ name:'collar',kind:top,...collar(upper,skin,J,{ kind:'stand',stand:0.064,gap:0 }) });
   yield; if (covered) {
     // On the shoulders even a thin jacket lies over what is worn under it.
-    const outer = { name:'jacket',kind:jacket,...bodice({ above:Math.max(0.8*cut.thick,knit ? 0.0155 : 0.011),wide:[0.077,0.06],sleeve:field.arm+0.004,cuff:0.045,crease:1.25,...cut,
+    const outer = { name:'jacket',kind:jacket,...bodice({ above:Math.max(0.8*cut.thick,knit ? 0.0155 : 0.011),wide:[0.077,0.06],sleeve:field.arm+0.004,cuff:0.045,...cut,
       neck:{ ring:0.074,dip:0.012 },gap:y=>gapAt(cut,y) }) };
     over(outer); yield;
     extras.push({ name:'collar',kind:cut.trim ?? jacket,...collar(outer,skin,J,cut.collar==='fold' ? { kind:'fold',stand:0.026,fall:cut.fall ?? 0.054,gap:cut.lapel,lift:cut.lift,point:cut.low || cut.sleeve ? 0.006 : undefined } : { kind:'stand',stand:cut.stand ?? 0.046,gap:0.034 }) });
@@ -403,12 +450,17 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
   }
   // Cloth deep under a jacket is never seen and could poke through a fold.
   const outer = covered && layers.at(-1).cut;
-  const hidden = (layer,i) => outer && layer.name==='top' && outer[i]>0.12;
+  const hidden = (layer,i) => layer.name==='top' ? outer && outer[i]>0.12 : layer.name==='trousers' && upper.cut[i]>0.025;
+  const under = Float32Array.from(P);
   for (const layer of layers) {
     layer.keep = (a,b,c,d) => Math.max(layer.cut[a],layer.cut[b],layer.cut[c],layer.cut[d])>-0.004 && !(hidden(layer,a) && hidden(layer,b) && hidden(layer,c) && hidden(layer,d));
-    layer.normal = normals(layer.position,skin.quads); layer.blend = shapeBlend(layer.position,base);
+    // Neither half of a garment reaches over the middle of the body, or it would cross itself behind.
+    for (let i=0;i<3*count;i+=3) if (layer.position[i]*P[i]<0) layer.position[i] = 0;
+    layer.flat = layer.position; layer.position = fold(layer,sex,field,skin,under,layer.name==='top' && outer);
+    for (let i=0;i<count;i++) if (layer.cut[i]>0) for (let d=0;d<3;d++) under[3*i+d] = layer.position[3*i+d];
+    layer.normal = normals(layer.position,skin.quads); layer.blend = shapeBlend(layer.position,base); yield;
   }
-  for (const extra of extras) extra.under = layers.find(l=>l.position===extra.U) ?? layers[0];
+  for (const extra of extras) extra.under = layers.find(l=>l.flat===extra.U) ?? layers[0];
   const outfit = { layers,extras,field,skinIndex,chest };
   wardrobe.set(key,outfit);
   return outfit;
@@ -436,9 +488,10 @@ export function dress({ outfit,base,L,compact }) {
       // Only trousers are painted along the leg. The hem of a jacket is all one piece.
       const arm = field.arms[i], leg = /top|jacket/.test(layer.name) ? 0 : field.legs[i];
       cut[j] = layer.cut[i]; limb.set([arm,leg,field.along[i]],3*j);
-      if (arm>0.02 || leg>0.02) spin.set(field.locate(layer.position,i,arm>leg ? 'arm' : 'leg',way).spin,2*j);
+      if (arm>0.02 || leg>0.02) spin.set(field.locate(layer.flat,i,arm>leg ? 'arm' : 'leg',way).spin,2*j);
     }
-    marks(g,g.attributes.position.array.slice(),cut,limb,spin);
+    const rest = new Float32Array(3*n); for (const [j,i] of ids.entries()) for (let d=0;d<3;d++) rest[3*j+d] = layer.flat[3*i+d];
+    marks(g,rest,cut,limb,spin); if (layer.deep) g.setAttribute('deep',new THREE.BufferAttribute(Float32Array.from(ids,i=>layer.deep[i]),1));
     const used = new Uint8Array(count), near = [], facing = new Float32Array(3*count);
     for (const i of ids) used[i] = 1;
     for (let f=0;f<skin.quads.length;f+=4) { const quad = skin.quads.subarray(f,f+4); if (quad.some(i=>used[i])) near.push(...quad); }

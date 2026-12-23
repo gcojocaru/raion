@@ -61,6 +61,10 @@ export const switchAt = (who,yaw) => seenAt(SWITCHES,who,yaw,1.3,0.75);
 // The bed keeps one away from the posters, so they are seen from further off, but only from the bedroom.
 export const posterAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] ? seenAt(POSTERS,who,yaw,2.7,0.9) : null;
 
+// The doors of the wardrobe, for who stands before it in the bedroom.
+const [closetA,closetB,,closetD,closetTurn] = THINGS.wardrobe, CLOSET = { a:closetA-closetD/2,b:closetB,turn:closetTurn };
+export const closetAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] && !!seenAt([CLOSET],who,yaw,1.3,0.75);
+
 // Where the radio goes: on the table in the living room, beside the candle.
 export const RADIO = { a:3.67,b:0.27,y:0.754,turn:IN };
 // How the radio is heard elsewhere: the sound goes through the doorways, the one nearest to the listener first. From where it seems to come, how far it has gone and through how many.

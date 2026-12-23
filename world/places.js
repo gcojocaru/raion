@@ -46,8 +46,24 @@ export default {
       "id": "letter_told",
       "name": "Liuba knows about the letter",
       "quest": "Scrisoarea",
-      "note": "Vine băietu’ de Anul Nou. Cu apelsine.",
-      "ends": true
+      "note": "Tanti Liuba știe de scrisoare. Vrea să șadă oleacă cu dînsa. De trecut iar pe la scameică."
+    },
+    {
+      "id": "clothes",
+      "name": "Liuba gave her son’s clothes",
+      "quest": "Scrisoarea",
+      "note": "Vine băietu’ de Anul Nou. Cu apelsine. Pînă atunci îi port eu geaca. De schimbat acasă, la dulap.",
+      "ends": true,
+      "gives": "Haine de la tanti Liuba. Geaca lu’ băietu’ și puloveru’ împletit. De schimbat acasă, la dulap."
+    },
+    {
+      "id": "clothes_home",
+      "name": "The clothes hang in the wardrobe (sets itself)",
+      "takes": "clothes"
+    },
+    {
+      "id": "clothes_on",
+      "name": "Wears something from Liuba (sets and clears itself)"
     },
     {
       "id": "andrei_heard",
@@ -843,12 +859,14 @@ export default {
           "replies": [
             {
               "says": "O cobor eu.",
-              "sound": "player-o-cobor-eu.mp3"
+              "sound": "player-o-cobor-eu.mp3",
+              "to": "9"
             },
             {
               "says": "De mîini mai vorbim.",
               "tone": "laughs",
-              "sound": "player-de-miini-mai-vorbim.mp3"
+              "sound": "player-de-miini-mai-vorbim.mp3",
+              "to": "9"
             }
           ],
           "tone": "excited, bustling",
@@ -861,15 +879,78 @@ export default {
             {
               "says": "Dogovorilisi.",
               "tone": "cheerful",
-              "sound": "player-dogovorilisi.mp3"
+              "sound": "player-dogovorilisi.mp3",
+              "to": "9"
             }
           ],
           "tone": "warmly, playful",
           "sound": "tanti-liuba-tu-mi-ai-adus-vestea-tie-ti-dau-doua.mp3"
+        },
+        {
+          "id": "9",
+          "says": "Stai. Da’ tu cu asta îmbli? În noiembrie?",
+          "tone": "suddenly stern, motherly",
+          "replies": [
+            {
+              "says": "Nu mi-i frig.",
+              "to": "10",
+              "tone": "stubborn",
+              "sound": "player-nu-mi-i-frig.mp3"
+            },
+            {
+              "says": "Mi-i frig din octombrie.",
+              "to": "10",
+              "tone": "dry, admitting it",
+              "sound": "player-mi-i-frig-din-octombrie.mp3"
+            }
+          ],
+          "sound": "tanti-liuba-stai-da-tu-cu-asta-imbli-in-noiembrie.mp3"
+        },
+        {
+          "id": "10",
+          "says": "Am sus geaca lu’ băietu’ și puloveru’ care i l-am împletit. Scrie că s-a îngrășat. Ia-le, că haina care nu se poartă șede și așteaptă și ea.",
+          "tone": "warmly, a little sad",
+          "replies": [
+            {
+              "says": "Mersi, tanti Liuba.",
+              "set": "clothes",
+              "tone": "touched, quietly",
+              "sound": "player-mersi-tanti-liuba.mp3"
+            }
+          ],
+          "sound": "tanti-liuba-am-sus-geaca-lu-baietu-si-puloveru-ca.mp3"
+        },
+        {
+          "id": "11",
+          "says": "Du-te și te schimbă. Da’ pe urmă să te văd și eu.",
+          "tone": "warmly, shooing him off",
+          "if": "clothes",
+          "replies": [
+            {
+              "says": "Mă duc amu.",
+              "tone": "smiling",
+              "sound": "player-ma-duc-amu.mp3"
+            }
+          ],
+          "sound": "tanti-liuba-du-te-si-te-schimba-da-pe-urma-sa-te-v.mp3"
+        },
+        {
+          "id": "12",
+          "says": "Din spate, parcă-i el. Nu te întoarce încă oleacă.",
+          "tone": "very softly, close to tears",
+          "if": "clothes_on",
+          "replies": [
+            {
+              "says": "Stau cît trebuie.",
+              "tone": "gently, quietly",
+              "sound": "player-stau-cit-trebuie.mp3"
+            }
+          ],
+          "sound": "tanti-liuba-din-spate-parca-i-el-nu-te-intoarce-in.mp3"
         }
       ],
       "act": "sit",
-      "notes": "Full name Liubov Ceban. Lives at entrance 3. Her son builds houses in Moscow and had not written since August. He is coming for New Year, by train, with oranges. Her knees say it will snow by Sunday.",
+      "notes": "Full name Liubov Ceban. Lives at entrance 3. Her son builds houses in Moscow and had not written since August. He is coming for New Year, by train, with oranges. Her knees say it will snow by Sunday. Gives away his jacket and the sweater she knitted for him, so that somebody wears them.",
       "voice": "SiPrAOfj9lsJNCulPAR3"
     },
     {
