@@ -1,6 +1,6 @@
 // The weathers to choose from, and what each does to the sky and the ground. They come from the driving game sedan-drive.
-export const WEATHERS = [{ kind:'clear',label:'Clear' },{ kind:'partly',label:'Partly cloudy' },{ kind:'overcast',label:'Overcast' },
-  { kind:'fog',label:'Fog' },{ kind:'rain',label:'Rain',amount:0.7 },{ kind:'snow',label:'Snow',amount:0.7 },{ kind:'storm',label:'Thunderstorm',amount:1 }];
+export const WEATHERS = [{ kind:'clear',label:'Senin' },{ kind:'partly',label:'Parțial noros' },{ kind:'overcast',label:'Înnorat' },
+  { kind:'fog',label:'Ceață' },{ kind:'rain',label:'Ploaie',amount:0.7 },{ kind:'snow',label:'Ninsoare',amount:0.7 },{ kind:'storm',label:'Furtună',amount:1 }];
 // How much cloud, haze and gloom, and how hard the wind blows.
 const LOOK = { clear:[0,0,0,0.15],partly:[0.45,0,0,0.25],overcast:[1,0.12,0.3,0.3],fog:[0.85,1,0.15,0.05],rain:[1,0.5,0.45,0.5],snow:[1,0.45,0.2,0.35],storm:[1,0.6,0.65,1] };
 

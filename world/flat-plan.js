@@ -55,6 +55,11 @@ export function switchAt({ x,z },yaw) {
 const [bedX,bedZ] = place(6.85,3.7);
 export const BEDSIDE = { x:bedX,z:bedZ,height:HOME.height,heading:2.7,yaw:2.7,pitch:0.08 };
 
+// Where the character is made: before the wardrobe, facing the corner by the door. The camera comes in at the window and goes around them into that corner.
+const [closetX,closetZ] = place(7.6,4.4);
+export const VIEW = [[7,5.2],[6.3,3.8],[6.4,1.75]].map(p=>place(...p));
+export const WARDROBE = { x:closetX,z:closetZ,height:HOME.height,heading:Math.atan2(closetX-VIEW[2][0],closetZ-VIEW[2][1]) };
+
 // Both sides of the front door: where one stands after coming through and which way one looks.
 const sill = { x:HOME.door,z:ENTRY.z-BACK };
 export const INSIDE = { x:HOME.door,z:HOME.near-0.6,height:HOME.height,heading:0 }, LANDING = { x:sill.x,z:sill.z+0.6,height:HOME.height,heading:Math.PI };

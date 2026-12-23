@@ -13,14 +13,18 @@ npm test
 
 WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal.
 At home F also works the light switch one looks at.
+The game opens on the start screen: **Continuă** where the story stands, **Poveste nouă**, **Personaj** or **Setări** (the settings), with the arrows and Enter or
+the mouse. The menu leads back to it. It is always dusk there, whatever the time of day in the game, it has music of its own, and there is static on the picture (`fuzz` in `look.js`).
+**Începe**, **Poveste nouă** and **Personaj** fly to a window beside the entrance and through it into the bedroom, where the character is made before the wardrobe (`fly` in
+`main.js`). Any key or a click skips the flight, and with reduced motion there is none. The music goes on until **Joacă**.
 Esc opens the menu: day or evening (T), the weather (E), the sound (M), the frame rate with the pixel ratio (P), and the version, which
 comes from `package.json`. The letters also work without the menu. The sound starts with the first click or key.
 
-The game begins at home, in flat 79. Leave by the front door and take the stairs down to the yard. To find the way back, walk
+The story begins at home, in flat 79. Leave by the front door and take the stairs down to the yard. To find the way back, walk
 across the yard and a little to the right to the blue **3** on the long block. Go up the steps and
 through the open doors. The camera moves to eye level inside. Turn right at the first apartment landing and
 follow the stairs toward the window. The flights double back up to floor 3, with four flats on
-each floor (73–84), all closed but one. Try Rain at dusk and listen from the landing.
+each floor (73–84), all closed but one. Try rain (Ploaie) at dusk and listen from the landing.
 
 The blue door with the horseshoe on the second landing, **79**, is home. Stand before it and press F to go in, and press F
 at the same door inside to leave. The bathroom is on the left, the living room on the right with the bedroom behind it, and
@@ -83,5 +87,5 @@ A new kind of prop is one more entry in `world/props.js`.
   residents, `talk.js` the conversations, `journal.js` the journal, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `main.js` the page. `tools/` has the dev server and the editor.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, credited in
-`textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, which were made with [ElevenLabs](https://elevenlabs.io). The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
+`textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, the hero's doors and the music, which were made with [ElevenLabs](https://elevenlabs.io). The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
 Bastioni, Data Collection AB, Joel Palmius and Jonas Hauquier.

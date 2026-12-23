@@ -1,9 +1,9 @@
 // Signed slider values are relative to the original sculpt. Each preset
 // fills in the same twelve controls that are available for fine tuning.
 export const FACE_GROUPS = {
-  shape:{ length:'Face length', cheeks:'Cheekbones', jaw:'Jaw width', chin:'Chin depth' },
-  eyes:{ spacing:'Eye spacing', size:'Eye size', tilt:'Eye tilt', brow:'Brow height' },
-  features:{ noseWidth:'Nose width', noseDepth:'Nose depth', mouth:'Mouth width', lips:'Lip fullness' }
+  shape:{ length:'Lungimea feței', cheeks:'Pomeți', jaw:'Lățimea maxilarului', chin:'Bărbie' },
+  eyes:{ spacing:'Distanța dintre ochi', size:'Mărimea ochilor', tilt:'Înclinarea ochilor', brow:'Înălțimea sprîncenelor' },
+  features:{ noseWidth:'Lățimea nasului', noseDepth:'Lungimea nasului', mouth:'Lățimea gurii', lips:'Grosimea buzelor' }
 };
 export const FACE_PRESETS = {
   classic:{},

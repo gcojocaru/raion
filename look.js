@@ -9,7 +9,7 @@ import { VERT } from './world/screen-depth.js';
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = min(max(outgoingLight,vec3(0.0)),vec3(80.0));\n'+THREE.ShaderChunk.opaque_fragment;
 
 const FILM = `
-  uniform sampler2D tDiffuse; varying vec2 vUv; uniform sampler2D tDepth; uniform vec2 size, clip; uniform float dusk, focus, lens, seed, rain, flash, now;
+  uniform sampler2D tDiffuse; varying vec2 vUv; uniform sampler2D tDepth; uniform vec2 size, clip; uniform float dusk, focus, lens, seed, rain, flash, now, fuzz;
   float depthAt(vec2 uv) { float d = texture2D(tDepth,uv).r; return d<=0.0 ? 1e4 : clip.x*clip.y/(clip.x-(clip.x-clip.y)*d); }
   float noise(vec2 p) { return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453); }
   float still(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -48,6 +48,13 @@ const FILM = `
     vec2 v = vUv-0.5; c *= 1.0-mix(0.34,0.46,dusk)*smoothstep(0.2,0.95,dot(v,v)*1.75);
     float g = noise(floor(gl_FragCoord.xy/max(1.0,size.y/1080.0)))+noise(floor(gl_FragCoord.xy/max(1.0,size.y/1080.0))+17.0)-1.0;
     c += g*mix(0.030,0.040,dusk)*(1.0-0.6*l);
+    if (fuzz!=0.0) {
+      // Static, as on an old television: a fine grain, and white dashes at the bottom, in a band that climbs, and here and there. Above 1 they are everywhere. Below 0 it stands still.
+      float much = abs(fuzz), live = step(0.0,fuzz), tick = floor(now*24.0)*live, line = floor(vUv.y*288.0), dash = still(vec2(floor(vUv.x*150.0+still(vec2(line,tick))*90.0),line+tick*7.0));
+      float thick = max(live*0.5*smoothstep(0.05,0.0,abs(vUv.y-fract(now*0.07)*1.3+0.15)),smoothstep(0.03,0.0,vUv.y));
+      c += min(much,1.0)*((still(vec2(floor(vUv.x*420.0),line+tick*3.0))-0.5)*0.075+thick*step(0.86,dash)*0.42+step(0.9985,still(vec2(line,tick+9.0)))*step(0.55,dash)*0.35);
+      c = mix(c,vec3(0.75*still(vec2(floor(vUv.x*420.0),line+tick*5.0))),clamp(much-1.0,0.0,1.0)*step(0.45,dash));
+    }
     gl_FragColor = vec4(c,1.0);
   }`;
 
@@ -59,21 +66,21 @@ const BLUR = `uniform sampler2D tDiffuse, tAo; varying vec2 vUv;
     gl_FragColor = vec4(sum/96.0,1.0);
   }`;
 const PANE = [`varying vec4 seen; void main() { gl_Position = seen = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-  `uniform sampler2D still; varying vec4 seen; void main() { gl_FragColor = vec4(texture2D(still,0.5+0.5*seen.xy/seen.w).rgb,1.0); }`];
+  `uniform sampler2D still; uniform float show; varying vec4 seen; void main() { gl_FragColor = vec4(texture2D(still,0.5+0.5*seen.xy/seen.w).rgb,show); }`];
 
 export function createLook(renderer,scene,camera) {
   const target = new THREE.WebGLRenderTarget(1,1,{ type:THREE.HalfFloatType,samples:4 });
   target.depthTexture = new THREE.DepthTexture(1,1,THREE.FloatType);
   const ao = screenAo(renderer,camera,target.depthTexture,{ samples:9 }), bloom = new UnrealBloomPass(new THREE.Vector2(256,256),0.3,0.7,1.5);
   const film = new ShaderPass(new THREE.ShaderMaterial({ vertexShader:VERT,fragmentShader:FILM,depthTest:false,depthWrite:false,
-    uniforms:{ tDiffuse:{ value:null },tDepth:{ value:null },size:{ value:new THREE.Vector2() },clip:{ value:new THREE.Vector2() },dusk:{ value:0 },focus:{ value:4 },lens:{ value:0 },seed:{ value:0 },rain:{ value:0 },flash:{ value:0 },now:{ value:0 } } }));
+    uniforms:{ tDiffuse:{ value:null },tDepth:{ value:null },size:{ value:new THREE.Vector2() },clip:{ value:new THREE.Vector2() },dusk:{ value:0 },focus:{ value:4 },lens:{ value:0 },seed:{ value:0 },rain:{ value:0 },flash:{ value:0 },now:{ value:0 },fuzz:{ value:0 } } }));
   film.uniforms = film.material.uniforms; film.renderToScreen = true;
   ao.output(film);
   const still = new THREE.WebGLRenderTarget(1,1,{ type:THREE.HalfFloatType,depthBuffer:false }), blur = new ShaderPass(new THREE.ShaderMaterial({ vertexShader:VERT,fragmentShader:BLUR,depthTest:false,depthWrite:false,uniforms:{ tDiffuse:{ value:null },tAo:film.uniforms.tAo } }));
   blur.uniforms = blur.material.uniforms;
   return {
     target,film,ao,bloom,
-    pane:new THREE.ShaderMaterial({ side:THREE.DoubleSide,vertexShader:PANE[0],fragmentShader:PANE[1],uniforms:{ still:{ value:still.texture } } }),
+    pane:new THREE.ShaderMaterial({ side:THREE.DoubleSide,transparent:true,vertexShader:PANE[0],fragmentShader:PANE[1],uniforms:{ still:{ value:still.texture },show:{ value:1 } } }),
     // Compiles for this picture and not for the page itself, or the first frame that shows `root` would stall.
     async prepare(root) {
       renderer.setRenderTarget(target); const plane = new THREE.PlaneGeometry(), quad = new THREE.Mesh(plane,blur.material);
@@ -85,9 +92,9 @@ export function createLook(renderer,scene,camera) {
       const x = Math.round(w*ratio), y = Math.round(h*ratio);
       target.setSize(x,y); ao.setSize(x,y); bloom.setSize(x/2,y/2); film.uniforms.size.value.set(x,y);
     },
-    render(light,{ dusk,focus,lens,rain,flash,now }) {
+    render(light,{ dusk,focus,lens,rain,flash,now,fuzz = 0 }) {
       const u = film.uniforms;
-      u.dusk.value = dusk; u.focus.value = focus; u.lens.value = lens; u.rain.value = rain; u.flash.value = flash; u.now.value = now; u.seed.value = (u.seed.value+0.713)%7;
+      u.dusk.value = dusk; u.focus.value = focus; u.lens.value = lens; u.rain.value = rain; u.flash.value = flash; u.now.value = now; u.fuzz.value = fuzz; u.seed.value = (u.seed.value+0.713)%7;
       u.clip.value.set(camera.near,camera.far); u.tDepth.value = target.depthTexture;
       renderer.setRenderTarget(target); renderer.render(scene,camera);
       ao.look(light,0.55*(1-dusk)); ao.render();
