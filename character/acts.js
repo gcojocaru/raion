@@ -8,7 +8,13 @@ export const ACTS = { stand:'Standing',note:'Writing in a notebook',smoke:'Smoki
 // Two words are a way to be down and what the hands do meanwhile.
 export const doing = act => act?.split?.(' ').at(-1), low = act => /^(sit|squat)/.test(act);
 // The hands can go on with these while the legs walk.
-export const carried = act => /^(cross|behind|pockets)$/.test(act);
+// On the way home: a `bag` in the right hand, with an arm for a lady besides (`escort`), an arm through his (`hooked`), and `telling` something with the other. `free` lets go of all that.
+export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free)$/.test(act);
+// Another act begins where the last one left the hands, unless somebody sits down for it or gets up. `one` remembers them.
+export function changing(one,act,delta) {
+  if (one.does!==act) { one.did = low(act) || low(one.does) ? undefined : one.does; one.does = act; one.since = 0; }
+  one.since += delta/0.7; return one.did && one.since<1 ? { from:one.did,to:act,t:one.since } : act;
+}
 
 const eased = (x,a,b) => { const t = Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
 const chance = k => { const v = Math.sin(k*127.1+311.7)*43758.5453; return v-Math.floor(v); };
@@ -51,6 +57,9 @@ const ARMS = {
   chainFront:{ male:[0.04,-0.32,0.81,2.43,-0.61,-0.8,0.42,0.8],female:[0.06,-0.3,0.81,2.19,-0.6,-0.75,0.09,0.8] },
   raise:{ male:[0.18,-0.61,0.67,1.51,-0.73,-1.11,-0.61,0.8],female:[1.51,-0.55,1,0.8,-0.75,-0.24,-0.62,0.8] },
   hit:{ male:[0.41,0.38,0.39,0.3,0.45,-0.03,-0.62,0.8],female:[0.24,0.59,0.71,0.57,0.16,-0.41,-0.61,0.8] },
+  carry:{ male:[-0.04,0.05,0.13,0.1,0,0.1,0,0.95] },
+  crook:{ male:[-0.05,0.35,0.12,1,0,-0.1,0,0.4] },
+  hook:{ male:[0.03,-0.85,0.23,2.4,-0.24,0.99,-0.36,0.4] },
   lap:{ male:[-0.11,0.25,0.09,1.25,0.4,1.26,-0.05,0.05],female:[0.33,0.65,-0.04,0.42,0.17,1.04,0.54,0.05] }
 };
 // Those that only hold still, the right arm and the left.
@@ -58,13 +67,19 @@ const STILL = { cross:['over','under'],hips:['hip','hip'],behind:['behind','clas
 // What the hands do by themselves while somebody waits in the cold.
 const HABITS = ['pockets','cross','behind','hips','pockets'];
 const mix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
+// From one pose of an arm to another. Where there is only one of them the arm comes from its own swing, or goes back to it: the last number is how much the pose holds.
+const passing = (a,b,t) => a && b ? mix([...a.slice(0,8),a[8] ?? 1],[...b.slice(0,8),b[8] ?? 1],t) : [...(a ?? b).slice(0,8),((a ?? b)[8] ?? 1)*(a ? 1-t : t)];
 
 // What follows something outside instead of a clock. All parts go from 0 to 1, `on` is how far they are into it.
 // On a swing: `swing` is 1 at full speed ahead and 0 at full speed back, `high` how wide it goes. The legs reach out and fold again.
-// With a carpet: `beat` is 0 with the arm back and 1 on the carpet.
-function along({ swing,high,beat,on },pose) {
+// With a carpet: `beat` is 0 with the arm back and 1 on the carpet. On the way down to a bench: `sit` is 1 there, and a `bag` is set down first.
+function along({ swing,high,beat,on = 0,sit,bag },pose) {
   const play = { busy:on,lean:0,yaw:0,pitch:0 }, rest = pose('rest');
   if (beat!==undefined) { play.right = mix(rest,mix(pose('raise'),pose('hit'),beat),on); play.turn = on*(-0.3+0.5*beat); play.lean = -0.1*on*beat; return play; }
+  if (sit!==undefined) {
+    const k = eased(sit,0,1); play.left = mix(rest,pose('lap'),eased(sit,0.3,1)); play.right = bag ? mix(pose('carry'),pose('lap'),eased(sit,0.45,1)) : play.left;
+    play.lean = -0.42*Math.sin(Math.PI*k); play.low = { seat:0.565,foot:0.42,open:0.12,part:k }; return play;
+  }
   const at = (low,back,front) => low+high*(back+(front-back)*swing-low);
   play.right = play.left = mix(rest,mix(pose('chainBack'),pose('chainFront'),at(0.3,0,1)),on);
   play.lean = on*at(0.13,0.06,0.36); play.pitch = -0.1*on*high*swing;
@@ -74,9 +89,9 @@ function along({ swing,high,beat,on },pose) {
 
 // On the way from one act to another: `t` from 0 to 1.
 function between({ from,to,t },seconds,sex) {
-  const a = perform(from,seconds,sex), b = perform(to,seconds,sex), rest = ARMS.rest.male, play = {}, k = eased(t,0,1);
-  for (const key of ['busy','lean','yaw','pitch','hunch']) play[key] = (a[key] ?? 0)+((b[key] ?? 0)-(a[key] ?? 0))*k;
-  for (const arm of ['right','left']) if (a[arm] || b[arm]) play[arm] = mix(a[arm] ?? rest,b[arm] ?? rest,k);
+  const a = perform(from,seconds,sex), b = perform(to,seconds,sex), play = {}, k = eased(t,0,1);
+  for (const key of ['busy','lean','yaw','pitch','hunch','loose']) play[key] = (a[key] ?? 0)+((b[key] ?? 0)-(a[key] ?? 0))*k;
+  for (const arm of ['right','left']) if (a[arm] || b[arm]) play[arm] = passing(a[arm],b[arm],k);
   return play;
 }
 
@@ -129,6 +144,11 @@ export function perform(act,seconds,sex) {
     const up = during(seconds%7.4,2.6,6.8,0.6), t = seconds*9;
     play.right = [...pose('pick')]; play.right[4] += 0.05*(1-up)*Math.sin(t); play.right[5] += 0.04*(1-up)*Math.sin(0.37*t); play.left = pose('cup'); play.busy = 0.7*(1-up);
     play.yaw *= up; play.pitch += (-0.4-play.pitch)*(1-up);
+  } else if (act==='bag' || act==='escort') {
+    // The weight keeps the arm straight, and most of its swing goes into the bag.
+    play.right = pose('carry'); play.loose = 0.35; if (act==='escort') play.left = pose('crook');
+  } else if (act==='hooked' || act==='telling') {
+    play.right = pose('hook'); if (act==='telling') play.left = mix(pose('rest'),[...gesture('talk','left',seconds),...pose('tell').slice(4)],0.6);
   } else if (STILL[act]) {
     [play.right,play.left] = STILL[act].map(pose);
     if (act==='pockets') play.hunch = 0.012;

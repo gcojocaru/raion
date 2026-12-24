@@ -22,7 +22,8 @@ export function opening({ id,talk },story) {
 export const offered = (line,story,who) => line.replies.filter(r=>holds(r.if,story) && !(r.set && (story.has(r.set) || story.over(r.set) || !story.affords(r.set)))
   && !(who && !r.set && r.to && story.heard(who.id,r.to) && !leads(who.talk,lineAt(who.talk,r.to),story,new Set([line]))));
 
-export function mountTalk(el,story,onEnd,onSay) {
+// `still` is asked before a line goes on by itself, and answers with a promise while the game is paused.
+export function mountTalk(el,story,onEnd,onSay,still) {
   const [name,says,replies] = ['h2','p','div'].map(tag=>el.appendChild(document.createElement(tag)));
   let person = null, now = null, been = null, turns = 0, choices = [];
   // `reply` is what the player said to get here.
@@ -32,7 +33,7 @@ export function mountTalk(el,story,onEnd,onSay) {
     if (next && !been.has(next)) {
       const b = document.createElement('button'); b.textContent = 'Mai departe'; b.onclick = () => show(next); replies.replaceChildren(b); b.focus({ preventScroll:true });
       // When the voice is done, and without one as soon as it can be read.
-      Promise.all([said,new Promise(done=>setTimeout(done,900+45*line.says.length))]).then(()=>{ if (now===line && turn===turns) show(next); }); return;
+      Promise.all([said,new Promise(done=>setTimeout(done,900+45*line.says.length))]).then(still).then(()=>{ if (now===line && turn===turns) show(next); }); return;
     }
     const open = choices = offered(next || line,story,person);
     replies.replaceChildren(...(open.length ? open : [{ says:'Hai, pa.',sound:'player-hai-pa.mp3' }]).map((reply,i)=>{

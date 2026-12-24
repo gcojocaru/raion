@@ -1,19 +1,12 @@
 // The race to the shop, moving. It takes over the neighbours of race-plan.js from folk.js, has the bag of tanti Valentina fly, and says who arrived in which order.
 import * as THREE from 'three';
+import { bag } from './bag.js';
 import { hold } from '../character/held.js';
 import { headFor, BODY } from '../walk.js';
 import { RUNNERS, RIVAL, FROM, DOOR, SILL, THROW, sill, far, onward, atDoorstep } from './race-plan.js';
 
 // Everybody waits this long before the bolt is heard.
 const BOLT = 2.5, NOTICE = 0.7, TOP = 6.5, UP = new THREE.Vector3(0,1,0);
-
-// A shopping bag of oilcloth, with two handles.
-export function bag() {
-  const cloth = new THREE.MeshStandardMaterial({ color:'#6b2f2a',roughness:0.55 }), strap = new THREE.MeshStandardMaterial({ color:'#2a2320',roughness:0.7 }), g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.36,0.3,0.13).translate(0,-0.27,0),cloth));
-  for (const z of [-0.05,0.05]) g.add(new THREE.Mesh(new THREE.TorusGeometry(0.1,0.009,6,18,Math.PI).translate(0,-0.12,z),strap));
-  g.traverse(m=>{ m.castShadow = true; }); g.name = 'bag'; return g;
-}
 
 // `done` hears the order once the player is at the door: names, 'bag' and 'me'.
 export function createRace({ scene,folk,solids,yard,sound,done }) {
