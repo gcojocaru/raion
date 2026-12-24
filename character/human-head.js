@@ -131,7 +131,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
     const touch = 0.55*Math.exp(-(((v+lipShift(sex,x,y)-lipLine(u))/0.9)**2))*(1-smooth(Math.abs(u),12,24))*(1-smooth(z,-75,-60));
     // The edges of the lids are wet and pink, and the upper one lies in the shade of its lashes.
     const [ex,ey,ez] = sockets[x<0 ? 0 : 1], wet = z<ez && w[0]+w[1]>0.02 ? 1-smooth(Math.hypot(x-ex,y-ey,z-ez),...calm.edge) : 0;
-    const light = root*cavity*(1-0.93*cave)*(1-touch)*(1-wet*(w[0]>w[1] ? 0.62 : 0.36));
+    const light = root*cavity*(1-0.93*cave)*(1-touch)*(1-wet*(w[0]>w[1] ? 0.45 : 0.36));
     tones.set([light,light*(1-0.45*cave)*(1-0.3*wet),light*(1-0.4*cave)*(1-0.3*wet)],3*i);
     blink.set(lids(p,w[0],w[1]).map(d=>d/1000),3*i);
     open.set(jaw(p,w[2]).map(d=>d/1000),3*i);
@@ -164,7 +164,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
       eyeUV.set([0.5+0.96*dx/36,0.5+Math.max(-7.4,Math.min(8.6,0.96*dy+0.95))/18],2*i);
       if (z<cz) corneaNormal(dx,dy,normal,3*i);
       // The upper lid and lashes shade the top of the eye, and both corners darken.
-      const light = (1-0.72*smooth(dy,calm.lid-3,calm.lid+1))*(1-0.4*smooth(-dy,2.5,6))*(1-0.42*smooth(Math.abs(dx),7,13));
+      const light = (1-0.60*smooth(dy,calm.lid-3,calm.lid+1))*(1-0.4*smooth(-dy,2.5,6))*(1-0.42*smooth(Math.abs(dx),7,13));
       const duct = smooth(-side*dx,8,12);
       shade.set([light,light*(1-0.4*duct),light*(1-0.36*duct)],3*i);
     }
