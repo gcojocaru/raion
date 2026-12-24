@@ -41,10 +41,12 @@ export function sugarReport({ place,seen },has) {
   ],title:first && !seen ? 'Statuie' : first ? 'Primu’ cu picioare' : has('tin_sold') ? 'Comersant' : house.length>1 ? 'Gospodar' : things.length ? 'Om de rînd' : 'Om de varză' };
 }
 
+// What the button to a chapter says.
+export const named = ({ name,day }) => `${name.split(':')[0]}: ${day.split(',')[0]}`;
 // `read` has the hero read lines aloud, or fall silent when there are none.
 export function mountReport(dialog,read) {
   const show = (...children) => { dialog.replaceChildren(...children); dialog.scrollTop = 0; dialog.querySelector('button').focus({ preventScroll:true }); };
-  const named = ({ name,day }) => `${name.split(':')[0]}: ${day.split(',')[0]}`, back = text => button(text,()=>dialog.close());
+  const back = text => button(text,()=>dialog.close());
   const go = ({ chapter,begin }) => { read([]); if (begin) { dialog.close(); return begin(); } show(el('h2',{ textContent:named(chapter) }),el('p',{ textContent:chapter.soon }),el('div',{ className:'ways' },back('Înapoi în ogradă'))); };
   const letter = (day,lines,next) => { read(lines); show(el('p',{ className:'day',textContent:`Chișinău, ${day.toLowerCase()}` }),...lines.map(textContent=>el('p',{ className:'line',textContent })),
     el('div',{ className:'ways' },...(next ? [button(named(next.chapter)+' →',()=>go(next))] : []),back('Rămîi în ogradă'))); };

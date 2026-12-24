@@ -42,7 +42,7 @@ background:radial-gradient(circle at 24px 50%,#77716a 0 3px,#14222c 3.5px 6px,#0
 #start nav{display:flex;flex-direction:column;align-items:stretch;width:300px;margin:auto 0 0 -18px;pointer-events:auto;transition:opacity .6s}body:is(:not(.ready),.hush) #start nav{opacity:0;visibility:hidden;transition:none}
 #start #press{position:absolute;left:72px;bottom:56px;margin:0;font-size:22px;font-weight:600;animation:press 2.6s ease-in-out infinite}body:not(.ready.hush) #press{display:none}@keyframes press{50%{opacity:.35}}
 #start nav button{padding:10px 18px;text-align:left;font-size:22px;border-radius:0 3px 3px 0;box-shadow:inset 3px 0 #0000}#start nav button:is(:hover,:focus){outline:0;background:#ffffff14;box-shadow:inset 3px 0 #ee9a63}
-#start nav small{display:block;font-size:14px;font-weight:500;color:#e9e2d2b3}
+#start nav small{display:block;font-size:14px;font-weight:500;color:#e9e2d2b3}#start nav em{margin-left:10px;padding:1px 7px 2px;border-radius:3px;background:#ee9a63;color:#1b1c1b;font-size:14px;font-weight:700;font-style:normal;vertical-align:3px}
 /* The day a chapter plays on, white on black over everything. */
 .titled #loading{z-index:3;background:#0f100f;color:var(--paper);align-content:center;gap:6px;text-align:center}#loading :is(b,span,i){display:block}#loading b{font-size:52px;letter-spacing:-.02em;line-height:1.1}#loading span{font-size:20px;font-weight:600;color:#ee9a63}#loading i+i{margin-top:0}#loading span+i{margin-top:22px}#loading i{font-size:17px;color:var(--quiet)}
 [data-mode=start] #loading{place-items:end start;padding:56px 72px;font-size:16px;pointer-events:none}
@@ -153,7 +153,7 @@ body:is(:has(#toy:not([hidden])),:has(#line:not([hidden]))) :is(#hud,#track,#hin
 <canvas id="view" tabindex="-1" aria-label="Ograda. Trage ca să te uiți în jur."></canvas>
 <div id="loading" role="status">Se încarcă ograda…</div>
 <main id="start"><h1>Raion<small>Chișinău</small></h1><p>Noiembrie, prin anii nouăzeci</p>
-<nav aria-label="Start"><button id="continue">Continuă<small id="progress"></small></button><button id="new">Începe</button><button id="character">Personaj</button><button data-menu>Setări</button></nav><p id="press">Apasă orice tastă</p></main>
+<nav aria-label="Start"><button id="continue">Continuă<small id="progress"></small></button><button id="next" hidden></button><button id="new">Începe</button><button id="character">Personaj</button><button data-menu>Setări</button></nav><p id="press">Apasă orice tastă</p></main>
 <h2 id="place">Chișinău</h2><p>Noiembrie, prin anii nouăzeci</p>
 <div id="bar"><div class="group"><button data-start>Înapoi</button></div><div class="group"><button data-menu>Meniu</button></div>
 <div class="group" role="group" aria-label="Încadrare"><button id="full">Întreg</button><button id="close">De aproape</button></div>
