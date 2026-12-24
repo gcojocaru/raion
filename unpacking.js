@@ -34,7 +34,7 @@ export function createUnpacking(game) {
     const { flat } = game; if (!flat) return;
     if (now) { now.t += delta; if (!now.put && now.t>=landing(now.id)) { now.put = true; put(now); } if (now.t>=landing(now.id)+LOOK) now = null; }
     flat.laying.step(delta,calm.matches); flat.laying.show(inPlace(story.has).map(g=>g.id),left().map(g=>g.id)); rest -= delta;
-    if (game.mode!=='walk' || !game.ready || game.talking || !story.has('sugar_got') || story.has('chapter_two')) return;
+    if (game.mode!=='walk' || !game.ready || game.talking || game.homeward || !story.has('sugar_got') || story.has('chapter_two')) return;
     if (left().length) { if (!story.has('unpack')) story.set('unpack'); } else if (!now && rest<=0 && !game.remark && !game.cues.length) { story.set('chapter_two'); game.finish(); }
   }
   return { step,get on() { return !!now; },

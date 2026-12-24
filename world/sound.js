@@ -286,27 +286,27 @@ export function createSound(doors,failing) {
     for (const [delayTime,pan,gain] of [[0.013,-0.9,0.35],[0.021,0.9,0.35],[0.09,-0.4,0.12],[0.13,0.4,0.09]]) chain(soft,new DelayNode(ctx,{ delayTime }),filter('lowpass',2200),new GainNode(ctx,{ gain }),new StereoPannerNode(ctx,{ pan }),out);
     return soft;
   }
-  // `list` is what to say, one after the other: [file, where, if anywhere, whether through a door, whether it is only thought], after `wait` seconds.
+  // `list` is what to say, one after the other: [file, where, if anywhere, whether through a door, whether it is only thought, whether the hero says it aloud], after `wait` seconds.
   async function say(list,wait = 0) {
     if (saying?.gain) { ease(saying.gain.gain,0,0.02); saying.tape.stop(ctx.currentTime+0.15); }
     const now = saying = {}; if (!list.length) return;
     wake(); if (!on || !ctx) return;
     const tapes = list.map(([name])=>recording(name));
     if (wait) { await new Promise(done=>setTimeout(done,1000*wait)); if (saying!==now) return; }
-    for (const [i,[,at,shut,thought]] of list.entries()) {
+    for (const [i,[,at,shut,thought,mine]] of list.entries()) {
       const buffer = await tapes[i]; if (saying!==now) return; if (!buffer) continue;
       now.tape = new AudioBufferSourceNode(ctx,{ buffer }); now.gain = new GainNode(ctx,{ gain:voiceGain(buffer.getChannelData(0)) }); let end = at ? place(at,3) : now.gain;
       if (thought) end = inward(chain(now.tape,now.gain)); else chain(now.tape,now.gain,...(shut ? [filter('lowpass',1300)] : []),...(at ? [end] : [])).connect(out);
       // Only the lips of somebody who stands there can be seen.
-      if (at && !shut) { now.ear = new AnalyserNode(ctx,{ fftSize:1024,smoothingTimeConstant:0.4 }); now.gain.connect(now.ear); }
-      now.tape.start();
-      await new Promise(done=>{ now.tape.onended = done; }); now.ear = null; end.disconnect(); if (saying!==now) return;
+      if (mine || at && !shut) { now.ear = new AnalyserNode(ctx,{ fftSize:1024,smoothingTimeConstant:0.4 }); now.gain.connect(now.ear); }
+      now.who = mine ? 'me' : at ? 'them' : null; now.tape.start();
+      await new Promise(done=>{ now.tape.onended = done; }); now.ear = now.who = null; end.disconnect(); if (saying!==now) return;
     }
     saying = null;
   }
   const heard = new Uint8Array(512);
-  // The lips of whoever is speaking now, or null when nobody in sight is.
-  function mouth() { if (!saying?.ear) return null; saying.ear.getByteFrequencyData(heard); return lips(heard,ctx.sampleRate/1024); }
+  // The lips of whoever is speaking now, or null when nobody in sight is. The hero asks for his own (`mine`).
+  function mouth(mine = false) { if (!saying?.ear || mine!==(saying.who==='me')) return null; saying.ear.getByteFrequencyData(heard); return lips(heard,ctx.sampleRate/1024); }
   // A station is fetched only while somebody listens.
   function tune(stream = null) {
     if (!aerial || aerial.getAttribute('src')===stream) return;
@@ -317,7 +317,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,beat,unroll,settle,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,beat,unroll,settle,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },

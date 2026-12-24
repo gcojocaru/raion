@@ -4,13 +4,13 @@ import { Vector3 } from 'three';
 import { createCharacter, growCharacter } from './character/character-three.js';
 import { hold } from './character/held.js';
 import { thin } from './character/detail.js';
-import { low } from './character/acts.js';
+import { low, changing } from './character/acts.js';
 import { elderly } from './character/posture.js';
 import { stairAt } from './world/stair-plan.js';
 import { sill, DOOR } from './world/race-plan.js';
 import { inShop, shopSolids } from './world/shop-plan.js';
 import { holds, opening } from './talk.js';
-import { moodOf } from './mood.js';
+import { express, attend, plainly } from './mood.js';
 import { stroll, headFor, STROLL, JOG, BODY } from './walk.js';
 
 export function createFolk(scene,solids,story,yard) {
@@ -54,7 +54,7 @@ export function createFolk(scene,solids,story,yard) {
       let one = all.get(person.id);
       if (!one) {
         const i = gone.findIndex(([,o])=>o.person.name===person.name), before = i<0 ? null : gone.splice(i,1)[0][1];
-        one = { character:before?.character ?? grown.get(person.id) ?? createCharacter(person.look,{ shadows:true }),held:before?.held,solid:{ r:0.26 },here:false,toward:0,raise:0,care:0,age:all.size*41.3,smile:0,brow:0,open:0,wide:0.5 };
+        one = { character:before?.character ?? grown.get(person.id) ?? createCharacter(person.look,{ shadows:true }),held:before?.held,solid:{ r:0.26 },here:false,age:all.size*41.3,...plainly() };
         one.character.advance(all.size*41.3,{ speed:0 }); scene.add(one.character.root); all.set(person.id,one); grown.delete(person.id);
       }
       const moved = one.at && (one.person.x!==person.x || one.person.z!==person.z); one.person = person;
@@ -98,19 +98,11 @@ export function createFolk(scene,solids,story,yard) {
     }
     return null;
   }
-  // Lives on for a moment. `hero` is there while one walks about. `saying` is for whoever is in a talk: the
-  // tone of their line, and what their `lips` do right now, if they can be heard.
+  // Lives on for a moment. `hero` is there while one walks about, and `saying` is for whoever is in a talk (mood.js). Whoever is in a scene has an `act`, a `gaze` and a `mood` of their own there (way-home.js).
   function live(one,delta,hero,saying,speaker) {
-    const { character:{ advance },person,at } = one; one.age += delta; const look = regard(one,one.blind ? null : hero,speaker);
-    if (look) { const k = one.care<0.05 ? 1 : 1-Math.exp(-6*delta); one.toward += (look[0]-one.toward)*k; one.raise += (look[1]-one.raise)*k; }
-    one.care += ((look ? 1 : 0)-one.care)*(1-Math.exp(-3*delta));
-    const [smile,brow] = moodOf(saying?.tone) ?? [0,0], [open,wide] = saying?.lips ?? [0,0.5], slow = 1-Math.exp(-5*delta), quick = 1-Math.exp(-24*delta);
-    one.smile += (smile-one.smile)*slow; one.brow += (brow-one.brow)*slow; one.open += (open-one.open)*quick; one.wide += (wide-one.wide)*quick;
-    // Another act begins where the last one left the hands, unless somebody sits down for it or gets up.
-    const act = !person.act || person.act==='stand' ? 'idle' : person.act; if (one.does!==act) { one.did = low(act) || low(one.does) ? undefined : one.does; one.does = act; one.since = 0; }
-    one.since += delta/0.7; const doing = one.did && one.since<1 ? { from:one.did,to:act,t:one.since } : act;
-    // An open mouth smiles less, or the two together would tear it wide.
-    advance(delta,{ speed:at.speed,heading:at.heading,act:doing,heed:[one.toward,one.care,one.raise],smile:one.smile*(1-0.4*one.open)+0.7*(one.wide-0.5)*Math.min(1,3*one.open),focus:one.brow,jaw:one.open });
+    const { character:{ advance },person,at } = one; one.age += delta; const does = one.act ?? person.act;
+    const heed = attend(one,one.gaze!==undefined ? one.gaze : regard(one,one.blind ? null : hero,speaker),delta), act = changing(one,!does || does==='stand' ? 'idle' : does,delta);
+    advance(delta,{ speed:at.speed,heading:at.heading,act,heed,...express(one,delta,saying || one.mood && { tone:one.mood }) });
   }
   // Whoever still has something to say and stands within reach.
   function near(x,z,height = 0,reach = 2) {

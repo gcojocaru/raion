@@ -14,3 +14,18 @@ const FACES = new Map(Object.values(MOODS).flatMap(([face,words])=>words.split('
 
 // The first word that names a mood counts, so `whispering, nervous` is nervous. Null when none does.
 export const moodOf = tone => tone?.toLowerCase().match(/[a-z-]+/g)?.map(word=>FACES.get(word)).find(Boolean) ?? null;
+
+// The face of `one` a moment later, as the options of `advance`. `saying` is for whoever is in a talk: the `tone` of their line, and what their `lips` do right now, if they can be heard.
+export function express(one,delta,saying) {
+  const [smile,brow] = moodOf(saying?.tone) ?? [0,0], [open,wide] = saying?.lips ?? [0,0.5], slow = 1-Math.exp(-5*delta), quick = 1-Math.exp(-24*delta);
+  one.smile += (smile-one.smile)*slow; one.brow += (brow-one.brow)*slow; one.open += (open-one.open)*quick; one.wide += (wide-one.wide)*quick;
+  // An open mouth smiles less, or the two together would tear it wide.
+  return { smile:one.smile*(1-0.4*one.open)+0.7*(one.wide-0.5)*Math.min(1,3*one.open),focus:one.brow,jaw:one.open };
+}
+// Turns the head of `one` towards `look`, [yaw, pitch], or back to where they were looking by themselves.
+export function attend(one,look,delta) {
+  if (look) { const k = one.care<0.05 ? 1 : 1-Math.exp(-6*delta); one.toward += (look[0]-one.toward)*k; one.raise += (look[1]-one.raise)*k; }
+  one.care += ((look ? 1 : 0)-one.care)*(1-Math.exp(-3*delta)); return [one.toward,one.care,one.raise];
+}
+// The same for whoever is not among the neighbours.
+export const plainly = () => ({ toward:0,raise:0,care:0,smile:0,brow:0,open:0,wide:0.5 });
