@@ -45,7 +45,7 @@ import { waking, YAWN, LONG, UP } from './wake.js';
 import { firm, onward, sill } from './world/race-plan.js';
 import { hold } from './character/held.js';
 import { mountReport, named, fresh, turnPage, yardReport, sugarReport } from './report.js';
-import { CHAPTERS, chapterAt, flagsOf, peopleOf, letterOf } from './chapter.js';
+import { CHAPTERS, chapterAt, flagsOf, peopleOf, letterOf, rewind } from './chapter.js';
 import { el } from './tools/dom.js';
 
 const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', HOUR = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', CHAPTER = 'raion-chapter-v1', HEARD = 'raion-heard-v1', STATS = 'raion-stats-v1', PAST = 'raion-past-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
@@ -133,6 +133,8 @@ async function gather() {
 }
 function begin(next) { game.clear(); ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; for (const id of ['race','line']) $('debug').querySelector(`[data-do=${id}]`).disabled = !next.mud; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; cues = []; paused = { ...next.start }; flat?.sleep(); waited = 0; for (const id in DROWSY) delete stats.found[id]; obey(); gather(); }
 function startChapter(next) { show(); begin(next); tell(); go(); }
+// A chapter once more from its beginning. What was found and learned stays, and in the first one the hero wears again what the story began in.
+function replay(from) { rewind(from,places.flags,flags); said.clear(); store.set(HEARD,'[]'); begin(from); remark = null; news = []; tuned = false; show(); if (from===CHAPTERS[0]) wear({ ...hero.value,...own }); tell(); }
 function restart() { flags.clear(); begin(CHAPTERS[0]); remark = null; said.clear(); store.set(HEARD,'[]'); stats = fresh(); known.clear(); did = unseen(); news = []; tuned = false; tunings = station = 0; show(); wear({ ...hero.value,...BASIC }); tell(); }
 
 // The car the walker stands beside.
@@ -284,6 +286,9 @@ function showStart() {
   // Whoever finished a chapter before the next one was there finds it here, not only after the letter.
   const next = flags.has(chapter.done) && CHAPTERS[CHAPTERS.indexOf(chapter)+1], ahead = $('next'); ahead.hidden = !next || !!next.soon;
   if (next) { ahead.replaceChildren(named(next)+' ',el('em',{ textContent:'nou' })); ahead.onclick = () => startChapter(next); }
+  // Once the first chapter is finished, any that was begun can be played again.
+  $('replay').hidden = !flags.has(CHAPTERS[0].done);
+  $('chapters').replaceChildren(...CHAPTERS.slice(0,CHAPTERS.indexOf(chapter)+1).map(c=>el('button',{ textContent:named(c),onclick() { replay(c); go(); } })));
   $(on ? 'continue' : 'new').focus({ preventScroll:true });
 }
 // From the start screen to the character: a light comes on in a window of the block, the camera flies up to it, and behind the glass is the bedroom. The windows of the flat itself
@@ -429,7 +434,7 @@ function setHour(kind,seconds) { hour = kind; light.set(mode==='start' ? 'evenin
 $('full').onclick = () => { close = false; showClose(); }; $('close').onclick = () => { close = true; showClose(); };
 $('random').onclick = () => wear({ ...stranger(Math.random,false),...clothesOf(hero.value) });
 $('go').onclick = $('continue').onclick = go; $('character').onclick = fly;
-$('new').onclick = () => begun() ? $('again').showModal() : fly(); $('sure').onclick = () => { restart(); fly(); };
+$('new').onclick = () => begun() ? $('again').showModal() : fly(); $('sure').onclick = () => { restart(); fly(); }; $('replay').onclick = () => $('which').showModal();
 for (const el of document.querySelectorAll('[data-start]')) el.onclick = () => { menu.close(); setMode('start'); };
 $('back').onclick = () => setMode('create'); $('edit').onclick = build;
 let sky = 'overcast';
@@ -455,7 +460,7 @@ function skip() { if (flight) flight.t = OUT+IN; if (dozing>0.4) arise(); }
 setHour(hourOf(store.get(HOUR)),0); setWeather(store.get(WEATHER),false); obey(); showClose();
 // To try a chapter that nothing leads to yet: ?capitol=2, with those before it finished. Not on the published page.
 const wanted = local && CHAPTERS[new URLSearchParams(location.search).get('capitol')-1];
-if (wanted) { for (const c of CHAPTERS.slice(0,CHAPTERS.indexOf(wanted))) flags.add(c.done); for (const f of flagsOf(wanted,places.flags)) flags.delete(f.id); said.clear(); begin(wanted); tell(); }
+if (wanted) replay(wanted);
 setMode('start');
 
 // The character controls live in a shadow root, so ask for the element inside it.
@@ -466,7 +471,7 @@ function obey() { if (ruled()) { const now = Object.assign({},chapter,...(chapte
 const switches = { KeyT:()=>ruled() || setHour(TIMES[(TIMES.indexOf(hour)+1)%TIMES.length]),KeyM:()=>setSound(!sound.on),KeyP:()=>setFps($('fps').hidden),
   KeyE:()=>ruled() || setWeather(WEATHERS[(WEATHERS.findIndex(w=>w.kind===sky)+1)%WEATHERS.length].kind) };
 addEventListener('keydown',e=>{
-  if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || report.open || $('again').open) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || report.open || $('again').open || $('which').open) return;
   if (hushed()) { e.preventDefault(); return ready && unhush(); }
   if (!ready && document.body.classList.contains('titled')) return e.preventDefault();
   if (dozing!==null || document.body.classList.contains('flying')) { e.preventDefault(); return e.repeat || skip(); }
