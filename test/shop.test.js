@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { placed, inShop, shopSolids, ARRIVE, ROOM, SOAKED } from '../world/shop-plan.js';
+import { placed, inShop, shopSolids, ARRIVE, ROOM, COUNTER, SOAKED } from '../world/shop-plan.js';
 import { pushOut } from '../world/solid.js';
 import { stairAt } from '../world/stair-plan.js';
 import places from '../world/places.js';
@@ -37,4 +37,11 @@ test('the queue stands where the game begins, and nobody waits in a place of som
   LINE.forEach((name,i)=>{ const p = out.find(p=>p.name===name), at = standing(i,0); if (p) assert.ok(Math.hypot(p.x-at.x,p.z-at.z)<0.01,name); });
   const [,ira] = cast.filter(p=>p.name==='Ira'), all = [...out,{ name:'the hero',...spotOf(PLACES) }]; for (const a of all) for (const b of all) if (a!==b) assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>0.55,`${a.name} and ${b.name}`);
   assert.ok(Math.hypot(ira.x-spotOf(PLACES).x,ira.z-spotOf(PLACES).z)>0.7); for (const name of SOAKED) assert.ok(cast.some(p=>p.name===name),name);
+});
+test('from the door one gets to everybody in the hall, and never behind the counter',()=>{
+  const step = 0.1, free = (i,j) => { const x = i*step, z = j*step, [a,b] = pushOut(shopSolids,x,z,0.2); return inShop({ x,z }) && Math.hypot(a-x,b-z)<1e-6; };
+  const todo = [[Math.round(ARRIVE.door.x/step),Math.round(ARRIVE.door.z/step)]], been = new Set([todo[0].join()]);
+  while (todo.length) { const [i,j] = todo.pop(); for (const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]) if (!been.has([a,b].join()) && free(a,b)) { been.add([a,b].join()); todo.push([a,b]); } }
+  const reached = [...been].map(at=>at.split(',').map(v=>v*step)); assert.ok(reached.length>1000); assert.ok(reached.every(([x])=>x<COUNTER.x),'behind the counter');
+  for (const one of stage([]).filter(p=>inShop(p) && p.name!=='Iurii')) assert.ok(reached.some(([x,z])=>Math.hypot(x-one.x,z-one.z)<0.6),one.name);
 });

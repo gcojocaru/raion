@@ -1,5 +1,5 @@
 // The way home of chapter 2: tanti Liuba and the hero walk arm in arm from the shop to the bench at entrance 3, and talk on the way. While they still have something to say they take a turn round the trees instead of sitting down.
-// The camera changes with who says what, and shows the walk from all sides in between. After the last word one sees them come to the bench and sit down, and only then the chapter is over.
+// The camera changes with who says what, and shows the walk from all sides in between. After the last word one sees them come to the bench and sit down, and only then the errand at home begins (unpacking.js).
 import * as THREE from 'three';
 import { headFor, turnTo, aside, BODY } from './walk.js';
 import { attend, plainly } from './mood.js';
@@ -32,7 +32,7 @@ const glide = t => { t = Math.min(1,Math.max(0,t)); return t*t*(3-2*t); }, lerp 
 
 export function createWayHome(game,arrive) {
   const { folk,walker,story,calm } = game, ready = () => {}, mine = plainly(), hands = {}, a = new THREE.Vector3(), b = new THREE.Vector3();
-  let one = null, way = WAY, begun = false, dir = 0, spoke = false, act, heed, who = null, since = 0, end = null, owed = null;
+  let one = null, way = WAY, begun = false, dir = 0, spoke = false, act, heed, who = null, since = 0, end = null;
   let shot = null, shown = 0, spot = null, turns = {}, near = 1, last = null;
   const dirOf = d => [-Math.sin(d),-Math.cos(d)];
   function start() {
@@ -47,13 +47,11 @@ export function createWayHome(game,arrive) {
   // Leaves her where she belongs by now.
   function stop() { if (!one) return; delete walker.leg; one.runs = one.act = one.gaze = one.mood = undefined; one.at = one = end = null; act = heed = undefined; game.restage(); }
   // As if they had never set out.
-  function forget() { stop(); begun = false; owed = null; }
+  function forget() { stop(); begun = false; }
   // Says whether they are on their way, and so where the hero goes.
   function step(delta) {
-    // Whoever left while they were sitting down finds her on the bench, and the chapter over.
-    if (owed && !one && game.mode==='walk' && game.ready) { const done = owed; owed = null; arrive('home'); done(); }
     if (!one) return false; // Whoever comes back from the start screen walks it from the shop again (shopping.js).
-    if (one.runs!==ready || game.mode!=='walk') { const done = end?.done; forget(); owed = done; return false; }
+    if (one.runs!==ready || game.mode!=='walk') { forget(); return false; }
     if (!spoke) { if (!game.ready) return true; spoke = true; game.speak(one.person); }
     if (end) finish(delta); else if (!game.talking) { stop(); return false; } else { if (one.at.leg===way.length-1) { way = ROUND; one.at.leg = 0; } go(delta); }
     if (one) look(delta); return true;
@@ -64,8 +62,8 @@ export function createWayHome(game,arrive) {
     one.act = game.sound.speaking==='them' ? 'telling' : 'hooked';
   }
 
-  // After the last word: `done` is called when they sit and one has seen it. Says whether there is anything to see.
-  function close(done) { if (!one || !story.has('chapter_two')) return false; end = { done,part:'word',t:0 }; return true; }
+  // After the last word.
+  function close() { if (one && story.has('sugar_got')) end = { part:'word',t:0 }; }
   const next = part => Object.assign(end,{ part,t:0 });
   function finish(delta) {
     const { at } = one, { part } = end; end.t += delta;
@@ -83,7 +81,7 @@ export function createWayHome(game,arrive) {
       // First they let go of each other, then she lets herself down, with her hands on her knees, and he after her.
       one.act.sit = Math.min(1,Math.max(0,(end.t-0.9)/1.9)); act.sit = Math.min(1,Math.max(0,(end.t-1.7)/1.6));
       for (const [i,[w,seat,{ sit }]] of [[at,SEATS.her,one.act],[walker,SEATS.his,act]].entries()) { const k = glide(sit), [x,z] = end.stood[i]; Object.assign(w,{ x:x+(seat.x-x)*k,z:z+(seat.z-z)*k,heading:EAST,speed:0 }); }
-      one.mood = 'warm'; if (end.t>8.5 && game.ready) { next('over'); const mine = end; game.through('',()=>{ if (end!==mine) return; const { done } = end; stop(); arrive('home'); done(); },700); }
+      one.mood = 'warm'; if (end.t>8.5 && game.ready) { next('over'); const mine = end; game.through('',()=>{ if (end!==mine) return; stop(); arrive('home'); },700); }
     }
   }
   function come() { next('come'); dir = 0; Object.assign(one.at,COMING,{ height:0,heading:0,speed:PACE,slide:undefined,leg:0 }); beside(); }

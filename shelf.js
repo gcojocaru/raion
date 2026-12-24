@@ -3,13 +3,13 @@
 import * as THREE from 'three';
 import places from './world/places.js';
 import { GOODS } from './world/goods.js';
-import { ROOM } from './world/shop-plan.js';
+import { ROOM, SHELF } from './world/shop-plan.js';
 import { createEdge, outline } from './world/outline.js';
 import { lineAt } from './talk.js';
 import { lei, nameOf, purse } from './pockets.js';
 import { el } from './tools/dom.js';
 
-const CAN = '#7dea8d', CANNOT = '#ff3b22', EYE = [45.32,ROOM.height+1.74], AIM = [47.2,ROOM.height+1.52];
+const CAN = '#7dea8d', CANNOT = '#ff3b22', EYE = [SHELF.x-1.98,ROOM.height+1.74], AIM = [SHELF.x-0.1,ROOM.height+1.52];
 const flagOf = id => places.flags.find(f=>f.id===id), sells = line => !!line?.replies.some(r=>GOODS.some(g=>g.id===r.set)), glide = t => t*t*(3-2*t);
 
 export function createShelf(game,root) {

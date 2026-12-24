@@ -12,7 +12,7 @@ import { el } from './tools/dom.js';
 export const TAIL = spotOf(PLACES), ASIDE = Math.PI+0.36;
 const EIGHT = { does:'stai la rînd' }, DAWN = 30;
 // How he stands there, at the back of Andrei, and from where Ira runs to them: behind the corner of the shop, on the fourth part of her way.
-const PLACE = { x:TAIL.x,z:TAIL.z,turn:Math.PI-TAIL.turn }, CORNER = { x:31.5,z:14,leg:3 };
+const VIEW = { eye:[24,1.5,20],aim:[38,2.5,9],fov:42 }, PLACE = { x:TAIL.x,z:TAIL.z,turn:Math.PI-TAIL.turn }, CORNER = { x:31.5,z:14,leg:3 };
 
 // `game` is what main.js shares with the parts of a chapter.
 export function createQueueGame(game) {
@@ -25,7 +25,7 @@ export function createQueueGame(game) {
     if (!game.chapter.mud || game.mode!=='walk' || !game.ready || story.has('inside')) return false; if (game.gathering) { game.say('Vecinii încă se adună. Mai încearcă oleacă.'); return false; }
     game.quit(); game.through(quick ? '' : [el('b',{ textContent:'Cinci și jumate' }),el('span',{ textContent:'Strecoară-te în față cît nu se uită nimeni, și intră în rînd cînd se întoarce cineva. În urmă tăt vin oameni: dacă te prind, te duci după dînșii.' }),el('i',{ textContent:'Apasă orice tastă' })],()=>{
       if (game.mode!=='walk') return; game.clear(); story.set('eight'); game.opens(); game.restage(); for (const one of folk.all.values()) folk.settle(one);
-      line.start(walker,story.has('ira_behind')); show.start(); show.shoot(quick ? null : 'open'); show.draw(line.now); game.face(ASIDE,0.12); game.setHour('night',0); game.setHour('dawn',DAWN); game.cues = quick ? [] : [()=>game.call('Iurii','D1'),()=>game.call('Marcel','M4'),()=>game.call('Iurii','D2'),()=>game.think('eight')]; },quick ? 350 : 12000,!quick); return true;
+      line.start(walker,story.has('ira_behind')); show.start(); show.shoot(quick ? null : 'open'); show.draw(line.now); game.face(ASIDE,0.12); game.setHour('night',0); game.setHour('dawn',DAWN); game.cues = quick ? [] : [()=>game.call('Iurii','D1'),()=>game.call('Marcel','M4'),()=>game.call('Iurii','D2'),()=>game.think('eight')]; },quick ? 350 : 12000,quick ? null : VIEW); return true;
   }
   // What they say in the queue is heard from where they stand.
   function utter(name,text,one = line.watcher) { const file = QUEUED[name+': '+text]; if (file && one) sound.say([[file,[one.at.x,1.6,one.at.z]]]); }
