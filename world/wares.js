@@ -13,7 +13,7 @@ export function glasses(stock,[x,y,z]) {
   for (const d of [-0.065,0.065]) { stock.add('tube','enamel',[x,y+0.065,z+d],[0.064,0.13,0.064],'#c4d4d1'); stock.add('tube','metal',[x,y+0.04,z+d],[0.074,0.08,0.074],'#b3aa8e'); for (const up of [0.004,0.078]) stock.add('tube','metal',[x,y+up,z+d],[0.08,0.008,0.08],'#8f866c'); for (const [from,to] of [[[0.036,0.07],[0.06,0.066]],[[0.06,0.066],[0.06,0.026]],[[0.06,0.026],[0.036,0.02]]]) stock.bar('metal',[x-from[0],y+from[1],z+d],[x-to[0],y+to[1],z+d],0.007,'#8f866c'); }
 }
 // Rolled up, as a carpet is carried: `long` across, with its stripes showing at the end.
-const roll = (stock,[x,y,z],long,thick,tones) => tones.forEach((tone,i)=>stock.bar('enamel',[x,y+thick/2,z-long/2-0.002*i],[x,y+thick/2,z+long/2+0.002*i],thick*(1-i/tones.length),tone,'tube'));
+export const roll = (stock,[x,y,z],long,thick,tones) => tones.forEach((tone,i)=>stock.bar('enamel',[x,y+thick/2,z-long/2-0.002*i],[x,y+thick/2,z+long/2+0.002*i],thick*(1-i/tones.length),tone,'tube'));
 const packet = (stock,[x,y,z],[w,h,d],tone,band) => { stock.box('enamel',[x,y+h/2,z],[w,h,d],tone); stock.box('enamel',[x,y+h*0.55,z],[w+0.002,h*0.34,d+0.002],band); };
 
 // What stands on the shelves for each thing one can still buy, by its id in goods.js. The tin has its place in shop.js.

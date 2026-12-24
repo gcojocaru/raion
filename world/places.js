@@ -363,12 +363,69 @@ export default {
       "chapter": 2
     },
     {
-      "id": "chapter_two",
-      "name": "Chapter 2 is over",
+      "id": "sugar_got",
+      "name": "Has a kilo from Liuba, and the errand is over",
       "quest": "Zahăru’ lu’ tanti Liuba",
       "note": "Zahăr este. Un chil îi la mine, pentru cine vine la ceai.",
       "ends": true,
       "gives": "Un chil de zahăr. Pentru cine vine la ceai.",
+      "chapter": 2
+    },
+    {
+      "id": "unpack",
+      "name": "Has things to put in their place at home (sets itself)",
+      "quest": "Acasă",
+      "note": "Sus, la 79. Ce-am cumpărat nu se pune singur la loc.",
+      "chapter": 2
+    },
+    {
+      "id": "carpet_home",
+      "name": "The carpet hangs (sets itself)",
+      "takes": "carpet",
+      "chapter": 2
+    },
+    {
+      "id": "tin_home",
+      "name": "The tin stands on the shelf (sets itself)",
+      "takes": "tin_taken",
+      "chapter": 2
+    },
+    {
+      "id": "thermos_home",
+      "name": "The thermos stands at the window (sets itself)",
+      "takes": "thermos",
+      "chapter": 2
+    },
+    {
+      "id": "blanket_home",
+      "name": "The tiger lies on the sofa (sets itself)",
+      "takes": "blanket",
+      "chapter": 2
+    },
+    {
+      "id": "cloth_home",
+      "name": "The oilcloth lies on the table (sets itself)",
+      "takes": "cloth",
+      "chapter": 2
+    },
+    {
+      "id": "runner_home",
+      "name": "The runner lies in the hall (sets itself)",
+      "takes": "runner",
+      "chapter": 2
+    },
+    {
+      "id": "glasses_home",
+      "name": "The glasses stand on the table (sets itself)",
+      "takes": "glasses",
+      "chapter": 2
+    },
+    {
+      "id": "chapter_two",
+      "name": "Chapter 2 is over: all is in its place (sets itself)",
+      "quest": "Acasă",
+      "note": "Cîte am, atîtea-s la locu’ lor.",
+      "ends": true,
       "chapter": 2
     },
     {
@@ -7112,7 +7169,7 @@ export default {
           "replies": [
             {
               "says": "Care zahăr? Cartoafe.",
-              "set": "chapter_two",
+              "set": "sugar_got",
               "tone": "quietly, dry",
               "sound": "player-care-zahar-cartoafe.mp3"
             }

@@ -10,6 +10,7 @@ import { BEDDING } from './bed.js';
 import { DOORWAY, LEAF, GLASS_AT, TACKS } from './doors.js';
 import { tin as condensed } from './shop.js';
 import { thermos, glasses } from './wares.js';
+import { createLaying } from './laying.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { makeTex } from './world-kit.js';
 import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place } from './flat-plan.js';
@@ -204,7 +205,9 @@ const pencil = () => {
 // A picture drawn here, laid over the thing it belongs to: the face of the clock and the page of the calendar. What is painted pale green in it glows in the dark.
 const sheet = map => inside({ transparent:true,depthWrite:false,rough:0.5,declare:DECLARE+'uniform sampler2D marks;',uniforms:{ ...LIVE,marks:{ value:map } },age:'vec4 drawn = texture2D(marks,vFace); paint = drawn.rgb*(0.92+0.1*cloud(at*9.0)); glow = LUME*smoothstep(0.04,0.12,drawn.g-drawn.r); diffuseColor.a = drawn.a;' });
 // What is woven: the relief of the photograph, and only a little of its own pattern, in the colours of a drawing.
-const woven = map => inside({ map:'wool_boucle.jpg',normal:'wool_boucle_nor.jpg',size:0.4,depth:1.5,rough:1,declare:DECLARE+'uniform sampler2D marks;',uniforms:{ ...LIVE,marks:{ value:map } },age:'paint = texture2D(marks,vFace).rgb*mix(1.0,dot(paint,vec3(0.33)),0.22)*(1.02+0.16*cloud(at*3.0));' });
+// Only what lies before the plane `cut` is there yet (laying.js).
+const CUT = 'if (dot(here,cut.xyz)>cut.w) discard; ', whole = () => ({ value:new THREE.Vector4(0,0,0,1) });
+const woven = (map,cut) => inside({ map:'wool_boucle.jpg',normal:'wool_boucle_nor.jpg',size:0.4,depth:1.5,rough:1,declare:DECLARE+'uniform sampler2D marks; uniform vec4 cut;',uniforms:{ ...LIVE,cut,marks:{ value:map } },age:CUT+'paint = texture2D(marks,vFace).rgb*mix(1.0,dot(paint,vec3(0.33)),0.22)*(1.02+0.16*cloud(at*3.0));' });
 // The Persian from Ungheni: a border of rosettes, a red field full of small flowers, and a stepped medallion.
 const CARPET = [1100,700], RUG = { red:'#7d1f1b',dark:'#3c0f12',blue:'#1d2a48',sand:'#c9a868',cream:'#e2d3ac',green:'#40583a' }, carpet = (c,w,h) => {
   const box = (inset,tone) => { c.fillStyle = tone; c.fillRect(inset,inset,w-2*inset,h-2*inset); }, turned = (x,y,r,tone) => { c.fillStyle = tone; c.beginPath(); for (const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]) c.lineTo(x+i*r,y+j*r); c.fill(); };
@@ -475,9 +478,10 @@ export function buildFlat(heard) {
   at(0,3.21,Math.PI/2).box('polish',[0,1.5,0.095],[0.62,0.022,0.19],'#9a7350'); for (const e of [-1,1]) { s.box('metal',[e*0.22,1.44,0.006],[0.02,0.13,0.008],'#5d5a52'); s.box('metal',[e*0.22,1.485,0.08],[0.02,0.008,0.15],'#5d5a52'); }
   const milk = new Stock(s.materials), can = new THREE.Group(), [canX,canZ] = place(0.1,3.17); milk.at(canX,canZ,0,HOME.height); condensed(milk,[0,1.511,0]); milk.build(can); can.visible = false; group.add(can);
   // What one may bring home from the queue (goods.js). The carpet hangs where the one before it did, and hides its mark on the wall.
-  const cloths = { ...s.materials,carpet:woven(makeTex(...CARPET,carpet)),runner:woven(makeTex(...RUNNER,runner)),tiger:woven(makeTex(...TIGER,tigerFace)),fur:woven(makeTex(...TIGER,tigerFur)),checks:inside({ rough:0.28,declare:DECLARE+'uniform sampler2D marks;',uniforms:{ ...LIVE,marks:{ value:makeTex(...CHECKS,checks) } },age:`vec2 u = abs(n3.y)>0.5 ? vFace : vec2(fract((abs(n3.x)>0.5 ? here.z : here.x)/${f(THINGS.dining[2])}),vFace.y*${f(0.14/THINGS.dining[3])}); paint = texture2D(marks,u).rgb*(0.92+0.1*cloud(at*4.0));` }) };
+  const cuts = { carpet:whole(),runner:whole(),blanket:whole(),cloth:whole() }, cloths = { ...s.materials,carpet:woven(makeTex(...CARPET,carpet),cuts.carpet),runner:woven(makeTex(...RUNNER,runner),cuts.runner),tiger:woven(makeTex(...TIGER,tigerFace),cuts.blanket),fur:woven(makeTex(...TIGER,tigerFur),cuts.blanket),checks:inside({ rough:0.28,declare:DECLARE+'uniform sampler2D marks; uniform vec4 cut;',uniforms:{ ...LIVE,cut:cuts.cloth,marks:{ value:makeTex(...CHECKS,checks) } },age:CUT+`vec2 u = abs(n3.y)>0.5 ? vFace : vec2(fract((abs(n3.x)>0.5 ? here.z : here.x)/${f(THINGS.dining[2])}),vFace.y*${f(0.14/THINGS.dining[3])}); paint = texture2D(marks,u).rgb*(0.92+0.1*cloud(at*4.0));` }) };
   const bring = ([a,b,turn,y],draw) => { const [x,z] = place(a,b), one = new Stock(cloths,FITTINGS), g = new THREE.Group(); one.at(x,z,turn,HOME.height+y); draw(one); one.build(g); g.visible = false; group.add(g); return g; }, [,b0,b1,y0,y1] = GONE.carpet;
   const [da,db,dw,dd,dturn] = THINGS.dining, [sa,sb,,,sturn] = THINGS.sofa, wares = {
+    tin_taken:can,
     carpet:bring([2.9,(b0+b1)/2,Math.PI/2,(y0+y1)/2],w=>w.box('carpet',[0,0,0.009],[b1-b0+0.04,y1-y0+0.04,0.014])),
     runner:bring([2.25,1.68,0,0],w=>w.box('runner',[0,0.007,0],[0.62,0.012,2])),
     cloth:bring([da,db,dturn,0.7455],w=>{ w.box('checks',[0,0,0],[dw+0.012,0.002,dd+0.012]); for (const e of [-1,1]) { w.box('checks',[0,-0.07,e*(dd/2+0.007)],[dw+0.012,0.14,0.002]); w.box('checks',[e*(dw/2+0.007),-0.07,0],[0.002,0.14,dd+0.012]); } }),
@@ -485,13 +489,13 @@ export function buildFlat(heard) {
     glasses:bring([da,db,dturn,0.747],w=>glasses(w,[0.2,0,0.1])),
     // Over the back of the sofa and down to the floor, as steep as its cushions.
     blanket:bring([sa,sb,sturn,0],w=>{ w.box('tiger',[0,0.636,-0.207],[1.5,0.5,0.014],undefined,[-0.16,0,0]); w.box('fur',[0,0.879,-0.34],[1.5,0.014,0.2],undefined,[-0.16,0,0]); w.box('fur',[0,0.453,0.11],[1.5,0.014,0.68]); w.box('fur',[0,0.33,0.449],[1.5,0.25,0.014]); })
-  };
+  }, laying = createLaying(group,wares,cuts,{ ...s.materials,enamel:s.materials.cloth });
   s.build(group); group.name = 'flat 79'; const door = own.hang(group,[HOME.door+0.5,HOME.height,HOME.near-0.036],[HOME.door,HOME.height+1.045,HOME.near-0.004],[1,2.05]);
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
   // Until a switch is touched, a room with a window is lit only after dark, the others always. Whoever woke up at night finds them all off.
   const chosen = {}, dark = dusk => Math.max(0,Math.min(1,(dusk-0.25)/0.65)), wants = (room,dusk) => room in chosen ? +chosen[room] : sleeping ? 0 : LOOKS[room] ? dark(dusk) : 1; let evening = 0, sleeping = false;
   const isOn = room => wants(room,evening)>0.5;
-  return { root:group,door,bath,radio,tin:can,wares,isOn,flip(room) { chosen[room] = !isOn(room); },sleep() { for (const room in chosen) delete chosen[room]; },
+  return { root:group,door,bath,radio,laying,isOn,flip(room) { chosen[room] = !isOn(room); },sleep() { for (const room in chosen) delete chosen[room]; },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,asleep,day,time }) {
       evening = dusk; sleeping = asleep; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);

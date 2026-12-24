@@ -91,6 +91,14 @@ export function earshot({ x,z }) {
 }
 export const radioAt = (who,yaw) => who.x>place(ROOMS.living[0],0)[0] && !!seenAt([RADIO],who,yaw,1.3,0.75);
 
+// Where the goods of chapter 2 go (goods.js): the room, a, b and how near one has to be. One looks at the place, or stands right by it.
+const [tableA,tableB] = THINGS.dining;
+export const PLACES = { carpet:['living',ROOMS.living[0],3.76,2.4],tin_taken:['kitchen',0.1,3.17,1.6],thermos:['kitchen',WINDOWS[0]-0.42,DEEP,1.6],blanket:['living',THINGS.sofa[0],THINGS.sofa[1],2],cloth:['kitchen',tableA,tableB,1.6],runner:['hall',2.25,1.68,2],glasses:['kitchen',tableA,tableB,1.6] };
+export function reaches({ x,z },yaw,id) {
+  const [room,a,b,reach] = PLACES[id], [a0,a1,b0,b1] = ROOMS[room], [px,pz] = place(a,b), dx = px-x, dz = pz-z, far = Math.hypot(dx,dz), at = [x-HOME.left,HOME.near-z];
+  return at[0]>a0 && at[0]<a1 && at[1]>b0 && at[1]<b1 && far<reach && (far<0.8 || -(dx*Math.sin(yaw)+dz*Math.cos(yaw))/far>0.5);
+}
+
 export const bathAt = (who,yaw) => { const a = who.x-HOME.left, b = HOME.near-who.z; return a<ROOMS.bath[1] && b<ROOMS.bath[3] && a>0 && b>0 ? seenAt(BATHING,who,yaw,1.4,0.75) : null; };
 
 // Where the game begins: beside the bed, with the way to the front door ahead.

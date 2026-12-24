@@ -5,7 +5,7 @@ import { HOME } from './stair-plan.js';
 import { RADIO, earshot } from './flat-plan.js';
 import { STAIRS, CITY, FAILING } from './power.js';
 
-const FILES = ['title','rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut','pee','splatter','tap','flush','pipes','bell','yawn'];
+const FILES = ['title','rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut','pee','splatter','tap','flush','pipes','bell','yawn','ah'];
 // The loops repeat after so many seconds. Their files hold a little more on both ends, so an mp3 decoder may add silence without a gap.
 const LOOPS = { rain:18,gutter:13,street:48,children:42,waltz:40,title:64 }, PAD = 0.25;
 // Water that runs only when somebody lets it, and repeats too. Where it lands: the recording, how loud and how bright.
@@ -214,6 +214,14 @@ export function createSound(doors,failing) {
   const knock = awake(()=>{ for (const wait of [0,0.21,0.42]) once('thud',filter('lowpass',1700),{ long:0.35,loud:0.4,wait,rate:1.9,destination:steps }); });
   // A blow on a carpet, and the dust.
   const beat = awake(()=>{ once('thud',filter('lowpass',1100),{ long:0.6,loud:0.55,rate:1.15,destination:steps }); grains(0.5,[[0.02,0.012,0.6],[0.03,0.09,0.12]],filter('lowpass',3200),new GainNode(ctx,{ gain:0.22 })); });
+  // What was bought comes to its place (unpacking.js). Cloth runs off its roll for `long` seconds, and oilcloth crackles.
+  const unroll = awake((long,crisp)=>{ const n = Math.round(110*long); grains(long+0.2,Array.from({ length:n },(_,i)=>[long*i/n+0.01*Math.random(),crisp ? 0.002 : 0.014,(crisp ? 0.5*Math.random()**2 : 0.16)*Math.sin(Math.PI*(i+4)/(n+8))]),filter('highpass',crisp ? 1100 : 160),filter('lowpass',crisp ? 7500 : 1700),new GainNode(ctx,{ gain:0.4 })); });
+  // Then it lies there: a blow of cloth, or the ring of tin or glass, two notes, higher with each thing that is in its place, and the hero's sigh, never twice at the same pitch.
+  const RINGS = { tin:[[0,820],[0,1730],[0.07,840]],glass:[[0,2350],[0,4010],[0.12,2520],[0.12,4280]] }, NOTES = [523,587,659,784,880,1047,1175,1319,1568];
+  const settle = awake((what,nth)=>{
+    if (what==='cloth') beat(); else { once('thud',filter('lowpass',1500),{ long:0.3,loud:0.25,rate:1.9,destination:steps }); for (const [at,hz] of RINGS[what]) tone('sine',[[0,hz],[at+0.5,hz]],[[0,0],[at,0],[at+0.003,0.07],[at+0.12,0.02],[at+0.5,0]],out); }
+    chime([[0.25,NOTES[nth],0.7],[0.4,NOTES[nth+2],1]]); once('ah',filter('lowpass',7000),{ loud:0.5,wait:0.45,rate:[1,0.95,1.04,0.97,1.06,0.93,1.02][nth%7],destination:out });
+  });
   // A foot against a concrete wall. The second time somebody below answers on the heating pipe.
   const splash = awake(()=>{ once('splatter',filter('lowpass',2400),{ from:0.4,long:0.7,loud:0.9,rate:0.75,destination:steps }); once('thud',filter('lowpass',700),{ long:0.4,loud:0.5,rate:1.2,destination:steps }); });
   const kick = awake(()=>once('thud',filter('lowpass',900),{ long:0.6,loud:0.7,rate:0.95,destination:steps }));
@@ -309,7 +317,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,beat,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,beat,unroll,settle,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },

@@ -73,7 +73,7 @@ test('from every place in the queue the shop comes to its end, and nobody gets w
   for (let seed=1;seed<=400;seed++) {
     const p = player(seed*7919,second), set = p.set, place = 1+seed%19, step = (id,...more) => { wander(p,()=>set.has(id),4000); assert.ok(set.has(id),`${seed} ${id}: ${[...set]}`); more.forEach(m=>set.add(m)); };
     // What queue-game.js and shopping.js set: it is eight, the door is open and one goes in, and later one walks home.
-    wander(p,()=>set.has('ira_ahead') || set.has('ira_behind'),2000); for (const id of ['eight',...stockFor(place),'inside']) set.add(id); step('sugar','home'); step('chapter_two');
+    wander(p,()=>set.has('ira_ahead') || set.has('ira_behind'),2000); for (const id of ['eight',...stockFor(place),'inside']) set.add(id); step('sugar','home'); step('sugar_got');
     for (const id of ['written','served']) assert.ok(set.has(id),id); const things = bought(id=>set.has(id));
     assert.ok(things.every(g=>place<=g.until) && things.reduce((sum,g)=>sum-(places.flags.find(f=>f.id===g.id).lei ?? 0),0)<=30,`${place}: ${things.map(g=>g.name)}`); assert.ok(purse(places.flags,set)>=0); assert.equal(set.has('cabbage'),place>10); assert.ok(place>10 || things.length); for (const g of things) ends.add(g.id);
     const where = ['tin_tamara','tin_sold','tin_liuba'].filter(id=>set.has(id)); assert.ok(where.length<=1 && (!where.length || set.has('tin_taken')),String(where)); if (where[0]) ends.add(where[0]);
