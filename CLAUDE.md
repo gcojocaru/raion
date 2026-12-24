@@ -30,6 +30,7 @@ Run both `npm test` and `npm run check` before a pull request. Never measure spe
 - **November is not winter.** Mud and wet asphalt, no ice or frost, even where a script says so. It snows only once chapter 1 is over.
 - **Flat 79 stays bare.** Only what the player buys or is given appears there.
 - **Movement comes from recordings** of real people, not from tuning by eye. Judge it from the camera of the game.
+- **No text on black.** Every card, at the start of a chapter or between two parts of it, has a live `view` of the neighbourhood behind it, at the hour and in the weather of the story, with the text at the lower left like on the start screen. Pass the `view` to `through` (`main.js`), and keep what matters in the picture to the right of the text.
 - **Desktop only.** No layouts or checks for phones.
 - **No songs that belong to somebody** in the repository. They are streamed, or lie in `local/`, which git ignores.
 

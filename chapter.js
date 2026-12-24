@@ -1,10 +1,10 @@
-// The chapters in the order they are played. Each begins on its `day` at its `start`. Until its flag `done` is set it keeps its time of day and its weather,
+// The chapters in the order they are played. Each begins on its `day` at its `start`, after a card with a `view` of the neighbourhood behind it. Until its flag `done` is set it keeps its time of day and its weather,
 // and at the end come the report, headed by `end` and `sums`, and the `letter` home. One that is `soon` is only announced to players, and in one with `mud` the yard is soaked. One that begins `asleep` wakes the hero in bed with the lamps off (wake.js). `clock` is the hour on the wall when it begins. `idle` stands in the corner before the first errand, and `thinks` is what the hero thinks there, each once: on waking, when he sees the queue, once he is `in_line`, at `eight`, `inside` the shop, and at `home` with what he bought: a `carpet` on the wall, the tin on the `shelf` or anything else. `later` is what the hour and the weather become once a flag is set. Nothing in a letter is a lie, and nothing is quite true: the player was there. A line with an `if` needs that condition (talk.js).
 import { BEDSIDE } from './world/flat-plan.js';
 import { holds } from './talk.js';
 
 export const CHAPTERS = [
-  { done:'chapter_one',name:'Capitolul 1: Ograda',day:'Luni, 13 noiembrie',remark:'De luni tăți se lasă de ceva. Azi îi luni.',hour:'day',clock:9,weather:'overcast',start:BEDSIDE,
+  { done:'chapter_one',name:'Capitolul 1: Ograda',day:'Luni, 13 noiembrie',remark:'De luni tăți se lasă de ceva. Azi îi luni.',hour:'day',clock:9,weather:'overcast',start:BEDSIDE,view:{ eye:[-30,1.6,8],aim:[12,6,-20],fov:42 },
     end:'Sfîrșitul capitolului întîi',sums:'Nimeni n-a plecat. Vitalik pleacă luni.',letter:[
     { says:'Dragă mamă. Îs bine. Lucrez cu mașini.' },
     { says:'La poștă mă știu.' },
@@ -16,7 +16,7 @@ export const CHAPTERS = [
     { says:'Mă întrebi dacă-i mai bine. Scameica-i rece, da’-i a noastră.' },
     { says:'Mănînc. Al matale, știi tu cine.' }
   ] },
-  { done:'chapter_two',name:'Capitolul 2: Zahăru’',day:'Marți, 21 noiembrie',at:'cinci dimineața',remark:'Marți îs trei ceasuri rele. Atîta ține și rîndu’.',hour:'night',weather:'rain',mud:true,clock:5,later:[{ if:'eight',hour:'day' },{ if:'served',weather:'clear' }],asleep:true,start:BEDSIDE,idle:'Sună cineva la ușă.',
+  { done:'chapter_two',name:'Capitolul 2: Zahăru’',day:'Marți, 21 noiembrie',at:'cinci dimineața',remark:'Marți îs trei ceasuri rele. Atîta ține și rîndu’.',hour:'night',weather:'rain',mud:true,clock:5,later:[{ if:'eight',hour:'day' },{ if:'served',weather:'clear' }],asleep:true,start:BEDSIDE,view:{ eye:[-1,1.6,-8],aim:[2,5,-24],fov:45 },idle:'Sună cineva la ușă.',
     thinks:{ wake:'Cinci dimineața. Sună cineva. Ori s-a întîmplat ceva, ori îi tanti Liuba.',queue:'Îi cinci dimineața, plouă, magazinu’ îi închis, și tăt raionu’ stă la ușă. Undeva trebuie să aibă și un capăt.',
       in_line:'Al nouășpelea. Zahăru’ se termină la al patrulea. Am la ce mă gîndi pînă la opt.',eight:'Zece. Și eu îs al nouășpelea. Va să zică, n-am să intru cum am stat.',
       inside:'Înăuntru-i mai frig ca afară. De piramida ceea de varză de mare nu s-a atins nimeni, niciodată.',shelf:'Stă pe poliță. Amu am și eu ceva pe poliță.',

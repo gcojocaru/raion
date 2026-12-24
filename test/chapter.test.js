@@ -8,7 +8,8 @@ import { waking, YAWN, UP } from '../wake.js';
 
 test('every chapter ends on a flag of its own, and has a day, a weather that exists and a place to begin',()=>{
   assert.equal(new Set(CHAPTERS.map(c=>c.done)).size,CHAPTERS.length);
-  for (const { done,name,day,remark,end,sums,weather,start,letter } of CHAPTERS) {
+  for (const { done,name,day,remark,end,sums,weather,start,letter,view } of CHAPTERS) {
+    assert.ok([...view.eye,...view.aim,view.fov].length===7 && [...view.eye,...view.aim,view.fov].every(Number.isFinite),`${name} has a view behind its card`);
     assert.ok(places.flags.some(f=>f.id===done),done); assert.ok(WEATHERS.some(w=>w.kind===weather),name); assert.ok(name && day && remark && end && sums);
     for (const n of ['x','z','height','heading']) assert.ok(Number.isFinite(start[n]),`${name} ${n}`);
     for (const l of letter) for (const id of l.if?.split(/[|&]/) ?? []) assert.ok(places.flags.some(f=>f.id===id.replace('!','')),l.says);
