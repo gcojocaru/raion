@@ -111,5 +111,7 @@ export default {
   "me: Al nouășpelea. Zahăru’ se termină la al patrulea. Am la ce mă gîndi pînă la opt.": "gind-al-nouaspelea-zaharu-se-termina-la-al.mp3",
   "me: Înăuntru-i mai frig ca afară. De piramida ceea de varză de mare nu s-a atins nimeni, niciodată.": "gind-inauntru-i-mai-frig-ca-afara-de-piramid.mp3",
   "me: Covoru’ a nimerit drept pe urma celui vechi. Cine a stat aici nu știu, da’ măsura mi-a lăsat-o.": "gind-covoru-a-nimerit-drept-pe-urma-celui-ve.mp3",
-  "me: Un lucru nou în casă. Amu parcă nu mai sună a gol.": "gind-un-lucru-nou-in-casa-amu-parca-nu-mai-s.mp3"
+  "me: Un lucru nou în casă. Amu parcă nu mai sună a gol.": "gind-un-lucru-nou-in-casa-amu-parca-nu-mai-s.mp3",
+  "me: Ori scădea omu’, ori creștea casa.": "gind-ori-scadea-omu-ori-crestea-casa.mp3",
+  "me: Și la noi acasă îs pe toc. Numai că la noi urcă.": "gind-si-la-noi-acasa-is-pe-toc-numai-ca-la-n.mp3"
 };

@@ -9,7 +9,7 @@ import { fresh, rowsOf, titleOf } from '../report.js';
 import { offered } from '../talk.js';
 import { settled } from '../journal.js';
 import { pushOut } from '../world/solid.js';
-import { atDoor, POSTERS, BATHING, THINGS, RADIO, radioAt, switchAt, flatSolids, place, CLOCK, CALENDAR } from '../world/flat-plan.js';
+import { atDoor, POSTERS, BATHING, THINGS, RADIO, radioAt, PENCIL, pencilAt, switchAt, flatSolids, place, CLOCK, CALENDAR } from '../world/flat-plan.js';
 import { ENTRY, stairAt } from '../world/stair-plan.js';
 import { STAIRS } from '../world/power.js';
 
@@ -53,6 +53,11 @@ test('the radio is put on its table from the middle of the living room, and not 
   const [x,z] = place(3.7,1); assert.deepEqual(pushOut(flatSolids,x,z,0.28),[x,z]);
   assert.deepEqual([at(3.7,1),at(3.7,1,Math.PI),at(2.6,0.9),at(3.7,2.2)],[true,false,false,false]);
   const [a,b,w,d] = THINGS.table; assert.ok(Math.abs(RADIO.a-a)+0.15<w/2 && Math.abs(RADIO.b-b)+0.045<d/2);
+});
+
+test('the marks on the door frame are seen from the hall, and leave the light of the kitchen to who walks in',()=>{
+  const at = (a,b,to = PENCIL) => { const [x,z] = place(a,b), [px,pz] = place(to.a,to.b); assert.deepEqual(pushOut(flatSolids,x,z,0.28),[x,z]); return pencilAt({ x,z },Math.atan2(x-px,z-pz)); };
+  assert.deepEqual([at(2.3,2),at(2.4,2.2),at(2.3,2,{ a:2.3,b:0 }),at(3.3,2.2),at(2.3,3.3),at(2.25,2.4,{ a:2.8,b:3.15 })],[true,true,false,false,false,false]);
 });
 
 test('everything in the bathroom is reached from its middle, one at a time, and never from the hall',()=>{
