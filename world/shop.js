@@ -13,20 +13,13 @@ import { seeded } from './geom.js';
 import { FITTINGS } from './fittings.js';
 import { clutter, paper } from './shop-clutter.js';
 import { store, BULBLIGHT } from './shop-back.js';
+import { cat } from './cat.js';
 
 // A tin of condensed milk, blue and white and with a dent, standing on y. `Stock` may be of any place.
 export function tin(stock,[x,y,z],kind = 'enamel') {
   stock.add('tube',kind,[x,y+0.042,z],[0.075,0.08,0.075],'#e6e4da'); for (const up of [0.018,0.066]) stock.add('tube',kind,[x,y+up,z],[0.0765,0.016,0.0765],'#2456a6');
   for (const up of [0.002,0.083]) stock.add('tube','metal',[x,y+up,z],[0.079,0.004,0.079],'#a9a9a2');
 }
-// A curled up cat, asleep: the back, the haunch, the head on its paws and the tail around it all.
-function cat(stock,[x,y,z]) {
-  const fur = '#6b655c', dark = '#4b4640', lump = (at,size,tone = fur,turn) => stock.add('ball','fur',[x+at[0],y+at[1],z+at[2]],size,tone,turn);
-  lump([0,0.07,0],[0.3,0.19,0.36]); lump([0.03,0.085,-0.08],[0.24,0.19,0.2]); lump([-0.09,0.06,0.11],[0.15,0.115,0.13]); lump([-0.13,0.022,0.03],[0.07,0.045,0.13],'#cfc9bd'); lump([-0.15,0.05,0.115],[0.055,0.045,0.06],'#cfc9bd');
-  for (const e of [-1,1]) stock.add('ear','fur',[x-0.08,y+0.132,z+0.112+0.04*e],[0.035,0.06,0.05],dark,[0.35*e,0,0.12]);
-  for (let i=0;i<9;i++) { const a = -2.6+0.24*i; lump([0.155*Math.cos(a)-0.01,0.024,0.185*Math.sin(a)],[0.055,0.045,0.055],i%2 ? dark : fur); }
-}
-
 export function buildShop(bag) {
   const { left:L,right:R,far:F,near:N,height:Y,tall:H } = ROOM, root = new THREE.Group(); root.name = 'shop'; root.visible = false;
   const inside = options => surface({ indoor:true,...options }), both = name => ({ map:name+'.jpg',normal:name+'_nor.jpg' });
@@ -53,7 +46,7 @@ export function buildShop(bag) {
     lamp:{ rough:0.4,age:'glow = vec3(1.0,0.74,0.42)*6.0;' }
   };
   // The same paint twice: in the store the light of its own bulb is added (shop-back.js).
-  const painted = more => new Stock(Object.fromEntries(Object.entries(looks).map(([name,look])=>[name,inside({ ...look,age:(look.age ?? '')+more })])),{ ...FITTINGS,...DOORWAY,ear:()=>new THREE.ConeGeometry(0.5,1,4) });
+  const painted = more => new Stock(Object.fromEntries(Object.entries(looks).map(([name,look])=>[name,inside({ ...look,age:(look.age ?? '')+more })])),{ ...FITTINGS,...DOORWAY });
   const stock = painted(''), back = painted(BULBLIGHT), midZ = (F+N)/2, midX = (L+R)/2, white = '#d9d3c3'; stock.materials.clear.userData.noShadow = true;
   stock.at(0,0,0,Y);
   // The room.
@@ -91,7 +84,7 @@ export function buildShop(bag) {
   for (let n=5,y=desktop;n>0;n--,y+=0.09) for (let i=0;i<n;i++) for (let j=0;j<n;j++) stock.add('tube','can',[cx+0.104*(i-(n-1)/2),y+0.045,14.1+0.104*(j-(n-1)/2)],[0.1,0.088,0.1]);
   for (const [y,...at] of [[0.865,12.45,13.1,13.75,14.3,14.9],[1.365,12.45,13.1]]) for (const z of at) for (let i=0;i<2;i++) stock.add('tube','can',[SHELF.x-0.05,y+0.045,z+0.12*i],[0.1,0.088,0.1]);
   const sz = 18.55; stock.box('enamel',[cx+0.02,desktop+0.07,sz],[0.36,0.14,0.42],'#cfd3cf'); stock.box('metal',[cx-0.02,desktop+0.17,sz],[0.4,0.02,0.44],'#b5b5ae'); stock.box('enamel',[cx+0.24,desktop+0.3,sz],[0.07,0.6,0.32],'#cfd3cf'); stock.add('tube','enamel',[cx+0.2,desktop+0.44,sz],[0.26,0.012,0.26],'#f1efe6',[0,0,Math.PI/2]); stock.box('metal',[cx+0.19,desktop+0.48,sz],[0.004,0.1,0.006],'#a3271c');
-  cat(stock,[cx-0.02,desktop+0.18,sz]);
+  root.add(cat([cx-0.02,Y+desktop+0.18,sz]));
   const az = 16.55, frame = '#6a3d22'; for (const s of [-1,1]) { stock.box('wood',[cx,desktop+0.012,az+s*0.17],[0.26,0.024,0.018],frame); stock.box('wood',[cx+s*0.13,desktop+0.012,az],[0.018,0.024,0.35],frame); }
   for (let r=0;r<7;r++) { const x = cx-0.105+0.035*r; stock.bar('metal',[x,desktop+0.016,az-0.17],[x,desktop+0.016,az+0.17],0.003,'#a9a9a2'); for (let b=0;b<10;b++) stock.add('ball','wood',[x,desktop+0.018,az-0.15+0.017*b+(b>=(r*3+4)%9 ? 0.13 : 0)],[0.028,0.024,0.014],b===4 || b===5 ? '#2a1c14' : '#c08a4c'); }
   stock.box('enamel',[cx-0.03,desktop+0.008,17.85],[0.21,0.016,0.3],'#2d3a5a',[0,0.25,0]); stock.box('white',[cx-0.03,desktop+0.018,17.85],[0.2,0.006,0.29],'#e8e1cc',[0,0.25,0]);

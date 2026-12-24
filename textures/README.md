@@ -1,8 +1,11 @@
 # Textures
 
-All photos but the posters are from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) and released under
+All photos but the posters and the cat are from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) and released under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain), shrunk to 512 × 512 px, or up to 2048 px for
 the hero's flat, where one stands close to them. `_nor` files are the matching normal maps.
+
+`cat.webp` is the coat of the cat in the shop, and its body is in `world/cat-data.js`. Both come from [Sleeping Cat Scan 3d](https://sketchfab.com/3d-models/sleeping-cat-scan-3d-fde417a3962547d9a15e71f55c1b90d8) by
+[mustafasahinfb](https://sketchfab.com/mustafasahinfb), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: cut out of its cushion and closed below, smoothed, thinned out to 20,000 triangles, and the blue of the cushion taken out of the fur.
 
 | File | Asset |
 |---|---|
