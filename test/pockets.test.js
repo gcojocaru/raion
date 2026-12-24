@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
 import { checkPlaces } from '../tools/places-file.mjs';
-import { pockets, purse, affords, lei, nameOf } from '../pockets.js';
+import { existsSync } from 'node:fs';
+import { pockets, purse, affords, lei, nameOf, DRAWN } from '../pockets.js';
 import { offered } from '../talk.js';
 import { fresh, rowsOf } from '../report.js';
 
@@ -14,6 +15,8 @@ test('a thing stays in the pockets until it is handed on, whatever came first',(
   assert.deepEqual([carried('key_wanted'),carried('key_found'),carried('key_found','key_back'),carried('seeds'),carried('radio'),carried('radio','radio_home'),carried('clothes'),carried('clothes','clothes_home')],[0,1,0,1,1,0,1,0]);
   assert.deepEqual(['Gumă','Cliuciu’ de 13. Șters. De dus.'].map(nameOf),[['Gumă'],['Cliuciu’ de 13','Șters. De dus.']]);
 });
+
+test('every thing one can carry has a picture of its own',()=>{ for (const f of places.flags.filter(f=>f.gives)) assert.ok(existsSync(new URL(`../textures/pockets/${DRAWN[f.id]}.svg`,import.meta.url)),f.id); });
 
 test('money is what came in without what was spent, and nobody can spend more than that',()=>{
   assert.deepEqual([after(),after('work'),after('work','gum')].map(set=>purse(flags,set)),[0,20,5]);

@@ -68,7 +68,7 @@ export function createFolk(scene,solids,story,yard) {
   function send(one) {
     const { person,at } = one, { way = [] } = person, leaves = inShop(at) && !inShop(person); if (leaves) Object.assign(at,{ x:DOOR.x,z:DOOR.z }); at.leg = 0;
     one.runs = delta => {
-      const there = headFor(at,delta,[...way,person],{ pace:way.length ? JOG : paceOf(one),solids:inShop(at) ? shopSolids : solids.filter(s=>s!==one.solid),yard }); at.height = stairAt(at.x,at.z,at.height).height;
+      const there = headFor(at,delta,[...way,person],{ pace:way.length && !person.slowly ? JOG : paceOf(one),solids:inShop(at) ? shopSolids : solids.filter(s=>s!==one.solid),yard }); at.height = stairAt(at.x,at.z,at.height).height;
       if (there) { delete at.leg; one.runs = undefined; }
     };
   }

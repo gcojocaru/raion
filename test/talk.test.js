@@ -2,16 +2,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
-import { holds, leads, lineAt, offered, opening } from '../talk.js';
+import { goesOn, holds, leads, lineAt, offered, opening } from '../talk.js';
+import { affords, purse } from '../pockets.js';
 import { finished, settled } from '../journal.js';
 import { CHAPTERS, flagsOf, peopleOf } from '../chapter.js';
-import { GOODS, allowed, bought, full, stockFor } from '../world/goods.js';
+import { GOODS, bought, stockFor } from '../world/goods.js';
 
 const [first,second] = CHAPTERS, people = peopleOf(first,places.people);
 function player(seed,chapter = first) {
   const flags = flagsOf(chapter,places.flags), people = peopleOf(chapter,places.people).filter(p=>p.talk);
   const random = () => (seed = seed*16807%2147483647)/2147483647, set = new Set(), told = new Set(), began = [], twice = [];
-  const story = { has:id=>set.has(id),heard:(person,line)=>told.has(person+':'+line),over:id=>settled(flags,set,id),affords:()=>true };
+  const story = { has:id=>set.has(id),heard:(person,line)=>told.has(person+':'+line),over:id=>settled(flags,set,id),affords:id=>chapter===first || affords(flags,set,id) };
   const here = () => people.filter(p=>holds(p.if,story));
   // One talk, with any replies. Now and then the player walks away in the middle.
   function meet(person) {
@@ -20,10 +21,12 @@ function player(seed,chapter = first) {
     // A line with a `to` goes on by itself, and back at one that was said in this talk only its replies come again, as in talk.js.
     const been = new Set();
     while (line) {
-      const key = person.id+':'+line.id; if (told.has(key)) twice.push(key); told.add(key); been.add(line); const next = line.to && lineAt(person.talk,line.to); if (next && !been.has(next)) { line = next; continue; }
+      const key = person.id+':'+line.id; if (told.has(key)) twice.push(key); told.add(key); been.add(line); const next = goesOn(person.talk,line,story); if (next && !been.has(next)) { line = next; continue; }
       const open = offered(next || line,story,person); if (!open.length || random()<0.05) break;
-      const reply = open[Math.floor(random()*open.length)]; if (reply.set) set.add(reply.set); if (full(id=>set.has(id))) set.add('enough'); line = lineAt(person.talk,reply.to);
+      const reply = open[Math.floor(random()*open.length)]; if (reply.set) set.add(reply.set); line = lineAt(person.talk,reply.to);
     }
+    // Vasile pays before one gets to the counter (shopping.js).
+    if (set.has('written')) set.add('paid');
     return true;
   }
   // What the player does at home, and main.js by itself.
@@ -65,18 +68,20 @@ test('in chapter 2 every order leads from tanti Liuba to the end of the queue, a
   assert.equal(ends.size,2);
 });
 
-test('from every place in the queue the shop comes to its end, and nobody gets more than their place allows, or what is sold already',()=>{
+test('from every place in the queue the shop comes to its end, and nobody gets what is sold already or what they cannot pay',()=>{
   const ends = new Set();
   for (let seed=1;seed<=400;seed++) {
     const p = player(seed*7919,second), set = p.set, place = 1+seed%19, step = (id,...more) => { wander(p,()=>set.has(id),4000); assert.ok(set.has(id),`${seed} ${id}: ${[...set]}`); more.forEach(m=>set.add(m)); };
     // What queue-game.js and shopping.js set: it is eight, the door is open and one goes in, and later one walks home.
     wander(p,()=>set.has('ira_ahead') || set.has('ira_behind'),2000); for (const id of ['eight',...stockFor(place),'inside']) set.add(id); step('sugar','home'); step('chapter_two');
     for (const id of ['written','served']) assert.ok(set.has(id),id); const things = bought(id=>set.has(id));
-    assert.ok(things.length<=allowed(place) && things.every(g=>place<=g.until),`${place}: ${things.map(g=>g.name)}`); assert.equal(set.has('cabbage'),place>10); assert.ok(place>10 || things.length); for (const g of things) ends.add(g.id);
+    assert.ok(things.every(g=>place<=g.until) && things.reduce((sum,g)=>sum-(places.flags.find(f=>f.id===g.id).lei ?? 0),0)<=30,`${place}: ${things.map(g=>g.name)}`); assert.ok(purse(places.flags,set)>=0); assert.equal(set.has('cabbage'),place>10); assert.ok(place>10 || things.length); for (const g of things) ends.add(g.id);
     const where = ['tin_tamara','tin_sold','tin_liuba'].filter(id=>set.has(id)); assert.ok(where.length<=1 && (!where.length || set.has('tin_taken')),String(where)); if (where[0]) ends.add(where[0]);
     assert.deepEqual(again(p),[],String(seed));
   }
   assert.equal(ends.size,GOODS.length+3,[...ends].join());
+  // Only the sugar is paid from the handkerchief.
+  for (const g of GOODS) assert.equal(places.flags.find(f=>f.id===g.id).lei<0,g.id!=='kilo',g.id);
 });
 
 test('while there is still something to do, whoever it depends on can be talked to',()=>{
@@ -98,4 +103,9 @@ test('a line passes on to its next only once it was heard, past those that do no
   // Without a next line somebody repeats themselves, and a reply that still leads somewhere keeps the last one open.
   assert.equal(at([line('1')]),'1'); assert.equal(at([line('1',{ next:'3' }),line('3',{ replies:[{ says:'',to:'4' }] }),line('4',{ replies:[{ says:'',set:'g' }] })]),'3');
   assert.ok(at([line('1',{ next:'2' }),line('2',{ next:'1' })]));
+});
+
+test('a line that comes by itself passes on to the next one while it does not fit',()=>{
+  const talk = [{ id:'1',to:'2' },{ id:'2',if:'f',next:'3' },{ id:'3' }], id = (...set) => goesOn(talk,talk[0],{ has:f=>set.includes(f) }).id;
+  assert.deepEqual([id(),id('f'),goesOn(talk,talk[2],{ has:()=>true })],['3','2',undefined]);
 });

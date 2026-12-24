@@ -21,7 +21,7 @@ const ELSEWHERE = [-82,2,26];
 // How loud everything is in this air, 0 to 1, and how many times a minute each bird calls. `gust` is how far the trees lean right now, `asleep` how many people sleep.
 export function mixOf({ rain,snow,storm },dusk,gust,asleep = 0) {
   const day = 1-dusk, dry = Math.max(0,1-rain*1.6), hush = 1-0.55*snow;
-  return { rain:rain**0.9,gutter:rain,street:(0.5-0.18*dusk)*hush*(1-0.35*rain)*(1-0.6*asleep),children:0.55*day*dry*(1-storm)*hush*Math.max(0,1-2*asleep),wind:0.5*gust**1.3,leaves:0.2*gust**1.8*(1-0.75*snow)*(1-0.4*rain),
+  return { rain:0.5*rain**0.9,gutter:0.6*rain,street:(0.5-0.18*dusk)*hush*(1-0.35*rain)*(1-0.6*asleep),children:0.55*day*dry*(1-storm)*hush*Math.max(0,1-2*asleep),wind:0.5*gust**1.3,leaves:0.2*gust**1.8*(1-0.75*snow)*(1-0.4*rain),
     // Snow lies on the ground like felt.
     dull:snow ? 9000*(1-0.8*snow) : 9000,crow:4*day*(1-0.75*rain)*(1-storm),sparrow:5*day*dry*(1-0.6*snow),pigeon:1.5*day*dry*(1-snow) };
 }
@@ -62,7 +62,7 @@ export const picked = ({ error,paused,readyState },sought,silent) => sought<1.4 
 
 export function createSound(doors,failing) {
   const spots = doors.map(([x,z])=>[x,1.6,z]), between = ([a,b]) => a+(b-a)*Math.random(), any = list => list[Math.floor(Math.random()*list.length)];
-  let on = true, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road, aerial, whistle, sweep, through, direct, around, dial = null, sought = 0, silent = 0, playing = null; const tape = {}, places = {};
+  let on = true, paused = false, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road, aerial, whistle, sweep, through, direct, around, dial = null, sought = 0, silent = 0, playing = null; const tape = {}, places = {};
   const ease = (param,value,slow = 0.25) => param.setTargetAtTime(value,ctx.currentTime,slow);
   const filter = (type,frequency,Q = 0.7) => new BiquadFilterNode(ctx,{ type,frequency,Q });
   const place = ([x,y,z],near) => new PannerNode(ctx,{ panningModel:'HRTF',distanceModel:'inverse',refDistance:near,positionX:x,positionY:y,positionZ:z });
@@ -209,9 +209,8 @@ export function createSound(doors,failing) {
   const key = awake(()=>one('key',filter('lowpass',12000),0.4,1,steps)), hinge = awake(()=>one('hinge',filter('lowpass',9000),0.32,1,steps)), shut = awake(padded=>one('shut',filter('lowpass',padded ? 2600 : 10000),0.6,1,steps));
   // Knuckles on a padded door.
   const yawn = awake(()=>once('yawn',filter('lowpass',7000),{ loud:0.5,destination:out }));
-  // The clock, higher and lower in turn, and somebody coughs on the stairs.
+  // The clock, higher and lower in turn.
   const tick = awake((at,low)=>grains(0.06,[[0,0.0011,0.9],[0.004,0.004,0.35]],new BiquadFilterNode(ctx,{ type:'peaking',frequency:low ? 2100 : 2700,Q:4,gain:14 }),filter('lowpass',6000),new GainNode(ctx,{ gain:0.09 }),place(at,1)));
-  const cough = awake(at=>one('cough',place(at,5),0.6,1,steps));
   const knock = awake(()=>{ for (const wait of [0,0.21,0.42]) once('thud',filter('lowpass',1700),{ long:0.35,loud:0.4,wait,rate:1.9,destination:steps }); });
   // A blow on a carpet, and the dust.
   const beat = awake(()=>{ once('thud',filter('lowpass',1100),{ long:0.6,loud:0.55,rate:1.15,destination:steps }); grains(0.5,[[0.02,0.012,0.6],[0.03,0.09,0.12]],filter('lowpass',3200),new GainNode(ctx,{ gain:0.22 })); });
@@ -306,12 +305,14 @@ export function createSound(doors,failing) {
     if (stream) { aerial.src = stream; aerial.play().catch(()=>{}); } else { aerial.removeAttribute('src'); aerial.load(); }
   }
   function detune() { tune(); dial = playing = null; }
-  function wake() { if (!on || document.hidden) return; if (!ctx) build(); if (ctx.state!=='running') ctx.resume(); }
+  function wake() { if (!on || paused || document.hidden) return; if (!ctx) build(); if (ctx.state!=='running') ctx.resume(); }
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,cough,bark,knock,beat,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,beat,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
+    // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
+    pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
     step(delta,{ camera,title,talking,cover = 0,home = false,radio = null,air,dusk,asleep,gust,strikes,trolley,power }) {

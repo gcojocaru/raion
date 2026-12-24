@@ -18,7 +18,7 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
   // The old walk with their feet apart, their knees and elbows a little bent, and swing neither arms nor hips much. Whoever sneaks has their feet further apart still: [metres, how much].
   gait.wide = sneak ? [0.12,creep] : [0.08*hips,0.8*age*walk];
   if (age && walk) for (const name of ['left','right']) { const step = gait[name], much = age*walk; step.arm += (0.12-step.arm)*0.65*much; step.elbow += 0.35*much; step.armSpread += (name==='left' ? -1 : 1)*0.08*much; }
-  const { blend } = gait, part = carried(act?.to ?? act) || act?.balance!==undefined ? 1 : still, play = act && part ? perform(skirt && /^squat/.test(act) ? 'stand' : act,seconds,sex) : { busy:0,lean:0,yaw:0,pitch:0 }, low = !speed && play.low, up = low ? 1-(low.part ?? 1) : 1;
+  const { blend } = gait, part = carried(act?.to ?? act) ? 1 : still, play = act && part ? perform(skirt && /^squat/.test(act) ? 'stand' : act,seconds,sex) : { busy:0,lean:0,yaw:0,pitch:0 }, low = !speed && play.low, up = low ? 1-(low.part ?? 1) : 1;
   // Whoever sets off lets go of what they did little by little.
   for (const key of ['busy','lean','yaw','pitch']) play[key] *= still;
   for (const [name,side] of [['left',-1],['right',1]]) {
@@ -28,7 +28,7 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
   // The old stoop, and hold their head up again to see.
   const stoop = age*(1-gait.run)*(low ? 0.3 : 1); for (const name of ['left','right']) gait[name].shoulderY += 0.012*stoop;
   // Whoever waits shifts their weight as recorded, over feet that stay where they are (`feet`, see tread.js).
-  const waits = act && !low && act.beat===undefined && act.swing===undefined && act.balance===undefined ? still : 0, wait = key => waits*waited(key,seconds);
+  const waits = act && !low && act.beat===undefined && act.swing===undefined ? still : 0, wait = key => waits*waited(key,seconds);
   if (waits) standOn(gait,Object.fromEntries(['sway','ahead','drop','pelvis','tilt'].map(key=>[key,waited(key,seconds)])),feet ?? homes(seconds),hips,waits);
   if (low) foldLegs(gait,low.hip ?? low.seat/scale,low.foot,skirt ? -0.1 : low.open,low);
   const [toward,mind,raise = 0] = heed ?? [0,0], care = mind*(1-play.busy);

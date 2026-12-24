@@ -62,10 +62,8 @@ const mix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
 // What follows something outside instead of a clock. All parts go from 0 to 1, `on` is how far they are into it.
 // On a swing: `swing` is 1 at full speed ahead and 0 at full speed back, `high` how wide it goes. The legs reach out and fold again.
 // With a carpet: `beat` is 0 with the arm back and 1 on the carpet.
-// On one leg: the arms go out, and against the way he tips over (`balance`, -1 back to 1 forward).
-function along({ swing,high,beat,balance,on },pose) {
+function along({ swing,high,beat,on },pose) {
   const play = { busy:on,lean:0,yaw:0,pitch:0 }, rest = pose('rest');
-  if (balance!==undefined) { for (const [arm,s] of [['right',1],['left',-1]]) play[arm] = mix(rest,[0.15-0.9*balance,0,1.15+0.3*s*balance,0.4,0,0,0,0.05],on); return play; }
   if (beat!==undefined) { play.right = mix(rest,mix(pose('raise'),pose('hit'),beat),on); play.turn = on*(-0.3+0.5*beat); play.lean = -0.1*on*beat; return play; }
   const at = (low,back,front) => low+high*(back+(front-back)*swing-low);
   play.right = play.left = mix(rest,mix(pose('chainBack'),pose('chainFront'),at(0.3,0,1)),on);

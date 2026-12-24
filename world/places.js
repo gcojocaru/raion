@@ -156,7 +156,7 @@ export default {
       "id": "sugar_wanted",
       "name": "Liuba wants sugar",
       "quest": "Zahăru’ lu’ tanti Liuba",
-      "note": "Tanti Liuba vrea zahăr pentru baba neagră. La opt deschid. Marfă-i pentru zece oameni: cine-i mai în față alege mai mult.",
+      "note": "De mers la magazin și de găsit capătu’ rîndului. Tanti Liuba vrea zahăr pentru baba neagră, da’ marfă-i numai pentru zece oameni.",
       "gives": "Batista lu’ tanti Liuba. Cu bani și cu nod.",
       "chapter": 2
     },
@@ -207,8 +207,14 @@ export default {
       "chapter": 2
     },
     {
+      "id": "paid",
+      "name": "Vasile has paid for his key",
+      "lei": 30,
+      "chapter": 2
+    },
+    {
       "id": "left_carpet",
-      "name": "Still there at eight, up to place 2: Covor (sets itself)",
+      "name": "Still there at eight, for the first only: Covor (sets itself)",
       "chapter": 2
     },
     {
@@ -222,18 +228,8 @@ export default {
       "chapter": 2
     },
     {
-      "id": "left_coffee",
-      "name": "Still there at eight, up to place 5: Cofe (sets itself)",
-      "chapter": 2
-    },
-    {
       "id": "left_thermos",
       "name": "Still there at eight, up to place 5: Termos (sets itself)",
-      "chapter": 2
-    },
-    {
-      "id": "left_legs",
-      "name": "Still there at eight, up to place 6: Picioarele lu’ Bush (sets itself)",
       "chapter": 2
     },
     {
@@ -252,20 +248,16 @@ export default {
       "chapter": 2
     },
     {
-      "id": "left_oil",
-      "name": "Still there at eight, up to place 9: Oloi (sets itself)",
-      "chapter": 2
-    },
-    {
-      "id": "left_pasta",
-      "name": "Still there at eight, up to place 10: Macaroane (sets itself)",
+      "id": "left_glasses",
+      "name": "Still there at eight, up to place 10: Două pahare (sets itself)",
       "chapter": 2
     },
     {
       "id": "carpet",
       "name": "Bought the carpet",
       "gives": "Covor de la Ungheni. Locu’ lui îi pe perete, la 79.",
-      "chapter": 2
+      "chapter": 2,
+      "lei": -25
     },
     {
       "id": "kilo",
@@ -274,62 +266,44 @@ export default {
       "chapter": 2
     },
     {
-      "id": "coffee",
-      "name": "Bought coffee",
-      "gives": "Cofe. Din ce-i făcut, nu scrie.",
-      "chapter": 2
-    },
-    {
       "id": "thermos",
       "name": "Bought the thermos",
       "gives": "Termos chinezesc. Locu’ lui îi la geam, la bucătărie.",
-      "chapter": 2
-    },
-    {
-      "id": "legs",
-      "name": "Bought chicken legs",
-      "gives": "Picioarele lu’ Bush. Din America, cu iașcicu’.",
-      "chapter": 2
+      "chapter": 2,
+      "lei": -12
     },
     {
       "id": "blanket",
       "name": "Bought the throw with the tiger",
       "gives": "Pled cu tigru. Locu’ lui îi pe divan, în zal.",
-      "chapter": 2
+      "chapter": 2,
+      "lei": -15
     },
     {
       "id": "cloth",
       "name": "Bought the oilcloth",
       "gives": "Cleioncă. Locu’ ei îi pe masa din bucătărie.",
-      "chapter": 2
+      "chapter": 2,
+      "lei": -6
     },
     {
       "id": "runner",
       "name": "Bought the runner",
       "gives": "Dorojcă. Doi metri. Locu’ ei îi în coridor.",
-      "chapter": 2
+      "chapter": 2,
+      "lei": -8
     },
     {
-      "id": "oil",
-      "name": "Bought oil",
-      "gives": "Oloi. Cu butîlcă.",
-      "chapter": 2
-    },
-    {
-      "id": "pasta",
-      "name": "Bought macaroni",
-      "gives": "Macaroane. De fiert un ceas, și încă un ceas.",
+      "id": "glasses",
+      "name": "Bought two tea glasses",
+      "gives": "Două pahare de ceai. Locu’ lor îi pe masa din bucătărie.",
+      "lei": -2,
       "chapter": 2
     },
     {
       "id": "cabbage",
       "name": "Bought seaweed, because nothing else was left",
       "gives": "Varză de mare. Prima din optzeci și doi.",
-      "chapter": 2
-    },
-    {
-      "id": "enough",
-      "name": "Has taken all that his place allows (sets itself)",
       "chapter": 2
     },
     {
@@ -351,7 +325,8 @@ export default {
       "id": "tin_taken",
       "name": "Bought the tin",
       "gives": "Zgușoncă. Lovită. Una la tăt raionu’.",
-      "chapter": 2
+      "chapter": 2,
+      "lei": -1
     },
     {
       "id": "tin_tamara",
@@ -4636,7 +4611,7 @@ export default {
       "z": -31.6,
       "turn": 0,
       "height": 5.1,
-      "if": "!sugar_wanted",
+      "if": "!in_line",
       "look": {
         "body": "female",
         "bodyHair": "smooth",
@@ -4835,6 +4810,13 @@ export default {
           ],
           "tone": "matter-of-fact",
           "sound": "tanti-liuba-ajunge-la-zece-oameni-da-in-raion-is-t.mp3"
+        },
+        {
+          "id": "L11",
+          "says": "Hai, mai iute, puiule! Cît îți legi șireturile, trei oameni s-au pus la rînd.",
+          "replies": [],
+          "tone": "whispering, hurrying him, tender",
+          "sound": "tanti-liuba-hai-mai-iute-puiule-cit-iti-legi.mp3"
         }
       ],
       "act": "cross",
@@ -5273,7 +5255,7 @@ export default {
         },
         {
           "id": "G2",
-          "says": "Primu’ ia cinci lucruri. Al zecelea ia unu’. Al unșpelea ia aer. Vot așa-i scris.",
+          "says": "Al unșpelea ia aer. Vot așa-i scris.",
           "replies": [
             {
               "says": "Și după cine mă pun?",
@@ -5284,7 +5266,7 @@ export default {
           ],
           "next": "A12",
           "tone": "stern, reading out a rule",
-          "sound": "mos-grigore-primu-ia-cinci-lucruri-al-zecelea-ia-u.mp3"
+          "sound": "mos-grigore-al-unspelea-ia-aer-vot-asa-i-scris.mp3"
         },
         {
           "id": "A12",
@@ -5911,6 +5893,21 @@ export default {
           "replies": [],
           "tone": "grumbling, out of breath",
           "sound": "badia-vasile-eu-nu-fug-eu-ma-grabesc.mp3"
+        },
+        {
+          "id": "Va3",
+          "says": "Na, treizeci de lei. Pentru cliuciu’. Da’ să iei ceva pentru casă.",
+          "if": "written&!paid&!served",
+          "replies": [
+            {
+              "says": "Mersi.",
+              "set": "paid",
+              "tone": "warm",
+              "sound": "player-mersi.mp3"
+            }
+          ],
+          "tone": "grumbling, generous",
+          "sound": "badia-vasile-na-treizeci-de-lei-pentru-cliuciu.mp3"
         }
       ]
     },
@@ -6292,53 +6289,53 @@ export default {
       "talk": [
         {
           "id": "C1",
-          "says": "Primu’. Nu, alege. Cinci lucruri.",
+          "says": "Primu’. Nu, alege.",
           "replies": [],
           "if": "written&!served&tin",
           "to": "P",
           "next": "P",
           "tone": "stern, almost respectful",
-          "sound": "iurii-primu-nu-alege-cinci-lucruri.mp3"
+          "sound": "iurii-primu-nu-alege.mp3"
         },
         {
           "id": "C2",
-          "says": "Operativ. Patru lucruri.",
+          "says": "Operativ.",
           "replies": [],
           "if": "written&!served&left_tin&!tin",
           "to": "P",
           "next": "P",
           "tone": "gruff, impressed",
-          "sound": "iurii-operativ-patru-lucruri.mp3"
+          "sound": "iurii-operativ.mp3"
         },
         {
           "id": "C3",
-          "says": "Ce-a fost mai bun s-a dus. Trei lucruri.",
+          "says": "Ce-a fost mai bun s-a dus.",
           "replies": [],
-          "if": "written&!served&left_legs&!left_tin",
+          "if": "written&!served&left_blanket&!left_tin",
           "to": "P",
           "next": "P",
           "tone": "gruff, brisk",
-          "sound": "iurii-ce-a-fost-mai-bun-s-a-dus-trei-lucruri.mp3"
+          "sound": "iurii-ce-a-fost-mai-bun-s-a-dus.mp3"
         },
         {
           "id": "C4",
-          "says": "Zahăr a fost. Amu numai miroase. Două lucruri.",
+          "says": "Zahăr a fost. Amu numai miroase.",
           "replies": [],
-          "if": "written&!served&left_runner&!left_legs",
+          "if": "written&!served&left_runner&!left_blanket",
           "to": "P",
           "next": "P",
           "tone": "dry",
-          "sound": "iurii-zahar-a-fost-amu-numai-miroase-doua-lu.mp3"
+          "sound": "iurii-zahar-a-fost-amu-numai-miroase.mp3"
         },
         {
           "id": "C5",
-          "says": "Ce vezi, asta-i. Unu’, și davai.",
+          "says": "Ce vezi, asta-i.",
           "replies": [],
-          "if": "written&!served&left_pasta&!left_runner",
+          "if": "written&!served&left_glasses&!left_runner",
           "to": "P",
           "next": "P",
           "tone": "tired",
-          "sound": "iurii-ce-vezi-asta-i-unu-si-davai.mp3"
+          "sound": "iurii-ce-vezi-asta-i.mp3"
         },
         {
           "id": "C6",
@@ -6358,7 +6355,7 @@ export default {
               "sound": "player-atunci-o-varza.mp3"
             }
           ],
-          "if": "written&!served&!left_pasta",
+          "if": "written&!served&!left_glasses",
           "next": "C7",
           "tone": "bored, not looking up",
           "sound": "iurii-varza-de-mare.mp3"
@@ -6397,125 +6394,80 @@ export default {
           "says": "Ce-ți dau?",
           "replies": [
             {
-              "says": "Ceva de mîncare.",
-              "to": "PF",
-              "if": "!enough",
-              "sound": "player-ceva-de-mincare.mp3"
-            },
-            {
               "says": "Ceva pentru casă.",
               "to": "PH",
-              "if": "left_runner&!enough",
               "sound": "player-ceva-pentru-casa.mp3"
-            },
-            {
-              "says": "Tăt. Cît îi?",
-              "to": "V1",
-              "if": "carpet|tin_taken|kilo|coffee|thermos|legs|blanket|cloth|runner|oil|pasta",
-              "sound": "player-tat-cit-ii.mp3"
             }
           ],
           "tone": "gruff, brisk",
           "sound": "iurii-ce-ti-dau.mp3"
         },
         {
-          "id": "PF",
-          "says": "De mîncare? Uite, ce vezi.",
+          "id": "PH",
+          "says": "Pentru casă? Da’ ce, amu ai și casă?",
           "replies": [
+            {
+              "says": "Tăt. Cît îi?",
+              "to": "V1",
+              "if": "carpet|tin_taken|kilo|thermos|blanket|runner|cloth|glasses",
+              "sound": "player-tat-cit-ii.mp3"
+            },
+            {
+              "says": "Covoru’.",
+              "to": "T_carpet",
+              "set": "carpet",
+              "if": "left_carpet",
+              "sound": "player-covoru.mp3"
+            },
             {
               "says": "Zgușoncă.",
               "to": "T_tin_taken",
               "set": "tin_taken",
-              "if": "left_tin&!enough",
+              "if": "left_tin",
               "sound": "player-zgusonca.mp3"
             },
             {
               "says": "Zahăr.",
               "to": "T_kilo",
               "set": "kilo",
-              "if": "left_kilo&!enough",
+              "if": "left_kilo",
               "sound": "player-zahar.mp3"
-            },
-            {
-              "says": "Cofe.",
-              "to": "T_coffee",
-              "set": "coffee",
-              "if": "left_coffee&!enough",
-              "sound": "player-cofe.mp3"
-            },
-            {
-              "says": "Picioarele lu’ Bush.",
-              "to": "T_legs",
-              "set": "legs",
-              "if": "left_legs&!enough",
-              "sound": "player-picioarele-lu-bush.mp3"
-            },
-            {
-              "says": "Oloi.",
-              "to": "T_oil",
-              "set": "oil",
-              "if": "left_oil&!enough",
-              "sound": "player-oloi.mp3"
-            },
-            {
-              "says": "Macaroane.",
-              "to": "T_pasta",
-              "set": "pasta",
-              "if": "left_pasta&!enough",
-              "sound": "player-macaroane.mp3"
-            },
-            {
-              "says": "Mai mă uit.",
-              "to": "P",
-              "sound": "player-mai-ma-uit.mp3"
-            }
-          ],
-          "tone": "gruff, brisk",
-          "sound": "iurii-de-mincare-uite-ce-vezi.mp3"
-        },
-        {
-          "id": "PH",
-          "says": "Pentru casă? Da’ ce, amu ai și casă?",
-          "replies": [
-            {
-              "says": "Covoru’.",
-              "to": "T_carpet",
-              "set": "carpet",
-              "if": "left_carpet&!enough",
-              "sound": "player-covoru.mp3"
             },
             {
               "says": "Termosu’.",
               "to": "T_thermos",
               "set": "thermos",
-              "if": "left_thermos&!enough",
+              "if": "left_thermos",
               "sound": "player-termosu.mp3"
             },
             {
               "says": "Pledu’ cu tigru.",
               "to": "T_blanket",
               "set": "blanket",
-              "if": "left_blanket&!enough",
+              "if": "left_blanket",
               "sound": "player-pledu-cu-tigru.mp3"
-            },
-            {
-              "says": "Cleionca.",
-              "to": "T_cloth",
-              "set": "cloth",
-              "if": "left_cloth&!enough",
-              "sound": "player-cleionca.mp3"
             },
             {
               "says": "Dorojca.",
               "to": "T_runner",
               "set": "runner",
-              "if": "left_runner&!enough",
+              "if": "left_runner",
               "sound": "player-dorojca.mp3"
             },
             {
-              "says": "Mai mă uit.",
-              "to": "P",
-              "sound": "player-mai-ma-uit.mp3"
+              "says": "Cleionca.",
+              "to": "T_cloth",
+              "set": "cloth",
+              "if": "left_cloth",
+              "sound": "player-cleionca.mp3"
+            },
+            {
+              "says": "Paharele.",
+              "to": "T_glasses",
+              "set": "glasses",
+              "if": "left_glasses",
+              "tone": "plain",
+              "sound": "player-paharele.mp3"
             }
           ],
           "tone": "surprised, amused",
@@ -6525,7 +6477,7 @@ export default {
           "id": "T_tin_taken",
           "says": "Ultima. Îi lovită, da’ înăuntru-i dulce. A picat numai o dată.",
           "replies": [],
-          "to": "P",
+          "to": "PH",
           "tone": "gruff, generous",
           "sound": "iurii-ultima-ii-lovita-da-inauntru-i-dulce.mp3"
         },
@@ -6533,47 +6485,15 @@ export default {
           "id": "T_kilo",
           "says": "Un chil. Pe cîntar doarme mîța, da’ eu din mînă nu greșesc.",
           "replies": [],
-          "to": "P",
+          "to": "PH",
           "tone": "matter-of-fact",
           "sound": "iurii-un-chil-pe-cintar-doarme-mita-da-eu-d.mp3"
-        },
-        {
-          "id": "T_coffee",
-          "says": "Pe cutie scrie că-i cofe. Din ce-i făcut, nu scrie.",
-          "replies": [],
-          "to": "P",
-          "tone": "knowingly",
-          "sound": "iurii-pe-cutie-scrie-ca-i-cofe-din-ce-i-facut.mp3"
-        },
-        {
-          "id": "T_legs",
-          "says": "Din America. Pieptu’ îl mănîncă ei, nouă ne dau picioarele.",
-          "replies": [],
-          "to": "P",
-          "tone": "deadpan",
-          "sound": "iurii-din-america-pieptu-il-maninca-ei-noua.mp3"
-        },
-        {
-          "id": "T_oil",
-          "says": "Cu butîlcă îi mai scump. Fără butîlcă îi mai ud.",
-          "replies": [],
-          "to": "P",
-          "tone": "deadpan",
-          "sound": "iurii-cu-butilca-ii-mai-scump-fara-butilca-ii.mp3"
-        },
-        {
-          "id": "T_pasta",
-          "says": "Fierbi un ceas. Dacă tăt îs tari, mai fierbi un ceas.",
-          "replies": [],
-          "to": "P",
-          "tone": "knowingly, explaining",
-          "sound": "iurii-fierbi-un-ceas-daca-tat-is-tari-mai-fi.mp3"
         },
         {
           "id": "T_carpet",
           "says": "De la Ungheni. Acolo leafa o dau în covoare. Cald au, pîine n-au.",
           "replies": [],
-          "to": "P",
+          "to": "PH",
           "tone": "matter-of-fact",
           "sound": "iurii-de-la-ungheni-acolo-leafa-o-dau-in-covo.mp3"
         },
@@ -6581,7 +6501,7 @@ export default {
           "id": "T_thermos",
           "says": "Chinezesc. Ține cald o zi. Da’ ce torni în dînsu’, asta-i treaba ta.",
           "replies": [],
-          "to": "P",
+          "to": "PH",
           "tone": "knowingly",
           "sound": "iurii-chinezesc-tine-cald-o-zi-da-ce-torni.mp3"
         },
@@ -6589,7 +6509,7 @@ export default {
           "id": "T_blanket",
           "says": "Turcesc. Să nu-l speli, că tigru’ se face mîță.",
           "replies": [],
-          "to": "P",
+          "to": "PH",
           "tone": "stern, confidential",
           "sound": "iurii-turcesc-sa-nu-l-speli-ca-tigru-se-fac.mp3"
         },
@@ -6597,7 +6517,7 @@ export default {
           "id": "T_cloth",
           "says": "O ștergi cu cîrpa, și parcă n-a mîncat nimeni.",
           "replies": [],
-          "to": "P",
+          "to": "PH",
           "tone": "matter-of-fact",
           "sound": "iurii-o-stergi-cu-cirpa-si-parca-n-a-mincat-n.mp3"
         },
@@ -6605,9 +6525,17 @@ export default {
           "id": "T_runner",
           "says": "Doi metri. Mai lung îi numai rîndu’ de afară.",
           "replies": [],
-          "to": "P",
+          "to": "PH",
           "tone": "dry",
           "sound": "iurii-doi-metri-mai-lung-ii-numai-rindu-de-a.mp3"
+        },
+        {
+          "id": "T_glasses",
+          "says": "Două. Erau șase, da’ patru n-au ajuns la Chișinău.",
+          "replies": [],
+          "to": "PH",
+          "tone": "deadpan",
+          "sound": "iurii-doua-erau-sase-da-patru-n-au-ajuns.mp3"
         },
         {
           "id": "V1",
@@ -7230,6 +7158,36 @@ export default {
           "to": "E1",
           "tone": "knowingly",
           "sound": "tanti-liuba-haraso-sa-creasca-mari.mp3"
+        },
+        {
+          "id": "W1",
+          "says": "Primu’! Din nouășpe! Am să le zic la tăți, pînă la Paști.",
+          "if": "home&tin",
+          "replies": [],
+          "to": "U8",
+          "next": "U8",
+          "tone": "proud, delighted",
+          "sound": "tanti-liuba-primu-din-nouaspe.mp3"
+        },
+        {
+          "id": "W2",
+          "says": "Bine, puiule. Nici primu’, nici ultimu’. Așa se trăiește mult.",
+          "if": "home&!tin&left_glasses",
+          "replies": [],
+          "to": "U8",
+          "next": "U8",
+          "tone": "calm, warm",
+          "sound": "tanti-liuba-bine-puiule-nici-primu-nici-ultimu.mp3"
+        },
+        {
+          "id": "W3",
+          "says": "Ultimu’. Nu-i nică. Cineva trebuie să stingă și lumina.",
+          "if": "home&!tin&!left_glasses",
+          "replies": [],
+          "to": "U8",
+          "next": "U8",
+          "tone": "comforting, dry",
+          "sound": "tanti-liuba-ultimu-nu-i-nica.mp3"
         }
       ]
     },
