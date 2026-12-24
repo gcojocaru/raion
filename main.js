@@ -43,7 +43,7 @@ import { LEGS } from './tap.js';
 import { waking, YAWN, LONG, UP } from './wake.js';
 import { firm, onward, sill } from './world/race-plan.js';
 import { hold } from './character/held.js';
-import { mountReport, fresh, turnPage, yardReport, sugarReport } from './report.js';
+import { mountReport, named, fresh, turnPage, yardReport, sugarReport } from './report.js';
 import { CHAPTERS, chapterAt, flagsOf, peopleOf, letterOf } from './chapter.js';
 import { el } from './tools/dom.js';
 
@@ -87,7 +87,7 @@ const report = mountReport($('report'),lines=>sound.say(lines.map(text=>[VOICED[
   // Tanti Liuba’s knees have never lied.
   if (first && chapter===CHAPTERS[0]) $('report').addEventListener('close',()=>{ if (!ruled()) { setWeather('snow'); say(SNOW); } },{ once:true });
   sound[first ? 'chapter' : 'stamp'](0.5); const mine = of===chapter ? stats : { ...fresh(),...past[at],found:stats.found };
-  report.show(at===1 ? sugarReport(mine,story.has) : yardReport(mine,new Set(peopleOf(of,places.people).filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')),of,letterOf(of,id=>flags.has(id)),next && { chapter:next,begin:next.soon && !local ? null : ()=>{ show(); begin(next); tell(); go(); } }); };
+  report.show(at===1 ? sugarReport(mine,story.has) : yardReport(mine,new Set(peopleOf(of,places.people).filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')),of,letterOf(of,id=>flags.has(id)),next && { chapter:next,begin:next.soon && !local ? null : ()=>startChapter(next) }); };
 const journal = mountJournal({ page:$('journal'),track:$('track'),title:()=>chapter.name,idle:()=>chapter.idle,past:()=>CHAPTERS.slice(0,CHAPTERS.indexOf(chapter)),flags:()=>flagsOf(chapter,places.flags),set:flags,over:()=>flags.has(chapter.done),found:()=>stats.found,onReport:of=>showReport(false,of),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
 let picture = '', money = purse(places.flags,flags);
 const bag = mountPage($('pockets'),()=>drawPockets(places.flags,flags),open=>sound.click(open)), card = mountPage($('buletin'),()=>drawCard(hero.value,picture),open=>sound.click(open));
@@ -132,6 +132,7 @@ async function gather() {
   gathering = false;
 }
 function begin(next) { game.clear(); ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; for (const id of ['race','line']) $('debug').querySelector(`[data-do=${id}]`).disabled = !next.mud; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; cues = []; paused = { ...next.start }; flat?.sleep(); waited = 0; for (const id in DROWSY) delete stats.found[id]; obey(); gather(); }
+function startChapter(next) { show(); begin(next); tell(); go(); }
 function restart() { flags.clear(); begin(CHAPTERS[0]); remark = null; said.clear(); store.set(HEARD,'[]'); stats = fresh(); known.clear(); did = unseen(); news = []; tuned = false; tunings = station = 0; show(); wear({ ...hero.value,...BASIC }); tell(); }
 
 // The car the walker stands beside.
@@ -280,6 +281,9 @@ function showStart() {
   const on = begun(), mine = flagsOf(chapter,places.flags), all = countQuests(mine), done = quests(mine,flags).filter(q=>q.done).length;
   $('continue').hidden = $('character').hidden = !on; $('new').textContent = on ? 'Poveste nouă' : 'Începe';
   $('progress').textContent = `${chapter.name.split(':')[0]}: ${flags.has(chapter.done) ? 'gata' : `${done} din ${all}`}`;
+  // Whoever finished a chapter before the next one was there finds it here, not only after the letter.
+  const next = flags.has(chapter.done) && CHAPTERS[CHAPTERS.indexOf(chapter)+1], ahead = $('next'); ahead.hidden = !next || !!next.soon;
+  if (next) { ahead.replaceChildren(named(next)+' ',el('em',{ textContent:'nou' })); ahead.onclick = () => startChapter(next); }
   $(on ? 'continue' : 'new').focus({ preventScroll:true });
 }
 // From the start screen to the character: a light comes on in a window of the block, the camera flies up to it, and behind the glass is the bedroom. The windows of the flat itself
