@@ -167,6 +167,16 @@ const KINDS = {
     if (onArm) seam((turn-2.2)*0.06,run,1.0,thread);
     seam((vLimb.x-0.5)*0.07,vRest.y,step(0.1,vRest.y)*step(0.02,vLimb.x),thread);
     rib(q.x,trunk>0.5 ? 1.0-smoothstep(0.038,0.041,hem) : onArm ? smoothstep(limbs.x-0.052,limbs.x-0.049,run) : 0.0);`,
+  anorak:`
+    gloss = 0.68; paint *= 0.96+0.04*cloud(q*28.0); relief += 0.0005*fold(q*vec2(18.0,32.0));
+    if (front>0.5 && trunk>0.5) { flap(vec2(vRest.x,vRest.y-0.075),vec2(0.12,0.065)); float zip = stroke(vRest.x,0.003)*step(0.19,vRest.y)*step(vRest.y,0.31); paint = mix(paint,vec3(0.28,0.30,0.30),zip); metal = max(metal,0.65*zip); }
+    rib(q.x,trunk>0.5 ? 1.0-smoothstep(0.038,0.044,vRest.y+0.055) : onArm ? smoothstep(limbs.x-0.052,limbs.x-0.049,run) : 0.0);
+    `,
+  cardigan:`
+    vec2 knit = q*vec2(260.0,330.0); float v = knit.y+abs(fract(knit.x)-0.5)*1.3; relief += 0.0009*(0.5+0.5*sin(6.283*v))*(0.6+0.4*sin(6.283*knit.x)); gloss = 0.96; paint *= 0.96+0.04*cloud(q*45.0);
+    if (front>0.5 && trunk>0.5) { float gap = 0.08*smoothstep(0.02,0.4,vRest.y); seam(ax-gap-0.012,vRest.y,1.0,dye*0.65); flap(vec2(ax-0.095,vRest.y-0.075),vec2(0.045,0.06)); if (vRest.y>0.0 && vRest.y<0.27) button(vec2(vRest.x-gap-0.009,mod(vRest.y-0.015,0.065)-0.0325),0.0045,vec3(0.20,0.17,0.12),0.15); }
+    rib(q.x,trunk>0.5 ? 1.0-smoothstep(0.038,0.044,vRest.y+0.05) : onArm ? smoothstep(limbs.x-0.052,limbs.x-0.049,run) : 0.0);
+    `,
   tracksuit:`
     gloss = 0.62; relief += 0.001*pow(fold(q*vec2(15.0,30.0)),3.0)+0.0004*fold(q*vec2(38.0,60.0));
     float hem = vRest.y+0.055, zig = 0.27+0.05*abs(fract(q.x/0.13)-0.5);

@@ -7,6 +7,8 @@ export const BASIC = { jacket:'none',jacketColour:'#42648c',top:'tee',shirt:'#8b
 const COLOURS = { top:['#8b8a84','#4e5a66','#7a3b30','#46503a'],bottom:['#1c2b45','#22252a','#5a1f26','#2f4236'],footwear:['#cfc9ba','#3d4148','#6b5f4c','#5a2230'] };
 // What comes with a flag of world/places.js: the slot, the piece and its colour.
 export const GIFTS = { clothes:[['jacket','denim','#5b7391'],['top','cable sweater','#a89a7c']] };
+// Additional choices in the wardrobe after the story begins, independent of gifts.
+export const WARDROBE = [['jacket','anorak','#657987'],['jacket','cardigan','#69634b']];
 
 // The clothes of somebody, without the rest of them.
 export const clothesOf = look => Object.fromEntries(SLOTS.flatMap(([,key,,dye])=>[[key,look[key]],[dye,look[dye]]]));
@@ -26,7 +28,7 @@ export function comeBack(saved,own,begun,first) {
 export const basics = () => Object.entries(COLOURS).map(([key,list])=>[key,list.map(colour=>[BASIC[key],colour])]);
 export function owned(own,set) {
   return SLOTS.map(([,key,,dye])=>{
-    const all = [...(key==='jacket' || key==='hat' ? [['none',own[dye]]] : []),...(own[key]==='none' ? [] : [[own[key],own[dye]]]),...Object.entries(GIFTS).filter(([id])=>set.has(id)).flatMap(([,list])=>list.filter(g=>g[0]===key).map(g=>g.slice(1)))];
+    const all = [...(key==='jacket' || key==='hat' ? [['none',own[dye]]] : []),...(own[key]==='none' ? [] : [[own[key],own[dye]]]),...Object.entries(GIFTS).filter(([id])=>set.has(id)).flatMap(([,list])=>list.filter(g=>g[0]===key).map(g=>g.slice(1))),...WARDROBE.filter(([slot,piece,colour])=>slot===key && (own[key]!==piece || own[dye]!==colour)).map(([,piece,colour])=>[piece,colour])];
     return [key,all];
   }).filter(([key,all])=>all.some(([piece])=>piece!=='none'));
 }

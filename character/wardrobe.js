@@ -14,6 +14,8 @@ const TAU = 2*Math.PI, WAIST = 0.088;
 // Where each jacket ends, how wide it stands open and how its collar is made. The shell of the body ends where the legs part: what is
 // longer goes on in a sheet down to `low`. `zip` closes it up to a height, `wide` is the sleeve above and below, `puff` the size of the quilting.
 export const CUTS = {
+  anorak:{ hem:-0.055, zip:0.29, collar:'stand', stand:0.045, thick:0.022, rib:true, wide:[0.085,0.07], puff:0.028 },
+  cardigan:{ hem:-0.05, open:[0,0.08], collar:null, thick:0.018, rib:true, wide:[0.07,0.056] },
   denim:{ hem:-0.045, open:[0.034,0.03], collar:'fold', lapel:0.062, thick:0.013, wide:[0.069,0.054] },
   leather:{ hem:-0.03, open:[0.03,0.055], collar:'fold', lapel:0.075, thick:0.017, rib:true, pads:0.008 },
   tracksuit:{ hem:-0.055, zip:0.3, collar:'stand', thick:0.018, rib:true },
@@ -444,7 +446,7 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
     const outer = { name:'jacket',kind:jacket,...bodice({ above:Math.max(0.8*cut.thick,knit ? 0.0155 : 0.011),wide:[0.077,0.06],sleeve:field.arm+0.004,cuff:0.045,...cut,
       neck:{ ring:0.074,dip:0.012 },gap:y=>gapAt(cut,y) }) };
     over(outer); yield;
-    extras.push({ name:'collar',kind:cut.trim ?? jacket,...collar(outer,skin,J,cut.collar==='fold' ? { kind:'fold',stand:0.026,fall:cut.fall ?? 0.054,gap:cut.lapel,lift:cut.lift,point:cut.low || cut.sleeve ? 0.006 : undefined } : { kind:'stand',stand:cut.stand ?? 0.046,gap:0.034 }) });
+    if (cut.collar) extras.push({ name:'collar',kind:cut.trim ?? jacket,...collar(outer,skin,J,cut.collar==='fold' ? { kind:'fold',stand:0.026,fall:cut.fall ?? 0.054,gap:cut.lapel,lift:cut.lift,point:cut.low || cut.sleeve ? 0.006 : undefined } : { kind:'stand',stand:cut.stand ?? 0.046,gap:0.034 }) });
     if (cut.low) extras.push({ name:'skirt',kind:jacket,from:cut.hem,...skirt(seat,hips,outer.outline,{ top:cut.hem+0.04,low:cut.low,flare:cut.flare ?? 0.02,soft:0.004,
       ease:y=>cut.thick-0.0015-0.009*smooth(y,cut.hem+0.01,cut.hem+0.035),over:worn && worn.low<=cut.low ? worn.radius : null }) });
   }

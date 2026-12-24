@@ -22,7 +22,7 @@ export function bodyShape(values) {
   }
   return shape;
 }
-export const JACKETS = ['denim','leather','tracksuit','padded','quilted','sheepskin','sheepskin vest','coat','blazer','housecoat','none'];
+export const JACKETS = ['denim','leather','tracksuit','padded','quilted','sheepskin','sheepskin vest','coat','blazer','housecoat','none','anorak','cardigan'];
 export const TOPS = ['striped shirt','shirt','checked shirt','sweater','cable sweater','turtleneck','sailor','tee'];
 export const BOTTOMS = ['jeans','trousers','track pants','camouflage','skirt','plaid skirt'];
 export const FOOTWEAR = ['sneakers','shoes','boots'];

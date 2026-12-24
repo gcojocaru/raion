@@ -28,12 +28,20 @@ test('who comes back finds what they wore, and only a story not yet begun starts
   assert.deepEqual(comeBack(old,BASIC,true,FIRST),{ look:old,own:BASIC });
 });
 
-test('the wardrobe holds what one began in and what was given, and nothing else',()=>{
-  assert.deepEqual(pieces(BASIC),{ top:['tee'],bottom:['track pants'],footwear:['sneakers'] }); assert.equal(choosy(owned(BASIC,new Set())),false);
-  assert.deepEqual(pieces(BASIC,'clothes'),{ jacket:['none','denim'],top:['tee','cable sweater'],bottom:['track pants'],footwear:['sneakers'] });
+test('the wardrobe adds two pieces without replacing owned clothes or gifts',()=>{
+  assert.deepEqual(pieces(BASIC).jacket,['none','anorak','cardigan']);
+  assert.deepEqual(pieces(BASIC).top,['tee']); assert.ok(choosy(owned(BASIC,new Set())));
+  assert.deepEqual(pieces(BASIC,'clothes').jacket,['none','denim','anorak','cardigan']);
+  assert.deepEqual(pieces(BASIC,'clothes').top,['tee','cable sweater']);
   const old = { ...BASIC,jacket:'leather',hat:'beanie' }; assert.ok(choosy(owned(old,new Set())));
-  assert.deepEqual(pieces(old,'clothes'),{ jacket:['none','leather','denim'],top:['tee','cable sweater'],bottom:['track pants'],footwear:['sneakers'],hat:['none','beanie'] });
-  for (const [id,list] of Object.entries(GIFTS)) { assert.ok(places.flags.some(f=>f.id===id)); for (const [key,piece] of list) assert.ok({ jacket:JACKETS,top:TOPS }[key].includes(piece)); }
+  assert.deepEqual(pieces(old,'clothes').jacket,['none','leather','denim','anorak','cardigan']);
+  assert.deepEqual(pieces(old,'clothes').hat,['none','beanie']);
+  for (const [piece,colour] of [['anorak','#657987'],['cardigan','#69634b']]) {
+    assert.deepEqual(readCharacter({ ...FIRST,jacket:piece,jacketColour:colour }).jacket,piece);
+    assert.equal(Object.fromEntries(owned({ ...BASIC,jacket:piece,jacketColour:colour },new Set())).jacket.filter(([p,c])=>p===piece && c===colour).length,1);
+  }
+
+   for (const [id,list] of Object.entries(GIFTS)) { assert.ok(places.flags.some(f=>f.id===id)); for (const [key,piece] of list) assert.ok({ jacket:JACKETS,top:TOPS }[key].includes(piece)); }
   const [[,jacket,colour]] = GIFTS.clothes; assert.deepEqual([wears(BASIC,'clothes'),wears({ ...BASIC,jacket,jacketColour:colour },'clothes'),wears({ ...BASIC,jacket },'clothes')],[false,true,false]);
 });
 

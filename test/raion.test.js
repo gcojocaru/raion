@@ -256,6 +256,7 @@ test('everything one can wear is whole and stays on the body',async()=>{
     // Every top and every bottom comes round under some jacket.
     const wear = { jacket,top:TOPS[i%TOPS.length],bottom:BOTTOMS[i%BOTTOMS.length] }, name = [sex,...Object.values(wear)].join(), base = reference(sex), steps = sewOutfit(sex,base,base.bones,wear);
     let step; do step = steps.next(); while (!step.done);
+    assert.equal(step.value.layers.some(layer=>layer.name==="jacket"), jacket!=="none", name);
     for (const { position,cut } of step.value.layers) {
       assert.ok(position.every(Number.isFinite) && cut.every(Number.isFinite),name);
       assert.ok(position.every((v,k)=>cut[Math.floor(k/3)]<0 || Math.abs(v-base.skin.position[k])<0.12),name);
