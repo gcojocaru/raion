@@ -349,10 +349,16 @@ async function makeShop() {
   await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); shop = next;
 }
 const stockShop = () => stocking ??= makeShop().catch(error=>{ stocking = null; throw error; });
-async function through(says,move,dark = 350,card = false) {
-  held.clear(); meet(null); document.body.classList.toggle('titled',card);
+// A card with text has a `view` of the neighbourhood behind it, as it is at that hour. It is drawn like the start screen, without the hero, and any key ends it.
+const rest = ms => new Promise(done=>setTimeout(done,ms)); let posed = null;
+async function through(says,move,dark = 350,view = null) {
+  held.clear(); meet(null); document.body.classList.toggle('titled',!!view);
   ready = false; $('loading').replaceChildren(...[says].flat()); document.body.classList.remove('ready');
-  await new Promise(done=>{ setTimeout(done,dark); if (card) for (const type of ['keydown','pointerdown']) addEventListener(type,done,{ once:true }); });
+  const over = new Promise(done=>{ setTimeout(done,dark); if (view) for (const type of ['keydown','pointerdown']) addEventListener(type,done,{ once:true }); });
+  if (view) {
+    const was = mode; await rest(350); land(); obey(); restage(); light.set(hour,0); mode = 'start'; posed = view; document.body.classList.add('posed');
+    await over; document.body.classList.remove('posed'); await rest(350); posed = null; mode = was;
+  } else await over;
   try {
     await (making ??= makeFlat());
     await move();
@@ -394,7 +400,7 @@ function go() {
   if (!opening && (!paused || !stairAt(paused.x,paused.z,paused.height).home)) return setMode('walk');
   // Without the flat there is still the yard.
   const first = opening, says = first ? [el('b',{ textContent:chapter.day+(chapter.at ? `, ${chapter.at}` : '') }),el('span',{ textContent:chapter.name }),el('i',{ textContent:chapter.remark })] : dressing ? '' : 'Te trezești…';
-  if (ready) opening = false, through(says,()=>{ setMode('walk'); if (first && chapter.asleep) if (calm.matches) { sound.yawn(); think('wake',LONG); } else { dozing = 0; document.body.classList.add('waking'); } },first ? 4500 : 350,first).catch(error=>{ paused = null; setMode('walk'); throw error; });
+  if (ready) opening = false, through(says,()=>{ setMode('walk'); if (first && chapter.asleep) if (calm.matches) { sound.yawn(); think('wake',LONG); } else { dozing = 0; document.body.classList.add('waking'); } },first ? 6000 : 350,first && chapter.view).catch(error=>{ paused = null; setMode('walk'); throw error; });
 }
 // From the pillow to one's feet (wake.js). `dozing` counts the seconds, and any key or a click ends it.
 let dozing = null;
@@ -592,7 +598,7 @@ function frame(delta) {
   if (crossing) cross(delta); else if (line.on && mode==='walk') queue.step(delta); else if (queue.join(delta) || shopping.way.step(delta)) held.clear(); else if (mode==='walk') { if (k>0.35 && !busy) { walker.grip = race.on ? taps.grip : undefined; stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift') && !race.on,pace:race.on && taps.pace>0.3 ? taps.pace : undefined,solids,yard:indoors ? HOME : yard }); } if (ready && !cues.length) race.step(delta,walker); }
   else { const front = (indoors ? WARDROBE.heading : Math.PI)+turn; walker.speed = 0; walker.heading = drag ? front : turnTo(walker.heading,front,delta*9); }
   // While building, everything happens around the spot the editor looks at.
-  const building = mode==='build', starting = mode==='start', away = building || starting, spot = building ? builder.spot : starting ? { x:0,z:-2 } : walker, stairs = away ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
+  const building = mode==='build', starting = mode==='start', away = building || starting, spot = building ? builder.spot : posed ? { x:(posed.eye[0]+posed.aim[0])/2,z:(posed.eye[2]+posed.aim[2])/2 } : starting ? { x:0,z:-2 } : walker, stairs = away ? stairAt(...START) : stairAt(walker.x,walker.z,walker.height);
   if (drag || way.some(Boolean) || mode!=='walk') glance = null;
   if (glance) { yaw = turnTo(yaw,glance.yaw,delta*4); pitch += (glance.pitch-pitch)*(1-Math.exp(-delta*7)); if (Math.abs(turnTo(yaw,glance.yaw,Infinity)-yaw)+Math.abs(glance.pitch-pitch)<0.01) glance = null; }
   // In the race the way is known: whoever steers nowhere is led along the nearer one.
@@ -615,6 +621,7 @@ function frame(delta) {
   quiet += delta; document.body.classList.toggle('quiet',quiet>4);
   const view = portraitView(mode==='create' && indoors); let focus = eye.distanceTo(aim);
   if (building) { builder.fly(delta,steer(held),held.has('Shift'),eye,aim); focus = eye.distanceTo(aim); camera.fov = 40; }
+  else if (posed) { eye.set(...posed.eye); aim.set(...posed.aim); a.subVectors(aim,eye).cross(camera.up).setLength(calm.matches ? 0 : 0.5*Math.sin(flow.now.value*0.15)); eye.add(a); camera.fov = posed.fov; focus = eye.distanceTo(aim); }
   // From beside the carpet, swaying a little.
   else if (starting) { eye.set(17+(calm.matches ? 0 : 1.2*Math.sin(flow.now.value*0.09)),2.2,21); aim.set(-24,8,-20); camera.fov = flight ? travel(42) : 42; focus = eye.distanceTo(aim); }
   else if (k>0) {
@@ -659,7 +666,7 @@ function frame(delta) {
 addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ăi! Unde te-ai dus?' : TITLE; });
 
 // For looking around from the console and for checks.
-window.raion = { restage,get shop() { return shop; },stockShop,renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
+window.raion = { restage,through,get shop() { return shop; },stockShop,renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
 let last = 0, frames = 0, since = 0, worked = 0, asking = false, capped = false;
 // To save the battery some browsers draw only 30 times a second, and fewer pixels do not help against that. If frames come no faster while nothing is drawn, it is not the drawing.
 async function drawLess() {
@@ -668,7 +675,7 @@ async function drawLess() {
 }
 renderer.setAnimationLoop(now=>{
   const delta = Math.min(0.05,Math.max(0,(now-last)/1000)), real = now-last; last = now;
-  if (!ready || document.hidden || asking) return;
+  if (!ready && !posed || document.hidden || asking) return;
   // Draw fewer pixels while the machine cannot keep up, and try more again after a good while, each time a longer one. Before the frame, because a new size empties the canvas.
   // A frame that waited for something to be built says nothing about that, but the one after it does.
   if (worked<2) { if (real<30) capped = false; const late = real>(capped ? 45 : 27) && real<400; slow = late ? slow+1 : Math.max(0,slow-0.5); good = late ? 0 : good+1; }

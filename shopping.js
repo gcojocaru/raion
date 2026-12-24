@@ -9,7 +9,7 @@ import { el } from './tools/dom.js';
 import { createWayHome } from './way-home.js';
 
 const ENTER = { does:'intră în magazin' }, LEAVE = { does:'ieși din magazin' }, HOMEWARD = { does:'mergi acasă cu tanti Liuba' };
-const CARDS = { served:['8:25','S-a oprit ploaia.'],home:['8:45','Acasă, la braț cu tanti Liuba'] };
+const CARDS = { served:['8:25','S-a oprit ploaia.',{ eye:[33,1.5,28],aim:[36,4,-10],fov:45 }],home:['8:45','Acasă, la braț cu tanti Liuba',{ eye:[30,2,16],aim:[5,5,-20],fov:42 }] };
 
 // `game` is what main.js shares with the parts of a chapter.
 export function createShopping(game) {
@@ -24,7 +24,7 @@ export function createShopping(game) {
   // After a talk: a card and the next part of the morning, or the queue begins to move, or tanti Liuba goes home, or everybody runs.
   function moveOn() {
     const next = Object.keys(CARDS).find(id=>turns.has(id)), sent = turns.has('sugar_wanted'), walks = sent || turns.has('potatoes'), lines = turns.has('ira_ahead') || turns.has('ira_behind'); turns.clear(); if (game.mode!=='walk' || game.chapter!==CHAPTERS[1]) return;
-    if (next) { const [time,says] = CARDS[next]; game.through([el('b',{ textContent:time }),el('span',{ textContent:says })],()=>{ if (game.mode!=='walk') return; game.obey(); if (next==='home') way.start(); else arrive(next); },2600,true); }
+    if (next) { const [time,says,view] = CARDS[next]; game.through([el('b',{ textContent:time }),el('span',{ textContent:says })],()=>{ if (game.mode!=='walk') return; game.obey(); if (next==='home') way.start(); else arrive(next); },4000,view); }
     else if (lines) game.lineUp(); else if (walks) { game.restage(true); if (sent) game.call('Tanti Liuba','L11'); }
   }
   // Bădia Vasile pays as soon as one is in the notebook, also when one walks away from him, and Marcel sees the bag and comes out with it by himself.
