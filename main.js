@@ -527,6 +527,8 @@ addEventListener('keydown',e=>{
   if (hushed()) { e.preventDefault(); return ready && unhush(); }
   if (!ready && document.body.classList.contains('titled')) return e.preventDefault();
   if (dozing!==null || document.body.classList.contains('flying')) { e.preventDefault(); return e.repeat || skip(); }
+  // A key that is held down acts once, except for walking.
+  if (e.repeat && !isWalkKey(e.code) && e.key!=='Shift') { if (['Enter','Space','Escape'].includes(e.code)) e.preventDefault(); return; }
   if (menu.open || e.code==='KeyP') return switches[e.code]?.();
   if (talk.person) return talk.key(e);
   if (e.code==='KeyB') return mode==='build' ? setMode('walk') : build();

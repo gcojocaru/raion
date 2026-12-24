@@ -32,7 +32,7 @@ async function keep(req,name) {
     try { await writeFile(talk+as,sound,{ flag:'wx' }); return as; } catch (error) { if (error.code!=='EEXIST') throw error; if (sound.equals(await readFile(talk+as))) return as; }
   }
 }
-createServer(async (req,res)=>{
+const server = createServer(async (req,res)=>{
   if (req.method==='PUT' && /^\/(places$|sounds\/talk\?)/.test(req.url)) return save(req,res);
   if (req.method==='POST' && req.url==='/voice') return save(req,res);
   if (req.url==='/sounds/talk') return res.writeHead(200,{ 'Content-Type':types['.json'],'Cache-Control':'no-store' }).end(JSON.stringify((await readdir(talk).catch(()=>[])).filter(isSound)));
@@ -42,4 +42,4 @@ createServer(async (req,res)=>{
     const body = await readFile(path===root ? root+'index.html' : path);
     res.writeHead(200,{ 'Content-Type':type ?? types['.html'],'Cache-Control':'no-store' }).end(body);
   } catch { res.writeHead(404).end(); }
-}).listen(port,'127.0.0.1',()=>console.log('Raion: http://localhost:'+port+'/'));
+}).listen(port,'127.0.0.1',()=>console.log('Raion: http://localhost:'+server.address().port+'/'));

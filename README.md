@@ -9,6 +9,7 @@ Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
 ```
 npm run dev     # then open http://localhost:5190
 npm test
+npm run check   # plays a little of each chapter in a hidden Chrome, and leaves pictures in local/
 ```
 
 WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal,
@@ -119,6 +120,9 @@ Every merged pull request raises the version, and its label says which number:
 So 1.0.0 is chapter 1, finished. The middle number has no limit: 1.10.0 follows 1.9.0. Set the label before merging, and leave the
 version in `package.json` alone: `.github/workflows/version.yml` raises it on `main` after the merge, tags it and has the page
 published again. A commit made straight on `main` raises nothing.
+`.github/workflows/test.yml` runs `npm test` for every pull request.
+
+GitHub Pages lets browsers keep files for ten minutes. `sw.js` asks each time whether the code has changed, so that nobody gets half of an old version and half of a new one. If the game still cannot load, the page says so and offers to try again.
 
 ## The code
 
@@ -130,7 +134,7 @@ published again. A commit made straight on `main` raises nothing.
   times of day and how one becomes another, `light.js` what they do to the sky and the light, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive),
   `sound.js` what one hears.
 - `look.js` is the film look, `wake.js` waking up in the dark, `tap.js` running with a key for each leg, `walk.js` the walking, the sliding in mud, the rounds of the neighbours and the camera, `people.js` ready-made looks, `folk.js` the
-  residents and whom they look at, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `closet.js` the hero's own clothes, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `main.js` the page. `tools/` has the dev server and the editor.
+  residents and whom they look at, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `closet.js` the hero's own clothes, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `main.js` the page. `tools/` has the dev server, the editor and the check.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, credited in
 `textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, the hero's doors and the music, which were made with [ElevenLabs](https://elevenlabs.io). How people walk, run, sneak, wait in a queue, step round, shuffle in old age and use their hands was measured from recordings 07_01, 09_01, 139_31, 40_10, 40_11, 137_28, 69_16, 69_18, 137_33, 19_08 and 18_10 of the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
