@@ -7,7 +7,7 @@ import { eyeSurface } from './runner-eyes.js';
 import { beardU, hairline, hairShadow } from './runner-grooming.js';
 import { browWeight, focusMotion, lipLine, sculptFace, smileMotion } from './runner-face.js';
 import { makeWhiskers } from './runner-beard.js';
-import { subdivide, normals, triangles } from './human-body.js';
+import { subdivide, normals, triangles, coarseTriangles } from './human-body.js';
 import { seeded } from './seeded.js';
 
 const smooth = THREE.MathUtils.smoothstep;
@@ -174,7 +174,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
     ball.setAttribute('color',new THREE.BufferAttribute(shade,3));
     // The lids are part of the face here, so skip the drawn lid's fold and film.
     ball.setAttribute('lidCoord',new THREE.BufferAttribute(new Float32Array(2*n).fill(0.5),2));
-    ball.setIndex(triangles(data.quads));
+    ball.setIndex(triangles(data.quads)); ball.userData.coarse = coarseTriangles(data.quads);
     return ball;
   });
   const eyes = eyeSurface(irisPalette(L.iris));

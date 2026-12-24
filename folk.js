@@ -3,6 +3,7 @@
 import { Vector3 } from 'three';
 import { createCharacter, growCharacter } from './character/character-three.js';
 import { hold } from './character/held.js';
+import { thin } from './character/detail.js';
 import { low, changing } from './character/acts.js';
 import { elderly } from './character/posture.js';
 import { stairAt } from './world/stair-plan.js';
@@ -40,7 +41,7 @@ export function createFolk(scene,solids,story,yard) {
   }
   // Makes somebody for `show` and returns their body, in small steps, and waits for `pause` whenever they have taken a while. A hidden page has nothing to draw in between, and its timers are slow.
   async function grow({ id,look },pause) {
-    const steps = growCharacter(look,{ shadows:true }); let step, from = performance.now();
+    const steps = (function* () { const made = yield* growCharacter(look,{ shadows:true }); yield* thin(made.root); return made; })(); let step, from = performance.now();
     while (!all.has(id) && !(step = steps.next()).done) if (performance.now()-from>10 && !document.hidden) { await pause(); from = performance.now(); }
     await pause();
     if (step?.done && !all.has(id)) { grown.set(id,step.value); return step.value.root; }

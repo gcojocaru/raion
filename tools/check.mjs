@@ -10,6 +10,7 @@ import { CHAPTERS } from '../chapter.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', [only,code] = process.argv.slice(2);
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
+const MOST = 3; // Millions of triangles in a frame of the queue.
 const sleep = seconds => new Promise(done=>setTimeout(done,1000*seconds));
 // The first thing a program prints that fits.
 const says = (child,stream,wanted) => new Promise((done,fail)=>{
@@ -43,6 +44,12 @@ async function play(site,number) {
       for (let n=0;n<10;n++) { await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyF',key:'f',windowsVirtualKeyCode:70,autoRepeat:n>0 }); await sleep(0.05); }
       await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyF',key:'f',windowsVirtualKeyCode:70 });
       const times = await run(`return JSON.parse(localStorage.getItem('raion-stats-v1')).found.birch`); if (times!==1) wrong.push(`one press of F at the birch counted ${times} times`);
+      // In the queue most neighbours are in view at once. This counts triangles and not time, so it says the same on every machine.
+      if (number===2) {
+        await until('!!document.body.dataset.residents',90);
+        const drawn = await run(`raion.story.set('in_line'); Object.assign(raion.walker,{ x:35.6,z:12,height:0,speed:0 }); raion.view({ yaw:-1.2,pitch:0.08,k:1 }); for (let i=0;i<12;i++) raion.frame(0.05); let sum = 0; for (let i=0;i<2;i++) { raion.frame(0.001); sum += raion.renderer.info.render.triangles/2e6; } return { sum,seen:[...raion.folk.all.values()].filter(o=>o.character.root.visible).length };`);
+        console.log(`  the queue: ${drawn.sum.toFixed(1)} million triangles with ${drawn.seen} neighbours`); if (drawn.sum>MOST) wrong.push(`the queue draws ${drawn.sum.toFixed(1)} million triangles, more than ${MOST}`); if (drawn.seen<8) wrong.push(`only ${drawn.seen} neighbours are seen in the queue`);
+      }
     }
     const { data } = await send('Page.captureScreenshot',{ format:'jpeg',quality:80 }), picture = `local/check-${number}.jpg`; await writeFile(root+picture,Buffer.from(data,'base64'));
     console.log(`chapter ${number}: ${wrong.length ? 'WRONG' : 'fine'}, ${picture}`);

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import data from './human-data.js';
 import { unpack, fitBody, bodyFit, partWeights, shapeJoints, shapeBlend, subdivide, normals, neighbours,
-  relax, room, triangles } from './human-body.js';
+  relax, room, triangles, coarseTriangles } from './human-body.js';
 import { carriage, disposeModel, elderly, homes } from './posture.js';
 import { createTread } from './tread.js';
 import { sewOutfit, dress, sewSock, spread } from './wardrobe.js';
@@ -155,7 +155,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
       if (back[index[k]]<0) { back[index[k]] = ids.length; ids.push(index[k]); }
       index[k] = back[index[k]];
     }
-    const g = new THREE.BufferGeometry().setIndex(index);
+    const g = new THREE.BufferGeometry().setIndex(index); g.userData.coarse = coarseTriangles(source.quads,keep).map(i=>back[i]);
     for (const [name,n] of [['position',3],['normal',3],['skinIndex',4],['skinWeight',4]]) {
       const list = source[name], out = new list.constructor(n*ids.length);
       for (let j=0;j<ids.length;j++) for (let d=0;d<n;d++) out[n*j+d] = list[n*ids[j]+d];
