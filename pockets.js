@@ -6,15 +6,18 @@ import { many } from './report.js';
 
 // The flags whose things are still there.
 export const pockets = (flags,set) => flags.filter(f=>f.gives && set.has(f.id) && !flags.some(o=>o.takes===f.id && set.has(o.id)));
-export const purse = (flags,set) => flags.reduce((sum,f)=>sum+(set.has(f.id) ? f.lei ?? 0 : 0),0);
+// Never less than nothing: in a save from before the goods of chapter 2 had a price they are not paid for.
+export const purse = (flags,set) => Math.max(0,sumOf(flags,set));
+const sumOf = (flags,set) => flags.reduce((sum,f)=>sum+(set.has(f.id) ? f.lei ?? 0 : 0),0);
 // Whether there is money enough for a flag. One that is set is paid for already.
-export const affords = (flags,set,id) => set.has(id) || purse(flags,set)+(flags.find(f=>f.id===id)?.lei ?? 0)>=0;
+export const affords = (flags,set,id) => set.has(id) || sumOf(flags,set)+(flags.find(f=>f.id===id)?.lei ?? 0)>=0;
 export const lei = n => many(n,'Un leu','lei');
 // The name of a thing ends at the first full stop, and the rest says what it is.
 export const nameOf = says => says.split(/\. (.*)/s,2);
 
 // The pictures in textures/pockets, by the id of the flag. A thing without one is a parcel.
-const DRAWN = { key_found:'spanner',seeds:'husks',radio:'radio' }, WIDE = 5, LEAST = 20;
+export const DRAWN = { key_found:'spanner',seeds:'husks',radio:'radio',clothes:'jacket',sugar_wanted:'hanky',carpet:'carpet',kilo:'sugar',thermos:'thermos',blanket:'tiger',cloth:'oilcloth',runner:'runner',glasses:'glasses',cabbage:'seaweed',tin_taken:'condensed',chapter_two:'sugar' };
+const WIDE = 5, LEAST = 20;
 const picture = name => el('img',{ src:`textures/pockets/${name}.svg`,alt:'' }), pictureOf = flag => DRAWN[flag.id] ?? 'parcel';
 // The slip that says what a flag has just put in the pockets.
 export const drawGift = flag => [picture(pictureOf(flag)),el('p',{},el('small',{ textContent:'În inventar' }),el('b',{ textContent:nameOf(flag.gives)[0] }))];

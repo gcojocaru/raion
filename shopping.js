@@ -6,6 +6,7 @@ import { KEEPER } from './world/queue-plan.js';
 import { STOCK, stockFor } from './world/goods.js';
 import { CHAPTERS } from './chapter.js';
 import { el } from './tools/dom.js';
+import { createWayHome } from './way-home.js';
 
 const ENTER = { does:'intră în magazin' }, LEAVE = { does:'ieși din magazin' }, HOMEWARD = { does:'mergi acasă cu tanti Liuba' };
 const CARDS = { served:['8:25','S-a oprit ploaia.'],home:['8:45','Acasă, la braț cu tanti Liuba'] };
@@ -18,19 +19,22 @@ export function createShopping(game) {
   const door = () => stairAt(walker.x,walker.z,walker.height).shop ? walker.x<40.9 && Math.abs(walker.z-SHOP.z)<1 && LEAVE : (story.has('tin') || story.has('tin_lost')) && !story.has('served') && !game.gathering && atDoorstep(walker) && ENTER;
   const homeward = () => { const liuba = story.has('sugar') && !story.has('home') && someone('Tanti Liuba')?.at; return liuba && Math.hypot(liuba.x-walker.x,liuba.z-walker.z)<2 && HOMEWARD; };
   function arrive(name) { game.restage(); Object.assign(walker,ARRIVE[name],{ height:stairAt(ARRIVE[name].x,ARRIVE[name].z).height,speed:0,slide:undefined }); game.face(walker.heading,0.08); }
+  const way = createWayHome(game,arrive);
   function visit(inside) { sound.hinge(); game.through('',async()=>{ if (inside) await game.stockShop(); if (game.mode!=='walk') return; game.clear(); const first = inside && !story.has('inside'); if (inside) { story.set('inside'); game.setHour('day',0); } arrive(inside ? 'door' : 'out'); if (first) game.speak(someone(KEEPER).person); }); }
-  // After a talk: a card and the next part of the morning, or Ira goes to her Andrei, or everybody runs.
+  // After a talk: a card and the next part of the morning, or the queue begins to move, or tanti Liuba goes home, or everybody runs.
   function moveOn() {
-    const next = Object.keys(CARDS).find(id=>turns.has(id)), walks = [...turns].some(id=>/^ira_ahead$|^potatoes$/.test(id)); turns.clear(); if (game.mode!=='walk' || game.chapter!==CHAPTERS[1]) return;
-    if (next) { const [time,says] = CARDS[next]; game.through([el('b',{ textContent:time }),el('span',{ textContent:says })],()=>{ if (game.mode!=='walk') return; game.obey(); arrive(next); if (next==='home') game.speak(someone('Tanti Liuba').person); },2600,true); }
-    else if (walks) game.restage(true);
+    const next = Object.keys(CARDS).find(id=>turns.has(id)), sent = turns.has('sugar_wanted'), walks = sent || turns.has('potatoes'), lines = turns.has('ira_ahead') || turns.has('ira_behind'); turns.clear(); if (game.mode!=='walk' || game.chapter!==CHAPTERS[1]) return;
+    if (next) { const [time,says] = CARDS[next]; game.through([el('b',{ textContent:time }),el('span',{ textContent:says })],()=>{ if (game.mode!=='walk') return; game.obey(); if (next==='home') way.start(); else arrive(next); },2600,true); }
+    else if (lines) game.lineUp(); else if (walks) { game.restage(true); if (sent) game.call('Tanti Liuba','L11'); }
   }
-  // Marcel sees the bag and comes out with it by himself.
+  // Bădia Vasile pays as soon as one is in the notebook, also when one walks away from him, and Marcel sees the bag and comes out with it by himself.
   function step() {
-    if (game.mode!=='walk' || !game.ready || game.talking || game.remark || !story.has('sugar') || story.has('potatoes') || story.has('home') || story.heard('19','Z8')) return;
+    if (game.mode!=='walk' || !game.ready || game.talking) return;
+    if (story.has('written') && !story.has('paid') && !story.has('served')) { const { person } = someone('Bădia Vasile'); if (story.heard(person.id,'Va3')) story.set('paid'); else game.speak(person); return; }
+    if (game.remark || !story.has('sugar') || story.has('potatoes') || story.has('home') || story.heard('19','Z8')) return;
     const marcel = folk.all.get('19'); if (marcel?.here && Math.hypot(marcel.at.x-walker.x,marcel.at.z-walker.z)<3) game.speak(marcel.person);
   }
-  return { opens,visit,moveOn,step,
+  return { opens,visit,moveOn,step,way,
     door:{ where:['shop','yard'],find:door,act:what=>game.ready && visit(what===ENTER) },
     homeward:{ where:['yard'],find:homeward,act() { story.set('home'); moveOn(); } } };
 }

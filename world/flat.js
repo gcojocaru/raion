@@ -9,7 +9,7 @@ import { createClock } from './clock.js';
 import { BEDDING } from './bed.js';
 import { DOORWAY, LEAF, GLASS_AT, TACKS } from './doors.js';
 import { tin as condensed } from './shop.js';
-import { thermos } from './wares.js';
+import { thermos, glasses } from './wares.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { makeTex } from './world-kit.js';
 import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place } from './flat-plan.js';
@@ -482,6 +482,7 @@ export function buildFlat(heard) {
     runner:bring([2.25,1.68,0,0],w=>w.box('runner',[0,0.007,0],[0.62,0.012,2])),
     cloth:bring([da,db,dturn,0.7455],w=>{ w.box('checks',[0,0,0],[dw+0.012,0.002,dd+0.012]); for (const e of [-1,1]) { w.box('checks',[0,-0.07,e*(dd/2+0.007)],[dw+0.012,0.14,0.002]); w.box('checks',[e*(dw/2+0.007),-0.07,0],[0.002,0.14,dd+0.012]); } }),
     thermos:bring([WINDOWS[0]-0.42,DEEP,0.5,GLASS.sill+0.0125],w=>thermos(w,[0,0,0.07])),
+    glasses:bring([da,db,dturn,0.747],w=>glasses(w,[0.2,0,0.1])),
     // Over the back of the sofa and down to the floor, as steep as its cushions.
     blanket:bring([sa,sb,sturn,0],w=>{ w.box('tiger',[0,0.636,-0.207],[1.5,0.5,0.014],undefined,[-0.16,0,0]); w.box('fur',[0,0.879,-0.34],[1.5,0.014,0.2],undefined,[-0.16,0,0]); w.box('fur',[0,0.453,0.11],[1.5,0.014,0.68]); w.box('fur',[0,0.33,0.449],[1.5,0.25,0.014]); })
   };

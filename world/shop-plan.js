@@ -22,10 +22,14 @@ const E = -Math.PI/2, W = Math.PI/2, S = Math.PI;
 export const ARRIVE = { door:{ x:40.4,z:20.1,heading:E },out:{ x:37.6,z:20.1,heading:W },served:{ x:36.2,z:20.6,heading:1.9 },home:{ x:4.1,z:-19.7,heading:-0.4 } };
 // The way round the shop to its back, for a whole raion.
 const ROUND = [[35.6,29.8],[50.8,30.2]].map(([x,z])=>({ x,z }));
-// [name, when, x, z, heading, what they do, the way there]. The last one that holds counts, and whoever has none stands where the editor put them.
+// Up the stairs from the door of 79, for somebody whose knees hurt.
+const UPSTAIRS = [[8.75,-31.2],[8.75,-27.4],[6.4,-27.4],[6.4,-31.2]].map(([x,z])=>({ x,z }));
+// [name, when, x, z, heading, what they do, the way there, whether they take their time]. The last one that holds counts, and whoever has none stands where the editor put them.
 const SEATS = [
+  // Once she has said why she came she goes home.
+  ['Tanti Liuba','sugar_wanted',6.6,-31.9,Math.PI,'stand',UPSTAIRS,true],
   // In the queue outside: whoever was let through stands by her Andrei, at the wall.
-  ['Ira','ira_ahead',43.1,5.42,0.6,'talk'],
+  ['Ira','ira_ahead',42.98,5.14,-0.6,'talk'],
   // The queue along the counter: the bag, its neighbour, the one with the notebook, and then all those who are not in a queue.
   ['Iurii','inside',46.1,17.2,W,'hips'],['Tanti Valentina','inside',44.05,16.1,E,'cross'],['Moș Grigore','inside',43.1,19.2,1.9,'stand'],['Lena','inside',42.9,15.1,-1.2,'seeds'],
   ['Bădia Vasile','inside',42.7,16.9,2.2,'hips'],['Vitalik','inside',40.6,16.7,-1.8,'pockets'],['Marcel','inside',41.2,15.9,-1.9,'pockets'],['Natașa','inside',41.7,14.5,-2.2,'stand'],['Pavel Ivanovici','inside',40.6,14.6,-2,'behind'],
@@ -45,6 +49,6 @@ const wet = look => ({ ...look,...Object.fromEntries(['hatColour','jacketColour'
 export function placed(person,story) {
   if (person.chapter!==2 || !holds(person.if,story)) return person;
   const seat = SEATS.findLast(([name,when])=>name===person.name && holds(when,story)); if (!seat) return person;
-  const [,,x,z,turn,act,way] = seat, look = SOAKED.includes(person.name) ? wet(person.look): person.look;
-  return { ...person,x,z,turn,act,look,way };
+  const [,,x,z,turn,act,way,slowly] = seat, look = SOAKED.includes(person.name) ? wet(person.look): person.look;
+  return { ...person,x,z,turn,act,look,way,slowly };
 }

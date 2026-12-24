@@ -71,7 +71,7 @@ export function buildShop(bag) {
   for (let i=0;i<=5;i++) stock.box('wood',[SHELF.x-0.02,1.17,SHELF.z+(i/5-0.5)*SHELF.d],[SHELF.w,2.34,0.03],'#8c7050');
   // On the counter: the pyramid, the scales with the cat, the abacus and the notebook of who owes what.
   for (let n=5,y=desktop;n>0;n--,y+=0.09) for (let i=0;i<n;i++) for (let j=0;j<n;j++) stock.add('tube','can',[cx+0.104*(i-(n-1)/2),y+0.045,14.1+0.104*(j-(n-1)/2)],[0.1,0.088,0.1]);
-  for (const z of [12.45,13.1,13.75,14.3,14.9]) for (const y of [0.865,1.365]) for (let i=0;i<2;i++) stock.add('tube','can',[SHELF.x-0.05,y+0.045,z+0.12*i],[0.1,0.088,0.1]);
+  for (const [y,...at] of [[0.865,12.45,13.1,13.75,14.3,14.9],[1.365,12.45,13.1]]) for (const z of at) for (let i=0;i<2;i++) stock.add('tube','can',[SHELF.x-0.05,y+0.045,z+0.12*i],[0.1,0.088,0.1]);
   const sz = 18.55; stock.box('enamel',[cx+0.02,desktop+0.07,sz],[0.36,0.14,0.42],'#cfd3cf'); stock.box('metal',[cx-0.02,desktop+0.17,sz],[0.4,0.02,0.44],'#b5b5ae'); stock.box('enamel',[cx+0.24,desktop+0.3,sz],[0.07,0.6,0.32],'#cfd3cf'); stock.add('tube','enamel',[cx+0.2,desktop+0.44,sz],[0.26,0.012,0.26],'#f1efe6',[0,0,Math.PI/2]); stock.box('metal',[cx+0.19,desktop+0.48,sz],[0.004,0.1,0.006],'#a3271c');
   cat(stock,[cx-0.02,desktop+0.18,sz]);
   const az = 16.55, frame = '#6a3d22'; for (const s of [-1,1]) { stock.box('wood',[cx,desktop+0.012,az+s*0.17],[0.26,0.024,0.018],frame); stock.box('wood',[cx+s*0.13,desktop+0.012,az],[0.018,0.024,0.35],frame); }
@@ -96,7 +96,7 @@ export function buildShop(bag) {
   board({ scene:root,stock },[tx,2.2,tz-0.1],[1.4,0.34],(c,w,h)=>{ c.fillStyle = '#2d4a6d'; c.fillRect(0,0,w,h); c.fillStyle = '#e4dfd0'; c.font = font(h*0.68); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CASA',w/2,h*0.55,w*0.8); },{ turn:Math.PI });
   stock.build(root);
   // What came on the lorry, each thing for as long as nobody has it.
-  const spots = { tin_taken:[1.365,17],carpet:[1.865,14.3],runner:[1.865,15.7],cloth:[1.865,17.1],kilo:[1.365,15.6],coffee:[1.365,16.1],thermos:[1.365,18],blanket:[1.865,18.5],legs:[0.865,17.1],oil:[0.865,15.7],pasta:[0.865,18.7] };
+  const spots = { carpet:[1.865,14.3],runner:[1.865,15.35],cloth:[1.865,16.03],blanket:[1.365,14],thermos:[1.365,14.6],tin_taken:[1.365,15.3],kilo:[1.365,15.7],glasses:[1.365,16.15] };
   const wares = GOODS.map(({ id,left })=>{ const g = new THREE.Group(), one = new Stock(stock.materials), [y,z] = spots[id]; one.at(0,0,0,Y); (WARES[id] ?? tin)(one,[SHELF.x-0.1,y,z]); one.build(g); root.add(g); return { g,id,left }; });
   // Whoever was out in the rain stands in a puddle of their own. Nothing dries here.
   const water = new THREE.MeshStandardMaterial({ color:'#0d0b0a',roughness:0.06,transparent:true,opacity:0.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2 }), drops = SOAKED.map(name=>{
@@ -104,7 +104,7 @@ export function buildShop(bag) {
   });
   root.add(bag);
   // `story` is what has happened, and `people` are the bodies of folk.js.
-  return { root,show(story,people) {
+  return { root,wares,show(story,people) {
     for (const { g,id,left } of wares) g.visible = story.has(left) && !story.has(id);
     bag.visible = !story.has('served'); bag.position.set(44.35,Y+0.42,17.05); bag.rotation.y = 1.4;
     for (const m of drops) { const at = [...people].find(o=>o.here && o.person.name===m.userData.name && inShop(o.at))?.at; m.visible = !!at; if (at) m.position.set(at.x,m.position.y,at.z); }
