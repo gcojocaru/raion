@@ -127,7 +127,7 @@ GitHub Pages lets browsers keep files for ten minutes. `sw.js` asks each time wh
 
 ## The code
 
-- `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric, `folds.js` holds how each one hangs, `hats.js` makes the hats) and
+- `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric, `folds.js` holds how each one hangs, `hats.js` makes the hats, `detail.js` draws whoever is far away with fewer triangles) and
   walking. It started as a copy of character-creation-sdk 0.8.0.
   After changing a body or a cut, run `node tools/cloth-folds.mjs`: it drops every garment on a standing body and writes `folds.js`.
 - `world/` is the neighbourhood: `places.js` says who and what stands where, `props.js` draws what can be moved, `district.js` builds the rest, `blocks.js` builds the panel and limestone blocks,

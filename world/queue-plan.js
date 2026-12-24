@@ -46,8 +46,9 @@ export function along(s,out = 0) {
 }
 // The camera turns the corner sooner and later than the queue does.
 export const outward = s => { const t = Math.max(0,Math.min(1,(s-FRONT+2.6)/(ARC+5.2))); return t*t*(3-2*t)*Math.PI/2; };
-// Whether the shop stands between the camera and somebody. Its walls count from 0.4 m inside, so whoever shows half a shoulder is still there.
+// Whether the shop stands between the camera and somebody. Its walls count from 0.4 m inside, so whoever shows half a shoulder is still there. From above the roof one sees over it.
 export function behindShop(eye,at) {
+  if (eye.y>4) return false;
   let from = 0, to = 1; for (const [a,b,low,high] of [[eye.x,at.x,39.4,48.6],[eye.z,at.z,5.9,28.1]]) { const d = b-a; if (Math.abs(d)<1e-6) { if (a<low || a>high) return false; continue; } const [p,q] = [(low-a)/d,(high-a)/d].sort((x,y)=>x-y); from = Math.max(from,p); to = Math.min(to,q); }
   return from<to;
 }

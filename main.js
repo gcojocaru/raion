@@ -4,7 +4,7 @@ import { createCharacter } from './character/character-three.js';
 import { mountEditor } from './character/character-editor.js';
 import { serializeCharacter, parseCharacter } from './character/character.js';
 import { buildDistrict, YARD, YARD_SIDE, START } from './world/district.js';
-import { ENTRY, BASE, FLOOR, BACK, HOME, stairAt, porchCeiling } from './world/stair-plan.js';
+import { ENTRY, BASE, FLOOR, BACK, HOME, stairAt, porchCeiling, behindWall } from './world/stair-plan.js';
 import { flatSolids, atDoor, closetAt, INSIDE, LANDING, BEDSIDE, PILLOW, CLOCK, WARDROBE, VIEW, GLASS, switchAt, pencilAt, radioAt, RADIO as TABLE, ROOMS, place } from './world/flat-plan.js';
 import { createLight, flow } from './world/light.js';
 import { HOURS, hourOf } from './world/hours.js';
@@ -44,6 +44,7 @@ import { LEGS } from './tap.js';
 import { waking, YAWN, LONG, UP } from './wake.js';
 import { firm, onward, sill } from './world/race-plan.js';
 import { hold } from './character/held.js';
+import { detail } from './character/detail.js';
 import { mountReport, named, fresh, turnPage, yardReport, sugarReport } from './report.js';
 import { CHAPTERS, chapterAt, flagsOf, peopleOf, letterOf, rewind } from './chapter.js';
 import { el } from './tools/dom.js';
@@ -641,15 +642,16 @@ function frame(delta) {
   } else { camera.fov = flight ? travel(view) : view; focus = eye.distanceTo(aim); }
   if (!stairs.inside && !away) eye.y = Math.min(eye.y,porchCeiling(eye.x,eye.z));
   camera.updateProjectionMatrix(); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld(); sprint.showWay(); queue.hang();
-  // A neighbour is a hundred thousand triangles, so only those in view (or just outside, for their shadow) are drawn, and none from the flat, which looks the other way.
+  // A neighbour is two hundred thousand triangles, so only those in view (or just outside, for their shadow) are drawn, nobody behind the shop or the walls of the stairs, and none from the flat, which looks the other way. From far away they have fewer (character/detail.js).
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for (const one of folk.all.values()) {
     const { person } = one, speaks = !!talk.person && (talk.person===person || speaker()===person); if (!building) folk.go(one,delta,mode==='walk' && walker,speaks);
     const { character:c } = one;
-    ball.center.copy(c.root.position); ball.center.y += 0.9; const inView = sight.intersectsSphere(ball) && !(line.on && behindShop(eye,ball.center));
+    ball.center.copy(c.root.position); ball.center.y += 0.9; const inView = sight.intersectsSphere(ball) && !(!stairs.shop && behindShop(eye,ball.center)) && !behindWall(eye,ball.center);
     // People come and go behind the walker's back, never before their eyes. Whoever goes to another place walks there.
     if (mode==='create' || starting || mode==='walk' && !inView && !speaks && !folk.next(one)) folk.settle(one);
     if (c.root.visible = one.here && inView && !stairs.home && inShop(one.at)===!!stairs.shop) folk.live(one,delta,mode==='walk' && hero,talk.person && speaker()===person && { tone:talk.line.tone,lips:sound.mouth() },talk.person && folk.all.get(speaker().id));
+    if (c.root.visible) detail(c.root,eye.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
   }
   light.step(delta,spot.x,spot.z,away || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); if (flat && stairs.home && liveIn(delta)) sound.match(); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
   breath(delta,[...(stairs.home ? [] : [hero]),...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:(0.5+0.5*k)*(1-0.8*cut),lamps:lit(STREET) });

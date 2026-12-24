@@ -212,6 +212,16 @@ export function triangles(quads,keep) {
   return out;
 }
 
+// The same with the four cells that `subdivide` made of each quad as one again. Where only some of the four are kept, those stay as they are.
+export function coarseTriangles(quads,keep) {
+  const out = [];
+  for (let f=0;f<quads.length;f+=16) {
+    const four = quads.subarray(f,f+16), whole = triangles(four,keep);
+    if (whole.length<24) out.push(...whole); else { const [a,b,c,d] = [0,4,8,12].map(k=>four[k]); out.push(a,b,c,a,c,d); }
+  }
+  return out;
+}
+
 function smooth(x,start,end) {
   const t = Math.min(1,Math.max(0,(x-start)/(end-start)));
   return t*t*(3-2*t);

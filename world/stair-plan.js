@@ -41,6 +41,14 @@ export function porchCeiling(x,z) {
   return BASE+2.04+Math.max(0,edge)*2;
 }
 
+// Whether the front wall stands between a camera on the stairs and somebody outside. One sees out by the door and by a window on every floor above. `wide` is how far from their middle somebody still shows.
+export function behindWall(eye,at,wide = 1.1) {
+  if (Math.abs(eye.x-ENTRY.x)>HALF || eye.z>ENTRY.z-WINDOW.depth || eye.z<ENTRY.z-BACK || at.z<ENTRY.z) return false;
+  const t = (ENTRY.z-eye.z)/(at.z-eye.z), more = wide*t, side = Math.abs(eye.x+(at.x-eye.x)*t-ENTRY.x), y = eye.y+(at.y-eye.y)*t-BASE;
+  const through = (half,low,high) => side<half+more && y>low-more && y<high+more;
+  return !through(JAMB,0,2.25) && !Array.from({ length:LEVELS-1 },(_,i)=>(i+1)*FLOOR).some(up=>through(0.75,up+0.78,up+2.18));
+}
+
 // The wings and rails line up on every floor. Only the entrance, window wall and
 // locked gate need to know which storey the walker is on.
 export function stairWalls(left,east,rear) {
