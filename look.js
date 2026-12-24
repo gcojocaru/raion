@@ -29,8 +29,8 @@ const FILM = `
       vec3 sum = gl_FragColor.rgb; float all = 1.0, turn = 6.283*noise(gl_FragCoord.xy), k = size.y/1080.0, reach = r;
       if (reach>0.6) for (int i=0;i<34;i++) {
         float a = turn+2.39996*float(i), d = sqrt((float(i)+0.5)/34.0)*reach; vec2 uv = vUv+vec2(cos(a),sin(a))*d*k/size;
-        // A sharp point in front does not bleed into the background.
-        float b = blurAt(depthAt(uv)), w = smoothstep(d-1.5,d+0.5,b)*smoothstep(0.0,0.35,b/max(r,0.01)); vec3 c = shot(uv); w *= 1.0+0.6*min(3.0,max(c.r,c.g)); sum += c*w; all += w;
+        // A sharp point in front does not bleed into the background. Each brings its contact shade (screen-ao.js), or that would end where the blur begins.
+        float b = blurAt(depthAt(uv)), w = smoothstep(d-1.5,d+0.5,b)*smoothstep(0.0,0.35,b/max(r,0.01)); vec3 c = shot(uv)*texture2D(tAo,uv).r; w *= 1.0+0.6*min(3.0,max(c.r,c.g)); sum += c*w; all += w;
       }
       gl_FragColor.rgb = sum/all;
     }
