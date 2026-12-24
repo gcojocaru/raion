@@ -1,12 +1,14 @@
 // The shop of chapter 2 and the way home from it. One goes in and out while the picture is dark (the first time the room is built meanwhile), and it is dark between its queues as well. Who stands where is in world/shop-plan.js.
+import * as THREE from 'three';
 import { stairAt } from './world/stair-plan.js';
 import { ARRIVE } from './world/shop-plan.js';
 import { DOOR as SHOP, atDoorstep } from './world/race-plan.js';
 import { KEEPER } from './world/queue-plan.js';
 import { STOCK, stockFor } from './world/goods.js';
 import { CHAPTERS } from './chapter.js';
+import { bag } from './world/bag.js';
 import { el } from './tools/dom.js';
-import { createWayHome } from './way-home.js';
+import { createWayHome, PUT } from './way-home.js';
 
 const ENTER = { does:'intră în magazin' }, LEAVE = { does:'ieși din magazin' }, HOMEWARD = { does:'mergi acasă cu tanti Liuba' };
 const CARDS = { served:['8:25','S-a oprit ploaia.',{ eye:[33,1.5,28],aim:[36,4,-10],fov:45 }],home:['8:45','Acasă, la braț cu tanti Liuba',{ eye:[30,2,16],aim:[5,5,-20],fov:42 }] };
@@ -27,16 +29,30 @@ export function createShopping(game) {
     if (next) { const [time,says,view] = CARDS[next]; game.through([el('b',{ textContent:time }),el('span',{ textContent:says })],()=>{ if (game.mode!=='walk') return; game.obey(); if (next==='home') way.start(); else arrive(next); },4000,view); }
     else if (lines) game.lineUp(); else if (walks) { game.restage(true); if (sent) game.call('Tanti Liuba','L11'); }
   }
+  // Once tanti Liuba has told him whose it is, he carries her bag until they are home, and there it stands by the bench. It hangs straight down from his fingers, however the hand turns, and swings a little behind each step.
+  const sumca = bag(), GRIP = new THREE.Vector3(-0.022,-0.088,0), hand = new THREE.Vector3(); game.scene.add(sumca);
+  const carries = () => game.mode==='walk' && story.has('sugar') && !story.has('sugar_got');
+  function carry() {
+    const { way:{ put,on } } = shopping, home = story.has('sugar_got') && !on; if (!(sumca.visible = game.mode==='walk' && game.chapter===CHAPTERS[1] && story.has('sugar'))) return;
+    if (home) { sumca.position.copy(PUT); sumca.rotation.set(0,0.12,0); return; }
+    const { rightHand } = game.hero.anchors, { phase,speed } = game.hero.motion, much = Math.min(1,speed)*(1-put); rightHand.updateWorldMatrix(true,false); hand.copy(GRIP).applyMatrix4(rightHand.matrixWorld);
+    sumca.position.copy(hand).lerp(PUT,put); sumca.rotation.set(0.05*much*Math.sin(2*Math.PI*phase+0.6),walker.heading+Math.PI/2+0.12*put,0.09*much*Math.sin(2*Math.PI*phase-0.7),'YXZ');
+  }
   // Bădia Vasile pays as soon as one is in the notebook, also when one walks away from him, and Marcel sees the bag and comes out with it by himself.
   function step() {
-    if (game.mode!=='walk' || !game.ready || game.talking) return;
+    carry(); if (game.mode!=='walk' || !game.ready || game.talking) return;
     // Whoever left the game on the way home, or before there was one, walks it from the shop.
     if (story.has('home') && !story.has('sugar_got') && !way.begun && someone('Tanti Liuba')) return void game.through('',way.start);
     if (story.has('written') && !story.has('paid') && !story.has('served')) { const { person } = someone('Bădia Vasile'); if (story.heard(person.id,'Va3')) story.set('paid'); else game.speak(person); return; }
     if (game.remark || !story.has('sugar') || story.has('potatoes') || story.has('home') || story.heard('19','Z8')) return;
     const marcel = folk.all.get('19'); if (marcel?.here && Math.hypot(marcel.at.x-walker.x,marcel.at.z-walker.z)<3) game.speak(marcel.person);
   }
-  return { opens,visit,moveOn,step,way,
+  const shopping = { opens,visit,moveOn,step,way,
+    // What the hero does with his hands, and where he looks.
+    does:delta=>way.on ? way.does(delta) : carries() ? 'bag' : undefined,
+    // What tanti Liuba says outside the shop and on the way home is heard to its end: Esc only pauses it.
+    get stays() { return story.has('served') && !story.has('sugar_got') && game.talk.person?.name==='Tanti Liuba'; },
     door:{ where:['shop','yard'],find:door,act:what=>game.ready && visit(what===ENTER) },
     homeward:{ where:['yard'],find:homeward,act() { story.set('home'); moveOn(); } } };
+  return shopping;
 }

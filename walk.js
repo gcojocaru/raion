@@ -63,6 +63,15 @@ export function headFor(who,delta,way,{ talking,walker,pace,solids,yard }) {
   return there && !talking && !who.speed;
 }
 
+// How far to turn aside, in radians, from the straight way to `goal`, so that whoever is `wide` metres to each side gets past what stands in the next metres. 0 when nothing does, or when there is no way round.
+export function aside(solids,from,goal,wide) {
+  const far = Math.hypot(goal.x-from.x,goal.z-from.z), to = Math.atan2(from.x-goal.x,from.z-goal.z), ahead = Math.min(3.5,far-1.2);
+  const near = solids.filter(s=>Math.hypot(s.x-from.x,s.z-from.z)<ahead+wide+(s.r ?? Math.hypot(s.w,s.d)/2));
+  const free = off => { for (let d=0.4;d<=ahead;d+=0.2) { const x = from.x-Math.sin(to+off)*d, z = from.z-Math.cos(to+off)*d, [px,pz] = pushOut(near,x,z,wide); if (Math.hypot(px-x,pz-z)>1e-6) return false; } return true; };
+  for (let off=0;off<1.4;off+=0.1) for (const turn of [off,-off]) if (free(turn)) return turn;
+  return 0;
+}
+
 // The camera comes round behind whoever walks, so the keys alone lead around corners. Whoever walks towards it is left to come.
 // `close` is eye level, 0 to 1, while a key is held: there the view turns even when a wall stops the walker.
 export const trail = (yaw,{ heading,speed },delta,close = 0) => yaw+Math.sin(between(yaw,heading))*Math.max(close,Math.min(1,speed/WALK))*(0.8+0.9*close)*delta;

@@ -10,8 +10,9 @@ import { strideRate } from '../character/cadence.js';
 import { WEATHERS, airOf, ease } from '../world/weather.js';
 import { mixOf, thunderAt, footing, voiceGain, lips, picked, STATIONS } from '../world/sound.js';
 import { pushOut, freeWay } from '../world/solid.js';
-import { moodOf } from '../mood.js';
-import { stepWalker, steer, chase, closeUp, trail, WALK, JOG } from '../walk.js';
+import { moodOf, attend, express, plainly } from '../mood.js';
+import { perform, changing, low } from '../character/acts.js';
+import { stepWalker, steer, headFor, aside, chase, closeUp, trail, WALK, JOG } from '../walk.js';
 import { FIRST, stranger } from '../people.js';
 import places from '../world/places.js';
 
@@ -111,6 +112,35 @@ test('nobody walks through walls',()=>{
   const wall = { x:0,z:-5,w:20,d:2,turn:0,tall:true }, who = { x:0,z:0,heading:0,speed:0 };
   for (let i=0;i<600;i++) stepWalker(who,1/60,{ aim:[0,1],yaw:0,jog:true,solids:[wall],yard:{ left:-9,right:9,far:-30,near:9 } });
   assert.ok(Math.abs(who.z+3.72)<0.01 && who.speed<0.3);
+});
+
+test('hands pass from one thing to the next without a jump, and a bench is reached little by little',()=>{
+  // Every act of the walk home, in the order it happens there. An arm that only one of the two needs comes from its own swing and goes back to it.
+  const hands = {}, arm = play => ['left','right'].map(side=>play[side] ? play[side].slice(0,8).map(v=>v*(play[side][8] ?? 1)) : Array(8).fill(0)); let last;
+  for (const act of ['bag','escort','hooked','telling','hooked','free','bag']) for (let i=0;i<60;i++) {
+    const now = arm(perform(changing(hands,act,1/60),3,'male')); if (last) now.flat().forEach((v,k)=>assert.ok(Math.abs(v-last.flat()[k])<0.12,`${act}: ${v} after ${last.flat()[k]}`)); last = now;
+  }
+  const sits = [0,0.5,1].map(sit=>perform({ sit,bag:true },0,'male')); assert.deepEqual(sits.map(play=>play.low.part),[0,0.5,1]); assert.ok(sits[1].lean<-0.3 && Math.abs(sits[2].lean)<1e-9,'one leans forward on the way down'); assert.ok(low('sit'));
+});
+
+test('a head turns to whoever it is told to look at and back, and only an open mouth moves the jaw',()=>{
+  const one = plainly(); let heed; for (let i=0;i<120;i++) heed = attend(one,[-1,0.2],1/60); assert.ok(Math.abs(heed[0]+1)<0.01 && heed[1]>0.99);
+  for (let i=0;i<240;i++) heed = attend(one,null,1/60); assert.ok(heed[1]<0.01);
+  let face; for (let i=0;i<30;i++) face = express(one,1/60,{ lips:[0.8,0.5] }); assert.ok(face.jaw>0.75); for (let i=0;i<60;i++) face = express(one,1/60); assert.ok(face.jaw<0.01);
+});
+
+test('two who walk side by side go round whoever stands in their way, and still arrive',()=>{
+  const goal = { x:0,z:-14,turn:0 }, yard = { left:-20,right:20,far:-20,near:9 };
+  for (const at of [-0.6,0,0.3,0.6,1.2]) {
+    const solids = [{ x:at,z:-5,r:0.26 },{ x:at-0.8,z:-9,r:0.3 }], who = { x:0,z:0,heading:0,speed:0,height:0 }; let there = false;
+    for (let i=0;i<1800 && !there;i++) {
+      const mate = [who.x+0.62*Math.cos(who.heading),who.z-0.62*Math.sin(who.heading)], far = Math.hypot(who.x,who.z+14), to = Math.atan2(who.x,who.z+14)+aside(solids,{ x:who.x+0.31,z:who.z },goal,0.69);
+      for (const s of solids) for (const [x,z] of [[who.x,who.z],mate]) assert.ok(Math.hypot(x-s.x,z-s.z)>s.r+0.2,`${at}: ${x},${z}`);
+      there = headFor(who,1/30,[{ ...goal,x:who.x-Math.sin(to)*far,z:who.z-Math.cos(to)*far }],{ pace:0.85,solids,yard });
+    }
+    assert.ok(there,`${at}`);
+  }
+  assert.equal(aside([{ x:3,z:-5,r:0.3 }],{ x:0,z:0 },goal,0.69),0);
 });
 
 test('the keys walk, jog and stop',()=>{
