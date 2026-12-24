@@ -41,11 +41,8 @@ function strand(ctx,x,y,dx,dy,width,bend) {
 }
 
 // One repeating 20 × 30 cm field per density. Red is pigment coverage,
-// green catches the light along individual shafts. Cache across outfits.
-const fields = new Map();
+// green catches the light along individual shafts.
 export function hairField(ctx,w,h,style) {
-  const key = style+'-'+w+'-'+h;
-  if (fields.has(key)) return ctx.putImageData(fields.get(key),0,0);
   const random = seeded(776);
   const count = { light:1750,natural:3700,dense:6200 }[style];
   ctx.save(); ctx.scale(w/200,h/300);
@@ -71,7 +68,6 @@ export function hairField(ctx,w,h,style) {
     }
   }
   ctx.restore();
-  fields.set(key,ctx.getImageData(0,0,w,h));
 }
 
 const stops = [[0,62],[0.27,65],[0.54,69],[0.77,65],[0.91,53],[1.04,32],[1.2,25],[1.34,-9],
@@ -118,8 +114,6 @@ export function hairShadow(distance,angle,style,cap) {
 // Cut irregular, fine gaps into the first few millimetres of hair.
 // Correlated columns form tufts, individual speckles break up clipped ends.
 export function hairlineMask(ctx,w,h) {
-  const key = 'hairline-'+w+'-'+h;
-  if (fields.has(key)) return ctx.putImageData(fields.get(key),0,0);
   const random = seeded(391), image = ctx.createImageData(w,h);
   for (let i=0;i<w;i++) {
     const angle = 2*Math.PI*i/w;
@@ -134,7 +128,6 @@ export function hairlineMask(ctx,w,h) {
       image.data[k+3] = 255;
     }
   }
-  fields.set(key,image);
   ctx.putImageData(image,0,0);
 }
 
@@ -246,8 +239,6 @@ export function beardShadow(style,height,front) {
 // A soft layer of pigment below sharper individual whiskers. Paint this
 // once per style, independent of the runner's skin and hair colours.
 export function beardField(ctx,w,h,style) {
-  const key = style+'-'+w+'-'+h;
-  if (fields.has(key)) return ctx.putImageData(fields.get(key),0,0);
   const random = seeded(127);
   const [length,shadow,count] = GROWTH[style].paint;
   const base = ctx.createImageData(w,h);
@@ -275,7 +266,6 @@ export function beardField(ctx,w,h,style) {
     strand(ctx,x,y,dx,len,0.09+random()*0.18,len*(0.18*Math.sin(x*0.4+y*0.22)+0.36*(random()-0.5)));
   }
   ctx.restore();
-  fields.set(key,ctx.getImageData(0,0,w,h));
 }
 
 // Brows start upright near the bridge, then lie flatter towards the

@@ -38,12 +38,12 @@ export function createFolk(scene,solids,story,yard) {
     one.here = one.character.root.visible = here;
     if (here) solids.push(one.solid); else solids.splice(solids.indexOf(one.solid),1);
   }
-  // Makes somebody for `show` in small steps, and waits for `pause` whenever they have taken a while. A hidden page has nothing to draw in between, and its timers are slow.
+  // Makes somebody for `show` and returns their body, in small steps, and waits for `pause` whenever they have taken a while. A hidden page has nothing to draw in between, and its timers are slow.
   async function grow({ id,look },pause) {
     const steps = growCharacter(look,{ shadows:true }); let step, from = performance.now();
     while (!all.has(id) && !(step = steps.next()).done) if (performance.now()-from>10 && !document.hidden) { await pause(); from = performance.now(); }
     await pause();
-    if (step?.done && !all.has(id)) grown.set(id,step.value);
+    if (step?.done && !all.has(id)) { grown.set(id,step.value); return step.value.root; }
   }
   // `everyone` also shows those who are away, for the editor. Whoever is no longer among the `people` hands their body to an entry of the same name: in the next chapter they are the same person.
   // Whoever has another place than before is there at once, unless they `walk` to it. A long way they run, and whoever has to come out of the shop for that begins at its door.

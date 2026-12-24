@@ -186,23 +186,20 @@ function surfaceNoise(w,h,size,random,apply) {
 
 // A tile of pigment, roughness and sweat variation, from millimetre
 // pores to centimetre patches. Wrap the noise lattice at every scale.
-let tile;
 export function bodySurfaceMap(ctx,w,h) {
-  if (!tile) {
-    tile = ctx.createImageData(w,h);
-    const random = seeded(2356);
-    for (let i=0;i<tile.data.length;i+=4) {
-      tile.data[i] = 128;
-      tile.data[i+1] = 128+112*(random()-0.5);
-      tile.data[i+2] = 128;
-      tile.data[i+3] = 255;
-    }
-    for (const size of [8,24,64]) surfaceNoise(w,h,size,random,(i,noise)=>{
-      tile.data[i] += 72*noise;
-      tile.data[i+1] += 81*noise;
-      tile.data[i+2] += 140*noise;
-    });
+  const tile = ctx.createImageData(w,h);
+  const random = seeded(2356);
+  for (let i=0;i<tile.data.length;i+=4) {
+    tile.data[i] = 128;
+    tile.data[i+1] = 128+112*(random()-0.5);
+    tile.data[i+2] = 128;
+    tile.data[i+3] = 255;
   }
+  for (const size of [8,24,64]) surfaceNoise(w,h,size,random,(i,noise)=>{
+    tile.data[i] += 72*noise;
+    tile.data[i+1] += 81*noise;
+    tile.data[i+2] += 140*noise;
+  });
   ctx.putImageData(tile,0,0);
 }
 
@@ -224,10 +221,8 @@ export function shade(ctx,x,y,w,h,colour) {
 }
 
 // Draw the high-frequency face detail once in resting face coordinates.
-// Canvas Y is positive down. A single cached image serves every preset.
-let detailMap;
+// Canvas Y is positive down. A single image serves every preset.
 export function skinDetailMap(ctx,w,h) {
-  if (detailMap) return ctx.putImageData(detailMap,0,0);
   ctx.save();
   ctx.fillStyle = '#000'; ctx.fillRect(0,0,w,h);
   ctx.translate(w/2,h/2); ctx.scale(w/192,h/256);
@@ -272,7 +267,7 @@ export function skinDetailMap(ctx,w,h) {
     if (r>1) shade(ctx,x+0.23*r,y-0.1*r,r*0.72,r*0.6,'#0000ff97');
   }
   ctx.restore();
-  detailMap = ctx.getImageData(0,0,w,h);
+  const detailMap = ctx.getImageData(0,0,w,h);
   const pixels = detailMap.data;
   // A shallow pit with a low rim, strongest across the central face.
   // Keep the edges neutral where the projection wraps over the temples.
@@ -292,54 +287,51 @@ export function skinDetailMap(ctx,w,h) {
 
 // Pack grain, roughness, sweat and pigment into RGBA. The map
 // controls the surface only, so alpha never changes skin opacity.
-let surface;
 export function skinSurface(ctx,w,h) {
-  if (!surface) {
-    ctx.fillStyle = '#00ac04'; ctx.fillRect(0,0,w,h);
-    ctx.save(); ctx.translate(w/2,h/2); ctx.scale(2,2);
-    shade(ctx,0,-36,58,37,'#009ac8');
-    shade(ctx,0,11,15,39,'#0090aa');
-    shade(ctx,0,29,18,13,'#0090aa');
-    shade(ctx,0,64,22,7,'#007409');
-    shade(ctx,0,92,32,23,'#00993a');
-    for (const side of [-1,1]) {
-      shade(ctx,side*58,-20,14,29,'#009995');
-      shade(ctx,side*43,21,27,21,'#009d72');
-      shade(ctx,side*32,0,15,6,'#00a00a');
-    }
-    ctx.restore();
-    surface = ctx.getImageData(0,0,w,h);
-    const random = seeded(742);
-    for (let i=0;i<surface.data.length;i+=4) {
-      // Fade before the temples where the UVs stretch around the scalp.
-      const x = (i/4)%w-w/2;
-      const mask = Math.min(1,Math.max(0,(144-Math.abs(x))/44));
-      const pore = (random()**4-0.2)*mask;
-      surface.data[i] = 160-165*pore;
-      surface.data[i+1] += 47*pore;
-      surface.data[i+3] = 191-34*pore;
-      surface.data[i+2] *= 0.75+0.5*random();
-    }
-    // Several scales of mottling break up the smooth cheek gradients.
-    // Fade at the atlas margins before the projection wraps behind the ears.
-    const pigment = seeded(427);
-    for (const size of [14,36,83,171]) surfaceNoise(w,h,size,pigment,(i,noise)=>{
-      const mask = Math.max(0,Math.min(1,(144-Math.abs((i/4)%w-w/2))/44));
-      surface.data[i+1] += 18*noise*mask;
-      surface.data[i+3] += 48*noise*mask;
-    });
-    // Cluster beads above the brows, along the temples and cheekbones.
-    for (let j=0;j<265;j++) {
-      const x = Math.floor(w*(0.17+0.66*random()));
-      const y = Math.floor(h*(0.26+0.41*random()));
-      const centre = 4*(y*w+x)+2;
-      if (surface.data[centre]<32) continue;
-      const radius = 1.2+2.2*random()**2;
-      for (let dy=-4;dy<=4;dy++) for (let dx=-3;dx<=3;dx++) {
-        const dome = Math.max(0,1-(dx*dx+0.65*dy*dy)/(radius*radius));
-        const k = centre + 4*(dy*w+dx);
-        surface.data[k] += dome*(255-surface.data[k]);
-      }
+  ctx.fillStyle = '#00ac04'; ctx.fillRect(0,0,w,h);
+  ctx.save(); ctx.translate(w/2,h/2); ctx.scale(2,2);
+  shade(ctx,0,-36,58,37,'#009ac8');
+  shade(ctx,0,11,15,39,'#0090aa');
+  shade(ctx,0,29,18,13,'#0090aa');
+  shade(ctx,0,64,22,7,'#007409');
+  shade(ctx,0,92,32,23,'#00993a');
+  for (const side of [-1,1]) {
+    shade(ctx,side*58,-20,14,29,'#009995');
+    shade(ctx,side*43,21,27,21,'#009d72');
+    shade(ctx,side*32,0,15,6,'#00a00a');
+  }
+  ctx.restore();
+  const surface = ctx.getImageData(0,0,w,h);
+  const random = seeded(742);
+  for (let i=0;i<surface.data.length;i+=4) {
+    // Fade before the temples where the UVs stretch around the scalp.
+    const x = (i/4)%w-w/2;
+    const mask = Math.min(1,Math.max(0,(144-Math.abs(x))/44));
+    const pore = (random()**4-0.2)*mask;
+    surface.data[i] = 160-165*pore;
+    surface.data[i+1] += 47*pore;
+    surface.data[i+3] = 191-34*pore;
+    surface.data[i+2] *= 0.75+0.5*random();
+  }
+  // Several scales of mottling break up the smooth cheek gradients.
+  // Fade at the atlas margins before the projection wraps behind the ears.
+  const pigment = seeded(427);
+  for (const size of [14,36,83,171]) surfaceNoise(w,h,size,pigment,(i,noise)=>{
+    const mask = Math.max(0,Math.min(1,(144-Math.abs((i/4)%w-w/2))/44));
+    surface.data[i+1] += 18*noise*mask;
+    surface.data[i+3] += 48*noise*mask;
+  });
+  // Cluster beads above the brows, along the temples and cheekbones.
+  for (let j=0;j<265;j++) {
+    const x = Math.floor(w*(0.17+0.66*random()));
+    const y = Math.floor(h*(0.26+0.41*random()));
+    const centre = 4*(y*w+x)+2;
+    if (surface.data[centre]<32) continue;
+    const radius = 1.2+2.2*random()**2;
+    for (let dy=-4;dy<=4;dy++) for (let dx=-3;dx<=3;dx++) {
+      const dome = Math.max(0,1-(dx*dx+0.65*dy*dy)/(radius*radius));
+      const k = centre + 4*(dy*w+dx);
+      surface.data[k] += dome*(255-surface.data[k]);
     }
   }
   ctx.putImageData(surface,0,0);

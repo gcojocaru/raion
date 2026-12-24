@@ -127,7 +127,9 @@ function restage(walk = false) {
 async function gather() {
   restage(); if (gathering) return; gathering = true;
   for (let next;next = cast().find(p=>!folk.all.has(p.id));) {
-    await folk.grow(next,async()=>{ worked = 2; do await new Promise(done=>setTimeout(done,40)); while (worked && !document.hidden); });
+    const body = await folk.grow(next,async()=>{ worked = 2; do await new Promise(done=>setTimeout(done,40)); while (worked && !document.hidden); });
+    // What they wear is compiled before they come into view.
+    if (body) await look.prepare(body);
     folk.show(cast().filter(p=>folk.all.has(p.id) || p===next),mode==='build');
   }
   gathering = false;

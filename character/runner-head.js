@@ -4,12 +4,12 @@ import { CUTS, beardField, beardU, brow, hairline, hairShadow, hairlineMask, sha
 import { bodySurfaceMap, shadeSkin, skinDetailMap, skinSurface, faceU, shade } from './runner-skin.js';
 import { earPoint, IRIS, breathMotion, smileMotion, focusMotion, browWeight, lipLine, faceRelief, nostrilOffset, readComplexion, readFace, sculptFace } from './runner-face.js';
 import { makeWhiskers } from './runner-beard.js';
-import { addWisps, combHair, hairGeometry, isParted, longGrain, blendLongHair, plait, strands } from './runner-hair.js';
+import { addWisps, combHair, hairGeometry, isParted, longGrain, blendLongHair, plait, strandKind, strands } from './runner-hair.js';
 import { mouthInterior, paintLips } from './runner-mouth.js';
 import { sunglasses } from './runner-shades.js';
 import { makeEyes } from './runner-eyes.js';
 import { seeded } from './seeded.js';
-import { makeTex } from './canvas-texture.js';
+import { makeTex, sharedTex } from './canvas-texture.js';
 import { BEARDS } from './character.js';
 
 // Height, half width, depth in front of and behind the ears.
@@ -509,17 +509,17 @@ export function faceSkin(L,{ detailed,separateEyes,sweat,hair }) {
   if (detailed) {
     setComplexion(L.complexion);
     face.vertexColors = L.hairStyle!=='shaved';
-    face.roughnessMap = makeTex(384,512,skinSurface,false);
-    face.bumpMap = makeTex(768,1024,skinDetailMap,false);
+    face.roughnessMap = sharedTex('skin surface',384,512,skinSurface,false);
+    face.bumpMap = sharedTex('skin detail',768,1024,skinDetailMap,false);
     face.roughness = 1;
   }
-  const grain = detailed && makeTex(256,256,bodySurfaceMap,false);
+  const grain = detailed && sharedTex('body surface',256,256,bodySurfaceMap,false);
   if (grain) face.addEventListener('dispose',()=>grain.dispose());
   const beard = BEARDS.includes(L.beard) && L.beard!=='clean';
   const beardColour = L.beardColour && L.beardColour!=='match' ? new THREE.Color(L.beardColour) : hair.color;
   if (beard) {
     const size = detailed ? 1024 : 512;
-    const mask = makeTex(size,size/2,(ctx,w,h)=>beardField(ctx,w,h,L.beard),false);
+    const mask = sharedTex('beard '+L.beard,size,size/2,(ctx,w,h)=>beardField(ctx,w,h,L.beard),false);
     mask.wrapT = THREE.ClampToEdgeWrapping;
     face.addEventListener('dispose',()=>mask.dispose());
     shadeSkin(face,sweat,false,{ colour:beardColour,beard:mask },controls,grain);
@@ -534,9 +534,9 @@ export function hairMaterial(hair,style,detailed) {
   hair.roughness = style==='buzz' ? 0.86 : 0.7;
   if (!detailed) return;
   if (style!=='buzz') shadeHair(hair);
-  hair.map = hair.bumpMap = makeTex(2048,512,(ctx,w,h)=>strands(ctx,w,h,style),false);
+  hair.map = hair.bumpMap = sharedTex('strands '+strandKind(style),2048,512,(ctx,w,h)=>strands(ctx,w,h,style),false);
   hair.bumpScale = 0.1;
-  hair.alphaMap = makeTex(1536,64,hairlineMask,false);
+  hair.alphaMap = sharedTex('hairline',1536,64,hairlineMask,false);
   hair.alphaMap.channel = 1;
   hair.alphaMap.wrapT = THREE.ClampToEdgeWrapping;
   hair.alphaTest = 0.45;

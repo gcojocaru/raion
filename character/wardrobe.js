@@ -2,7 +2,7 @@
 // body one over the other, cut to a smooth edge in the shader. Collars and skirts are sheets of their own that
 // follow the garment under them. Metres in hip space, forward along -z, arms in the reference pose.
 import * as THREE from 'three';
-import { normals, relax, shapeBlend } from './human-body.js';
+import { normals, relax, room, shapeBlend } from './human-body.js';
 import { sockShape, SOCK } from './runner-sock.js';
 import { clothMaterial } from './cloth.js';
 import { BOTTOMS } from './character.js';
@@ -458,7 +458,7 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
     for (let i=0;i<3*count;i+=3) if (layer.position[i]*P[i]<0) layer.position[i] = 0;
     layer.flat = layer.position; layer.position = fold(layer,sex,field,skin,under,layer.name==='top' && outer);
     for (let i=0;i<count;i++) if (layer.cut[i]>0) for (let d=0;d<3;d++) under[3*i+d] = layer.position[3*i+d];
-    layer.normal = normals(layer.position,skin.quads); layer.blend = shapeBlend(layer.position,base); yield;
+    layer.blend = shapeBlend(layer.position,base); yield;
   }
   for (const extra of extras) extra.under = layers.find(l=>l.flat===extra.U) ?? layers[0];
   const outfit = { layers,extras,field,skinIndex,chest };
@@ -466,6 +466,8 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
   return outfit;
 }
 
+// The layers of whoever was shaped last. The next one works in the same arrays.
+const shaped = [];
 // Dress the reference body. Each piece comes with a `reshape` that follows the proportions.
 export function dress({ outfit,base,L,compact }) {
   const { skin } = base, { layers,extras,field,skinIndex,chest } = outfit, count = field.count, made = [], way = new THREE.Vector3();
@@ -476,13 +478,13 @@ export function dress({ outfit,base,L,compact }) {
     g.setAttribute('rest',new THREE.BufferAttribute(position,3)); g.setAttribute('cut',new THREE.BufferAttribute(cut,1));
     g.setAttribute('limb',new THREE.BufferAttribute(limb,3)); g.setAttribute('spin',new THREE.BufferAttribute(spin,2));
   };
-  const shaped = new Map();
   const shape = (layer,fit) => {
-    if (shaped.get(layer)?.fit!==fit) shaped.set(layer,{ fit,position:layer.blend(fit,shaped.get(layer)?.position ?? new Float32Array(3*count)) });
-    return shaped.get(layer).position;
+    const k = layers.indexOf(layer), last = shaped[k];
+    if (last?.layer!==layer || last.fit!==fit) shaped[k] = { layer,fit,position:layer.blend(fit,last?.position.length===3*count ? last.position : undefined) };
+    return shaped[k].position;
   };
   for (const layer of layers) {
-    const { geometry:g,ids } = compact({ ...skin,skinIndex,position:layer.position,normal:layer.normal },layer.keep), n = ids.length;
+    const { geometry:g,ids } = compact({ ...skin,skinIndex,position:layer.position,normal:normals(layer.position,skin.quads,room(3*count)) },layer.keep), n = ids.length;
     const cut = new Float32Array(n), limb = new Float32Array(3*n), spin = new Float32Array(2*n);
     for (const [j,i] of ids.entries()) {
       // Only trousers are painted along the leg. The hem of a jacket is all one piece.
@@ -492,12 +494,14 @@ export function dress({ outfit,base,L,compact }) {
     }
     const rest = new Float32Array(3*n); for (const [j,i] of ids.entries()) for (let d=0;d<3;d++) rest[3*j+d] = layer.flat[3*i+d];
     marks(g,rest,cut,limb,spin); if (layer.deep) g.setAttribute('deep',new THREE.BufferAttribute(Float32Array.from(ids,i=>layer.deep[i]),1));
-    const used = new Uint8Array(count), near = [], facing = new Float32Array(3*count);
-    for (const i of ids) used[i] = 1;
-    for (let f=0;f<skin.quads.length;f+=4) { const quad = skin.quads.subarray(f,f+4); if (quad.some(i=>used[i])) near.push(...quad); }
+    if (!layer.near) {
+      const used = new Uint8Array(count), near = [];
+      for (const i of ids) used[i] = 1;
+      for (let f=0;f<skin.quads.length;f+=4) { const quad = skin.quads.subarray(f,f+4); if (quad.some(i=>used[i])) near.push(...quad); }
+      layer.near = Uint32Array.from(near);
+    }
     made.push({ name:layer.name,geometry:g,material:fabric(layer.kind),reshape(fit) {
-      const position = shape(layer,fit);
-      normals(position,near,facing);
+      const position = shape(layer,fit), facing = normals(position,layer.near,room(3*count));
       spread(position,ids,g.attributes.position); spread(facing,ids,g.attributes.normal);
     } });
   }

@@ -1,7 +1,7 @@
 // What people wear on their heads. Each hat is drawn on the skull of runner-head.js, in millimetres from eye level, and human-hair.js
 // moves it to the scalp, as it does with the hair. The hair under one lies flat (`cap` in runner-hair.js).
 import * as THREE from 'three';
-import { makeTex } from './canvas-texture.js';
+import { sharedTex } from './canvas-texture.js';
 import { joinNormals, section } from './runner-head.js';
 import { seeded } from './seeded.js';
 
@@ -101,7 +101,7 @@ const CLOTHS = {
   } }
 };
 function cloth(kind,colour) {
-  const { repeat,lumps,draw } = CLOTHS[kind], tex = srgb => { const t = makeTex(256,256,(ctx,w,h)=>draw(ctx,w,h,seeded(97)),srgb); t.repeat.set(...repeat); return t; };
+  const { repeat,lumps,draw } = CLOTHS[kind], tex = srgb => { const t = sharedTex('hat '+kind,256,256,(ctx,w,h)=>draw(ctx,w,h,seeded(97)),srgb); t.repeat.set(...repeat); return t; };
   return new THREE.MeshStandardMaterial({ color:colour,map:tex(true),bumpMap:tex(false),bumpScale:lumps,roughness:0.96,side:THREE.DoubleSide });
 }
 

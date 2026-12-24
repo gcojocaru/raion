@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { sculptFace } from './runner-face.js';
 import { seeded } from './seeded.js';
-import { makeTex } from './canvas-texture.js';
+import { sharedTex } from './canvas-texture.js';
 import { corneaNormal, eyeRim, restingGaze, shade, shadeEye, shadeSkin } from './runner-skin.js';
 
 function iris(ctx,w,h,[inner,colour,edge]) {
@@ -87,7 +87,7 @@ function fitLashes(position,start,roots,closed) {
 
 export function eyeSurface(colours) {
   return shadeEye(new THREE.MeshStandardMaterial({
-    map:makeTex(384,192,(ctx,w,h)=>iris(ctx,w,h,colours)),vertexColors:true,roughness:0.19
+    map:sharedTex('iris '+JSON.stringify(colours),384,192,(ctx,w,h)=>iris(ctx,w,h,colours)),vertexColors:true,roughness:0.19
   }));
 }
 
