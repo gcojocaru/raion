@@ -69,7 +69,7 @@ test('from every place in the queue the shop comes to its end, and nobody gets m
   const ends = new Set();
   for (let seed=1;seed<=400;seed++) {
     const p = player(seed*7919,second), set = p.set, place = 1+seed%19, step = (id,...more) => { wander(p,()=>set.has(id),4000); assert.ok(set.has(id),`${seed} ${id}: ${[...set]}`); more.forEach(m=>set.add(m)); };
-    // What main.js sets: it is eight, the door is open and one goes in, and later one walks home.
+    // What queue-game.js and shopping.js set: it is eight, the door is open and one goes in, and later one walks home.
     wander(p,()=>set.has('ira_ahead') || set.has('ira_behind'),2000); for (const id of ['eight',...stockFor(place),'inside']) set.add(id); step('sugar','home'); step('chapter_two');
     for (const id of ['written','served']) assert.ok(set.has(id),id); const things = bought(id=>set.has(id));
     assert.ok(things.length<=allowed(place) && things.every(g=>place<=g.until),`${place}: ${things.map(g=>g.name)}`); assert.equal(set.has('cabbage'),place>10); assert.ok(place>10 || things.length); for (const g of things) ends.add(g.id);
