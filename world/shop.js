@@ -11,6 +11,7 @@ import { GOODS } from './goods.js';
 import { WARES } from './wares.js';
 import { seeded } from './geom.js';
 import { FITTINGS } from './fittings.js';
+import { SHOP } from './power.js';
 import { clutter, paper } from './shop-clutter.js';
 import { store, BULBLIGHT } from './shop-back.js';
 
@@ -50,7 +51,7 @@ export function buildShop(bag) {
     glassware:{ rough:0.1,metal:0.1 },
     clear:{ transparent:true,depthWrite:false,opacity:0.1,rough:0.08,age:'float streak = cloud(at*vec2(9.0,1.6)); diffuseColor.a *= 0.4+1.3*streak*streak; paint *= 0.6;' },
     day:{ rough:0.9,age:'float fold = 0.8+0.2*sin(at.x*38.0+3.0*sin(at.x*5.0)); glow = mix(vec3(0.62,0.7,0.76),vec3(0.02,0.03,0.05),dusk)*fold*(0.6+0.35*cloud(at*1.3)); paint *= 0.1;' },
-    lamp:{ rough:0.4,age:'glow = vec3(1.0,0.74,0.42)*6.0;' }
+    lamp:{ rough:0.4,age:'glow = vec3(1.0,0.74,0.42)*6.0*max(0.0,power['+SHOP+']);' }
   };
   // The same paint twice: in the store the light of its own bulb is added (shop-back.js).
   const painted = more => new Stock(Object.fromEntries(Object.entries(looks).map(([name,look])=>[name,inside({ ...look,age:(look.age ?? '')+more })])),{ ...FITTINGS,...DOORWAY,ear:()=>new THREE.ConeGeometry(0.5,1,4) });

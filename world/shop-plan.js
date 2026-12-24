@@ -43,7 +43,9 @@ const SEATS = [
   ['Sandu','served',37.7,21.9,W,'squat'],['Iurii','served',37.9,18.6,W,'smoke'],['Tamara','served',34.9,16.4,1.2,'stand'],['Marcel','served',32.4,16.9,-2.3,'pockets'],['Tanti Liuba','served',34.2,19.4,-1.8,'cross'],
   // All of them have heard that there are potatoes.
   ...[['Bădia Vasile',51.2,24.6],['Vitalik',51.6,23.4],['Natașa',50.6,25.4],['Galina, poștărița',51.8,25.8],['Pavel Ivanovici',50.8,27],['Marcel',50.4,22.4]].map(([name,x,z])=>[name,'sugar&potatoes',x,z,0,'stand',ROUND]),
-  ['Tanti Liuba','home',4.83,-21.45,-1.57,'sit']
+  ['Tanti Liuba','home',4.83,-21.45,-1.57,'sit'],
+  // The chapter is over, the shop is open, and Iurii is back behind the counter.
+  ['Iurii','chapter_two',45.15,17.2,W,'hips']
 ];
 // Those whom the rain has had since four. Sandu sat under the canopy.
 export const SOAKED = ['Bădia Vasile','Galina, poștărița','Pavel Ivanovici','Marcel','Tanti Valentina','Moș Grigore','Andrei','Vitalik','Natașa','Lena'];
