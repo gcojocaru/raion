@@ -196,7 +196,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
     const row = far(a)-(sex==='male' ? 15.9 : 18);
     if (row<0 || (!upper && row>1.1) || Math.abs(a.p[0])-Math.abs(eye[0])<-8.4) continue; // none by the tear duct
     if (upper) {
-      const base = hairs.length/3, thick = sex==='male' ? 0.38 : 0.6;
+      const base = hairs.length/3, thick = sex==='male' ? 0.28 : 0.45;
       for (const [p,q,h] of [[a,c,0],[b,d,0],[a,c,1],[b,d,1]]) {
         const l = Math.hypot(...p.p.map((v,k)=>q.p[k]-v)) || 1, at = p.p.map((v,k)=>v+(h ? thick : -0.25)*(q.p[k]-v)/l-(k===2 ? 0.12 : 0));
         hairs.push(...at.map(v=>v/1000)); shut.push(...lids(at,...p.w).map(v=>v/1000));
@@ -221,7 +221,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
   lash.setAttribute('normal',new THREE.Float32BufferAttribute(hairs.map((_,i)=>i%3===2 ? -1 : 0),3));
   lash.setIndex(lashIndex); lash.morphTargetsRelative = true;
   lash.morphAttributes.position = [new THREE.Float32BufferAttribute(shut,3)];
-  const lashes = mesh(head,lash,new THREE.MeshStandardMaterial({ color:'#0d0807',roughness:1,side:THREE.DoubleSide }));
+  const lashes = mesh(head,lash,new THREE.MeshStandardMaterial({ color:'#281a15',roughness:1,side:THREE.DoubleSide }));
   lashes.castShadow = false;
 
   const teethQuads = part('teeth'), bite = [...new Set(teethQuads)], teeth = new THREE.BufferGeometry();

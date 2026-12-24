@@ -78,8 +78,8 @@ float ax = abs(vRest.x), py = vRest.y/chest, front = vRest.z<0.0 ? 1.0 : 0.0, tr
 float bend = onArm ? exp(-pow((run-limbs.y)/0.07,2.0)) : onLeg ? exp(-pow((run-limbs.w)/0.08,2.0)) : 0.0;
 paint = dye; gloss = 0.88; relief = 0.0; metal = 0.0; pixel = max(0.7*length(fwidth(vRest)),1e-6);
 // Creases run across the limbs and gather at the joints.
-float creases = fold(q*(onArm || onLeg ? vec2(13.0,27.0) : vec2(11.0,9.0)));
-relief += 0.0009*(0.15+bend)*pow(creases,3.0);
+float creases = fold(vec2(q.x,q.y+0.12*q.x)*(onArm || onLeg ? vec2(13.0,27.0) : vec2(11.0,9.0)));
+relief += 0.0009*(0.20+1.15*bend)*pow(creases,3.0);
 `;
 const vec = hex => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
 const THREAD = vec('#a97b45'), BRASS = vec('#a08a63');

@@ -323,14 +323,14 @@ export function bangs(length,section) {
   const random = seeded(97), points = [], uv = [], fade = [], colours = [], indices = [], rows = 9;
   for (let i=0;i<460;i++) {
     const a = 1.9*(random()+random()+random()-1.5)*0.72, start = 86+34*random(), lift = (9+9*random())*(1-0.7*THREE.MathUtils.smoothstep(Math.abs(a),0.6,1.15));
-    const end = 60-length*(24+20*random())*(1-0.42*(a/1.1)**2)+6*Math.sin(9*a), thick = 1.3+2.2*random(), tone = 0.86+0.26*random();
+    const end = 60-length*(19+30*random())*(1-0.42*(a/1.1)**2)+6*Math.sin(9*a), thick = 1.3+2.2*random(), tone = 0.86+0.26*random();
     const sweep = 0.16+0.16*random(), curl = 0.05*(random()-0.5), base = points.length/3, u = 2*random();
     for (let j=0;j<=rows;j++) {
       const t = j/rows, y = start+(end-start)*t**0.9, [w,front,back] = section(y);
       // The root lies under the hair of the crown, so the fringe grows out of it without an edge.
       const pad = 2+lift*Math.sin(Math.PI*Math.min(1,0.05+0.86*t))*(1-0.35*t), angle = a+sweep*t*t+curl*Math.sin(5*t);
       for (const s of [-1,0,1]) {
-        const at = angle+s*thick*(1-0.45*t)/w, out = pad+(s ? 0 : 0.7*(1-t));
+        const at = angle+s*thick*(1-0.72*t)/w, out = pad+(s ? 0 : 0.7*(1-t));
         points.push((w+out)*Math.sin(at)/1000,y/1000,((back-front)/2-((front+back)/2+out)*Math.cos(at))/1000);
         const light = tone*(0.62+0.45*Math.sin(Math.PI*Math.min(1,t*1.15)));
         colours.push(light,light,light); uv.push(u+0.009*s*thick/2,0.2+0.35*t); fade.push(0.16*i+0.002*s,1-THREE.MathUtils.smoothstep(t,0.5,1));

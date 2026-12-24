@@ -45,6 +45,8 @@ function iris(ctx,w,h,[inner,colour,edge]) {
   pupil.addColorStop(1,'#20151600');
   ctx.fillStyle = pupil; ctx.fillRect(-3,-3,6,6);
   shade(ctx,0,3.2,4.8,2.4,'#ffd69935');
+  // A soft window ca tchlight keeps the eye readable at a distance.
+  shade(ctx,-1.3,-1.6,0.65,0.45,'#ffffffb0');
   // The lash strip samples a solid swatch outside the eye projection.
   ctx.fillStyle = '#643d2d'; ctx.fillRect(-18,-7.65,36,1.4);
 }
