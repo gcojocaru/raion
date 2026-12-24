@@ -453,7 +453,7 @@ fetch('./package.json').then(r=>r.json()).then(({ version })=>{ $('version').tex
 for (const type of ['pointerup','keydown']) addEventListener(type,sound.wake);
 // The start screen has music, and a page may only be heard after a click or a key: so it asks for one before it shows the menu.
 const hushed = () => document.body.classList.contains('hush'), unhush = () => { if (hushed()) { document.body.classList.remove('hush'); showStart(); } };
-addEventListener('pointerup',()=>{ unhush(); skip(); queue.skip(); });
+addEventListener('pointerup',()=>{ unhush(); skip(); });
 // Any key or a click ends the flight at once.
 // The click that sent the card with the day away ends a moment later: it does not count.
 function skip() { if (flight) flight.t = OUT+IN; if (dozing>0.4) arise(); }
@@ -475,7 +475,7 @@ addEventListener('keydown',e=>{
   if (hushed()) { e.preventDefault(); return ready && unhush(); }
   if (!ready && document.body.classList.contains('titled')) return e.preventDefault();
   if (dozing!==null || document.body.classList.contains('flying')) { e.preventDefault(); return e.repeat || skip(); }
-  if (queue.touring && e.key!=='Escape') { e.preventDefault(); return e.repeat || queue.skip(); }
+  if (queue.touring && e.key!=='Escape') return e.preventDefault();
   // A key that is held down acts once, except for walking.
   if (e.repeat && !isWalkKey(e.code) && e.key!=='Shift') { if (['Enter','Space','Escape'].includes(e.code)) e.preventDefault(); return; }
   if (menu.open || e.code==='KeyP') return switches[e.code]?.();

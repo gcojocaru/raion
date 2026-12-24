@@ -51,8 +51,8 @@ export function createQueueGame(game) {
     Object.assign(walker,{ x:who.x,z:who.z,heading:who.heading,speed:who.speed,slide:undefined });
     if (there || joins.t>6) { asked.add(joins.due); if (joins.due===AFTER) game.speak(ira.person); else game.turn(1.8,0.12); joins = null; } return true;
   }
-  // The first time one comes near, the view goes along the whole queue and back. Any key ends it.
-  let toured = null; const tour = () => { if (!calm.matches && free()) { game.held.clear(); toured = { t:0 }; } }, skip = () => { if (toured) toured.t = Math.max(toured.t,show.TOUR-1.2); };
+  // The first time one comes near, the view goes along the whole queue and back. No key or click ends it: whoever comes walking has keys and the mouse in hand.
+  let toured = null; const tour = () => { if (!calm.matches && free()) { game.held.clear(); toured = { t:0 }; } };
   // Beside the queue he sneaks. Says whether he does.
   function sneak(delta) {
     if (!line.on && crouch<=0.02) { crouch = 0; return false; }
@@ -64,6 +64,6 @@ export function createQueueGame(game) {
   const over = (one,up) => { one.anchors.head.getWorldPosition(a); a.y += up; a.project(camera); return [(0.5+a.x/2)*innerWidth,(0.5-a.y/2)*innerHeight]; };
   // The keys over his head, and the words over whoever looks.
   function hang() { if (!line.on) return; const one = show.greets ? line.friend : line.watcher; show.hang(over(hero,0.42),one && over(one.character,0.32)); }
-  return { line,start,stop,step,after,join,tour,skip,distract,sneak,view,hang,get touring() { return !!toured; },
+  return { line,start,stop,step,after,join,tour,distract,sneak,view,hang,get touring() { return !!toured; },
     offer:{ where:['yard'],find:()=>waits() && EIGHT,act:()=>start() } };
 }
