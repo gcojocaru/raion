@@ -8,10 +8,12 @@ export const HOUSE = { left:39,right:49,far:5.5,near:28.5 }, ROOM = { left:39.45
 // The windows of the room, [z, width], from `LOW` to `TOP` above the ground: the same from both sides.
 export const WINDOWS = [[14.4,4.6],[24.8,4.6]], LOW = 1.05, TOP = 3.05;
 export const COUNTER = { x:44.9,z:15.45,w:0.62,d:7.7 }, TILL = { x:43.1,z:22,w:1.5,d:0.6 }, SHELF = { x:47.3,z:15.7,w:0.4,d:7 };
-export const RACK = { x:42.8,z:27.35,w:3,d:0.45 }, COOLER = { x:46.95,z:23.4,w:0.95,d:3.4 }, CRATES = { x:47,z:26.9,w:0.7,d:1 };
+// Where the goods stand on it: the height of the board and z. Their names are on its edge (shop-clutter.js).
+export const SPOTS = { carpet:[1.865,14.3],runner:[1.865,15.35],cloth:[1.865,16.03],blanket:[1.365,14],thermos:[1.365,14.6],tin_taken:[1.365,15.3],kilo:[1.365,15.7],glasses:[1.365,16.15] };
+export const RACK = { x:42.8,z:27.35,w:3,d:0.45 }, COOLER = { x:46.95,z:23.4,w:0.95,d:3.4 }, CRATES = { x:47,z:26.9,w:0.7,d:1 }, EMPTIES = { x:45.5,z:27.25,w:1.25,d:0.5 }, CASE = { x:42.1,z:11.88,w:2.4,d:0.5 };
 export const inShop = ({ x,z }) => x>ROOM.left-0.2 && x<ROOM.right+0.2 && z>ROOM.far-0.2 && z<ROOM.near+0.2;
 const box = ({ x,z,w,d },tall = false) => ({ x,z,w,d,turn:0,tall }), wall = (x0,x1,z0,z1) => ({ x:(x0+x1)/2,z:(z0+z1)/2,w:x1-x0,d:z1-z0,turn:0,tall:true }), { left:L,right:R,far:F,near:N } = ROOM;
-export const shopSolids = [wall(L-1,L,F-1,N+1),wall(R,R+1,F-1,N+1),wall(L-1,R+1,F-1,F),wall(L-1,R+1,N,N+1),box(COUNTER),box(TILL),box(SHELF,true),box(RACK,true),box(COOLER),box(CRATES)];
+export const shopSolids = [wall(L-1,L,F-1,N+1),wall(R,R+1,F-1,N+1),wall(L-1,R+1,F-1,F),wall(L-1,R+1,N,N+1),box(COUNTER),box(TILL),box(SHELF,true),box(RACK,true),box(COOLER),box(CRATES),box(EMPTIES),box(CASE,true)];
 
 // What lights the room: the bulb, and the day behind each window.
 export const BULB = [43.2,SILL+2.35,17.6], DAYLIGHT = WINDOWS.map(([z])=>[40.2,SILL+1.75,z]);

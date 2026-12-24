@@ -5,11 +5,12 @@ import { Stock, surface } from './stock.js';
 import { board, font } from './board.js';
 import { DOORWAY, streetFrame, streetLeaf } from './doors.js';
 import { crate } from './props.js';
-import { ROOM, BULB, WINDOWS, LOW, TOP, COUNTER, TILL, SHELF, RACK, COOLER, CRATES, SOAKED, inShop } from './shop-plan.js';
+import { ROOM, BULB, WINDOWS, LOW, TOP, COUNTER, TILL, SHELF, RACK, COOLER, CRATES, SOAKED, inShop, SPOTS } from './shop-plan.js';
 import { DOOR } from './race-plan.js';
 import { GOODS } from './goods.js';
 import { WARES } from './wares.js';
 import { seeded } from './geom.js';
+import { clutter } from './shop-clutter.js';
 
 // A tin of condensed milk, blue and white and with a dent, standing on y. `Stock` may be of any place.
 export function tin(stock,[x,y,z],kind = 'enamel') {
@@ -38,6 +39,7 @@ export function buildShop(bag) {
     // Tin cans with a green label. Glass that was last washed for the first of May. The day behind a drawn curtain, and the bulb.
     can:inside({ rough:0.3,age:'float label = step(0.2,vFace.y)*step(vFace.y,0.8)*step(abs(vOut.y),0.5); paint = mix(vec3(0.42,0.42,0.4),vec3(0.05,0.17,0.1)+vec3(0.42,0.36,0.2)*step(0.42,vFace.y)*step(vFace.y,0.6),label); shine = 0.4*(1.0-label);' }),
     bottle:inside({ rough:0.12,metal:0.1,age:'glow = paint*0.3*(1.0-dusk); paint = mix(paint,vec3(0.6),step(abs(vFace.y-0.42),0.16)*step(0.3,length(vOut.xz)));' }),
+    glassware:inside({ rough:0.1,metal:0.1 }),
     clear:inside({ transparent:true,depthWrite:false,opacity:0.1,rough:0.08,age:'float streak = cloud(at*vec2(9.0,1.6)); diffuseColor.a *= 0.4+1.3*streak*streak; paint *= 0.6;' }),
     day:inside({ rough:0.9,age:'float fold = 0.8+0.2*sin(at.x*38.0+3.0*sin(at.x*5.0)); glow = mix(vec3(0.62,0.7,0.76),vec3(0.02,0.03,0.05),dusk)*fold*(0.6+0.35*cloud(at*1.3)); paint *= 0.1;' }),
     lamp:inside({ rough:0.4,age:'glow = vec3(1.0,0.74,0.42)*6.0;' })
@@ -90,14 +92,14 @@ export function buildShop(bag) {
   for (const e of [-1,1]) stock.box('enamel',[ox+0.1,0.97,oz+e*(od/2-0.015)],[ow-0.25,0.46,0.03],'#d8d8cf');
   stock.box('clear',[ox-0.33,0.97,oz],[0.006,0.5,od-0.06],'#a9b5b5',[0,0,-0.45]); for (let i=0;i<5;i++) stock.box('white',[ox-0.12+0.1*(i%2),0.81,oz-od/2+0.45+0.62*i],[0.004,0.07,0.11],'#e8e1cc',[0,0,0.3]);
   for (const [z,y,r] of [[-0.24,0,0.1],[-0.22,0.33,-0.06],[0.26,0,-0.08],[-0.25,0.66,0.12]]) crate(stock,CRATES.x,y,CRATES.z+z,r+Math.PI/2);
+  clutter({ scene:root,stock }); stock.at(0,0,0,Y);
   // The bulb on its wire.
   stock.bar('metal',[BULB[0],H,BULB[2]],[BULB[0],2.42,BULB[2]],0.012,'#1c1a18'); stock.add('tube','metal',[BULB[0],2.42,BULB[2]],[0.045,0.07,0.045],'#1c1a18'); stock.add('ball','lamp',[BULB[0],2.35,BULB[2]],[0.075,0.09,0.075]);
   for (const x of [tx-0.62,tx+0.62]) stock.bar('metal',[x,H,tz-0.1],[x,2.36,tz-0.1],0.008,'#1c1a18');
   board({ scene:root,stock },[tx,2.2,tz-0.1],[1.4,0.34],(c,w,h)=>{ c.fillStyle = '#2d4a6d'; c.fillRect(0,0,w,h); c.fillStyle = '#e4dfd0'; c.font = font(h*0.68); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CASA',w/2,h*0.55,w*0.8); },{ turn:Math.PI });
   stock.build(root);
   // What came on the lorry, each thing for as long as nobody has it.
-  const spots = { carpet:[1.865,14.3],runner:[1.865,15.35],cloth:[1.865,16.03],blanket:[1.365,14],thermos:[1.365,14.6],tin_taken:[1.365,15.3],kilo:[1.365,15.7],glasses:[1.365,16.15] };
-  const wares = GOODS.map(({ id,left })=>{ const g = new THREE.Group(), one = new Stock(stock.materials), [y,z] = spots[id]; one.at(0,0,0,Y); (WARES[id] ?? tin)(one,[SHELF.x-0.1,y,z]); one.build(g); root.add(g); return { g,id,left }; });
+  const wares = GOODS.map(({ id,left })=>{ const g = new THREE.Group(), one = new Stock(stock.materials), [y,z] = SPOTS[id]; one.at(0,0,0,Y); (WARES[id] ?? tin)(one,[SHELF.x-0.1,y,z]); one.build(g); root.add(g); return { g,id,left }; });
   // Whoever was out in the rain stands in a puddle of their own. Nothing dries here.
   const water = new THREE.MeshStandardMaterial({ color:'#0d0b0a',roughness:0.06,transparent:true,opacity:0.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2 }), drops = SOAKED.map(name=>{
     const m = new THREE.Mesh(new THREE.CircleGeometry(1,28).rotateX(-Math.PI/2),water); m.scale.set(0.5,1,0.38); m.position.y = Y+0.004; m.receiveShadow = true; m.userData.name = name; root.add(m); return m;
