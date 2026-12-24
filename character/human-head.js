@@ -80,7 +80,7 @@ export function faceMover(sex,points,hold) {
 
 export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinned,compact,mesh,head,sweat,hair }) {
   const mm = p => [1000*(p[0]-origin[0]),1000*(p[1]-origin[1]),1000*(p[2]-origin[2])];
-  const { face,beard,beardColour,setComplexion } = faceSkin(L,{ detailed:true,separateEyes:true,sweat,hair });
+  const { face,beard,beardColour,setComplexion,repaint } = faceSkin(L,{ detailed:true,separateEyes:true,sweat,hair });
   // The ear and the corners of the mouth fold over, so their far side shows too. Shadows stay as they were.
   face.vertexColors = true; face.side = THREE.DoubleSide; face.shadowSide = THREE.BackSide;
   // Where the wet edge of the lids ends, in mm beyond the eyeball, how high the upper lid sits, and how the face rests.
@@ -260,9 +260,9 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
     }
     return out;
   }
-  let shape = L.face, flat;
+  const years = ({ age = 0 }) => Math.round(age/10); let shape = L.face, flat, painted = years(shape);
   function setFace(settings) {
-    shape = settings;
+    shape = settings; if (years(shape)!==painted) { painted = years(shape); repaint({ ...L,face:shape }); }
     const move = mover.sculpt(shape), near = local.attributes.position, normal = g.attributes.normal;
     for (let i=0;i<bind.length;i++) { pos.array[i] = bind[i]+move[i]; near.array[i] = rest[i]+move[i]; }
     // Add only the change to the normals, which leaves the join at the neck alone.

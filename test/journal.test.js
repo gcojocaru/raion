@@ -4,7 +4,7 @@ import places from '../world/places.js';
 import { checkPlaces } from '../tools/places-file.mjs';
 import { quests, countQuests, current, finished, changes } from '../journal.js';
 import { LESSONS, lesson, unseen } from '../lessons.js';
-import { fresh, rowsOf, titleOf } from '../report.js';
+import { fresh, rowsOf, sugarReport, titleOf } from '../report.js';
 import { CHAPTERS, flagsOf } from '../chapter.js';
 
 const flags = flagsOf(CHAPTERS[0],places.flags), ends = flags.filter(f=>f.ends).map(f=>f.id);
@@ -57,6 +57,14 @@ test('the report counts in words and finds a fitting title',()=>{
   assert.deepEqual(rowsOf({ ...stats,seconds:20,replies:101,metres:996 },15,true).map(r=>r[1]).filter((_,i)=>[0,1,3,5].includes(i)),['Un minut','1,0 km','101 vorbe','Ai tăcut']);
   assert.deepEqual([titleOf(stats,2,true),titleOf({ ...stats,jogged:900 },15,true),titleOf(stats,15,true),titleOf(stats,15,false)],['Gura ogrăzii','Sportivu’','Mormînt','Om de-al nostru']);
   assert.equal(rowsOf(fresh(),15,false).length,6);
+});
+
+test('the report of the second morning says what one has bought, where the tin is, and how one stood in the queue',()=>{
+  const told = (place,seen,...set) => { const { rows,title } = sugarReport({ place,seen },id=>set.includes(id)), row = name => rows.find(r=>r[0]===name)?.[1]; return [row('La opt erai'),row('Te-au văzut'),row('Ai cumpărat'),row('Pentru casă'),row('Zgușonca'),row('Zahăr'),title]; };
+  assert.deepEqual(told(1,0,'tin','left_tin','tin_taken','carpet','kilo'),['Primu’','Niciodată','Covor, zgușoncă, zahăr','Un lucru','Pe poliță','Două chile','Statuie']);
+  assert.deepEqual(told(1,1,'tin','left_tin','tin_taken','tin_sold'),['Primu’','O dată','Zgușoncă',undefined,'5 lei','Un chil','Primu’ cu picioare']);
+  assert.deepEqual(told(8,3,'cloth','runner'),['Al 8-lea','3 ori','Cleioncă, dorojcă','2 lucruri','La Vitalik','Un chil','Gospodar']);
+  assert.deepEqual(told(15,2,'cabbage').slice(2),['Varză de mare',undefined,'La Vitalik','Un chil','Om de varză']);
 });
 
 test('a flag with a broken note is not saved',()=>{

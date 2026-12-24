@@ -2,7 +2,8 @@
 // sets them and what they change, and the conversation of one person as a chart.
 import { el, button } from './dom.js';
 
-const flagOf = c => c?.replace('!',''), needs = c => c && c[0]!=='!' ? [c] : [];
+// The flags that a condition surely needs: of several, one of which is enough, none.
+const needs = c => !c || c.includes('|') ? [] : c.split('&').filter(one=>one[0]!=='!');
 
 // The flags that are surely set by the time each line of a person is heard, by its id. Lines nobody can get to are missing.
 export function heard(person) {
@@ -12,6 +13,7 @@ export function heard(person) {
     more = false;
     lines.forEach((l,n)=>{ if (!n || l.if) arrive(l.id,[...needs(person.if),...needs(l.if)]); });
     for (const l of lines) if (sure.has(l.id) && l.next) arrive(l.next,[...needs(person.if),...needs(lines.find(o=>o.id===l.next).if)]);
+    for (const l of lines) if (sure.has(l.id) && l.to) arrive(l.to,sure.get(l.id));
     for (const l of lines) if (sure.has(l.id)) for (const r of l.replies) if (r.to) arrive(r.to,[...sure.get(l.id),...needs(r.if),...needs(r.set)]);
   }
   return sure;
@@ -47,13 +49,13 @@ export function createMap({ places,story,pick,write,close,change }) {
   const lorePart = el('div',{},el('h2',{ textContent:'Lore of the yard' }),lore);
   const title = el('h2'), all = button('Whole story',()=>pick(null)); root.append(el('div',{ className:'head' },title,all,button('Back to the yard',close)),lorePart,body);
   const nameOf = id => places.flags.find(f=>f.id===id)?.name ?? id, quote = s => `„${s || '…'}”`;
-  const condition = c => (c[0]==='!' ? 'unless: ' : 'if: ')+nameOf(flagOf(c));
+  const condition = c => 'if: '+c.split('|').map(all=>all.split('&').map(one=>one[0]==='!' ? 'not '+nameOf(one.slice(1)) : nameOf(one)).join(' and ')).join(', or ');
 
   function flagCard(id) {
     const causes = [], effects = [];
     // The same reply can stand under several lines; once is enough here.
     const entry = (list,p,text) => { const says = `${p.name} ${text}`; if (!list.some(b=>b.textContent===says)) list.push(button(says,()=>pick(p.id))); };
-    const when = (c,yes,no) => c===id ? yes : c==='!'+id ? no : null;
+    const when = (c,yes,no) => { const all = c?.split(/[|&]/) ?? []; return all.includes(id) ? yes : all.includes('!'+id) ? no : null; };
     for (const p of places.people) {
       const stay = when(p.if,'turns up','goes away'); if (stay) entry(effects,p,stay);
       for (const l of p.talk ?? []) {
@@ -77,15 +79,16 @@ export function createMap({ places,story,pick,write,close,change }) {
   function chart(person) {
     const lines = person.talk ?? [], sure = heard(person), column = new Map(), boxes = new Map(), links = [];
     let now = lines.filter((l,n)=>!n || l.if);
-    for (let c=0;now.length;c++) { for (const l of now) column.set(l.id,c); now = lines.filter(l=>!column.has(l.id) && now.some(o=>o.next===l.id || o.replies.some(r=>r.to===l.id))); }
+    for (let c=0;now.length;c++) { for (const l of now) column.set(l.id,c); now = lines.filter(l=>!column.has(l.id) && now.some(o=>o.next===l.id || o.to===l.id || o.replies.some(r=>r.to===l.id))); }
     const last = Math.max(0,...column.values())+1, columns = [];
     lines.forEach((line,n)=>{
-      const lost = !sure.has(line.id), says = button(`${n+1}. ${line.sound ? '♪ ' : ''}${line.says || '…'}`,()=>write(n));
+      const lost = !sure.has(line.id), says = button(`${n+1}. ${line.sound ? '♪ ' : ''}${line.by ? line.by+': ' : ''}${line.says || '…'}`,()=>write(n));
       const box = el('div',{ className:'card'+(lost ? ' lost' : '') },...(lost ? [el('small',{ textContent:'No reply leads here' })] : line.if ? [el('small',{ textContent:'Begins '+condition(line.if) })] : n ? [] : [el('small',{ textContent:'The start' })]),says,
         ...line.replies.map(r=>{
           const row = el('div',{ className:'answer',textContent:(r.sound ? '♪ ' : '')+(r.says || '…') }); if (r.if) row.append(el('small',{ textContent:'Offered '+condition(r.if) })); if (r.set) row.append(el('small',{ textContent:'Sets: '+nameOf(r.set) }));
           if (r.to) links.push([row,line.id,r.to]); return row;
         }));
+      if (line.to) { const row = el('div',{ className:'answer' },el('small',{ textContent:'Goes on' })); box.append(row); links.push([row,line.id,line.to]); }
       if (line.next) { const row = el('div',{ className:'answer' },el('small',{ textContent:'The next time' })); box.append(row); links.push([row,line.id,line.next]); }
       boxes.set(line.id,box); (columns[lost ? last : column.get(line.id)] ??= []).push(box);
     });

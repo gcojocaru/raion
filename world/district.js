@@ -121,9 +121,14 @@ function shop(kit) {
   },{ dots:900 });
   for (const x of [-8,0,8]) { stock.box('metal',[x,H-0.4,f+0.9],[0.9,0.09,0.16],'#c9c6bd'); stock.box('bulb',[x,H-0.46,f+0.9],[0.8,0.03,0.1],'#eef3e4',undefined,[SHOP,0,0,0]); }
   // Crates by the wall, a bin, a sack of something.
-  for (const [x,y,r] of [[-11.9,0,0.1],[-11.9,0.33,-0.05],[-11.1,0,0.3],[-11.95,0.66,0.2]]) crate(stock,x,y,f+0.6,r);
+  for (const [x,y,r] of [[11.9,0,0.1],[11.9,0.33,-0.05],[11.1,0,0.3],[11.95,0.66,0.2]]) crate(stock,x,y,f+0.6,r);
   bin(stock,1.2,f+0.8);
-  const spot = [X-f-1.6,3.5,Z,SHOP]; lamps.push(spot);
+  // Round the corner a lamp too, or the end of a long queue would stand in the dark.
+  stock.box('metal',[-W/2-0.1,3.45,0],[0.2,0.09,0.9],'#c9c6bd'); stock.box('bulb',[-W/2-0.12,3.39,0],[0.14,0.03,0.8],'#eef3e4',undefined,[SHOP,0,0,0]);
+  lamps.push([X-f-1.6,3.5,Z,SHOP],[X,3.3,Z-W/2-1.4,SHOP]);
+  // The back door, which is closed, and from behind which it smells sweet.
+  stock.at(X+f,22,Math.PI/2); stock.box('tar',[0,1.1,0.01],[0.86,2.2,0.02],'#080706'); streetFrame(stock,[0,0,0.05],0.4,2.2,'#7d8a7c'); streetLeaf(stock,1,[0.37,0.02,0.05],'#5f7466',behind);
+  board(kit,[0.02,1.62,0.085],[0.36,0.16],(c,w,h)=>{ c.fillStyle = '#e2dcc8'; c.fillRect(0,0,w,h); c.fillStyle = '#a3271c'; c.font = font(h*0.6); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ÎNCHIS',w/2,h*0.55,w*0.86); },{ dots:900 });
 }
 function garages({ stock,solids }) {
   const pick = seeded(8), tones = ['#5d6b52','#7a4a33','#6d7276','#4f6468','#8a6a42','#7b7567'];
@@ -185,7 +190,7 @@ function plant(scene,solids) {
   });
   // [x, z, size, model, width]: tall poplars by the blocks, broad crowns in the yard, one dark spruce. By November only the spruce is green.
   const poplars = [[-34,-9.2,2.1],[-23,-9.4,1.9],[-12.5,-9,2.2],[24,-9.3,2],[-41.5,22,2],[-41.8,31,1.8],[34.5,-8,1.9],[-14,43,2],[22,42.6,2.1],[-2,42.8,1.8]].map(([x,z,s])=>[x,z,s,2,0.5]);
-  const others = [[-27,3,1.25,2,1],[-5,27,1.35,2,1.1],[20,3,1.2,2,1],[4,34,1.15,2,1],[-31,20,1.3,2,1.1],[22,22.5,1.05,2,0.9],[35.5,1.5,1.3,1,0.9],[-22,27,1.4,1,0.9],[-1,12,1.05,2,0.8],
+  const others = [[-27,3,1.25,2,1],[-5,27,1.35,2,1.1],[20,3,1.2,2,1],[4,34,1.15,2,1],[-31,20,1.3,2,1.1],[22,22.5,1.05,2,0.9],[54,2.5,1.3,1,0.9],[-22,27,1.4,1,0.9],[-1,12,1.05,2,0.8],
     [-76,-32,1.6,2,1],[46,-24,1.7,2,1],[-52,-34,1.8,2,0.9],[52,44,1.5,2,1],[-60,54,1.7,2,1],[-30,56,1.6,2,1],[0,57,1.5,2,1],[30,56,1.8,2,1],[66,58,1.6,2,1]];
   // Eight are left of the thirty-one that class 7 B planted. The crooked one is Sandu’s.
   const birches = [[13.5,8,1.15,-0.2],[15.2,10.4,1],[12.4,11.2,1.05],[-30,12,1.1],[-32,14.5,1.2],[6,20.5,1.1],[-3.5,-8.6,1.2],[8.5,-8.4,1.1]].map(([x,z,s,lean])=>[x,z,s,2,0.62,false,lean]);

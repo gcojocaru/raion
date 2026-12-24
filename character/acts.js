@@ -1,6 +1,8 @@
 // What people do while they stand about, squat or sit.
-export const ACTS = { stand:'Standing',smoke:'Smoking',warm:'Keeping warm',cross:'Arms crossed',hips:'Hands on hips',behind:'Hands behind the back',
-  pockets:'Hands in pockets',talk:'Talking with the hands',wave:'Waving',watch:'Checking a watch',scratch:'Scratching the head',point:'Pointing the way',
+import { gesture } from './recorded-hands.js';
+
+export const ACTS = { stand:'Standing',note:'Writing in a notebook',smoke:'Smoking',warm:'Keeping warm',cross:'Arms crossed',hips:'Hands on hips',behind:'Hands behind the back',
+  pockets:'Hands in pockets',talk:'Talking with the hands',scold:'Scolding',wave:'Waving',watch:'Checking a watch',scratch:'Scratching the head',point:'Pointing the way',
   seeds:'Eating sunflower seeds',drink:'Drinking',read:'Reading a newspaper',squat:'Squatting','squat smoke':'Squatting, smoking',
   sit:'Sitting on a bench','sit read':'On a bench with a newspaper','sit seeds':'On a bench with sunflower seeds' };
 // Two words are a way to be down and what the hands do meanwhile.
@@ -33,7 +35,6 @@ const ARMS = {
   behind:{ male:[0.01,1.94,-0.35,0.87,0.7,0.35,0.6,0.3],female:[-0.09,1.81,-0.35,0.8,-0.01,0.16,0.55,0.3] },
   clasp:{ male:[-1.19,0.7,0.19,1.32,0.57,0.73,-0.54,0.3],female:[-0.96,0.96,0.12,0.9,0.01,0.79,0.19,0.3] },
   pocket:{ male:[-0.95,0.7,0.62,1.3,0.01,-0.57,-0.07,0.45],female:[-0.54,0.75,0.44,0.77,-0.15,-0.49,-0.56,0.45] },
-  offer:{ male:[0.1,0.26,0.14,1.49,0.48,-1.13,0.39,0.05],female:[0.46,0.01,0.02,0.96,0.08,-1.03,-0.27,0.05] },
   tell:{ male:[0.14,0.43,0.13,1.78,0.23,-0.66,-0.24,0.12],female:[0.39,0.31,0.05,1.45,0.18,-0.7,-0.46,0.12] },
   waveIn:{ male:[1.31,-0.1,0.83,1.92,0.12,0.56,-0.05,0],female:[1.46,0.04,0.81,1.71,0.14,0.57,-0.09,0] },
   waveOut:{ male:[1.51,-0.42,0.7,1.72,-0.16,0.66,0.02,0],female:[1.6,-0.21,0.83,1.44,-0.13,0.58,0.09,0] },
@@ -54,13 +55,17 @@ const ARMS = {
 };
 // Those that only hold still, the right arm and the left.
 const STILL = { cross:['over','under'],hips:['hip','hip'],behind:['behind','clasp'],pockets:['pocket','pocket'],read:['read','read'],squat:['knee','knee'],sit:['lap','lap'] };
+// What the hands do by themselves while somebody waits in the cold.
+const HABITS = ['pockets','cross','behind','hips','pockets'];
 const mix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
 
 // What follows something outside instead of a clock. All parts go from 0 to 1, `on` is how far they are into it.
 // On a swing: `swing` is 1 at full speed ahead and 0 at full speed back, `high` how wide it goes. The legs reach out and fold again.
 // With a carpet: `beat` is 0 with the arm back and 1 on the carpet.
-function along({ swing,high,beat,on },pose) {
-  const play = { busy:on,lean:0,shift:0,yaw:0,pitch:0 }, rest = pose('rest');
+// On one leg: the arms go out, and against the way he tips over (`balance`, -1 back to 1 forward).
+function along({ swing,high,beat,balance,on },pose) {
+  const play = { busy:on,lean:0,yaw:0,pitch:0 }, rest = pose('rest');
+  if (balance!==undefined) { for (const [arm,s] of [['right',1],['left',-1]]) play[arm] = mix(rest,[0.15-0.9*balance,0,1.15+0.3*s*balance,0.4,0,0,0,0.05],on); return play; }
   if (beat!==undefined) { play.right = mix(rest,mix(pose('raise'),pose('hit'),beat),on); play.turn = on*(-0.3+0.5*beat); play.lean = -0.1*on*beat; return play; }
   const at = (low,back,front) => low+high*(back+(front-back)*swing-low);
   play.right = play.left = mix(rest,mix(pose('chainBack'),pose('chainFront'),at(0.3,0,1)),on);
@@ -69,14 +74,22 @@ function along({ swing,high,beat,on },pose) {
   return play;
 }
 
-// The arms that are busy, how far the weight has moved over to the other leg, and where the head turns (yaw, pitch).
+// On the way from one act to another: `t` from 0 to 1.
+function between({ from,to,t },seconds,sex) {
+  const a = perform(from,seconds,sex), b = perform(to,seconds,sex), rest = ARMS.rest.male, play = {}, k = eased(t,0,1);
+  for (const key of ['busy','lean','yaw','pitch','hunch']) play[key] = (a[key] ?? 0)+((b[key] ?? 0)-(a[key] ?? 0))*k;
+  for (const arm of ['right','left']) if (a[arm] || b[arm]) play[arm] = mix(a[arm] ?? rest,b[arm] ?? rest,k);
+  return play;
+}
+
+// The arms that are busy, and where the head turns (yaw, pitch).
 // `busy` holds the head still, whoever comes by. `low` bends the legs: the height of the hips in metres (`seat`) or as a part
 // of the figure (`hip`), how far ahead the feet are, and how far the knees part.
 export function perform(act,seconds,sex) {
   const pose = name => ARMS[name][sex] ?? ARMS[name].male;
-  if (typeof act==='object') return along(act,pose);
+  if (typeof act==='object') return act.to ? between(act,seconds,sex) : along(act,pose);
   const whole = act; act = doing(act);
-  const play = { busy:0,lean:0,shift:drift(seconds,7.3,1.5,k=>chance(k)<0.5 ? 0 : 1),
+  const play = { busy:0,lean:0,
     yaw:drift(seconds,4.7,0.7,k=>chance(k+50)<0.35 ? 0 : 1.1*(chance(k+90)-0.5)),pitch:drift(seconds,4.7,0.7,k=>0.16*(chance(k+130)-0.6)) };
   if (act==='smoke') {
     const t = seconds%PULL, up = eased(t,2.9,4.2)-eased(t,6.1,7.4);
@@ -86,11 +99,10 @@ export function perform(act,seconds,sex) {
     const t = seconds%6.6, rub = 0.5*Math.sin(2*Math.PI*2.2*t)*(eased(t,0.2,0.7)-eased(t,3.9,4.6));
     play.right = mix(pose('near'),pose('far'),0.5+rub); play.left = mix(pose('near'),pose('far'),0.5-rub);
     play.hunch = 0.014; play.yaw *= 0.6;
-  } else if (act==='talk') {
-    // Each hand goes its own way between two gestures, and now and then both sink for a moment.
-    const say = (own,period)=>mix(pose('tell'),pose('offer'),drift(seconds,period,0.45,k=>chance(k+own))), up = drift(seconds,3.7,0.8,k=>chance(k+30)<0.3 ? 0 : 1);
-    play.right = mix(pose('rest'),say(10,0.9),up); play.left = mix(pose('rest'),say(20,1.3),up*drift(seconds,5.3,0.8,k=>chance(k+40)<0.4 ? 0 : 1));
-    play.pitch += 0.05*up*Math.sin(5*seconds); play.yaw *= 0.5;
+  } else if (act==='talk' || act==='scold') {
+    // The arms as recorded, the hands half open.
+    for (const side of ['right','left']) play[side] = [...gesture(act,side,seconds),...pose('tell').slice(4)];
+    play.pitch += 0.05*Math.sin(5*seconds); play.yaw *= act==='scold' ? 0 : 0.5; if (act==='scold') play.lean = -0.07;
   } else if (act==='wave') {
     const t = seconds%9, up = during(t,1,4.6,0.8);
     play.right = mix(pose('rest'),mix(pose('waveIn'),pose('waveOut'),0.5-0.5*Math.cos(2*Math.PI*1.5*t)),up); play.yaw *= 1-up;
@@ -110,6 +122,15 @@ export function perform(act,seconds,sex) {
   } else if (act==='drink') {
     const up = during(seconds%14,3,7,1.1);
     play.right = mix(pose('bottle'),pose('swig'),up); play.busy = up; play.yaw *= 1-up; play.pitch += (0.3-play.pitch)*up;
+  } else if (act==='idle') {
+    // Every now and then another habit, by way of hanging hands.
+    const k = Math.floor(seconds/17), up = chance(k+70)<0.2 ? 0 : during(seconds%17,0.6,15.8,1.2);
+    [play.right,play.left] = STILL[HABITS[Math.floor(HABITS.length*chance(k+110))]].map(name=>mix(pose('rest'),pose(name),up)); play.hunch = 0.008*up;
+  } else if (act==='note') {
+    // A line, and a look at the queue.
+    const up = during(seconds%7.4,2.6,6.8,0.6), t = seconds*9;
+    play.right = [...pose('pick')]; play.right[4] += 0.05*(1-up)*Math.sin(t); play.right[5] += 0.04*(1-up)*Math.sin(0.37*t); play.left = pose('cup'); play.busy = 0.7*(1-up);
+    play.yaw *= up; play.pitch += (-0.4-play.pitch)*(1-up);
   } else if (STILL[act]) {
     [play.right,play.left] = STILL[act].map(pose);
     if (act==='pockets') play.hunch = 0.012;

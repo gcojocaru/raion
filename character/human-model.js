@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import data from './human-data.js';
 import { unpack, fitBody, bodyFit, partWeights, shapeJoints, shapeBlend, subdivide, normals, neighbours,
   relax, triangles } from './human-body.js';
-import { carriage, disposeModel } from './posture.js';
+import { carriage, disposeModel, elderly, homes } from './posture.js';
+import { createTread } from './tread.js';
 import { sewOutfit, dress, sewSock, spread } from './wardrobe.js';
 import { humanHead } from './human-head.js';
 import { humanHair } from './human-hair.js';
@@ -284,24 +285,27 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
       // The toes stay on the ground while the heel rises.
       curl:Math.min(0.95,Math.max(0,-pitch))*(1-THREE.MathUtils.smoothstep(clear,0,0.09)) };
   }
-  function poseLimb({ side,chain,digits,leg,flat,toes,ball,shoe,shade },step,{ blend,sprint,sway,run,slack }) {
+  function poseLimb({ side,chain,digits,leg,flat,toes,ball,shoe,shade },step,{ blend,sprint,sway,run,slack,pelvis,wide }) {
     const { y,z,hipY,hipZ,kneeY,kneeZ,pitch,swing,lift,curl = 0,open = 0 } = bare ? barefoot(step,ball) : step, x = side*hipX;
     // Walkers put their feet nearly in line.
-    const footX = x*(1-blend*(0.55-0.36*lift)-0.25*slack);
+    const inline = x*(1-blend*(0.55-0.36*lift)-0.25*slack), footX = inline+(side*wide[0]-inline)*wide[1];
     // An open leg turns outwards at the hip, as a whole.
     const c = Math.cos(open), s = side*Math.sin(open), across = new THREE.Vector3(c,0,s);
     hip.set(x+sway,hipY,hipZ); ankle.set(footX+s*(hipZ-z),y,hipZ-c*(hipZ-z));
     knee.set((hip.x+footX)/2+s*(hipZ-kneeZ),kneeY,hipZ-c*(hipZ-kneeZ));
+    let yaw = -side*(0.065+open);
+    // Whoever waits has each foot somewhere else.
+    if (step.foot) { const { foot } = step, { part } = foot; ankle.x += (foot.x-ankle.x)*part; knee.x += (foot.knee-knee.x)*part; hip.x += (sway+side*hipX*Math.cos(pelvis)-hip.x)*part; yaw += (foot.yaw-yaw)*part; }
     aim(leg[0],hip,knee,across); aim(leg[1],knee,ankle,across);
     if (shade) {
       shade.position.set(ankle.x*size,0.012,(ankle.z-0.055)*size);
       shade.material.opacity = (bare ? 0.8 : 1)*(1-THREE.MathUtils.smoothstep(y-ANKLE,0,0.16));
       shade.visible = shade.material.opacity>0;
     }
-    shoe.position.copy(ankle); shoe.rotation.set(pitch,-side*(0.065+open),0,'YXZ');
+    shoe.position.copy(ankle); shoe.rotation.set(pitch,yaw,0,'YXZ');
     leg[2].position.copy(ankle); leg[2].quaternion.copy(shoe.quaternion).multiply(flat);
     toes.position.copy(ball).applyQuaternion(shoe.quaternion).add(ankle);
-    toes.quaternion.setFromEuler(turn.set(pitch+curl,-side*(0.065+open),0,'YXZ')).multiply(flat);
+    toes.quaternion.setFromEuler(turn.set(pitch+curl,yaw,0,'YXZ')).multiply(flat);
     // A walker's fingers hang half curled.
     const own = blend*(0.73+0.18*sprint-0.045*swing+0.7*(1-run)), part = step.part ?? 0, mix = (a,b) => part ? a+(b-a)*part : a, grip = mix(own,step.grip);
     chain.hand.rotation.set(...[0.065*blend*swing,side*(0.19+0.21*blend),-side*(0.055+0.074*own)].map((v,i)=>mix(v,step.hand?.[i])));
@@ -334,8 +338,10 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   }
 
   const gazing = new THREE.Euler(), glance = new THREE.Quaternion(), level = new THREE.Quaternion(), share = new THREE.Quaternion();
-  function pose(phase,speed,worn,seconds,moisture,smile = 0,focus,act,heed,jaw) {
-    const { gait,lift,turn,look,...move } = carriage({ phase,speed,worn,seconds,moisture,smile,focus,act,heed,sex,skirt:long },root.scale.y*size,hipX/0.09);
+  const tread = createTread();
+  function pose(phase,speed,worn,seconds = 0,moisture,smile = 0,focus,act,heed,jaw,heading = 0,quick,sneak) {
+    const feet = act ? tread(seconds,heading,homes(seconds)) : undefined;
+    const { gait,lift,turn,look,...move } = carriage({ phase,speed,worn,seconds,moisture,smile,focus,act,heed,sex,skirt:long,age:elderly(L.face.age),quick,sneak,feet },root.scale.y*size,hipX/0.09);
     sweat.value = move.sweat;
     rig.posture(gait,head,move.lean,turn,move.roll,lift);
     // The neck turns less than the head.

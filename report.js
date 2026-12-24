@@ -1,8 +1,9 @@
 // The end of a chapter: what the player did, as a school report, and the way on.
 import { el, button } from './tools/dom.js';
 import { EGGS, count, tally } from './eggs.js';
+import { bought, low } from './world/goods.js';
 
-export const fresh = () => ({ seconds:0,metres:0,jogged:0,replies:0,lei:0,talks:{},found:{} });
+export const fresh = () => ({ seconds:0,metres:0,jogged:0,replies:0,lei:0,place:0,seen:0,talks:{},found:{} });
 // One chapter after another, by their places in the list: the figures of those finished are put away, and new ones begin. What was found counts for the whole game.
 export const turnPage = (past,stats,from,to) => ({ past:Object.assign([...past],{ [from]:stats }).slice(0,to),stats:{ ...fresh(),found:stats.found } });
 
@@ -26,6 +27,20 @@ export function rowsOf({ seconds,metres,jogged,replies,lei = 0,talks,found = {} 
   ];
 }
 
+export const yardReport = (stats,everyone,quiet) => ({ rows:rowsOf(stats,everyone,quiet),title:titleOf(stats,everyone,quiet) });
+// The morning of the sugar: `has` asks for a flag.
+export function sugarReport({ place,seen },has) {
+  const first = has('tin'), things = bought(has), house = things.filter(g=>g.home), names = list => list.map((g,i)=>i ? low(g) : g.name).join(', ');
+  const [where,remark] = !has('tin_taken') ? has('left_tin') ? ['La Iurii','N-ai luat-o. Amu-i zece lei.'] : ['La Vitalik','Pentru drum. Luni.'] : has('tin_tamara') ? ['La copilu’ Tamarei','Ține minte.'] : has('tin_sold') ? ['5 lei','Amu-i zece.'] : has('tin_liuba') ? ['La tanti Liuba','Îi tort.'] : ['Pe poliță','Prima avere.'];
+  return { rows:[
+    ['La opt erai',first ? 'Primu’' : `Al ${place || 19}-lea`,first ? 'Și înaintea sumcii.' : 'Sumca a stat mai bine.'],
+    ['Te-au văzut',seen ? many(seen,'O dată','ori') : 'Niciodată',seen ? 'Și te țin minte.' : 'Tanti Liuba zice că stăteai frumos.'],
+    ['Ai cumpărat',things.length ? names(things) : 'Varză de mare',things.length ? first ? 'Restu’ le-a rămas celor din spate.' : 'Restu’ l-au luat cei din față.' : 'Prima din optzeci și doi.'],
+    ...(house.length ? [['Pentru casă',many(house.length,'Un lucru','lucruri'),'Du-te acasă și te uită.']] : []),
+    ['Zgușonca',where,remark],['Zahăr',has('kilo') ? 'Două chile' : 'Un chil',has('kilo') ? 'Natașa nu mai vorbește cu tine.' : 'De la sumcă.']
+  ],title:first && !seen ? 'Statuie' : first ? 'Primu’ cu picioare' : has('tin_sold') ? 'Comersant' : house.length>1 ? 'Gospodar' : things.length ? 'Om de rînd' : 'Om de varză' };
+}
+
 // `read` has the hero read lines aloud, or fall silent when there are none.
 export function mountReport(dialog,read) {
   const show = (...children) => { dialog.replaceChildren(...children); dialog.scrollTop = 0; dialog.querySelector('button').focus({ preventScroll:true }); };
@@ -37,11 +52,11 @@ export function mountReport(dialog,read) {
   return {
     get open() { return dialog.open; },
     // `next` is the chapter that follows, with a way to `begin` it once there is one.
-    show(stats,everyone,quiet,{ end,sums,day },lines,next) {
+    show({ rows,title },{ end,sums,day },lines,next) {
       if (!dialog.open) dialog.showModal();
       show(el('h2',{ textContent:end }),el('p',{ textContent:sums }),
-        el('dl',{},...rowsOf(stats,everyone,quiet).map(([what,much,remark])=>el('div',{},el('dt',{ textContent:what }),el('dd',{},el('b',{ textContent:much }),el('i',{ textContent:remark }))))),
-        el('p',{ className:'title' },'Calificativ: ',el('strong',{ className:'stamp',textContent:titleOf(stats,everyone,quiet) })),
+        el('dl',{},...rows.map(([what,much,remark])=>el('div',{},el('dt',{ textContent:what }),el('dd',{},el('b',{ textContent:much }),el('i',{ textContent:remark }))))),
+        el('p',{ className:'title' },'Calificativ: ',el('strong',{ className:'stamp',textContent:title })),
         el('div',{ className:'ways' },button('Scrie-i mamei →',()=>letter(day,lines,next))));
     }
   };

@@ -63,6 +63,17 @@ test('walking keeps a foot on the ground, never sinks and never overstretches a 
   }
 });
 
+test('the old and whoever sneaks keep a foot on the ground as well, where it is, and the leg reaches it',()=>{
+  for (const [speed,quick,sneak] of [[0.4,1.5,0],[0.6,1.45,0],[0.95,1.2,0],[0.5,1.27,1],[0.75,1.27,1],[1.1,1.27,1]]) for (let i=0;i<200;i++) {
+    const p = i/200, pose = gaitPose(p,speed,1,1,1,quick,sneak), next = gaitPose(p+0.001,speed,1,1,1,quick,sneak), way = speed*0.001/strideRate(speed,quick);
+    for (const side of ['left','right']) {
+      const a = pose[side], b = next[side], bend = 2*Math.acos(Math.min(1,Math.hypot(a.y-a.hipY,a.z-a.hipZ)/0.89))*180/Math.PI; assert.ok(Math.hypot(a.y-a.hipY,a.z-a.hipZ)<0.8901 && a.y>0.0955,`${side} at ${speed}, ${p}`);
+      if (a.t>0.05 && a.t<0.3 && !a.pitch && !b.pitch) assert.ok(Math.abs(b.z-a.z-way)<0.05*way,`slides at ${speed}, ${a.t}`);
+      if (sneak && speed>0.7 && a.t>0.1 && a.t<0.5) assert.ok(bend>25,`stands up at ${speed}: ${bend}`); assert.ok(Math.hypot(b.y-a.y,b.z-a.z)<0.02,'no jumps');
+    }
+  }
+});
+
 test('a walk moves as recorded: the hips drop, sway and sink, the chest stays quieter, both sides alike',async ()=>{
   const { carriage } = await import('../character/posture.js'), at = Array.from({ length:100 },(_,i)=>carriage({ phase:i/100,speed:WALK,seconds:1 },1,1));
   const span = read => { const all = at.map(read), most = Math.max(...all), least = Math.min(...all); return [most-least,most+least]; };

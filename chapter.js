@@ -1,6 +1,7 @@
 // The chapters in the order they are played. Each begins on its `day` at its `start`. Until its flag `done` is set it keeps its time of day and its weather,
-// and at the end come the report, headed by `end` and `sums`, and the `letter` home. One that is `soon` is only announced to players, and in one with `mud` the yard is soaked. One that begins `asleep` wakes the hero in bed with the lamps off (wake.js). `clock` is the hour on the wall when it begins. `idle` stands in the corner before the first errand, and `thinks` is what the hero thinks there, each once: on waking, on the `stairs`, when he sees the queue, once he is `in_line`, and at `eight`. Nothing in a letter is a lie, and nothing is quite true: the player was there. A line with an `if` needs that flag.
+// and at the end come the report, headed by `end` and `sums`, and the `letter` home. One that is `soon` is only announced to players, and in one with `mud` the yard is soaked. One that begins `asleep` wakes the hero in bed with the lamps off (wake.js). `clock` is the hour on the wall when it begins. `idle` stands in the corner before the first errand, and `thinks` is what the hero thinks there, each once: on waking, on the `stairs`, when he sees the queue, once he is `in_line`, at `eight`, `inside` the shop, and at `home` with what he bought: a `carpet` on the wall, the tin on the `shelf` or anything else. `later` is what the hour and the weather become once a flag is set. Nothing in a letter is a lie, and nothing is quite true: the player was there. A line with an `if` needs that condition (talk.js).
 import { BEDSIDE } from './world/flat-plan.js';
+import { holds } from './talk.js';
 
 export const CHAPTERS = [
   { done:'chapter_one',name:'Capitolul 1: Ograda',day:'Luni, 13 noiembrie',remark:'De luni tăți se lasă de ceva. Azi îi luni.',hour:'day',clock:9,weather:'overcast',start:BEDSIDE,
@@ -15,15 +16,33 @@ export const CHAPTERS = [
     { says:'Mă întrebi dacă-i mai bine. Scameica-i rece, da’-i a noastră.' },
     { says:'Mănînc. Al matale, știi tu cine.' }
   ] },
-  // Remove `soon` once it can be played to its end.
-  { done:'chapter_two',name:'Capitolul 2: Zahăru’',day:'Marți, 21 noiembrie',at:'cinci dimineața',remark:'Marți îs trei ceasuri rele. Atîta ține și rîndu’.',hour:'night',weather:'rain',mud:true,clock:5,asleep:true,start:BEDSIDE,idle:'Sună cineva la ușă.',
-    thinks:{ wake:'Cinci dimineața. Sună cineva. Ori s-a întîmplat ceva, ori îi tanti Liuba.',stairs:'Tușește cineva jos. Nu doarme nimeni, și nimeni nu zice de ce.',queue:'Stau tăți în ploaie, fiecare singur. Sub streașina magazinului îi uscat, da’ acolo șede numai Sandu. Acolo s-ar vedea că-i rînd.',
-      in_line:'Îs la rînd. Înaintea mea îi unu’ supărat, și înaintea lui unu’ care tușește și nu-i.',eight:'Se luminează. Plouă pe tăți la fel. Și pe cei care nu-s la rînd.' },
-    end:'Sfîrșitul capitolului al doilea',sums:'Nimeni n-a stat la zahăr. Zahăru’ s-a terminat.',letter:[],soon:'Zahăr încă nu-i. Mai treci marți.' }
+  { done:'chapter_two',name:'Capitolul 2: Zahăru’',day:'Marți, 21 noiembrie',at:'cinci dimineața',remark:'Marți îs trei ceasuri rele. Atîta ține și rîndu’.',hour:'night',weather:'rain',mud:true,clock:5,later:[{ if:'eight',hour:'day' },{ if:'served',weather:'clear' }],asleep:true,start:BEDSIDE,idle:'Sună cineva la ușă.',
+    thinks:{ wake:'Cinci dimineața. Sună cineva. Ori s-a întîmplat ceva, ori îi tanti Liuba.',stairs:'Tușește cineva jos. Nu doarme nimeni, și nimeni nu zice de ce.',queue:'Îi cinci dimineața, plouă, magazinu’ îi închis, și tăt raionu’ stă la ușă. Undeva trebuie să aibă și un capăt.',
+      in_line:'Al nouășpelea. Zahăru’ se termină la al patrulea. Am la ce mă gîndi pînă la opt.',eight:'Zece. Și eu îs al nouășpelea. Va să zică, n-am să intru cum am stat.',
+      inside:'Înăuntru-i mai frig ca afară. De piramida ceea de varză de mare nu s-a atins nimeni, niciodată.',shelf:'Stă pe poliță. Amu am și eu ceva pe poliță.',
+      carpet:'Covoru’ a nimerit drept pe urma celui vechi. Cine a stat aici nu știu, da’ măsura mi-a lăsat-o.',home:'Un lucru nou în casă. Amu parcă nu mai sună a gol.' },
+    end:'Sfîrșitul capitolului al doilea',sums:'Marfă a fost pentru zece. Au stat nouășpe.',letter:[
+    { says:'Dragă mamă. Îs bine. Mă trezesc devreme, ca la noi.' },
+    { says:'Dimineața ieșim tăți la aer.' },
+    { if:'tin',says:'La rînd am venit ultimu’, și am intrat primu’. Lumea-i bună aici.' },
+    { if:'!tin',says:'La rînd stau frumos. Tanti Liuba m-a lăudat.' },
+    { if:'tin_tamara',says:'Am dat ceva dulce la un copil. Așa m-ai învățat.' },
+    { if:'tin_sold',says:'Am început și eu cu comerțu’.' },
+    { if:'tin_liuba',says:'Am dus ceva bun pentru un tort.' },
+    { if:'tin_taken&!tin_tamara&!tin_sold&!tin_liuba',says:'Am o poliță, și pe poliță ceva.' },
+    { if:'carpet',says:'Am covor pe perete. Amu îi casă.' },
+    { if:'blanket',says:'Am și un tigru. Nu te speria, îi pe pled.' },
+    { if:'thermos',says:'Am termos. Ceaiu’ de dimineață îi cald și seara.' },
+    { if:'coffee',says:'Dimineața beau cofe, ca boierii.' },
+    { if:'cabbage',says:'Mănînc pește. Aproape. Varză de mare.' },
+    { says:'Am zahăr. Dacă vii, îți fac ceaiu’ dulce.' },
+    { says:'Mă întrebi dacă-i mai bine. A plouat, și pe urmă a ieșit soarele.' },
+    { says:'Mănînc. Cartoafe. Al matale, știi tu cine.' }
+  ] }
 ];
 // Which one a save is in. Those from before there were two are in the first, and so are unreadable ones.
 export const chapterAt = saved => CHAPTERS[saved] ?? CHAPTERS[0];
 // The flags, or the people, that belong to a chapter: `chapter` counts from 1, and one without it is of the first.
 export const flagsOf = (chapter,flags) => flags.filter(f=>CHAPTERS[(f.chapter ?? 1)-1]===chapter);
 export const peopleOf = flagsOf;
-export const letterOf = ({ letter },has) => letter.filter(l=>!l.if || has(l.if)).map(l=>l.says);
+export const letterOf = ({ letter },has) => letter.filter(l=>holds(l.if,{ has })).map(l=>l.says);

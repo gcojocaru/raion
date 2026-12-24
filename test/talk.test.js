@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
-import { holds, lineAt, offered, opening } from '../talk.js';
+import { holds, leads, lineAt, offered, opening } from '../talk.js';
 import { finished, settled } from '../journal.js';
 import { CHAPTERS, flagsOf, peopleOf } from '../chapter.js';
+import { GOODS, allowed, bought, full, stockFor } from '../world/goods.js';
 
 const [first,second] = CHAPTERS, people = peopleOf(first,places.people);
 function player(seed,chapter = first) {
@@ -15,10 +16,13 @@ function player(seed,chapter = first) {
   // One talk, with any replies. Now and then the player walks away in the middle.
   function meet(person) {
     let line = opening(person,story); if (!line) return false;
-    began.push({ person,line,again:story.heard(person.id,line.id),after:set.has('chapter_one'),set:new Set(set) });
+    began.push({ person,line,again:story.heard(person.id,line.id),after:set.has('chapter_one'),set:new Set(set),waits:leads(person.talk,line,story) });
+    // A line with a `to` goes on by itself, and back at one that was said in this talk only its replies come again, as in talk.js.
+    const been = new Set();
     while (line) {
-      const key = person.id+':'+line.id; if (told.has(key)) twice.push(key); told.add(key); const open = offered(line,story,person); if (!open.length || random()<0.05) break;
-      const reply = open[Math.floor(random()*open.length)]; if (reply.set) set.add(reply.set); line = lineAt(person.talk,reply.to);
+      const key = person.id+':'+line.id; if (told.has(key)) twice.push(key); told.add(key); been.add(line); const next = line.to && lineAt(person.talk,line.to); if (next && !been.has(next)) { line = next; continue; }
+      const open = offered(next || line,story,person); if (!open.length || random()<0.05) break;
+      const reply = open[Math.floor(random()*open.length)]; if (reply.set) set.add(reply.set); if (full(id=>set.has(id))) set.add('enough'); line = lineAt(person.talk,reply.to);
     }
     return true;
   }
@@ -29,6 +33,8 @@ function player(seed,chapter = first) {
   }
   return { set,story,began,twice,here,meet,home,random };
 }
+// Whoever began with what they had already said. Only a question the story still waits for may come again, when the player walked away from it.
+const again = p => p.began.filter(b=>b.again && !b.waits).map(b=>`${b.person.name} ${b.line.id}`);
 const wander = (p,until,most) => { for (let n=0;n<most && !until();n++) { const all = p.here(); p.meet(all[Math.floor(p.random()*all.length)]); p.home(); } };
 
 test('the chapter always comes to its end, in whatever order one talks to people',()=>{
@@ -48,16 +54,29 @@ test('once every errand is done nobody says the same line twice, and in the end 
   }
 });
 
-test('in chapter 2 every order leads from tanti Liuba to the race, and nobody opens with a line one has heard',()=>{
+test('in chapter 2 every order leads from tanti Liuba to the end of the queue, and nobody opens with a line one has heard',()=>{
   const ends = new Set();
   for (let seed=1;seed<=400;seed++) {
     const p = player(seed*7919,second), over = () => p.set.has('ira_ahead') || p.set.has('ira_behind'); wander(p,over,2000); assert.ok(over(),`${seed}: ${[...p.set]}`);
     for (const id of ['sugar_wanted','in_line']) assert.ok(p.set.has(id),id); assert.ok(!(p.set.has('ira_ahead') && p.set.has('ira_behind'))); ends.add([...p.set].at(-1));
     wander(p,()=>false,200); assert.deepEqual(p.here().filter(one=>opening(one,p.story)).map(one=>one.name),[]);
-    // Only the question the story waits for may come again, when the player walked away from it.
-    assert.deepEqual(p.began.filter(b=>b.again && !['L7','A19','R2'].includes(b.line.id)).map(b=>`${b.person.name} ${b.line.id}`),[],String(seed));
+    assert.deepEqual(again(p),[],String(seed));
   }
   assert.equal(ends.size,2);
+});
+
+test('from every place in the queue the shop comes to its end, and nobody gets more than their place allows, or what is sold already',()=>{
+  const ends = new Set();
+  for (let seed=1;seed<=400;seed++) {
+    const p = player(seed*7919,second), set = p.set, place = 1+seed%19, step = (id,...more) => { wander(p,()=>set.has(id),4000); assert.ok(set.has(id),`${seed} ${id}: ${[...set]}`); more.forEach(m=>set.add(m)); };
+    // What main.js sets: it is eight, the door is open and one goes in, and later one walks home.
+    wander(p,()=>set.has('ira_ahead') || set.has('ira_behind'),2000); for (const id of ['eight',...stockFor(place),'inside']) set.add(id); step('sugar','home'); step('chapter_two');
+    for (const id of ['written','served']) assert.ok(set.has(id),id); const things = bought(id=>set.has(id));
+    assert.ok(things.length<=allowed(place) && things.every(g=>place<=g.until),`${place}: ${things.map(g=>g.name)}`); assert.equal(set.has('cabbage'),place>10); assert.ok(place>10 || things.length); for (const g of things) ends.add(g.id);
+    const where = ['tin_tamara','tin_sold','tin_liuba'].filter(id=>set.has(id)); assert.ok(where.length<=1 && (!where.length || set.has('tin_taken')),String(where)); if (where[0]) ends.add(where[0]);
+    assert.deepEqual(again(p),[],String(seed));
+  }
+  assert.equal(ends.size,GOODS.length+3,[...ends].join());
 });
 
 test('while there is still something to do, whoever it depends on can be talked to',()=>{

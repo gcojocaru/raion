@@ -199,7 +199,7 @@ export function makeRig(root,{ width,shoulderX,spread,thighs,definition },ghost,
   }
 
   function posture(gait,head,lean,turn,roll,lift) {
-    pelvis.position.set(gait.sway,gait.hip,0);
+    pelvis.position.set(gait.sway,gait.hip,-(gait.ahead ?? 0));
     // A walker's hips tip forward, the small of the back hollows and the shoulders round over it.
     pelvis.rotation.set(-0.1*gait.slack,gait.pelvis,gait.tilt);
     // Split the relative rotation across both spine joints. The neck

@@ -4,9 +4,10 @@ import { running, strideRate } from './cadence.js';
 import { doing, exhaling } from './acts.js';
 import { recorded } from './recorded-walk.js';
 import { recordedRun } from './recorded-run.js';
+import { recordedSneak } from './recorded-sneak.js';
 
 const TAU = 2*Math.PI;
-const LEG = 0.89;
+const LEG = 0.89, SIDES = [['left',-1],['right',1]];
 export const ANKLE = 0.096;
 // Toe to heel in mm. Each station gives Z, sole lift, half width and upper
 // height. The stride and rendered shoe share the same ground-facing edge.
@@ -72,8 +73,9 @@ const hermite = (s,a,b,ta,tb) => a*(1+2*s)*(1-s)**2+ta*s*(1-s)**2+b*s*s*(3-2*s)+
 // However long the steps, nothing moves more than `most` times as far as recorded.
 const WALKING = { recorded,full:1.64,down:()=>0.62,ahead:0.39,high:-0.006,ease:0.4,most:1.2 };
 const RUNNING = { recorded:recordedRun,full:2.76,down:stride=>Math.min(0.4,0.7/stride),ahead:0.24,high:0.01,ease:0.2,most:1.05 };
-function pose({ recorded,full,down,ahead,high:above,ease,most },phase,speed,scale,width = 1,stanceBias = 0) {
-  const blend = Math.min(1,speed), rate = strideRate(speed), stride = rate ? speed/(rate*scale) : 0;
+const SNEAKING = { recorded:recordedSneak,full:0.97,down:()=>0.64,ahead:0.45,high:-0.05,ease:0.35,most:1.3 };
+function pose({ recorded,full,down,ahead,high:above,ease,most },phase,speed,scale,width = 1,stanceBias = 0,quick = 1) {
+  const blend = Math.min(1,speed), rate = strideRate(speed,quick), stride = rate ? speed/(rate*scale) : 0;
   const stance = down(stride), long = Math.min(most,stride/full), rest = stanceBias*(1-blend)**2, much = long*blend;
   // The foot lands a little closer to the body than it leaves.
   const reach = ahead*stance*stride, pitchAt = t => much*recorded('foot',t), pelvisAt = p => much*recorded('pelvis',p);
@@ -134,6 +136,19 @@ export function foldLegs(gait,hip,foot,open,{ lift = 0,toes = 0,part = 1 } = {})
   for (const step of [gait.left,gait.right]) for (const key in legs) step[key] = to(step[key] ?? 0,legs[key]);
 }
 
+// Standing with the feet anywhere, each [x,z,yaw,lift], and the hips over them as far as both legs reach. The hips may be `ahead`, in metres, and `drop` below somebody upright.
+export function standOn(gait,{ sway,ahead,drop,pelvis,tilt },feet,width,part) {
+  const to = (from,v) => from+(v-from)*part, hipX = 0.09*width, joint = side => [sway+side*hipX*Math.cos(pelvis),side*hipX*Math.sin(tilt),-ahead-side*hipX*Math.sin(pelvis)];
+  let hip = 0.984-drop; for (const [name,side] of SIDES) { const [x,z,,lift = 0] = feet[name], [hx,up,hz] = joint(side); hip = softMin(hip,ANKLE+lift+Math.sqrt(0.889**2-(x-hx)**2-(z-hz)**2)-up,0.012); }
+  for (const [name,side] of SIDES) {
+    const [footX,z,yaw,lift = 0] = feet[name], [hx,up,hipZ] = joint(side), hipY = hip+up, y = ANKLE+lift, dy = y-hipY, dz = z-hipZ, flat = Math.hypot(dy,dz), bow = Math.sqrt(Math.max(0,LEG**2-flat**2-(footX-hx)**2))/2;
+    // The knee points between the foot and the hips.
+    const step = gait[name], out = (yaw+pelvis)/2, legs = { y,z,pitch:-3*lift,hipY,hipZ,kneeZ:(hipZ+z)/2+dy/flat*bow*Math.cos(out),kneeY:(hipY+y)/2-dz/flat*bow };
+    for (const key in legs) step[key] = to(step[key],legs[key]); step.foot = { x:footX,knee:(hx+footX)/2-bow*Math.sin(out),yaw,part };
+  }
+  Object.assign(gait,{ hip:to(gait.hip,hip),sway:to(gait.sway,sway),pelvis:to(gait.pelvis,pelvis),tilt:to(gait.tilt,tilt),ahead:part*ahead });
+}
+
 const walkPose = (...how) => pose(WALKING,...how);
 // Runners hold their elbows bent and swing the whole arm, and the faster they are the further.
 function runPose(phase,speed,...how) {
@@ -144,14 +159,14 @@ function runPose(phase,speed,...how) {
   }
   return { ...gait,blend:1,sprint };
 }
-// Walk, run, or the few moments between the two.
-export function gaitPose(phase,speed,scale,width,stanceBias) {
-  const run = running(speed), walk = run<1 && walkPose(phase,speed,scale,width,stanceBias);
+const mixed = (a,b,k) => typeof a==='number' ? a+(b-a)*k : Object.fromEntries(Object.keys(a).map(key=>[key,mixed(a[key],b[key],k)]));
+// Walk, run, or the few moments between the two. A walk may also be a `sneak`, 0 to 1.
+export function gaitPose(phase,speed,scale,width,stanceBias,quick,sneak = 0) {
+  const run = running(speed), how = [phase,speed,scale,width,stanceBias,quick]; let walk = run<1 && walkPose(...how); if (walk && sneak) walk = mixed(walk,pose(SNEAKING,...how),sneak);
   if (run<=0) return { ...walk,run };
-  const to = runPose(phase,speed,scale,width,stanceBias);
+  const to = runPose(...how);
   if (run>=1) return { ...to,run };
-  const mix = (a,b) => typeof a==='number' ? a+(b-a)*run : Object.fromEntries(Object.keys(a).map(k=>[k,mix(a[k],b[k])]));
-  return { ...mix(walk,to),run };
+  return { ...mixed(walk,to,run),run };
 }
 
 // Quadriceps absorb landing. Calf tension peaks later, as the heel
