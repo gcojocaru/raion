@@ -2,21 +2,24 @@
 import { SILL } from './race-plan.js';
 import { holds } from '../talk.js';
 
-// The building from outside (district.js), and the room in it, right behind the front wall: the street door is in the wall at `left`, the counter runs along the one at `right`.
+// The building from outside (district.js), and the room in it, right behind the front wall: the street door is in the wall at `left`, the counter runs along the one at `right`. What is left of the building are rooms for Iurii alone: one sees into the store behind the counter (shop-back.js), and the other door is shut.
 // The two are never drawn together. One goes from one to the other through the shut door, in the dark (shopping.js).
-export const HOUSE = { left:39,right:49,far:5.5,near:28.5 }, ROOM = { left:39.45,right:47.5,far:11.6,near:27.6,height:SILL,tall:3.1 };
-// The windows of the room, [z, width], from `LOW` to `TOP` above the ground: the same from both sides.
+export const HOUSE = { left:39,right:49,far:5.5,near:28.5 }, ROOM = { left:39.45,right:46.1,far:11.6,near:21.9,height:SILL,tall:3.1 };
+// The windows, [z, width], from `LOW` to `TOP` above the ground: the same from both sides. The second one is of a back room.
 export const WINDOWS = [[14.4,4.6],[24.8,4.6]], LOW = 1.05, TOP = 3.05;
-export const COUNTER = { x:44.9,z:15.45,w:0.62,d:7.7 }, TILL = { x:43.1,z:22,w:1.5,d:0.6 }, SHELF = { x:47.3,z:15.7,w:0.4,d:7 };
+// The counter goes on as a flap that one can lift and the booth of the till, up to the wall, so nobody but Iurii gets behind it.
+export const COUNTER = { x:44.3,z:15.45,w:0.62,d:7.7 }, FLAP = { x:44.3,z:19.8,w:0.62,d:1 }, TILL = { x:44.3,z:21.1,w:0.62,d:1.6 }, SHELF = { x:45.9,z:15.7,w:0.4,d:7 };
+// The two doors to the back, by their middle: the open one in the wall at `right`, and the shut one in the wall at `near`. Then the store, and the bulb in it.
+export const BACKDOOR = 19.82, WC = 40.6, STORE = { left:46.2,right:48.7,far:17.2,near:22.4,bulb:[47.5,SILL+2.2,20.6] };
 // Where the goods stand on it: the height of the board and z. Their names are on its edge (shop-clutter.js).
 export const SPOTS = { carpet:[1.865,14.3],runner:[1.865,15.35],cloth:[1.865,16.03],blanket:[1.365,14],thermos:[1.365,14.6],tin_taken:[1.365,15.3],kilo:[1.365,15.7],glasses:[1.365,16.15] };
-export const RACK = { x:42.8,z:27.35,w:3,d:0.45 }, COOLER = { x:46.95,z:23.4,w:0.95,d:3.4 }, CRATES = { x:47,z:26.9,w:0.7,d:1 }, EMPTIES = { x:45.5,z:27.25,w:1.25,d:0.5 }, CASE = { x:42.1,z:11.88,w:2.4,d:0.5 };
+export const RACK = { x:39.7,z:17.85,w:0.45,d:1.9 }, COOLER = { x:42.5,z:21.4,w:1.6,d:0.95 }, CRATES = { x:39.85,z:12.75,w:0.7,d:0.6 }, EMPTIES = { x:40.15,z:11.9,w:1.25,d:0.5 }, CASE = { x:42.5,z:11.88,w:2.4,d:0.5 };
 export const inShop = ({ x,z }) => x>ROOM.left-0.2 && x<ROOM.right+0.2 && z>ROOM.far-0.2 && z<ROOM.near+0.2;
 const box = ({ x,z,w,d },tall = false) => ({ x,z,w,d,turn:0,tall }), wall = (x0,x1,z0,z1) => ({ x:(x0+x1)/2,z:(z0+z1)/2,w:x1-x0,d:z1-z0,turn:0,tall:true }), { left:L,right:R,far:F,near:N } = ROOM;
-export const shopSolids = [wall(L-1,L,F-1,N+1),wall(R,R+1,F-1,N+1),wall(L-1,R+1,F-1,F),wall(L-1,R+1,N,N+1),box(COUNTER),box(TILL),box(SHELF,true),box(RACK,true),box(COOLER),box(CRATES),box(EMPTIES),box(CASE,true)];
+export const shopSolids = [wall(L-1,L,F-1,N+1),wall(R,R+1,F-1,N+1),wall(L-1,R+1,F-1,F),wall(L-1,R+1,N,N+1),box(COUNTER),box(FLAP),box(TILL),box(SHELF,true),box(RACK,true),box(COOLER),box(CRATES),box(EMPTIES),box(CASE,true)];
 
-// What lights the room: the bulb, and the day behind each window.
-export const BULB = [43.2,SILL+2.35,17.6], DAYLIGHT = WINDOWS.map(([z])=>[40.2,SILL+1.75,z]);
+// What lights the room: the bulb, and the day in the window and over the door.
+export const BULB = [42.6,SILL+2.35,16.9], DAYLIGHT = [[40.2,SILL+1.75,WINDOWS[0][0]],[40.1,SILL+2.2,20.1]];
 
 // Heading 0 looks along -z, and these are the other three.
 const E = -Math.PI/2, W = Math.PI/2, S = Math.PI;
@@ -33,9 +36,9 @@ const SEATS = [
   // In the queue outside: whoever was let through stands by her Andrei, at the wall.
   ['Ira','ira_ahead',42.98,5.14,-0.6,'talk'],
   // The queue along the counter: the bag, its neighbour, the one with the notebook, and then all those who are not in a queue.
-  ['Iurii','inside',46.1,17.2,W,'hips'],['Tanti Valentina','inside',44.05,16.1,E,'cross'],['Moș Grigore','inside',43.1,19.2,1.9,'stand'],['Lena','inside',42.9,15.1,-1.2,'seeds'],
-  ['Bădia Vasile','inside',42.7,16.9,2.2,'hips'],['Vitalik','inside',40.6,16.7,-1.8,'pockets'],['Marcel','inside',41.2,15.9,-1.9,'pockets'],['Natașa','inside',41.7,14.5,-2.2,'stand'],['Pavel Ivanovici','inside',40.6,14.6,-2,'behind'],
-  ['Galina, poștărița','inside',43.6,14.2,-2.4,'stand'],['Andrei','inside',40.7,22.7,E,'watch'],['Ira','inside',41.4,23.1,W,'talk'],['Sandu','inside',40.2,18.1,E,'squat'],
+  ['Iurii','inside',45.15,17.2,W,'hips'],['Tanti Valentina','inside',43.4,16.1,E,'cross'],['Moș Grigore','inside',42.5,18.9,1.9,'stand'],['Lena','inside',42.3,15.1,-1.2,'seeds'],
+  ['Bădia Vasile','inside',42.1,16.9,2.2,'hips'],['Vitalik','inside',40.6,16.6,-1.8,'pockets'],['Marcel','inside',41.2,15.9,-1.9,'pockets'],['Natașa','inside',41.3,14.3,-2.2,'stand'],['Pavel Ivanovici','inside',40.4,14.9,-2,'behind'],
+  ['Galina, poștărița','inside',43.1,13.9,-2.4,'stand'],['Andrei','inside',40.8,13.2,E,'watch'],['Ira','inside',41.6,13.2,W,'talk'],['Sandu','inside',40.4,18.2,E,'squat'],
   // In front of it the rain is over.
   ['Sandu','served',37.7,21.9,W,'squat'],['Iurii','served',37.9,18.6,W,'smoke'],['Tamara','served',34.9,16.4,1.2,'stand'],['Marcel','served',32.4,16.9,-2.3,'pockets'],['Tanti Liuba','served',34.2,19.4,-1.8,'cross'],
   // All of them have heard that there are potatoes.
