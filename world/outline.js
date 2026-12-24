@@ -1,4 +1,4 @@
-// A line round a body or a thing: its meshes once more, a little fatter, of which only the far side is drawn, so that all that shows of them is their edge.
+// A line round a thing: its meshes once more, a little fatter, of which only the far side is drawn, so that all that shows of them is their edge.
 import * as THREE from 'three';
 
 export function createEdge(wide) {
@@ -17,7 +17,7 @@ export function createEdge(wide) {
 export function outline(root,edge) {
   const worn = []; root.traverse(o=>{ if (o.isMesh && o.visible && o.geometry.attributes.normal && !o.material.transparent) worn.push(o); });
   return worn.map(o=>{
-    const hull = o.isInstancedMesh ? Object.assign(new THREE.InstancedMesh(o.geometry,edge,o.count),{ instanceMatrix:o.instanceMatrix }) : o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry,edge) : new THREE.Mesh(o.geometry,edge); if (o.isSkinnedMesh) { hull.bind(o.skeleton,o.bindMatrix); hull.boundingSphere = o.boundingSphere; }
-    hull.position.copy(o.position); hull.quaternion.copy(o.quaternion); hull.scale.copy(o.scale); hull.morphTargetInfluences = o.morphTargetInfluences; hull.morphTargetDictionary = o.morphTargetDictionary; o.parent.add(hull); return hull;
+    const hull = o.isInstancedMesh ? Object.assign(new THREE.InstancedMesh(o.geometry,edge,o.count),{ instanceMatrix:o.instanceMatrix }) : new THREE.Mesh(o.geometry,edge);
+    hull.position.copy(o.position); hull.quaternion.copy(o.quaternion); hull.scale.copy(o.scale); o.parent.add(hull); return hull;
   });
 }

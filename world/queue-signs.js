@@ -1,21 +1,21 @@
-// „Pin spate”: what shows on the ground and on the hero whether anybody can see him: a line round his body, green in a place of the queue and red beside it, and a ring where the next place is.
+// „Pin spate”: what shows on the ground whether anybody can see the hero: a circle round his feet, green in a place of the queue and red beside it. A paler ring shows where the next place is.
 import * as THREE from 'three';
 import { PLACES, APART, along } from './queue-plan.js';
 import { sill } from './race-plan.js';
-import { createEdge, outline } from './outline.js';
 
-const SAFE = '#7dea8d', SEEN = '#ff3b22', WIDE = 0.016;
+const SAFE = '#7dea8d', SEEN = '#ff3b22', NEXT = '#efe6cf';
 export function createQueueSigns({ scene,hero,calm }) {
-  const edge = createEdge(WIDE); let hulls = [], t = 0;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.36,0.45,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({ color:SAFE,transparent:true,depthWrite:false,toneMapped:false })); ring.visible = false; ring.renderOrder = 1; scene.add(ring);
-  function stop() { for (const hull of hulls) hull.removeFromParent(); hulls = []; ring.visible = false; }
-  function start() { stop(); hulls = outline(hero.root,edge); }
+  let t = 0;
+  const flat = (geometry,color,opacity) => { const m = new THREE.Mesh(geometry.rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({ color,opacity,transparent:true,depthWrite:false,toneMapped:false })); m.visible = false; m.renderOrder = 1; scene.add(m); return m; };
+  const circle = flat(new THREE.RingGeometry(0.4,0.5,48),SAFE,0.95), inside = flat(new THREE.CircleGeometry(0.4,48),SAFE,0.28), next = flat(new THREE.RingGeometry(0.4,0.43,40),NEXT,0.6);
+  const lay = (m,x,z) => m.position.set(x,sill(x,z)+0.03,z);
+  function stop() { for (const m of [circle,inside,next]) m.visible = false; }
   function step(delta,q) {
-    t += delta; const on = !q.over && q.phase!=='back', warned = q.phase==='tell' && !q.hidden; for (const hull of hulls) hull.visible = on;
-    // It flashes red while somebody is about to turn round and he is still in sight.
-    edge.color.set(q.hidden && q.phase!=='caught' ? SAFE : SEEN).multiplyScalar(warned && !calm.matches && t%0.24<0.12 ? 0.35 : 1);
-    const next = Math.min(PLACES,Math.floor(q.u)+1), { x,z } = along((PLACES-next)*APART); ring.visible = on && q.phase!=='caught' && !(q.hidden && ['tell','look'].includes(q.phase)); ring.position.set(x,sill(x,z)+0.03,z);
-    ring.material.opacity = calm.matches ? 0.8 : 0.65+0.25*Math.sin(5*t); ring.scale.setScalar(calm.matches ? 1 : 1+0.06*Math.sin(5*t));
+    t += delta; const on = !q.over && q.phase!=='back', warned = q.phase==='tell' && !q.hidden, { x,z } = hero.root.position; circle.visible = inside.visible = on; lay(circle,x,z); lay(inside,x,z);
+    // It flashes while somebody is about to turn round and he is still in sight.
+    for (const { material } of [circle,inside]) material.color.set(q.hidden && q.phase!=='caught' ? SAFE : SEEN).multiplyScalar(warned && !calm.matches && t%0.24<0.12 ? 0.35 : 1);
+    const at = along((PLACES-Math.min(PLACES,Math.floor(q.u)+1))*APART); next.visible = on && q.phase!=='caught' && !(q.hidden && ['tell','look'].includes(q.phase)); lay(next,at.x,at.z);
+    next.scale.setScalar(calm.matches ? 1 : 1+0.06*Math.sin(5*t));
   }
-  return { start,stop,step };
+  return { stop,step };
 }

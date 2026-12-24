@@ -30,6 +30,8 @@ export function createShopping(game) {
   // Bădia Vasile pays as soon as one is in the notebook, also when one walks away from him, and Marcel sees the bag and comes out with it by himself.
   function step() {
     if (game.mode!=='walk' || !game.ready || game.talking) return;
+    // Whoever left the game on the way home, or before there was one, walks it from the shop.
+    if (story.has('home') && !story.has('chapter_two') && !way.begun && someone('Tanti Liuba')) return void game.through('',way.start);
     if (story.has('written') && !story.has('paid') && !story.has('served')) { const { person } = someone('Bădia Vasile'); if (story.heard(person.id,'Va3')) story.set('paid'); else game.speak(person); return; }
     if (game.remark || !story.has('sugar') || story.has('potatoes') || story.has('home') || story.heard('19','Z8')) return;
     const marcel = folk.all.get('19'); if (marcel?.here && Math.hypot(marcel.at.x-walker.x,marcel.at.z-walker.z)<3) game.speak(marcel.person);
