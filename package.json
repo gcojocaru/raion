@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env tools/dev.mjs",
     "voices": "node --env-file-if-exists=.env tools/voice-finds.mjs",
+    "wiki": "node tools/wiki.mjs",
     "test": "node --test"
   }
 }
