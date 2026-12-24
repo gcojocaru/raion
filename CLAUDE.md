@@ -17,6 +17,7 @@ Run both `npm test` and `npm run check` before a pull request. Never measure spe
 
 - `README.md` explains everything and is long: list its headings with `grep -n '^## ' README.md` and read the part you need. **The code** says what each file is for.
 - `main.js` holds the page, the modes, the keys and the frame. Search it and read around what you find, not the whole file. New logic goes into a module of its own.
+- What only one chapter plays has files of its own: `queue-game.js`, `race-game.js` and `shopping.js` for chapter 2. They get the page as `game` (`main.js`). Something new to do with F is one entry in `offers` there, and its place in the list decides what wins.
 - `world/places.js` (over 200 KB) holds people, talks, flags and props, and the editor writes it. Never print it whole. One person: `node -e "import('./world/places.js').then(m=>console.log(JSON.stringify(m.default.people.filter(p=>p.name==='Marcel').map(p=>p.talk),null,1)))"`
 - `character/human-data.js`, `character/runner-palm.js`, `character/recorded-*.js` and `character/folds.js` are data.
 
