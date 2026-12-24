@@ -355,12 +355,8 @@ export function bangs(length,section) {
 
 // Fine strands follow the same sweep as the sculpted locks. Red is how light a strand is, green tells
 // strands apart (their shine and where they end) and blue a slow drift between neighbouring locks.
-const drawn = new Map();
+export const strandKind = style => style==='buzz' ? 'buzz' : !!CUTS[style].close;
 export function strands(ctx,w,h,style) {
-  // Every head shares the pattern, so draw each kind once.
-  const kind = style==='buzz' ? 'buzz' : !!CUTS[style].close;
-  if (drawn.has(kind)) return ctx.drawImage(drawn.get(kind),0,0);
-  drawn.set(kind,ctx.canvas);
   const random = seeded(735), cropped = CUTS[style].close;
   ctx.fillStyle = 'rgb(150,128,128)'; ctx.fillRect(0,0,w,h);
   const at = (x,k) => Math.sin(2*Math.PI*(x*k/w+0.13*k)), drift = x => (at(x,5)+at(x,11)+at(x,23)+0.7*at(x,41))/3.7;

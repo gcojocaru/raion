@@ -144,6 +144,10 @@ export function subdivide({ position,quads,skinIndex,skinWeight,extra = [] }) {
   }) };
 }
 
+// Room to work out something that is copied at once, so that not every person keeps their own.
+const rooms = {};
+export const room = (length,use = '') => rooms[length+use] ??= new Float32Array(length);
+
 export function normals(position,quads,out = new Float32Array(position.length)) {
   const p = position;
   out.fill(0);
@@ -254,8 +258,8 @@ export function shapeJoints(joints,fit) {
 // Move the surface of the reference body, or a garment on the same vertices, to the
 // chosen proportions. Each limb widens about its own bone and the skin weights blend
 // the parts, so joints stay where shapeJoints puts them.
-export function shapeSurface(source,{ joints:J,parts,normal,relief },fit) {
-  const out = Float32Array.from(source), shift = shifts(J,fit), n = PARTS.length;
+export function shapeSurface(source,{ joints:J,parts,normal,relief },fit,out = new Float32Array(source.length)) {
+  out.set(source); const shift = shifts(J,fit), n = PARTS.length;
   if (Object.values(fit).every(v=>v===0)) return out;
   const limb = (from,to) => {
     const a = J[from], d = J[to].map((v,k)=>v-a[k]), length = Math.hypot(...d);
@@ -294,16 +298,5 @@ export function shapeSurface(source,{ joints:J,parts,normal,relief },fit) {
   return out;
 }
 
-// shapeSurface is linear in each proportion, so keep the full move of every one and mix
-// them. Fast enough to follow a slider on each frame.
-export function shapeBlend(source,base) {
-  const moves = {};
-  return (fit,out = new Float32Array(source.length)) => {
-    out.set(source);
-    for (const [key,k] of Object.entries(fit)) if (k) {
-      const move = moves[key] ??= shapeSurface(source,base,{ ...NEUTRAL,[key]:1 }).map((v,i)=>v-source[i]);
-      for (let i=0;i<out.length;i++) out[i] += k*move[i];
-    }
-    return out;
-  };
-}
+// Fast enough to follow a slider on each frame, so nothing is kept in between.
+export const shapeBlend = (source,base) => (fit,out) => shapeSurface(source,base,{ ...NEUTRAL,...fit },out);

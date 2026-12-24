@@ -263,9 +263,12 @@ export function createSound(doors,failing) {
   const chapter = wait => { stamp(wait); chime([[0,523,0.9],[0.24,659,0.6],[0.48,784,0.6],[0.72,1047,1],[0.96,988,0.6],[1.2,880,0.6],[1.44,784,0.9],[1.68,659,0.6],[1.92,587,0.6],[2.16,523,1],[2.16,784,0.6],[2.16,1047,0.5]].map(([at,...n])=>[wait+0.35+at,...n])); };
   // What is said in a talk, one thing at a time. Whatever comes next, even nothing, cuts it off.
   const spoken = new Map(); let saying = null;
+  // The latest 64 stay, more than anybody has to say: all of them would take hundreds of megabytes.
   function recording(name) {
-    if (!spoken.has(name)) spoken.set(name,fetch(new URL('../sounds/talk/'+name,import.meta.url)).then(got=>{ if (!got.ok) throw new Error(got.status); return got.arrayBuffer(); }).then(data=>ctx.decodeAudioData(data))
+    const kept = spoken.get(name); spoken.delete(name);
+    if (kept) spoken.set(name,kept); else spoken.set(name,fetch(new URL('../sounds/talk/'+name,import.meta.url)).then(got=>{ if (!got.ok) throw new Error(got.status); return got.arrayBuffer(); }).then(data=>ctx.decodeAudioData(data))
       .catch(error=>{ spoken.delete(name); console.warn('No sound for',name,error); }));
+    if (spoken.size>64) spoken.delete(spoken.keys().next().value);
     return spoken.get(name);
   }
   // Fetches what someone may say before it is needed.

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import data from './human-data.js';
 import { unpack, fitBody, bodyFit, partWeights, shapeJoints, shapeBlend, subdivide, normals, neighbours,
-  relax, triangles } from './human-body.js';
+  relax, room, triangles } from './human-body.js';
 import { carriage, disposeModel, elderly, homes } from './posture.js';
 import { createTread } from './tread.js';
 import { sewOutfit, dress, sewSock, spread } from './wardrobe.js';
@@ -17,7 +17,7 @@ import { clothMaterial } from './cloth.js';
 import { smoothSock, sockKnit, SOCK } from './runner-sock.js';
 import { shadeSkin, bodySurfaceMap } from './runner-skin.js';
 import { ANKLE, pivotHeight } from './runner-stride.js';
-import { blobTex, makeTex } from './canvas-texture.js';
+import { blobTex, sharedTex } from './canvas-texture.js';
 import { isLong } from './character.js';
 
 const SHANK = 0.445;
@@ -166,8 +166,8 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   const mat = color => new THREE.MeshStandardMaterial({ color,roughness:0.81 });
   const hair = mat(L.hair), sweat = { value:0 }, furry = L.bodyHair!=='smooth';
   const flesh = shadeSkin(new THREE.MeshStandardMaterial({ color:L.skin,roughness:0.64,vertexColors:true,
-    map:furry ? makeTex(512,768,(ctx,w,h)=>hairField(ctx,w,h,L.bodyHair),false) : null,
-    roughnessMap:makeTex(256,256,bodySurfaceMap,false) }),sweat,false,furry ? { colour:hair.color } : null);
+    map:furry ? sharedTex('body hair '+L.bodyHair,512,768,(ctx,w,h)=>hairField(ctx,w,h,L.bodyHair),false) : null,
+    roughnessMap:sharedTex('body surface',256,256,bodySurfaceMap,false) }),sweat,false,furry ? { colour:hair.color } : null);
   yield; const outfit = yield* sewOutfit(sex,base,pack.bones,L); yield;
   const { pieces,covered } = dress({ outfit,base,L,compact });
   const skirts = [];
@@ -318,7 +318,6 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     rig.swingArm(chain,{ morphTargetInfluences:[] },step,grip,blend);
   }
 
-  const moved = new Float32Array(skin.position.length), facing = new Float32Array(skin.position.length);
   let definition;
   function setShape(fit) {
     const to = shapeJoints(J,fit);
@@ -329,7 +328,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
       const joint = /^(upper_arm|forearm|hand|finger)/.test(name) ? 'r-shoulder' : /^(thigh|shin|foot|toes)/.test(name) ? 'r-upper-leg' : null;
       if (joint) inverses[i].copy(bound[i]).multiply(still([(name.endsWith('.L') ? 1 : -1)*(to[joint][0]-J[joint][0]),0,0]));
     }
-    normals(base.blend(fit,moved),skin.quads,facing);
+    const moved = base.blend(fit,room(skin.position.length,'body')), facing = normals(moved,skin.quads,room(skin.position.length));
     spread(moved,ids,g.attributes.position); spread(facing,ids,g.attributes.normal);
     setBody(moved,facing);
     for (const { reshape } of pieces) reshape(fit);

@@ -1,6 +1,6 @@
 // Cross sections from toe to heel. All dimensions here are millimetres.
 import * as THREE from 'three';
-import { makeTex } from './canvas-texture.js';
+import { sharedTex } from './canvas-texture.js';
 import { ANKLE, OUTSOLE } from './runner-stride.js';
 
 // Art direction for each pair. Width adjustments and heel extensions are
@@ -57,7 +57,7 @@ const upperProfile = [[0,0],[0.85,0],[1,0.13],[0.95,0.45],[0.79,0.72],[0.49,0.91
   [0,1],[-0.49,0.91],[-0.79,0.72],[-0.95,0.45],[-1,0.13],[-0.85,0],[0,0]];
 
 function knit(colour,design) {
-  return makeTex(512,512,ctx => {
+  return sharedTex('knit '+colour+design,512,512,ctx => {
     ctx.fillStyle = colour; ctx.fillRect(0,0,512,512);
     ctx.fillStyle = '#0003';
     for (let y=0;y<512;y+=8) for (let x=y%16;x<512;x+=12) ctx.fillRect(x,y,5,3);
@@ -87,7 +87,7 @@ function knit(colour,design) {
 }
 
 // A plain black shoe: a toe cap, a side seam and a worn shine.
-const leather = colour => makeTex(256,256,ctx=>{
+const leather = colour => sharedTex('leather '+colour,256,256,ctx=>{
   ctx.fillStyle = colour; ctx.fillRect(0,0,256,256);
   ctx.strokeStyle = '#0007'; ctx.lineWidth = 2;
   ctx.stroke(new Path2D('M0 178 H256 M64 178 Q80 100 60 0 M192 178 Q176 100 196 0'));
@@ -117,7 +117,7 @@ export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim }) {
     const colour = '#'+shoes.color.getHexString();
     shoes.map = plain ? leather(colour) : knit(colour,profile.design); if (plain) shoes.roughness = 0.34; shoes.color.set('#fff');
     // A coloured wedge follows the flared foam instead of intersecting it.
-    midsole.map = makeTex(256,512,ctx => {
+    midsole.map = sharedTex('midsole '+[kind,colour,trim.color.getHexString()],256,512,ctx => {
       ctx.fillStyle = '#fff'; ctx.fillRect(0,0,256,512);
       for (let side=0;side<2;side++) {
         ctx.fillStyle = kind==='super' ? '#19293c' : colour;
@@ -128,7 +128,7 @@ export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim }) {
       }
     });
     sole = sole.clone();
-    sole.map = makeTex(128,256,ctx => {
+    sole.map = sharedTex('sole',128,256,ctx => {
       ctx.fillStyle='#fff'; ctx.fillRect(0,0,128,256);
       ctx.fillStyle='#333'; ctx.fillRect(0,92,128,38);
       for (let i=0;i<256;i+=16) ctx.fillRect(0,i,128,4);

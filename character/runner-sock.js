@@ -1,7 +1,7 @@
 // A ribbed crew sock: a dense tube around the shin that disappears into the shoe.
 // Metres from the ankle, +y towards the knee, forward along -z.
 import * as THREE from 'three';
-import { makeTex } from './canvas-texture.js';
+import { sharedTex } from './canvas-texture.js';
 
 const { smoothstep:smooth } = THREE.MathUtils;
 const TAU = 2*Math.PI, LOW = -0.045, COLUMNS = 72, RIBS = 8;
@@ -71,11 +71,11 @@ export function sockKnit(colour,band) {
     // The seam where the cuff folds back into the leg.
     ctx.fillStyle = groove; ctx.fillRect(0,1000*CUFF*mm,w,1.1*mm);
   }
-  const map = makeTex(w,h,ctx=>{
+  const map = sharedTex('sock '+colour+band,w,h,ctx=>{
     ctx.fillStyle = colour; ctx.fillRect(0,0,w,h);
     ctx.fillStyle = band; ctx.fillRect(0,23*mm,w,5*mm); ctx.fillRect(0,31*mm,w,2*mm);
     ribs(ctx,'#fff0','#1a1c2638','#1a1c261c');
   });
-  const bumpMap = makeTex(w,h,ctx=>{ ctx.fillStyle = '#ddd'; ctx.fillRect(0,0,w,h); ribs(ctx,'#fff0','#000a','#0005'); },false);
+  const bumpMap = sharedTex('sock ribs',w,h,ctx=>{ ctx.fillStyle = '#ddd'; ctx.fillRect(0,0,w,h); ribs(ctx,'#fff0','#000a','#0005'); },false);
   return new THREE.MeshStandardMaterial({ map,bumpMap,bumpScale:0.9,roughness:0.93,vertexColors:true });
 }
