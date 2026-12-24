@@ -1,4 +1,4 @@
-// The shop of chapter 2 and the way home from it. One goes in and out while the picture is dark, and it is dark between its queues as well. Who stands where is in world/shop-plan.js.
+// The shop of chapter 2 and the way home from it. One goes in and out while the picture is dark (the first time the room is built meanwhile), and it is dark between its queues as well. Who stands where is in world/shop-plan.js.
 import { stairAt } from './world/stair-plan.js';
 import { ARRIVE } from './world/shop-plan.js';
 import { DOOR as SHOP, atDoorstep } from './world/race-plan.js';
@@ -18,7 +18,7 @@ export function createShopping(game) {
   const door = () => stairAt(walker.x,walker.z,walker.height).shop ? walker.x<40.9 && Math.abs(walker.z-SHOP.z)<1 && LEAVE : (story.has('tin') || story.has('tin_lost')) && !story.has('served') && !game.gathering && atDoorstep(walker) && ENTER;
   const homeward = () => { const liuba = story.has('sugar') && !story.has('home') && someone('Tanti Liuba')?.at; return liuba && Math.hypot(liuba.x-walker.x,liuba.z-walker.z)<2 && HOMEWARD; };
   function arrive(name) { game.restage(); Object.assign(walker,ARRIVE[name],{ height:stairAt(ARRIVE[name].x,ARRIVE[name].z).height,speed:0,slide:undefined }); game.face(walker.heading,0.08); }
-  function visit(inside) { sound.hinge(); game.through('',()=>{ if (game.mode!=='walk') return; game.clear(); const first = inside && !story.has('inside'); if (inside) { story.set('inside'); game.setHour('day',0); } arrive(inside ? 'door' : 'out'); if (first) game.speak(someone(KEEPER).person); }); }
+  function visit(inside) { sound.hinge(); game.through('',async()=>{ if (inside) await game.stockShop(); if (game.mode!=='walk') return; game.clear(); const first = inside && !story.has('inside'); if (inside) { story.set('inside'); game.setHour('day',0); } arrive(inside ? 'door' : 'out'); if (first) game.speak(someone(KEEPER).person); }); }
   // After a talk: a card and the next part of the morning, or Ira goes to her Andrei, or everybody runs.
   function moveOn() {
     const next = Object.keys(CARDS).find(id=>turns.has(id)), walks = [...turns].some(id=>/^ira_ahead$|^potatoes$/.test(id)); turns.clear(); if (game.mode!=='walk' || game.chapter!==CHAPTERS[1]) return;

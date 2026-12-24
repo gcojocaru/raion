@@ -14,6 +14,7 @@ import { flow } from './light.js';
 import { SHELTER } from './fall.js';
 import { board, font } from './board.js';
 import { STREET, STAIRS, SHOP, DEAD, FAILING } from './power.js';
+import { WINDOWS, LOW, TOP } from './shop-plan.js';
 import { trolleyLine } from './street.js';
 import { PROPS, bin, crate, createProps, footprint } from './props.js';
 import places from './places.js';
@@ -77,7 +78,7 @@ function shop(kit) {
   const { stock,solids,lamps } = kit, pick = seeded(61), X = 44, Z = 17, turn = -Math.PI/2, W = 23, D = 10, H = 4.1, f = D/2;
   stock.at(X,Z,turn); solids.push({ x:X,z:Z,w:W,d:D,turn,tall:true });
   // The front wall is built around three wide windows and a door.
-  const gaps = [[-8.2,4.6],[-2.6,4.6],[7.8,4.6]], door = 3.1, low = 1.05, top = 3.05;
+  const gaps = [[-8.2,4.6],...WINDOWS.map(([z,w])=>[z-Z,w])], door = 3.1, low = LOW, top = TOP;
   stock.box('brick',[0,H/2,-0.35],[W,H,D-0.7],'#c4ae84'); stock.box('brick',[0,(top+H)/2,f-0.18],[W,H-top,0.36],'#c4ae84');
   let at = -W/2; const pillars = [];
   for (const [c,w] of [...gaps,[door,2]].sort((a,b)=>a[0]-b[0])) { pillars.push([(at+c-w/2)/2,c-w/2-at]); at = c+w/2; }
@@ -97,11 +98,10 @@ function shop(kit) {
     for (let b=-w/2+0.12;b<w/2;b+=0.19) stock.bar('oldpaint',[x+b,low+0.05,f-0.06],[x+b,top-0.02,f-0.06],0.016,'#d8d4c8');
     for (const y of [low+0.35,low+1.02,top-0.35]) stock.bar('oldpaint',[x-w/2,y,f-0.06],[x+w/2,y,f-0.06],0.022,'#d8d4c8');
   }
-  // White double door, one leaf standing open on the dark.
+  // White double door, shut. The room behind it is in shop.js.
   stock.box('tar',[door,top/2,f-0.32],[2,top,0.04],'#080706');
   const behind = (at,[w,h,d]) => stock.box('pane',at,[w,h,d],'#ffffff',undefined,[0.4,4+10*SHOP,w,h]), white = '#d9d3c3';
-  streetFrame(stock,[door,0,f-0.02],0.97,2.32,white); streetLeaf(stock,-1,[door-0.97,0.02,f-0.02],white,behind,'shop');
-  stock.at(X-f+0.02,Z+door+0.97,turn+1.75); streetLeaf(stock,1,[0,0.02,0],white,behind,'shop'); stock.at(X,Z,turn);
+  streetFrame(stock,[door,0,f-0.02],0.97,2.32,white); for (const s of [-1,1]) streetLeaf(stock,s,[door+0.97*s,0.02,f-0.02],white,behind,'shop');
   stock.box('pane',[door,2.715,f-0.12],[1.96,0.67,0.05],'#ffffff',undefined,[0.4,4+10*SHOP,1.96,0.67]);
   stock.box('concrete',[door,0.09,f+0.9],[4,0.18,1.8],'#9a9487'); stock.box('concrete',[door,0.045,f+1.95],[4.6,0.09,0.5],'#8f897d');
   // A white canopy along the front carries the name.
