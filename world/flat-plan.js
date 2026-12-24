@@ -63,6 +63,10 @@ export const switchAt = (who,yaw) => seenAt(SWITCHES,who,yaw,1.3,0.75);
 // The bed keeps one away from the posters, so they are seen from further off, but only from the bedroom.
 export const posterAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] ? seenAt(POSTERS,who,yaw,2.7,0.9) : null;
 
+// The heights in pencil on the frame of the kitchen door, seen only from the hall. The switch of the kitchen is close behind them: what one looks at more directly counts.
+export const PENCIL = { a:2.68,b:2.8,turn:OUT };
+export const pencilAt = (who,yaw) => who.x<place(ROOMS.hall[1],0)[0] && seenAt([PENCIL,...SWITCHES],who,yaw,1.3,0.9)===PENCIL;
+
 // What the hero looks at half asleep, for eggs.js: the side of the bed one gets out on, the clock and the calendar in the hall. Each only from its own room, the bed only by looking down, because a poster hangs over it, and the calendar only by not looking down, because the switch is under it.
 export const CALENDAR = { a:1.7,b:1.8825,turn:RIGHT,y:1.73 };
 export function drowsyAt(who,yaw,pitch) {

@@ -37,6 +37,9 @@ export const PINUPS = {
 };
 export const pinupAt = (who,yaw) => PINUPS[posterAt(who,yaw)?.id] ?? null;
 
+// What somebody who lived here before left on the frame of the kitchen door.
+export const HEIGHTS = { id:'heights',does:'uită-te la semnele de pe toc',says:['Ori scădea omu’, ori creștea casa.','Și la noi acasă îs pe toc. Numai că la noi urcă.'] };
+
 // What one does in the bathroom, by where it is done (world/flat-plan.js), and world/bathroom.js moves the water. `back` is for whoever does not aim: one pees where one looks.
 export const BATHROOM = {
   toilet:{ id:'pee',does:'fă pipi',bath:'pee',says:['Of. Aici se gîndește cel mai bine. Nimeni nu te întreabă nică.','Ia uite, colacu’ l-ai ridicat. Cineva te-a crescut bine.','De la etaju’ patru se aude la fel. Ce să-i faci, blocu’ îi o familie.'],back:'Ei, pe lîngă! Cîrpa-i sub vană, și tu știi asta.' },
@@ -73,7 +76,7 @@ export const IDLE = { id:'idle',says:['Ai stat un minut întreg și n-ai făcut 
 
 export const SNOW = 'Ninge. Genunchii lu’ tanti Liuba iar n-au mințit.';
 
-export const FINDS = [...SPOTS,...Object.values(PINUPS),...Object.values(BATHROOM),BLACKOUT,IDLE], EGGS = new Set(FINDS.map(e=>e.id)).size;
+export const FINDS = [...SPOTS,...Object.values(PINUPS),HEIGHTS,...Object.values(BATHROOM),BLACKOUT,IDLE], EGGS = new Set(FINDS.map(e=>e.id)).size;
 // How many of them somebody has found, in words, or nothing while there is none.
 export const count = found => FINDS.filter((e,i)=>found[e.id] && FINDS.findIndex(o=>o.id===e.id)===i).length;
 export const tally = found => { const n = count(found); return n ? `${n} din ${EGGS}` : ''; };

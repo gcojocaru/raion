@@ -2,7 +2,7 @@
 
 A small neighbourhood of Chișinău in November, some year in the nineties. Make a character, wake up at home, walk around.
 Chapter 1 is five small errands between the neighbours, and shows how to play as it goes. A report closes it, and then it snows. Chapter 2 is a morning in a queue for sugar that there is not.
-Nine small things are hidden around the yard, and more at home: the posters, and what a bathroom is for. The journal counts them from the first one on.
+Nine small things are hidden around the yard, and more at home: the posters, the marks on a door frame, and what a bathroom is for. The journal counts them from the first one on.
 
 Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
 

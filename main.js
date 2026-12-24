@@ -5,7 +5,7 @@ import { mountEditor } from './character/character-editor.js';
 import { serializeCharacter, parseCharacter } from './character/character.js';
 import { buildDistrict, YARD, YARD_SIDE, START } from './world/district.js';
 import { ENTRY, BASE, FLOOR, BACK, HOME, stairAt, porchCeiling } from './world/stair-plan.js';
-import { flatSolids, atDoor, closetAt, INSIDE, LANDING, BEDSIDE, PILLOW, CLOCK, WARDROBE, VIEW, GLASS, switchAt, radioAt, RADIO as TABLE, ROOMS, place } from './world/flat-plan.js';
+import { flatSolids, atDoor, closetAt, INSIDE, LANDING, BEDSIDE, PILLOW, CLOCK, WARDROBE, VIEW, GLASS, switchAt, pencilAt, radioAt, RADIO as TABLE, ROOMS, place } from './world/flat-plan.js';
 import { createLight, flow } from './world/light.js';
 import { HOURS, hourOf } from './world/hours.js';
 import { WEATHERS } from './world/weather.js';
@@ -28,7 +28,7 @@ import { drawPockets, drawGift, pockets, purse, affords, lei } from './pockets.j
 import { drawCard } from './buletin.js';
 import { mountPage } from './paper.js';
 import { lesson, unseen } from './lessons.js';
-import { eggAt, pinupAt, washAt, heard, drowsy, DROWSY, SHOUTS, BATHROOM, BLACKOUT, IDLE, SNOW, RADIO } from './eggs.js';
+import { eggAt, pinupAt, washAt, heard, drowsy, DROWSY, SHOUTS, HEIGHTS, BATHROOM, BLACKOUT, IDLE, SNOW, RADIO } from './eggs.js';
 import VOICED from './world/find-voices.js';
 import { createPillowcase } from './world/pillowcase.js';
 import { createPlay } from './world/play.js';
@@ -664,7 +664,7 @@ function frame(delta) {
   else if (line.on && mode==='walk') { if (!drag) yaw = turnTo(yaw,ASIDE,delta*2.5); }
   else if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   hero.root.visible = !away && (mode==='create' || stairs.close<0.81); if (flat) { flat.root.visible = !!stairs.home; flat.radio.visible = story.has('radio_home'); flat.tin.visible = atHome('tin_taken'); for (const id in flat.wares) flat.wares[id].visible = atHome(id); } shop.root.visible = !!stairs.shop && !away; if (stairs.shop) shop.show(story,folk.all.values());
-  if (mode==='walk' && !talk.person && !crossing && dozing===null) meet(busy ? busy.riding ? OFF : null : stairs.shop ? shopNear() || folk.near(walker.x,walker.z,walker.height) : stairs.height>0 ? stairs.home && flat && (chapter.asleep && drowsy(walker,yaw,pitch,stats.found,calling) || switchAt(walker,yaw) || radioNow(yaw) || pinupAt(walker,yaw) || !flat.bath.busy && washAt(walker,yaw,flat.bath.dirty) || closetAt(walker,yaw) && choosy(owned(own,flags)) && CLOSET) || (!stairs.home && folk.near(walker.x,walker.z,walker.height) || (atDoor(walker) ? DOOR : eggAt(walker,district))) : race.on || line.staged ? null : shopNear() || (folk.near(walker.x,walker.z) ?? (homeward() || null)) || (waits() ? EIGHT : eggAt(walker,district)));
+  if (mode==='walk' && !talk.person && !crossing && dozing===null) meet(busy ? busy.riding ? OFF : null : stairs.shop ? shopNear() || folk.near(walker.x,walker.z,walker.height) : stairs.height>0 ? stairs.home && flat && (chapter.asleep && drowsy(walker,yaw,pitch,stats.found,calling) || pencilAt(walker,yaw) && HEIGHTS || switchAt(walker,yaw) || radioNow(yaw) || pinupAt(walker,yaw) || !flat.bath.busy && washAt(walker,yaw,flat.bath.dirty) || closetAt(walker,yaw) && choosy(owned(own,flags)) && CLOSET) || (!stairs.home && folk.near(walker.x,walker.z,walker.height) || (atDoor(walker) ? DOOR : eggAt(walker,district))) : race.on || line.staged ? null : shopNear() || (folk.near(walker.x,walker.z) ?? (homeward() || null)) || (waits() ? EIGHT : eggAt(walker,district)));
   hero.root.position.set(walker.x,Math.max(stairs.height,sill(walker.x,walker.z)),walker.z); hero.root.rotation.set(busy?.tilt ?? (line.staged ? -0.32*line.now.tip : 0),walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   // Beside the queue he sneaks, and whenever he stops there he stays as he was, bent and one leg in the air.
   if (line.on || crouch>0.02) {

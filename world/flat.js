@@ -12,7 +12,7 @@ import { tin as condensed } from './shop.js';
 import { thermos } from './wares.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { makeTex } from './world-kit.js';
-import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, TALL, HEAD, DEEP, place } from './flat-plan.js';
+import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place } from './flat-plan.js';
 
 const names = Object.keys(ROOMS), f = v => v.toFixed(3), vec = list => `vec${list.length}(${list.map(f)})`;
 const table = (type,name,rows) => `const ${type} ${name}[${rows.length}] = ${type}[](${rows.map(vec)});`;
@@ -440,7 +440,7 @@ export function buildFlat(heard) {
   // What the one before left: the nails of the carpet, a nail over the poster, the heights on the frame of the kitchen door, and three telephones cut off.
   at(2.9,(GONE.carpet[1]+GONE.carpet[2])/2,Math.PI/2); for (let k=0;k<10;k++) if (k!==3 && k!==8) { const x = -1.06+0.2355*k, y = 2.085+0.004*Math.sin(k*2.7); s.bar('metal',[x,y,0],[x+0.002*Math.sin(k),y+0.006,0.018],0.004,'#6b625a'); s.add('ball','metal',[x+0.002*Math.sin(k),y+0.006,0.018],[0.012,0.012,0.005],'#6b625a'); }
   at(8.8,2.82,-Math.PI/2); s.bar('metal',[0,2.09,0],[0,2.097,0.018],0.004,'#6b625a'); s.add('ball','metal',[0,2.097,0.018],[0.012,0.012,0.005],'#6b625a');
-  at(2.68,2.783).box('pencil',[0,(FRAME.low+FRAME.high)/2,0.0008],[FRAME.w,FRAME.high-FRAME.low,0.0006]);
+  at(PENCIL.a,PENCIL.b-0.017).box('pencil',[0,(FRAME.low+FRAME.high)/2,0.0008],[FRAME.w,FRAME.high-FRAME.low,0.0006]);
   [[0.62,0.98,'#cfc3a4',0.13],[0.77,1.0,'#4a2a1c',0.07],[0.93,0.97,'#d9d2bd',0.19]].forEach(([b,y,tone,long],i)=>{
     at(2.8,b,-Math.PI/2).box('enamel',[0,y,0.011],[0.062,0.062,0.022],tone,[0,0,0.05*Math.sin(i*4)]); s.bar('enamel',[0,y,0.02],[0,y,0.028],0.044,tone,'tube');
     for (const [x,up] of [[-0.011,0.009],[0.011,0.009],[-0.011,-0.009],[0.011,-0.009]]) s.box('enamel',[x,y+up,0.0282],[0.003,0.01,0.001],'#15120f');
