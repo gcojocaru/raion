@@ -12,13 +12,14 @@ import { pushOut } from '../world/solid.js';
 import { atDoor, POSTERS, BATHING, THINGS, RADIO, radioAt, PENCIL, pencilAt, switchAt, flatSolids, place, CLOCK, CALENDAR } from '../world/flat-plan.js';
 import { ENTRY, stairAt } from '../world/stair-plan.js';
 import { STAIRS } from '../world/power.js';
+import { HOUSE } from '../world/shop-plan.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
 const { pendulum,wide,billow,stroke,HIT } = await import('../world/play.js');
 const { lands,pressure } = await import('../world/bathroom.js');
 const { footprint } = await import('../world/props.js'), { block } = await import('../world/blocks.js'), { YARD } = await import('../world/district.js');
-const solids = places.props.flatMap(footprint), stock = { at() {},box() {},bar() {},add() {} };
+const solids = [...places.props.flatMap(footprint),{ x:(HOUSE.left+HOUSE.right)/2,z:(HOUSE.far+HOUSE.near)/2,w:HOUSE.right-HOUSE.left,d:HOUSE.near-HOUSE.far }], stock = { at() {},box() {},bar() {},add() {} };
 block({ solids,doors:[],stock },{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
 
 test('whatever is hidden can be reached on foot, and nobody stands in front of it',()=>{
@@ -28,7 +29,8 @@ test('whatever is hidden can be reached on foot, and nobody stands in front of i
     for (let a=0;a<6.28 && !found;a+=0.2) for (let r=0.1;r<egg.reach && !found;r+=0.1) {
       const x = egg.at[0]+r*Math.cos(a), z = egg.at[1]+r*Math.sin(a), [px,pz] = pushOut(solids,x,z,0.28,height);
       if (Math.hypot(px-x,pz-z)>1e-6 || x<YARD.left || x>YARD.right || z>YARD.near || Math.abs(stairAt(x,z,height).height-height)>0.1) continue;
-      if (!height && places.people.some(p=>Math.hypot(p.x-x,p.z-z)<2)) continue;
+      // What was found counts for the whole game, so it is enough if one chapter leaves the place free.
+      if (!height && [1,2].every(n=>places.people.some(p=>p.chapter===n && Math.hypot(p.x-x,p.z-z)<2))) continue;
       found = eggAt({ x,z,height },stops)===egg;
     }
     assert.ok(found,egg.id+' '+egg.does);

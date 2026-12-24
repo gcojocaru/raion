@@ -2,12 +2,19 @@
 import { SILL } from './race-plan.js';
 import { holds } from '../talk.js';
 
-// The room behind the front wall of the building (district.js): the street door is in the wall at `left`, the counter runs along the one at `right`.
-export const ROOM = { left:39.75,right:47.5,far:13.5,near:24,height:SILL,tall:2.9 };
-export const COUNTER = { x:44.9,z:16.4,w:0.62,d:5.8 }, TILL = { x:43.1,z:22,w:1.5,d:0.6 }, SHELF = { x:47.3,z:16.4,w:0.4,d:5.6 };
+// The building from outside (district.js), and the room in it, right behind the front wall: the street door is in the wall at `left`, the counter runs along the one at `right`.
+// The two are never drawn together. One goes from one to the other through the shut door, in the dark (shopping.js).
+export const HOUSE = { left:39,right:49,far:5.5,near:28.5 }, ROOM = { left:39.45,right:47.5,far:11.6,near:27.6,height:SILL,tall:3.1 };
+// The windows of the room, [z, width], from `LOW` to `TOP` above the ground: the same from both sides.
+export const WINDOWS = [[14.4,4.6],[24.8,4.6]], LOW = 1.05, TOP = 3.05;
+export const COUNTER = { x:44.9,z:15.45,w:0.62,d:7.7 }, TILL = { x:43.1,z:22,w:1.5,d:0.6 }, SHELF = { x:47.3,z:15.7,w:0.4,d:7 };
+export const RACK = { x:42.8,z:27.35,w:3,d:0.45 }, COOLER = { x:46.95,z:23.4,w:0.95,d:3.4 }, CRATES = { x:47,z:26.9,w:0.7,d:1 };
 export const inShop = ({ x,z }) => x>ROOM.left-0.2 && x<ROOM.right+0.2 && z>ROOM.far-0.2 && z<ROOM.near+0.2;
 const box = ({ x,z,w,d },tall = false) => ({ x,z,w,d,turn:0,tall }), wall = (x0,x1,z0,z1) => ({ x:(x0+x1)/2,z:(z0+z1)/2,w:x1-x0,d:z1-z0,turn:0,tall:true }), { left:L,right:R,far:F,near:N } = ROOM;
-export const shopSolids = [wall(L-1,L,F-1,N+1),wall(R,R+1,F-1,N+1),wall(L-1,R+1,F-1,F),wall(L-1,R+1,N,N+1),box(COUNTER),box(TILL),box(SHELF,true)];
+export const shopSolids = [wall(L-1,L,F-1,N+1),wall(R,R+1,F-1,N+1),wall(L-1,R+1,F-1,F),wall(L-1,R+1,N,N+1),box(COUNTER),box(TILL),box(SHELF,true),box(RACK,true),box(COOLER),box(CRATES)];
+
+// What lights the room: the bulb, and the day behind each window.
+export const BULB = [43.2,SILL+2.35,17.6], DAYLIGHT = WINDOWS.map(([z])=>[40.2,SILL+1.75,z]);
 
 // Heading 0 looks along -z, and these are the other three.
 const E = -Math.PI/2, W = Math.PI/2, S = Math.PI;

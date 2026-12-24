@@ -35,8 +35,7 @@ import { createPlay } from './world/play.js';
 import { bag as shoppingBag } from './world/race.js';
 import { bought, full } from './world/goods.js';
 import { STRANGERS, HEAD, behindShop } from './world/queue-plan.js';
-import { buildShop, BULB, WINDOW } from './world/shop.js';
-import { placed, inShop, shopSolids } from './world/shop-plan.js';
+import { placed, inShop, shopSolids, BULB, DAYLIGHT } from './world/shop-plan.js';
 import { createRaceGame } from './race-game.js';
 import { createQueueGame, TAIL, ASIDE } from './queue-game.js';
 import { createShopping } from './shopping.js';
@@ -56,7 +55,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas,antialias:false,reversedDepthB
 catch (error) { $('loading').textContent = 'Jocul are nevoie de WebGL, da’ browserul ista îl are oprit.'; throw error; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30,1,0.1,700);
-const light = createLight(renderer,scene), look = createLook(renderer,scene,camera), district = buildDistrict(scene), shop = buildShop(scene,shoppingBag()), sound = createSound(district.doors,district.lamps.find(p=>p[3]===FAILING));
+const light = createLight(renderer,scene), look = createLook(renderer,scene,camera), district = buildDistrict(scene), sound = createSound(district.doors,district.lamps.find(p=>p[3]===FAILING));
 
 let kept = null, own = null;
 try { const json = store.get(SAVED); if (json) kept = parseCharacter(json); own = JSON.parse(store.get(OWN)); } catch { /* an unreadable save starts over */ }
@@ -142,7 +141,7 @@ const pillowcase = createPillowcase(scene,places.props), play = createPlay(scene
 const game = { scene,camera,folk,sound,hero,walker,story,district,yard,store,calm,turns,counting,through,restage,setHour,obey,speak,call,think,cheer,
   get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering; },get chapter() { return chapter; },get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },get talking() { return !!talk.person; },
   get cues() { return cues; },set cues(list) { cues = list; },
-  say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; },quit() { show(); talk.end(); play.stop(); },clear() { race.stop(); queue.stop(); },opens:place=>shopping.opens(place),visit:inside=>shopping.visit(inside) };
+  say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; },quit() { show(); talk.end(); play.stop(); },clear() { race.stop(); queue.stop(); },opens:place=>shopping.opens(place),visit:inside=>shopping.visit(inside),stockShop:()=>stockShop() };
 const sprint = createRaceGame(game), queue = createQueueGame(game), shopping = createShopping(game), { race,taps } = sprint, { line } = queue;
 // A word or two flies up in the middle, and is gone.
 function cheer(text,bad = false) {
@@ -187,8 +186,8 @@ function find(egg) {
   if (egg.bath) { held.clear(); glance = flat.bath.start(egg.bath,walker); } if (egg.play) { held.clear(); play.start(egg.play,walker); } if (noise) sound[noise](); if (!times && !DROWSY[egg.id]) sound.pencil(); journal.draw(); keep();
 }
 
-// three.js asks for this between listing what to draw and drawing the shadows: from the flat the yard is not drawn, but it still keeps the sun out. The photo has its own layer and stays as it is.
-const { shadow } = light.sun, fit = shadow.updateMatrices; shadow.updateMatrices = sun => { if (camera.layers.isEnabled(0)) camera.layers.enable(YARD_SIDE); fit.call(shadow,sun); };
+// three.js asks for this between listing what to draw and drawing the shadows: from the flat the yard is not drawn, but it still keeps the sun out. The shop has walls and a roof of its own for that. The photo has its own layer and stays as it is.
+const { shadow } = light.sun, fit = shadow.updateMatrices; shadow.updateMatrices = sun => { if (camera.layers.isEnabled(0) && !shop?.root.visible) camera.layers.enable(YARD_SIDE); fit.call(shadow,sun); };
 
 // Four lamps really light the yard: the nearest ones. Another warms the portrait in the evening.
 const bulbs = Array.from({ length:4 },()=>{ const l = new THREE.PointLight('#ffb468',0,26,1.55); scene.add(l); return l; });
@@ -334,13 +333,20 @@ async function makeFlat() {
   const { buildFlat } = await import('./world/flat.js'), next = buildFlat({ sound,missed:()=>say(BATHROOM.toilet.back) }); next.root.visible = false;
   await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); flat = next;
 }
+// The shop, once one is let in for the first time.
+let shop = null, stocking = null;
+async function makeShop() {
+  const { buildShop } = await import('./world/shop.js'), next = buildShop(shoppingBag());
+  await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); shop = next;
+}
+const stockShop = () => stocking ??= makeShop().catch(error=>{ stocking = null; throw error; });
 async function through(says,move,dark = 350,card = false) {
   held.clear(); meet(null); document.body.classList.toggle('titled',card);
   ready = false; $('loading').replaceChildren(...[says].flat()); document.body.classList.remove('ready');
   await new Promise(done=>{ setTimeout(done,dark); if (card) for (const type of ['keydown','pointerdown']) addEventListener(type,done,{ once:true }); });
   try {
     await (making ??= makeFlat());
-    move();
+    await move();
   } catch (error) { making = null; throw error; } finally { ready = true; document.body.classList.add('ready'); }
 }
 // Through the front door: the key, the door swings open, and behind it is a blurred picture of the other side, which one walks into. `crossing` is where that began and how long ago.
@@ -513,7 +519,7 @@ function lightLamps(delta,stairs,spot) {
   const out = flow.power.value[STREET]<=0; if (out!==dark) { dark = out; if (evening) { sound.crowd(!out); if (out) find(BLACKOUT); else say(BLACKOUT.back); } }
   const near = district.lamps.map(p=>({ p,d:Math.hypot(p[0]-spot.x,p[2]-spot.z) })).sort((x,y)=>x.d-y.d), weigh = rankFade(near.map(n=>n.d),bulbs.length);
   bulbs.forEach((bulb,i)=>{ bulb.position.set(...near[i].p); bulb.intensity = (stairs.home ? 0 : 34)*flow.dusk.value*weigh[i]*lit(near[i].p[3])*(near[i].p[1]<4 ? 0.35 : 1); });
-  if (stairs.shop) [[[BULB[0],BULB[1]-0.45,BULB[2]],18,'#ffc486'],[WINDOW,7,'#b4cadb']].forEach(([at,much,tone],i)=>{ bulbs[i].position.set(...at); bulbs[i].intensity = much; bulbs[i].color.set(tone); }); else for (const bulb of bulbs) bulb.color.set('#ffb468');
+  if (stairs.shop) [[[BULB[0],BULB[1]-0.45,BULB[2]],18,'#ffc486'],...DAYLIGHT.map(at=>[at,7,'#b4cadb'])].forEach(([at,much,tone],i)=>{ bulbs[i].position.set(...at); bulbs[i].intensity = much; bulbs[i].color.set(tone); }); else for (const bulb of bulbs) bulb.color.set('#ffb468');
   district.lamp.intensity = 4.2*lit(ENTRY.line);
   portrait.position.set(walker.x-1.5,stairs.height+2.1,walker.z+1.9); portrait.intensity = mode==='build' || mode==='start' ? 0 : (stairs.home ? 10 : 4.2)*flow.dusk.value*(1-k);
   // While walking, the light of a lamp somewhere to the left draws an edge around the hero.
@@ -584,7 +590,7 @@ function frame(delta) {
   if (race.on && mode==='walk' && !drag && !steer(held)[0]) { const [x,z] = onward(walker).aim; yaw = turnTo(yaw,Math.atan2(walker.x-x,walker.z-z),delta*2.5); }
   else if (line.on && mode==='walk') { if (!drag) yaw = turnTo(yaw,ASIDE,delta*2.5); }
   else if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
-  hero.root.visible = !away && (mode==='create' || stairs.close<0.81); if (flat) { flat.root.visible = !!stairs.home; flat.radio.visible = story.has('radio_home'); flat.tin.visible = atHome('tin_taken'); for (const id in flat.wares) flat.wares[id].visible = atHome(id); } shop.root.visible = !!stairs.shop && !away; if (stairs.shop) shop.show(story,folk.all.values());
+  hero.root.visible = !away && (mode==='create' || stairs.close<0.81); if (flat) { flat.root.visible = !!stairs.home; flat.radio.visible = story.has('radio_home'); flat.tin.visible = atHome('tin_taken'); for (const id in flat.wares) flat.wares[id].visible = atHome(id); } if (shop && (shop.root.visible = !!stairs.shop && !away)) shop.show(story,folk.all.values());
   if (mode==='walk' && !talk.person && !crossing && dozing===null) lookAround(busy ? busy.riding && 'ride' : stairs.shop ? 'shop' : stairs.height>0 ? stairs.home && flat ? 'flat' : 'stairs' : !race.on && !line.staged && 'yard');
   hero.root.position.set(walker.x,Math.max(stairs.height,sill(walker.x,walker.z)),walker.z); hero.root.rotation.set(busy?.tilt ?? (line.staged ? -0.32*line.now.tip : 0),walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   if (!queue.sneak(delta)) hero.advance(delta,{ speed:walker.speed,act:busy?.act,sneak:0 });
@@ -641,7 +647,7 @@ function frame(delta) {
 addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ăi! Unde te-ai dus?' : TITLE; });
 
 // For looking around from the console and for checks.
-window.raion = { restage,shop,renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
+window.raion = { restage,get shop() { return shop; },stockShop,renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
 let last = 0, frames = 0, since = 0, worked = 0, asking = false, capped = false;
 // To save the battery some browsers draw only 30 times a second, and fewer pixels do not help against that. If frames come no faster while nothing is drawn, it is not the drawing.
 async function drawLess() {
