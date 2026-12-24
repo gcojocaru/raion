@@ -318,3 +318,18 @@ test('the character editor has a Romanian word for everything one can choose',as
   const lists = [c.BODIES,c.BUILDS,c.HAIR_STYLES,c.BEARDS,c.BODY_HAIR,JACKETS,TOPS,BOTTOMS,FOOTWEAR,HATS,...[c.SHAPE_LIMITS,c.IRIS,c.FACE_PRESETS,c.FACE_GROUPS,c.COMPLEXIONS,c.COMPLEXIONS.natural].map(Object.keys)];
   for (const word of lists.flat()) assert.ok(WORDS[word],word);
 });
+
+test('idle blinks and breathing stay bounded',()=>{
+  assert.deepEqual(idlePose(0,0),{ breath:0,blink:0 });
+  assert.ok(idlePose(2.15,0).blink>0.99);
+  assert.equal(idlePose(2.4,0).blink,0);
+  assert.ok(idlePose(3.46,1.9).blink>0.99);
+  assert.ok(idlePose(2.1,0).breath>0.99);
+  assert.equal(idlePose(2.1,1.9).breath,0);
+  for (const speed of [0,0.95,1.9]) for (let i=1;i<=1200;i++) {
+    const { breath,blink } = idlePose(i/100,speed);
+    assert.ok(Number.isFinite(breath) && breath>=0 && breath<=1);
+    assert.ok(Number.isFinite(blink) && blink>=0 && blink<=1);
+
+  }
+})
