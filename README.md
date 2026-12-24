@@ -98,6 +98,9 @@ what they change. Click a person to see their conversation as a chart, and a lin
 notes of each person, and the lore of the yard on the map. Players do not see either, but both are in `world/places.js` and
 so in the published files.
 
+What is only planned stays out of this repository, because it is public. It is in the story wiki, `raion-story`, a private repository that is cloned beside this one. `npm run wiki` writes what the game says into its pages, people, errands and
+lines, and names what the wiki does not know yet. Run it after a merge.
+
 Save writes `world/places.js`, which the game reads, so commit it like any other file. The published page has no editor.
 A new kind of prop is one more entry in `world/props.js`.
 
