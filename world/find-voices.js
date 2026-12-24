@@ -111,5 +111,10 @@ export default {
   "me: Covoru’ a nimerit drept pe urma celui vechi. Cine a stat aici nu știu, da’ măsura mi-a lăsat-o.": "gind-covoru-a-nimerit-drept-pe-urma-celui-ve.mp3",
   "me: Un lucru nou în casă. Amu parcă nu mai sună a gol.": "gind-un-lucru-nou-in-casa-amu-parca-nu-mai-s.mp3",
   "me: Ori scădea omu’, ori creștea casa.": "gind-ori-scadea-omu-ori-crestea-casa.mp3",
-  "me: Și la noi acasă îs pe toc. Numai că la noi urcă.": "gind-si-la-noi-acasa-is-pe-toc-numai-ca-la-n.mp3"
+  "me: Și la noi acasă îs pe toc. Numai că la noi urcă.": "gind-si-la-noi-acasa-is-pe-toc-numai-ca-la-n.mp3",
+  "me: Doi metri de dorojcă. Amu am coridor, nu numai loc de trecut.": "gind-doi-metri-de-dorojca-amu-am-coridor-nu.mp3",
+  "me: Cleioncă nouă. Amu masa așteaptă musafiri, nu numai eu.": "gind-cleionca-noua-amu-masa-asteapta-musafir.mp3",
+  "me: Termosu’ la geam. Să vadă și vecinii că la mine îi cald.": "gind-termosu-la-geam-sa-vada-si-vecinii-ca.mp3",
+  "me: Tigru’ stă pe divan. Eu stau unde mă lasă.": "gind-tigru-sta-pe-divan-eu-stau-unde-ma-las.mp3",
+  "me: Două pahare. Unu-i al meu. Celălalt așteaptă.": "gind-doua-pahare-unu-i-al-meu-celalalt-aste.mp3"
 };

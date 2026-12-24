@@ -29,7 +29,7 @@ test('money is what came in without what was spent, and nobody can spend more th
 
 test('whatever a flag gives, takes or pays really happens in a talk, and a broken one is not saved',()=>{
   const said = places.people.flatMap(p=>p.talk ?? []).flatMap(l=>l.replies.map(r=>r.set));
-  for (const f of places.flags.filter(f=>(f.gives || f.takes || f.lei) && !['radio_home','clothes_home'].includes(f.id))) assert.ok(said.includes(f.id),f.id);
+  for (const f of places.flags.filter(f=>(f.gives || f.takes || f.lei) && !f.id.endsWith('_home'))) assert.ok(said.includes(f.id),f.id);
   const save = more => () => checkPlaces({ people:[],props:[],flags:[{ id:'f',name:'F',...more },{ id:'g',name:'G' }] });
   for (const good of [{ gives:'Gumă' },{ takes:'g' },{ lei:-5 }]) assert.doesNotThrow(save(good));
   for (const bad of [{ gives:'' },{ gives:1 },{ takes:'x' },{ lei:1.5 },{ lei:'5' }]) assert.throws(save(bad),TypeError);

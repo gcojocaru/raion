@@ -22,7 +22,7 @@ export function createWayHome(game,arrive) {
     if (!one) return false; if (one.runs!==ready || game.mode!=='walk') { stop(); return false; }
     if (!spoke) { if (!game.ready) return true; spoke = true; game.speak(one.person); }
     // After the last word they are simply there, behind the report. Whoever broke the talk off is brought to the bench.
-    if (!game.talking && (there || story.has('chapter_two'))) { const done = story.has('chapter_two'); stop(); if (done) arrive('home'); else game.restage(true); return false; }
+    if (!game.talking && (there || story.has('sugar_got'))) { const done = story.has('sugar_got'); stop(); if (done) arrive('home'); else game.restage(true); return false; }
     if (game.talking ? one.at.leg===way.length-1 : way===ROUND) { way = game.talking ? ROUND : [BENCH]; one.at.leg = 0; }
     there = headFor(one.at,delta,way,{ pace:PACE,solids:game.district.solids.filter(s=>s!==one.solid),yard:game.yard }); one.at.height = 0; dir = turnTo(dir,one.at.heading,0.9*delta); beside(); return true;
   }

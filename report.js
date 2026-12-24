@@ -36,7 +36,7 @@ export function sugarReport({ place,seen },has) {
     ['La opt erai',first ? 'Primu’' : `Al ${place || 19}-lea`,first ? 'Și înaintea sumcii.' : 'Sumca a stat mai bine.'],
     ['Te-au văzut',seen ? many(seen,'O dată','ori') : 'Niciodată',seen ? 'Și te țin minte.' : 'Tanti Liuba zice că stăteai frumos.'],
     ['Ai cumpărat',things.length ? names(things) : 'Varză de mare',things.length ? first ? 'Restu’ le-a rămas celor din spate.' : 'Restu’ l-au luat cei din față.' : 'Prima din optzeci și doi.'],
-    ...(house.length ? [['Pentru casă',many(house.length,'Un lucru','lucruri'),'Du-te acasă și te uită.']] : []),
+    ...(house.length ? [['Pentru casă',many(house.length,'Un lucru','lucruri'),'Tăte-s la locu’ lor.']] : []),
     ['Zgușonca',where,remark],['Zahăr',has('kilo') ? 'Două chile' : 'Un chil',has('kilo') ? 'Natașa nu mai vorbește cu tine.' : 'De la sumcă.']
   ],title:first && !seen ? 'Statuie' : first ? 'Primu’ cu picioare' : has('tin_sold') ? 'Comersant' : house.length>1 ? 'Gospodar' : things.length ? 'Om de rînd' : 'Om de varză' };
 }
