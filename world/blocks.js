@@ -42,7 +42,8 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
         if (window) hole(1.5,1.4,0.78,1);
         else if (f) hole(1.5,0.95,0.1,1);
         else {
-          stock.box(wall,[cx,y+(2.25+FLOOR)/2,mid],[BAY,FLOOR-2.25,deep],colour);
+          // Over the open door it ends 1 cm under the landing, or the two flicker through each other. Outside the joint hides the gap.
+          const top = FLOOR-(enter ? 0.01 : 0); stock.box(wall,[cx,y+(2.25+top)/2,mid],[BAY,top-2.25,deep],colour);
           for (const s of [-1,1]) stock.box(wall,[cx+s*(BAY/2+JAMB)/2,y+1.12,mid],[BAY/2-JAMB,2.26,deep],colour);
           if (enter) continue;
           const tone = DOORS[(seed+b)%DOORS.length]; streetFrame(stock,[cx,y,face-0.12],0.73,2.19,tone);
