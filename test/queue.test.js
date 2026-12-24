@@ -47,7 +47,7 @@ test('the first round says what to do at every moment, and the end has a word fo
   const q = createQueue(seeded(6)), said = new Set(); for (let i=0;i<12000 && !q.over;i++) { if (['ready','calm','tell','look'].includes(q.phase)) { assert.ok(lesson(q)); said.add(q.phase); } q.step(1/60,minds(q)); }
   assert.equal(said.size,4); for (let place=1;place<=PLACES+1;place++) assert.ok(verdict(place));
 });
-test('from the end of the queue the corner of the shop hides those at the door, and nobody who stands beside him',()=>{ const eye = { x:42.4,z:-2 }; assert.ok(behindShop(eye,spotOf(0))); assert.ok(!behindShop(eye,spotOf(PLACES-1))); assert.ok(!behindShop({ x:31,z:12 },spotOf(0))); });
+test('from the end of the queue the corner of the shop hides those at the door, and nobody who stands beside him',()=>{ const eye = { x:42.4,z:-2 }; assert.ok(behindShop(eye,spotOf(0))); assert.ok(!behindShop({ ...eye,y:9 },spotOf(0))); assert.ok(!behindShop(eye,spotOf(PLACES-1))); assert.ok(!behindShop({ x:31,z:12 },spotOf(0))); });
 test('a close call is one, and to have hidden long before the look is none',()=>{
   const calls = u => { const q = createQueue(seeded(3)), said = []; q.step(1/60,1); Object.assign(q,{ u,speed:0.6,hid:u%1 ? 0 : 1,phase:'look',who:'Sveta',t:0 }); while (q.phase==='look') said.push(q.step(1/60,q.hidden ? 0 : 1)); return said.filter(s=>s==='close').length; };
   assert.deepEqual([calls(0.75),calls(1)],[1,0]);

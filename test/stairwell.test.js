@@ -6,7 +6,7 @@ import { mixOf, shelter } from '../world/sound.js';
 import { airOf } from '../world/weather.js';
 import { stepWalker, chase } from '../walk.js';
 import { pushOut } from '../world/solid.js';
-import { ENTRY, BASE, BACK, FLIGHT, FLOOR, LEVELS, RISE, HOME, stairAt, porchCeiling } from '../world/stair-plan.js';
+import { ENTRY, BASE, BACK, FLIGHT, FLOOR, LEVELS, RISE, HOME, stairAt, porchCeiling, behindWall } from '../world/stair-plan.js';
 import { ROOMS, DEEP, WALLS, SWITCHES, switchAt, INSIDE, LANDING, BEDSIDE, PILLOW, CLOCK, THINGS, WARDROBE, VIEW, atDoor, flatSolids, place, earshot, DOORS } from '../world/flat-plan.js';
 
 import { STAIRS } from '../world/power.js';
@@ -240,4 +240,12 @@ test('every door is a solid piece of its own size, and the leaves fit their door
   }
   const gaps = DOORS.filter(d=>d[5]===HEAD).map(([a0,a1,b0,b1])=>Math.max(a1-a0,b1-b0));
   ['bath','living','glazed','plain'].forEach((kind,i)=>{ const spare = gaps[i]-0.048-LEAF[kind][0]; assert.ok(spare>0 && spare<0.03,kind); assert.ok(DOORWAY['casing'+Math.round(100*gaps[i])],kind); });
+});
+
+test('from the stairs one sees the yard only by the door and the windows',()=>{
+  const at = (x,z) => ({ x:ENTRY.x+x,y:0.9,z:ENTRY.z+z }), hall = { x:ENTRY.x,y:BASE+1.6,z:ENTRY.z-3 }, landing = { x:ENTRY.x,y:HOME.height+1.7,z:ENTRY.z-9 }, window = { x:ENTRY.x,y:BASE+FLOOR+1.6,z:ENTRY.z-1 };
+  assert.ok(!behindWall(hall,at(0,10))); assert.ok(behindWall(hall,at(25,8)));
+  assert.ok(behindWall(landing,at(-12,14))); assert.ok(!behindWall(window,at(2,20)));
+  // Nobody is hidden on the stairs themselves, nor from a camera outside.
+  assert.ok(!behindWall(landing,at(1,-8))); assert.ok(!behindWall(at(0,5),at(25,8)));
 });
