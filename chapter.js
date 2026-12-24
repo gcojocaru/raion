@@ -44,4 +44,6 @@ export const chapterAt = saved => CHAPTERS[saved] ?? CHAPTERS[0];
 // The flags, or the people, that belong to a chapter: `chapter` counts from 1, and one without it is of the first.
 export const flagsOf = (chapter,flags) => flags.filter(f=>CHAPTERS[(f.chapter ?? 1)-1]===chapter);
 export const peopleOf = flagsOf;
+// Takes a save back to where a chapter begins: those before it are finished, and nothing of it or of a later one has happened.
+export const rewind = (chapter,flags,set) => CHAPTERS.forEach((c,i)=>{ if (i<CHAPTERS.indexOf(chapter)) set.add(c.done); else for (const f of flagsOf(c,flags)) set.delete(f.id); });
 export const letterOf = ({ letter },has) => letter.filter(l=>holds(l.if,{ has })).map(l=>l.says);

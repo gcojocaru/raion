@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
-import { CHAPTERS, chapterAt, flagsOf, letterOf } from '../chapter.js';
+import { CHAPTERS, chapterAt, flagsOf, letterOf, rewind } from '../chapter.js';
 import { WEATHERS } from '../world/weather.js';
 import { fresh, turnPage } from '../report.js';
 import { waking, YAWN, UP } from '../wake.js';
@@ -28,6 +28,11 @@ test('the next chapter counts from nought and keeps what was found, and a new st
   const first = { ...fresh(),metres:900,lei:5,found:{ birch:1 } }, two = turnPage([],first,0,1), three = turnPage(two.past,{ ...two.stats,metres:40 },1,2);
   assert.deepEqual(two,{ past:[first],stats:{ ...fresh(),found:{ birch:1 } } });
   assert.deepEqual(three.past.map(s=>s.metres),[900,40]); assert.deepEqual(turnPage(three.past,three.stats,2,0).past,[]);
+});
+
+test('a chapter played again forgets itself and what came after, and keeps what came before',()=>{
+  const [one,two] = CHAPTERS, all = () => new Set(places.flags.map(f=>f.id)), again = (chapter,set) => { rewind(chapter,places.flags,set); return [...set]; };
+  assert.deepEqual(again(one,all()),[]); assert.deepEqual(again(two,all()),flagsOf(one,places.flags).map(f=>f.id)); assert.deepEqual(again(two,new Set()),[one.done]);
 });
 
 test('the letter home says only what happened, and one thing about the pillowcase',()=>{
