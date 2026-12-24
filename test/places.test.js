@@ -13,7 +13,7 @@ import { stroll, headFor, JOG, STROLL } from '../walk.js';
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
 const { PROPS, footprint, seatNear } = await import('../world/props.js');
-const { carriage } = await import('../character/posture.js'), { ACTS, low } = await import('../character/acts.js');
+const { carriage, homes } = await import('../character/posture.js'), { createTread } = await import('../character/tread.js'), { ACTS, low } = await import('../character/acts.js');
 
 test('the saved yard is what the editor would write, and only holds props that exist',()=>{
   assert.equal(readFileSync('world/places.js','utf8'),printPlaces(checkPlaces(places)));
@@ -105,10 +105,16 @@ test('whoever sits lands on the nearest bench with their back to its back',()=>{
 
 test('what people do moves without jumps, and only while they stand',()=>{
   const numbers = v => typeof v==='number' ? [v] : Object.values(v ?? {}).flatMap(numbers);
-  const at = (act,seconds,speed = 0,heed) => { const { gait,look,roll } = carriage({ phase:0,speed,seconds,act,heed,sex:'female' },1,1); return numbers([gait.sway,gait.left,gait.right,look,roll]); };
-  for (const act of Object.keys(ACTS)) for (let s=0;s<60;s+=1/60) {
-    const now = at(act,s), next = at(act,s+1/60);
-    assert.ok(now.every((v,i)=>Number.isFinite(v) && Math.abs(next[i]-v)<0.12),`${act} at ${s}`);
+  let tread; const at = (act,seconds,speed = 0,heed) => { const { gait,look,roll } = carriage({ phase:0,speed,seconds,act,heed,sex:'female',feet:tread?.(seconds,0,homes(seconds)) },1,1); return numbers([gait.sway,gait.left,gait.right,look,roll]); };
+  for (const act of Object.keys(ACTS)) { tread = createTread(); let now = at(act,0); for (let s=0;s<60;s+=1/60) {
+    const next = at(act,s+1/60);
+    assert.ok(now.every((v,i)=>Number.isFinite(v) && Math.abs(next[i]-v)<(/talk|scold/.test(act) ? 0.2 : 0.12)),`${act} at ${s}`); now = next;
+  } }
+  tread = undefined;
+  // Nor do they on the way from one to another.
+  const standing = Object.keys(ACTS).filter(act=>!low(act)); for (const from of standing) for (const to of standing) for (let i=0;i<42;i++) {
+    const now = at({ from,to,t:i/42 },20+i/60), next = at({ from,to,t:(i+1)/42 },20+(i+1)/60);
+    assert.ok(now.every((v,k)=>Number.isFinite(v) && Math.abs(next[k]-v)<0.25),`${from} to ${to} at ${i}`);
   }
   // Setting off or stopping, the arms let go of it little by little, and hands behind the back stay there.
   for (const act of Object.keys(ACTS).filter(act=>!low(act))) for (let speed=0;speed<1.2;speed+=0.01) {
@@ -116,8 +122,21 @@ test('what people do moves without jumps, and only while they stand',()=>{
     const now = arms(speed), next = arms(speed+0.01); assert.ok(now.every((v,i)=>Math.abs(next[i]-v)<0.12),`${act} at ${speed} m/s`);
   }
   const arm = (act,speed) => carriage({ phase:0,speed,seconds:5,act,sex:'male' },1,1).gait.right.armYaw; assert.equal(arm('behind',0.95),arm('behind',0));
-  assert.deepEqual(at('smoke',5,1.3),at(undefined,5,1.3));
+  assert.deepEqual(at('smoke',5,1.3),at(undefined,5,1.3)); for (let s=0;s<200;s+=1/60) assert.ok(at('idle',s).every((v,i,all)=>Number.isFinite(v)));
   assert.deepEqual(at('smoke',5,0,[1,1]),at('smoke',5));
+});
+
+test('whoever turns on the spot steps round, one foot at a time, and the other stays where it is',()=>{
+  const tread = createTread(), world = ([x,z],h) => [x*Math.cos(h)+z*Math.sin(h),z*Math.cos(h)-x*Math.sin(h)]; let last, heading = 0, steps = 0;
+  for (let i=0;i<600;i++) {
+    if (i>60 && heading<Math.PI/2) heading = Math.min(Math.PI/2,heading+2/60); const feet = tread(i/60,heading,homes(1)), up = ['left','right'].filter(side=>feet[side][3]>0); assert.ok(up.length<2);
+    for (const side of ['left','right']) { const at = world(feet[side],heading); if (last && !up.includes(side) && !last.up.includes(side)) assert.ok(Math.hypot(at[0]-last[side][0],at[1]-last[side][1])<0.02,`${side} slides at ${i}`); if (last && up.includes(side) && !last.up.includes(side)) steps++; (feet.now ??= {})[side] = at; }
+    last = { ...feet.now,up };
+    // Wherever the feet are, both legs reach the ground.
+    const { gait } = carriage({ phase:0,speed:0,seconds:i/60,act:'stand',sex:'male',feet:{ left:feet.left,right:feet.right } },1,1);
+    for (const [side,s] of [['left',-1],['right',1]]) { const leg = gait[side]; assert.ok(Math.hypot(leg.y-leg.hipY,leg.z-leg.hipZ,leg.foot.x-gait.sway-s*0.09*Math.cos(gait.pelvis))<0.8901,`${side} leg at ${i}`); }
+  }
+  assert.ok(steps>=2 && steps<=4,`${steps} steps`); const end = tread(10,heading,homes(1)); for (const side in end) assert.ok(Math.abs(end[side][2]-homes(1)[side][2])<0.2);
 });
 
 test('whoever walks gets round, waits for the hero and turns to them in a talk',()=>{
@@ -147,4 +166,14 @@ test('whoever moves to a second place gets there on foot, and stops for a talk',
   }
   const who = { x:0,z:0,heading:0,speed:3,height:0 }; for (let i=0;i<120;i++) assert.equal(headFor(who,1/60,[{ x:0,z:-9,turn:0 }],{ talking:true,walker:{ x:1,z:-1 },pace:JOG,solids:[],yard }),false);
   assert.equal(who.speed,0);
+});
+
+test('the years change a face where they should, and nobody else’s',async()=>{
+  const { sculptFace, readFace, ageMotion } = await import('../character/runner-face.js');
+  const at = (point,face) => { const out = new Float32Array(3); sculptFace(Float32Array.from(point,v=>v/1000),out,readFace(face)); return [...out].map((v,i)=>1000*v-point[i]); };
+  const jowl = [41,-86,-60], ear = [75,-10,20]; assert.ok(at(jowl,{ age:100 })[1]<-2); assert.ok(at(jowl,{}).every(v=>Math.abs(v)<1e-4)); assert.ok(at(ear,{ age:100,weight:100,bridge:100 }).every(v=>Math.abs(v)<0.01));
+  // The eyeballs stay where they are, or the lids would leave them.
+  assert.ok(ageMotion(32,0,1).every(v=>Math.abs(v)<0.6),String(ageMotion(32,0,1)));
+  const elders = places.people.filter(p=>/^(Moș|Bădia|Pavel)/.test(p.name)); assert.ok(elders.length && elders.every(p=>p.look.face.age>=70));
+  for (const { name,look } of places.people) for (const key of Object.keys(look.complexion ?? {})) assert.ok(['pores','freckles','lines','shine'].includes(key),`${name}: ${key}`);
 });

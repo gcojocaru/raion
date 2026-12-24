@@ -195,6 +195,28 @@ export function irisPalette(key) {
   return Object.hasOwn(IRIS,key) ? IRIS[key] : IRIS.brown;
 }
 
+// The lines of age, for `k` from 0 to 1. Where the folds are, ageMotion in runner-face.js folds the skin too.
+function wrinkles(ctx,k) {
+  const random = seeded(77), line = (path,wide,much)=>{
+    // A soft valley with a fine crease in it.
+    for (const [w,a] of [[5*wide,0.09],[2.4*wide,0.12],[0.6*wide,0.24]]) { ctx.lineWidth = w; ctx.strokeStyle = `rgba(74,30,20,${a*much*k})`; ctx.stroke(new Path2D(path)); }
+  };
+  ctx.lineCap = 'round';
+  for (const [i,y] of [-27,-34,-41.5,-49].entries()) line(`M${-38+3*i} ${y+3} Q-22 ${y-2.5} -7 ${y+1} T${14+i} ${y-0.5} T${39-2*i} ${y+2.5}`,1,0.85-0.12*i);
+  for (const side of [-1,1]) {
+    ctx.save(); ctx.scale(side,1);
+    line('M4.6 -9 Q6.4 -15 4.4 -22',0.9,0.9);
+    for (const end of ['58 -9','61 -4','61 2','57 8']) line(`M49 0 Q54 ${end.split(' ')[1]*0.5} ${end}`,0.55,0.8);
+    shade(ctx,31,12,15,5,`rgba(92,42,52,${0.3*k})`); shade(ctx,30,8.5,12,3,`rgba(255,226,196,${0.2*k})`);
+    line('M17 9 Q29 20.5 46 12',1,0.85); line('M21 6 Q31 13 43 8',0.6,0.6);
+    line('M17.5 33 Q26.5 41 29.5 65',1.5,1.15); line('M27 66 Q30.5 75 30 84',1.2,0.6);
+    line('M51 28 Q50 46 44 60',0.8,0.45); line('M43 24 Q42 38 37 49',0.7,0.35);
+    for (let x=2.5;x<17;x+=3.2) line(`M${x} ${48+0.05*x*x} L${x*0.96} 54`,0.45,0.55);
+    ctx.restore();
+  }
+  shade(ctx,0,30,13,9,`rgba(170,50,44,${0.22*k})`);
+  for (let i=0;i<46;i++) { const x = (random()<0.5 ? -1 : 1)*(36+28*random()), y = -50+92*random(), r = 0.6+2.6*random()**3; shade(ctx,x,y,1.9*r,1.4*r,`rgba(104,58,30,${(0.12+0.24*random())*k})`); }
+}
 function complexion(ctx,L,closed,separateEyes=false) {
   ctx.save();
   const {width,height} = ctx.canvas;
@@ -308,6 +330,7 @@ function complexion(ctx,L,closed,separateEyes=false) {
     brow(ctx,'#'+browColour.getHexString(),side,L.body==='female' ? 0.48 : 0.8);
     ctx.restore();
   }
+  if (L.face?.age>0) wrinkles(ctx,L.face.age/100);
   ctx.restore();
 }
 
@@ -501,7 +524,9 @@ export function faceSkin(L,{ detailed,separateEyes,sweat,hair }) {
     face.addEventListener('dispose',()=>mask.dispose());
     shadeSkin(face,sweat,false,{ colour:beardColour,beard:mask },controls,grain);
   } else shadeSkin(face,sweat,false,null,controls,grain);
-  return { face,beard,beardColour,setComplexion };
+  // Paints the years anew.
+  const repaint = look => { complexion(face.map.image.getContext('2d'),look,0,separateEyes); face.map.needsUpdate = true; };
+  return { face,beard,beardColour,setComplexion,repaint };
 }
 
 export function hairMaterial(hair,style,detailed) {

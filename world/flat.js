@@ -8,6 +8,8 @@ import { createBath } from './bathroom.js';
 import { createClock } from './clock.js';
 import { BEDDING } from './bed.js';
 import { DOORWAY, LEAF, GLASS_AT, TACKS } from './doors.js';
+import { tin as condensed } from './shop.js';
+import { thermos } from './wares.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { makeTex } from './world-kit.js';
 import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, TALL, HEAD, DEEP, place } from './flat-plan.js';
@@ -201,6 +203,40 @@ const pencil = () => {
 
 // A picture drawn here, laid over the thing it belongs to: the face of the clock and the page of the calendar. What is painted pale green in it glows in the dark.
 const sheet = map => inside({ transparent:true,depthWrite:false,rough:0.5,declare:DECLARE+'uniform sampler2D marks;',uniforms:{ ...LIVE,marks:{ value:map } },age:'vec4 drawn = texture2D(marks,vFace); paint = drawn.rgb*(0.92+0.1*cloud(at*9.0)); glow = LUME*smoothstep(0.04,0.12,drawn.g-drawn.r); diffuseColor.a = drawn.a;' });
+// What is woven: the relief of the photograph, and only a little of its own pattern, in the colours of a drawing.
+const woven = map => inside({ map:'wool_boucle.jpg',normal:'wool_boucle_nor.jpg',size:0.4,depth:1.5,rough:1,declare:DECLARE+'uniform sampler2D marks;',uniforms:{ ...LIVE,marks:{ value:map } },age:'paint = texture2D(marks,vFace).rgb*mix(1.0,dot(paint,vec3(0.33)),0.22)*(1.02+0.16*cloud(at*3.0));' });
+// The Persian from Ungheni: a border of rosettes, a red field full of small flowers, and a stepped medallion.
+const CARPET = [1100,700], RUG = { red:'#7d1f1b',dark:'#3c0f12',blue:'#1d2a48',sand:'#c9a868',cream:'#e2d3ac',green:'#40583a' }, carpet = (c,w,h) => {
+  const box = (inset,tone) => { c.fillStyle = tone; c.fillRect(inset,inset,w-2*inset,h-2*inset); }, turned = (x,y,r,tone) => { c.fillStyle = tone; c.beginPath(); for (const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]) c.lineTo(x+i*r,y+j*r); c.fill(); };
+  const rosette = (x,y,r,a,b) => { c.fillStyle = a; for (let k=0;k<8;k++) { const t = k*Math.PI/4; c.beginPath(); c.arc(x+0.62*r*Math.cos(t),y+0.62*r*Math.sin(t),0.36*r,0,7); c.fill(); } c.fillStyle = b; c.beginPath(); c.arc(x,y,0.4*r,0,7); c.fill(); };
+  box(0,RUG.dark); box(12,RUG.sand); box(20,RUG.blue); box(104,RUG.sand); box(112,RUG.dark); box(126,RUG.cream); box(132,RUG.red);
+  for (let i=0;i<14;i++) for (const y of [62,h-62]) { const x = 62+(w-124)*i/13; rosette(x,y,27,i%2 ? RUG.red : RUG.cream,i%2 ? RUG.cream : RUG.sand); } for (let i=1;i<8;i++) for (const x of [62,w-62]) rosette(x,62+(h-124)*i/8,27,i%2 ? RUG.red : RUG.cream,i%2 ? RUG.cream : RUG.sand);
+  for (let i=0;i<13;i++) for (let j=0;j<7;j++) { const x = 180+(w-360)*i/12, y = 176+(h-352)*j/6; if ((i+j)%2) turned(x,y,9,RUG.sand); else rosette(x,y,13,RUG.green,RUG.cream); }
+  // Every corner has a quarter of what is in the middle.
+  c.save(); c.beginPath(); c.rect(132,132,w-264,h-264); c.clip(); for (const [x,y,k] of [[w/2,h/2,1],[132,132,0.72],[w-132,132,0.72],[132,h-132,0.72],[w-132,h-132,0.72]]) [[210,RUG.cream],[200,RUG.blue],[150,RUG.sand],[142,RUG.dark],[96,RUG.cream],[88,RUG.red]].forEach(([r,tone])=>{ c.fillStyle = tone; for (let s=0;s<8;s++) { const a = k*r*(1-s/8), b = k*r*(s+1)/8*0.82; c.fillRect(x-a,y-b,2*a,2*b); } });
+  c.restore(); rosette(w/2,h/2,46,RUG.cream,RUG.blue);
+};
+// A runner in stripes across, off a loom at home.
+const RUNNER = [256,1024], runner = (c,w,h) => { const tones = ['#8f231c','#1c1a18','#2f6b4a','#d9b45a','#8f231c','#e2d3ac','#3a4c7c','#1c1a18']; for (let y=0,i=0;y<h;i++) { const d = [34,8,22,10,40,8,26,8][i%8]; c.fillStyle = tones[i%8]; c.fillRect(0,y,w,d); y += d; } };
+// Oilcloth in red checks, with a cherry in every white one.
+const CHECKS = [760,480], checks = (c,w,h) => { c.fillStyle = '#e9e3d2'; c.fillRect(0,0,w,h); const n = 40; for (let i=0;i*n<w;i++) for (let j=0;j*n<h;j++) { c.fillStyle = i%2 && j%2 ? '#a8271f' : i%2 || j%2 ? '#d1796c' : '#e9e3d2'; c.fillRect(i*n,j*n,n,n); if (!(i%2 || j%2)) { c.fillStyle = '#a8271f'; for (const e of [-1,1]) { c.beginPath(); c.arc(i*n+20+6*e,j*n+25,4.5,0,7); c.fill(); } c.strokeStyle = '#3f6b2c'; c.lineWidth = 2; c.beginPath(); c.moveTo(i*n+14,j*n+22); c.lineTo(i*n+21,j*n+9); c.lineTo(i*n+26,j*n+22); c.stroke(); } } };
+// The tiger of every sofa: his face on the back of it, between his own stripes, and more of them on the seat.
+const TIGER = [1500,500], tigerFur = (c,w,h,from = 0) => {
+  c.fillStyle = '#2a1a10'; c.fillRect(0,0,w,h); c.fillStyle = '#b9651b'; c.fillRect(26,26,w-52,h-52); const shade = c.createLinearGradient(0,0,w,0); for (const [at,tone] of [[0,'#5a2f12cc'],[0.3,'#e08c3600'],[0.7,'#e08c3600'],[1,'#5a2f12cc']]) shade.addColorStop(at,tone); c.fillStyle = shade; c.fillRect(26,26,w-52,h-52);
+  c.save(); c.beginPath(); c.rect(26,26,w-52,h-52); c.clip(); c.fillStyle = '#1a110b';
+  for (const e of [-1,1]) for (let i=from;i<11;i++) for (const up of [0,1]) { const x = w/2+e*(30+i*68), y = up ? h : 0, long = (up ? -1 : 1)*h*(0.42+0.13*((i*5+up*3)%4)/3), bend = e*(26+9*((i*3)%4)); c.beginPath(); c.moveTo(x-17,y); c.quadraticCurveTo(x+bend,y+long*0.5,x+bend*0.4,y+long); c.quadraticCurveTo(x+bend+20,y+long*0.45,x+19,y); c.fill(); }
+  c.restore();
+}, tigerFace = (c,w,h) => {
+  tigerFur(c,w,h,2); const x = w/2, y = h/2+16, oval = (dx,dy,rx,ry,tone,turn = 0) => { for (const e of dx ? [-1,1] : [1]) { c.fillStyle = tone; c.beginPath(); c.ellipse(x+e*dx,y+dy,rx,ry,e*turn,0,7); c.fill(); } };
+  oval(142,-160,52,50,'#1a110b'); oval(140,-154,34,32,'#e9d9bd'); oval(0,0,206,204,'#d67d27'); oval(130,82,78,84,'#efe2c8',0.4); oval(82,-68,44,22,'#e2c493',0.25); oval(0,130,98,66,'#efe2c8'); oval(44,88,56,44,'#f6ecd6');
+  c.fillStyle = '#1a110b'; const stripe = (dx,dy,long,wide,turn) => { for (const e of dx ? [-1,1] : [1]) { c.save(); c.translate(x+e*dx,y+dy); c.rotate(e*turn); c.beginPath(); c.moveTo(-long,0); c.quadraticCurveTo(0,-wide,long,0); c.quadraticCurveTo(0,wide,-long,0); c.fill(); c.restore(); } };
+  stripe(0,-168,30,12,Math.PI/2); for (const [dx,dy,long,wide,turn] of [[36,-172,40,13,-1.2],[34,-128,46,13,-0.45],[74,-150,42,13,-0.9],[30,-98,34,10,-0.3],[172,-54,46,15,0.35],[182,-6,46,15,0.1],[176,42,44,14,-0.15],[158,88,42,13,-0.45],[126,130,38,12,-0.75]]) stripe(dx,dy,long,wide,turn);
+  // The eyes under their dark rims, the nose, and whiskers.
+  oval(80,-34,38,20,'#1a110b',-0.28); oval(80,-34,27,13,'#d9a92f',-0.28); oval(76,-33,8,11,'#120c08'); oval(73,-38,3,3,'#fff8e6'); oval(40,20,16,56,'#c26d20',0.12);
+  c.fillStyle = '#b5564c'; c.beginPath(); c.moveTo(x-40,y+46); c.quadraticCurveTo(x,y+32,x+40,y+46); c.quadraticCurveTo(x+18,y+82,x,y+84); c.quadraticCurveTo(x-18,y+82,x-40,y+46); c.fill();
+  c.strokeStyle = '#1a110b'; c.lineWidth = 7; c.beginPath(); c.moveTo(x,y+84); c.lineTo(x,y+110); for (const e of [-1,1]) { c.moveTo(x,y+110); c.quadraticCurveTo(x+e*34,y+138,x+e*74,y+116); } c.stroke(); for (let i=0;i<4;i++) for (const j of [0,1,2]) oval(46+16*i,84+13*j,3.5,3.5,'#1a110b');
+  c.strokeStyle = '#fbf4e2'; c.lineWidth = 3; for (const e of [-1,1]) for (const j of [0,1,2]) { c.beginPath(); c.moveTo(x+e*70,y+88+12*j); c.quadraticCurveTo(x+e*160,y+72+22*j,x+e*236,y+92+30*j); c.stroke(); }
+};
 // One page for every day: „Marți, 21 noiembrie”. Sundays are red.
 const PAGE = [360,480], page = (c,day) => {
   const [w,h] = PAGE, [week,date] = day.split(', '), [number,month] = date.split(' '), line = (text,size,y) => { c.font = `700 ${size}px "Helvetica Neue",Arial,sans-serif`; c.fillText(text,w/2,y,w-40); };
@@ -435,12 +471,26 @@ export function buildFlat(heard) {
   for (const e of [-1,1]) portable.bar('metal',[e*0.12,0.195,0],[e*0.112,0.235,0],0.009,chrome,'tube'); portable.bar('leather',[-0.115,0.236,0],[0.115,0.236,0],0.018,'#4b2f26','tube');
   portable.bar('metal',[-0.135,0.2,-0.03],[-0.255,0.52,-0.03],0.005,chrome,'tube'); portable.add('ball','metal',[-0.255,0.522,-0.03],[0.01,0.01,0.01],chrome);
   portable.build(radio); radio.visible = false; group.add(radio);
+  // The one shelf in the flat, over the place of the fridge, and the tin that may come to stand on it.
+  at(0,3.21,Math.PI/2).box('polish',[0,1.5,0.095],[0.62,0.022,0.19],'#9a7350'); for (const e of [-1,1]) { s.box('metal',[e*0.22,1.44,0.006],[0.02,0.13,0.008],'#5d5a52'); s.box('metal',[e*0.22,1.485,0.08],[0.02,0.008,0.15],'#5d5a52'); }
+  const milk = new Stock(s.materials), can = new THREE.Group(), [canX,canZ] = place(0.1,3.17); milk.at(canX,canZ,0,HOME.height); condensed(milk,[0,1.511,0]); milk.build(can); can.visible = false; group.add(can);
+  // What one may bring home from the queue (goods.js). The carpet hangs where the one before it did, and hides its mark on the wall.
+  const cloths = { ...s.materials,carpet:woven(makeTex(...CARPET,carpet)),runner:woven(makeTex(...RUNNER,runner)),tiger:woven(makeTex(...TIGER,tigerFace)),fur:woven(makeTex(...TIGER,tigerFur)),checks:inside({ rough:0.28,declare:DECLARE+'uniform sampler2D marks;',uniforms:{ ...LIVE,marks:{ value:makeTex(...CHECKS,checks) } },age:`vec2 u = abs(n3.y)>0.5 ? vFace : vec2(fract((abs(n3.x)>0.5 ? here.z : here.x)/${f(THINGS.dining[2])}),vFace.y*${f(0.14/THINGS.dining[3])}); paint = texture2D(marks,u).rgb*(0.92+0.1*cloud(at*4.0));` }) };
+  const bring = ([a,b,turn,y],draw) => { const [x,z] = place(a,b), one = new Stock(cloths,FITTINGS), g = new THREE.Group(); one.at(x,z,turn,HOME.height+y); draw(one); one.build(g); g.visible = false; group.add(g); return g; }, [,b0,b1,y0,y1] = GONE.carpet;
+  const [da,db,dw,dd,dturn] = THINGS.dining, [sa,sb,,,sturn] = THINGS.sofa, wares = {
+    carpet:bring([2.9,(b0+b1)/2,Math.PI/2,(y0+y1)/2],w=>w.box('carpet',[0,0,0.009],[b1-b0+0.04,y1-y0+0.04,0.014])),
+    runner:bring([2.25,1.68,0,0],w=>w.box('runner',[0,0.007,0],[0.62,0.012,2])),
+    cloth:bring([da,db,dturn,0.7455],w=>{ w.box('checks',[0,0,0],[dw+0.012,0.002,dd+0.012]); for (const e of [-1,1]) { w.box('checks',[0,-0.07,e*(dd/2+0.007)],[dw+0.012,0.14,0.002]); w.box('checks',[e*(dw/2+0.007),-0.07,0],[0.002,0.14,dd+0.012]); } }),
+    thermos:bring([WINDOWS[0]-0.42,DEEP,0.5,GLASS.sill+0.0125],w=>thermos(w,[0,0,0.07])),
+    // Over the back of the sofa and down to the floor, as steep as its cushions.
+    blanket:bring([sa,sb,sturn,0],w=>{ w.box('tiger',[0,0.636,-0.207],[1.5,0.5,0.014],undefined,[-0.16,0,0]); w.box('fur',[0,0.879,-0.34],[1.5,0.014,0.2],undefined,[-0.16,0,0]); w.box('fur',[0,0.453,0.11],[1.5,0.014,0.68]); w.box('fur',[0,0.33,0.449],[1.5,0.25,0.014]); })
+  };
   s.build(group); group.name = 'flat 79'; const door = own.hang(group,[HOME.door+0.5,HOME.height,HOME.near-0.036],[HOME.door,HOME.height+1.045,HOME.near-0.004],[1,2.05]);
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
   // Until a switch is touched, a room with a window is lit only after dark, the others always. Whoever woke up at night finds them all off.
   const chosen = {}, dark = dusk => Math.max(0,Math.min(1,(dusk-0.25)/0.65)), wants = (room,dusk) => room in chosen ? +chosen[room] : sleeping ? 0 : LOOKS[room] ? dark(dusk) : 1; let evening = 0, sleeping = false;
   const isOn = room => wants(room,evening)>0.5;
-  return { root:group,door,bath,radio,isOn,flip(room) { chosen[room] = !isOn(room); },sleep() { for (const room in chosen) delete chosen[room]; },
+  return { root:group,door,bath,radio,tin:can,wares,isOn,flip(room) { chosen[room] = !isOn(room); },sleep() { for (const room in chosen) delete chosen[room]; },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,asleep,day,time }) {
       evening = dusk; sleeping = asleep; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);

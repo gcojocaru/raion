@@ -1,9 +1,9 @@
 // Signed slider values are relative to the original sculpt. Each preset
-// fills in the same twelve controls that are available for fine tuning.
+// fills in the same controls that are available for fine tuning, but for the age, the weight and the bridge.
 export const FACE_GROUPS = {
-  shape:{ length:'Lungimea feței', cheeks:'Pomeți', jaw:'Lățimea maxilarului', chin:'Bărbie' },
+  shape:{ length:'Lungimea feței', cheeks:'Pomeți', jaw:'Lățimea maxilarului', chin:'Bărbie', weight:'Obraji plini', age:'Vîrstă' },
   eyes:{ spacing:'Distanța dintre ochi', size:'Mărimea ochilor', tilt:'Înclinarea ochilor', brow:'Înălțimea sprîncenelor' },
-  features:{ noseWidth:'Lățimea nasului', noseDepth:'Lungimea nasului', mouth:'Lățimea gurii', lips:'Grosimea buzelor' }
+  features:{ noseWidth:'Lățimea nasului', noseDepth:'Lungimea nasului', bridge:'Cocoașa nasului', mouth:'Lățimea gurii', lips:'Grosimea buzelor' }
 };
 export const FACE_PRESETS = {
   classic:{},
@@ -225,6 +225,18 @@ export function focusMotion(x,y) {
     weight*(-1.8*brow-1.12*ridge+1.18*furrow+0.7*temple)];
 }
 
+// What the years do to a face, in millimetres outwards, up and back, for `k` from 0 to 1: the lids and the brow hang, bags grow under the eyes,
+// the cheeks sink and gather in folds beside the nose and the mouth, the jaw gets jowls, the tip of the nose drops and the lips thin.
+export function ageMotion(x,y,k) {
+  const a = Math.abs(x), pad = (u,v,w,h)=>Math.exp(-(((a-u)/w)**2+((y-v)/h)**2));
+  const beside = smooth(-y,32,42)*(1-smooth(-y,62,74)), line = 17+0.41*(-34-y), under = smooth(-y,64,70)*(1-smooth(-y,82,94)), corner = 27+0.12*(-64-y);
+  const fold = beside*Math.exp(-(((a-line)/2.8)**2)), gather = beside*Math.exp(-(((a-line-6.5)/5.5)**2)), sad = under*Math.exp(-(((a-corner)/3)**2));
+  const jowl = pad(41,-86,12,13), hood = pad(39,11,13,5), hollow = pad(50,-46,14,15), tip = pad(0,-33,13,9), lips = (1-smooth(a,18,30))*(1-smooth(Math.abs(y+60),7,14));
+  return [k*(4.5*jowl-3.4*hollow-2.6*pad(64,18,12,18)),
+    k*(-3.5*jowl-2.7*hood-2.6*tip-2*pad(25,-60,7,7)-1.6*pad(26,17,18,6)-0.17*(y+60)*lips),
+    k*(2.5*fold-2.8*gather+1.7*sad-2*jowl+2.4*hollow-2.4*pad(31,-12,12,4.2)+2*pad(31,-20,14,3.6)-0.9*hood+2.2*pad(20,12,8,7)-1.6*tip-1.2*pad(24,17,20,5)+1.2*lips)];
+}
+
 // Apply the same deformation to the skin, eyeballs and eyelid rims in
 // their original coordinates. UVs stay on the same vertices. Work in mm
 // relative to eye level, with the nose pointing along negative Z.
@@ -248,6 +260,12 @@ export function sculptFace(source,out,face) {
     let dx = a*(0.00155*jaw+0.00095*chin)*face.jaw+0.074*face.cheeks*cheek;
     let dy = -0.11*face.length*lower;
     let dz = -face.cheeks*(0.045*cheek+0.035*pad)-0.07*face.chin*chin;
+    const soft = smooth(-z,3,47);
+    if (soft>0 && face.weight) {
+      const full = Math.exp(-(((a-46)/19)**2+((y+44)/24)**2)), under = Math.exp(-(((a-24)/24)**2+((y+100)/13)**2));
+      dx += soft*face.weight*(0.065*full+0.03*under); dy -= 0.045*soft*face.weight*under; dz -= soft*face.weight*(0.03*full+0.05*under);
+    }
+    if (soft>0 && face.age) { const [u,v,w] = ageMotion(x,y,face.age/100); dx += soft*u; dy += soft*v; dz += soft*w; }
 
     if (front>0) {
       const orbit = smooth(a,0,17)*(1-smooth(a,47,68))*(1-smooth(Math.abs(y),6,24))*front;
@@ -261,6 +279,7 @@ export function sculptFace(source,out,face) {
       const nose = (1-smooth(a,12,32))*(1-smooth(Math.abs(y+29),6,24))*front;
       dx += a*0.0026*face.noseWidth*nose;
       dz -= 0.065*face.noseDepth*nose*(1-smooth(a,0,16));
+      dz -= 0.055*face.bridge*Math.exp(-((a/8)**2+((y+11)/9)**2))*front; dy -= 0.025*face.bridge*Math.exp(-((a/11)**2+((y+33)/8)**2))*front;
 
       const lip = (1-smooth(a,22,46))*(1-smooth(Math.abs(y+60),6,20))*front;
       dx += a*0.0021*face.mouth*lip;

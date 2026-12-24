@@ -43,7 +43,15 @@ function beater() {
   head.rotation.y = Math.PI/2; const g = group(stick,head); g.rotation.x = -Math.PI/2; g.position.set(-0.045,-0.085,0.05); return g;
 }
 
-const THINGS = { beat:['rightHand',beater], smoke:['rightHand',cigarette],drink:['rightHand',bottle],read:['chest',newspaper] };
+// The notebook of the queue lies open on the left hand.
+function notebook() {
+  const lines = makeTex(128,160,(ctx,w,h)=>{ ctx.fillStyle = '#ddd6c0'; ctx.fillRect(0,0,w,h); ctx.strokeStyle = '#8fa3bd'; for (let y=14;y<h;y+=9) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); } ctx.fillStyle = '#26305c'; for (let y=20;y<h-40;y+=9) ctx.fillRect(12,y,40+(y*37)%58,3); });
+  const cover = paint('#3c5a3c'), page = new THREE.MeshStandardMaterial({ map:lines,roughness:0.95 }), g = new THREE.Group();
+  for (const s of [-1,1]) { const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.105,0.15,0.005),[cover,cover,cover,cover,page,cover]); leaf.position.x = s*0.052; g.add(leaf); }
+  g.position.set(0.045,-0.09,0); g.rotation.set(0,Math.PI/2,Math.PI/2,'YXZ'); return g;
+}
+
+const THINGS = { note:['leftHand',notebook], beat:['rightHand',beater], smoke:['rightHand',cigarette],drink:['rightHand',bottle],read:['chest',newspaper] };
 // Puts what the act needs into their hands, and takes away what the last one did.
 export function hold(character,held,act) {
   if (held?.act===act) return held;

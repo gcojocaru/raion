@@ -11,7 +11,7 @@ test('every chapter ends on a flag of its own, and has a day, a weather that exi
   for (const { done,name,day,remark,end,sums,weather,start,letter } of CHAPTERS) {
     assert.ok(places.flags.some(f=>f.id===done),done); assert.ok(WEATHERS.some(w=>w.kind===weather),name); assert.ok(name && day && remark && end && sums);
     for (const n of ['x','z','height','heading']) assert.ok(Number.isFinite(start[n]),`${name} ${n}`);
-    for (const l of letter) assert.ok(!l.if || places.flags.some(f=>f.id===l.if),l.says);
+    for (const l of letter) for (const id of l.if?.split(/[|&]/) ?? []) assert.ok(places.flags.some(f=>f.id===id.replace('!','')),l.says);
   }
 });
 

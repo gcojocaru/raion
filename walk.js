@@ -39,10 +39,10 @@ function slip(who,legs,mud,delta) {
 // A neighbour for a moment: `who` is { x,z,heading,speed,height,stop,wait,pace }. Whoever has more than one of the `stops` { x,z,turn,wait } goes round them and
 // stays `wait` seconds at each. They let a `walker` come up to them, and turn to one they are `talking` with.
 export const STROLL = 0.95;
-export function stroll(who,delta,stops,{ walker,talking,solids,yard }) {
+export function stroll(who,delta,stops,{ walker,talking,pace = STROLL,solids,yard }) {
   const stop = stops[who.stop%stops.length], far = Math.hypot(stop.x-who.x,stop.z-who.z), there = stops.length<2 || far<0.2;
   const toward = walker && Math.atan2(who.x-walker.x,who.z-walker.z), met = talking || walker && Math.hypot(walker.x-who.x,walker.z-who.z)<(who.speed ? 2.6 : 3.2);
-  who.pace += ((met || there ? 0 : Math.min(STROLL,far))-who.pace)*(1-Math.exp(-3*delta)); const going = who.pace>0.05;
+  who.pace += ((met || there ? 0 : Math.min(pace,far))-who.pace)*(1-Math.exp(-3*delta)); const going = who.pace>0.05;
   if (stops.length>1) {
     const way = there ? who.heading : Math.atan2(who.x-stop.x,who.z-stop.z);
     stepWalker(who,delta,{ aim:[0,+going],yaw:turnTo(who.heading,way,0.25),pace:who.pace*Math.max(0.15,Math.cos(way-who.heading)),solids,yard });

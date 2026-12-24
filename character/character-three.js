@@ -5,7 +5,10 @@ import { readCharacter, updateCharacter } from './character.js';
 import { buildHuman } from './human-model.js';
 import { motionFrame, advanceMotion, glider } from './cadence.js';
 import { bodyFit } from './human-body.js';
+import { elderly } from './posture.js';
 
+// How many times as many steps as others: whoever sneaks takes short ones, and the old shuffle (motion captures 139_31 and 137_33, see recorded-sneak.js).
+const quickness = (age,sneak = 0) => 1+0.27*sneak+0.5*elderly(age)*(1-sneak);
 // Every slider as one flat list in slider units, so a glide can ease them all together.
 const flatten = value => {
   const flat = { height:value.height };
@@ -27,7 +30,7 @@ export function* growCharacter(initial = {},{ shadows = false } = {}) {
   const part = (name,scale = 1) => Object.fromEntries(Object.entries(shown.now)
     .filter(([key])=>key.startsWith(name+'.')).map(([key,v])=>[key.slice(name.length+1),v*scale]));
   function applyFrame(target) {
-    target.pose(frame.phase,frame.speed,frame.fatigue,frame.seconds,frame.moisture,frame.smile,frame.focus,frame.act,frame.heed,frame.jaw);
+    target.pose(frame.phase,frame.speed,frame.fatigue,frame.seconds,frame.moisture,frame.smile,frame.focus,frame.act,frame.heed,frame.jaw,frame.heading,frame.quick,frame.sneak);
   }
   function* build(next) {
     const look = { ...next,face:{ ...next.face,...part('face') },complexion:part('complexion'),fit:part('fit',0.01),
@@ -65,7 +68,7 @@ export function* growCharacter(initial = {},{ shadows = false } = {}) {
   function advance(delta,options) {
     checkOpen();
     if (shown.moving) reshape(shown.step(delta));
-    frame = advanceMotion(frame,delta,options);
+    frame = advanceMotion(frame,delta,{ ...options,quick:quickness(value.face.age,options?.sneak) });
     applyFrame(model);
   }
   // `glide` eases the sliders there over the next calls to advance.

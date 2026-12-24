@@ -1,6 +1,7 @@
 // Rain and snow in a box that goes along with the camera. Every drop keeps its place in the world, so one walks through them.
 import * as THREE from 'three';
 import { ENTRY, HALF, BACK, HOME } from './stair-plan.js';
+import { ROOM } from './shop-plan.js';
 
 const R = 20, H = 16, N = 20000, wrap = (v,size) => v-size*Math.floor(v/size);
 // Use the final world position, including wind and wrapping, for every outdoor particle.
@@ -10,7 +11,8 @@ export const SHELTER = `
     bool inside = abs(q.x)<${HALF+0.15} && q.z<=0.1 && q.z>=-${BACK+0.1};
     bool porch = abs(q.x)<1.5 && q.z<=1.75 && q.z>=0.0 && p.y<3.45;
     bool home = p.x>${HOME.left-0.3} && p.x<${HOME.right+0.3} && p.z<${HOME.near.toFixed(1)} && p.z>${HOME.far-0.3};
-    return inside || porch || home;
+    bool shop = p.x>${ROOM.left} && p.x<${ROOM.right} && p.z>${ROOM.far} && p.z<${ROOM.near.toFixed(1)} && p.y<4.0;
+    return inside || porch || home || shop;
   }`;
 const PLACE = SHELTER+`
   uniform vec3 around, gone; varying float vSeen;

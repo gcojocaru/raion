@@ -20,7 +20,7 @@ export function soundName(file) {
 export function checkPlaces(data) {
   need(list(data?.people) && list(data.props) && list(data.flags ?? []),'needs people, props and flags');
   need(data.lore===undefined || text(data.lore),'the lore is a text'); voiceOf('the player',data.voice);
-  const { flags = [] } = data, known = id => id===undefined || flags.some(f=>f.id===id), condition = c => c===undefined || (text(c) && known(c.replace(/^!/,'')));
+  const { flags = [] } = data, known = id => id===undefined || flags.some(f=>f.id===id), condition = c => c===undefined || (text(c) && c.split(/[|&]/).every(one=>known(one.replace(/^!/,''))));
   for (const [kind,items] of [['person',data.people],['prop',data.props],['flag',flags]]) {
     need(items.every(i=>text(i?.id) && i.id) && new Set(items.map(i=>i.id)).size===items.length,`every ${kind} needs its own id`);
     if (kind==='flag') {
@@ -37,7 +37,7 @@ export function checkPlaces(data) {
     need(condition(when) && (act===undefined || text(act) && Object.hasOwn(ACTS,act)) && text(name) && (notes===undefined || text(notes)) && look && typeof look==='object',`person ${id} needs a name, a look, something to do and flags that exist`);
     need(walk===undefined || !low(act) && list(walk) && walk.length>0 && walk.every(s=>[s?.x,s?.z,s?.turn,s?.wait ?? 0].every(Number.isFinite)),`person ${id} needs x, z and turn for every stop of their walk, and stands`);
     need(way===undefined || !low(act) && list(way) && way.length>0 && way.every(s=>[s?.x,s?.z].every(Number.isFinite)),`person ${id} needs x and z for every point of their way, and stands`);
-    need(list(talk) && talk.every(l=>text(l?.id) && text(l.says) && sound(l.sound) && tone(l.tone) && condition(l.if) && (l.next===undefined || talk.some(o=>o.id===l.next)) && list(l.replies) && l.replies.every(r=>text(r?.says) && sound(r.sound) && tone(r.tone) && known(r.set) && condition(r.if) && (r.to===undefined || talk.some(o=>o.id===r.to)))),`person ${id} says something broken`);
+    need(list(talk) && talk.every(l=>text(l?.id) && text(l.says) && sound(l.sound) && tone(l.tone) && condition(l.if) && [l.next,l.to].every(id=>id===undefined || talk.some(o=>o.id===id)) && (l.by===undefined || data.people.some(p=>p.name===l.by)) && list(l.replies) && l.replies.every(r=>text(r?.says) && sound(r.sound) && tone(r.tone) && known(r.set) && condition(r.if) && (r.to===undefined || talk.some(o=>o.id===r.to)))),`person ${id} says something broken`);
   }
   return data;
 }

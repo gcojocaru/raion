@@ -1,5 +1,6 @@
 // Entrance 3 on the north block. Local z is zero on the facade, negative inside.
 import { STAIRS } from './power.js';
+import { inShop, ROOM } from './shop-plan.js';
 
 export const ENTRY = { x:7.5,z:-24,line:STAIRS+2 };
 export const BASE = 0.9, HALF = 2.25, BACK = 9.65, JAMB = 0.78;
@@ -18,6 +19,7 @@ const smooth = v => { const t = Math.max(0,Math.min(1,v)); return t*t*(3-2*t); }
 // At the same x,z several treads overlap. Follow the one nearest the last footfall.
 export function stairAt(x,z,previous = BASE) {
   if (x>=HOME.left && x<=HOME.right && z>=HOME.far && z<=HOME.near) return { height:HOME.height,inside:true,home:true,cover:1,close:1 };
+  if (inShop({ x,z })) return { height:ROOM.height,inside:true,shop:true,cover:1,close:1 };
   const side = Math.abs(x-ENTRY.x), out = z-ENTRY.z;
   const inside = side<HALF && out<=0 && out>=-BACK;
   const porch = side<1.12 && out>0 && out<PORCH.start+PORCH.run/2;

@@ -384,7 +384,7 @@ export function shadeEye(material) {
       diffuseColor *= texture2D(map,eyeUV);
       // The iris is darker than its paint, with a soft dark ring, and the white is never quite white.
       float inIris = 1.0-smoothstep(5.0,6.1,radius);
-      diffuseColor.rgb = mix(diffuseColor.rgb*vec3(0.88,0.84,0.79),mix(vec3(dot(diffuseColor.rgb,vec3(0.3,0.59,0.11))),diffuseColor.rgb,0.72)*0.62,inIris);
+      diffuseColor.rgb = mix(diffuseColor.rgb*vec3(0.88,0.84,0.79),mix(vec3(dot(diffuseColor.rgb,vec3(0.3,0.59,0.11))),diffuseColor.rgb,1.12)*0.95,inIris);
       diffuseColor.rgb *= 1.0-0.4*exp(-pow((radius-5.5)/0.75,2.0));
       // The pink fold in the inner corner curves around the white of
       // the eye. Its width stays fixed when the lids close.
@@ -393,6 +393,11 @@ export function shadeEye(material) {
       float duct = 1.0-smoothstep(0.074,0.112,fold);
       diffuseColor.rgb *= mix(vec3(1.0),vec3(1.55,0.65,0.56),duct);
       diffuseColor.rgb *= 0.72+0.28*smoothstep(0.0,0.021,abs(fold-0.08));
+    `).replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
+      // The brow, the lashes and whoever stands in front hide most of the sky, or it would paint every iris blue.
+      #if defined(RE_IndirectSpecular)
+        radiance *= 0.2;
+      #endif
     `).replace('#include <opaque_fragment>',`
       // A faint sky reflection rolls over the wet cornea as the head
       // turns. The lash strip occupies a separate swatch above the eye.
@@ -404,7 +409,7 @@ export function shadeEye(material) {
         float rim = 1.0-smoothstep(0.0,0.031,abs(vLid.y-0.043));
         float film = rim * smoothstep(0.025,0.16,vLid.x) * (1.0-smoothstep(0.76,0.97,vLid.x));
         outgoingLight += hemisphereLights[0].skyColor *
-          ((0.004+0.022*sky)*wet + (0.026+0.088*sky)*film);
+          ((0.003+0.007*sky)*wet + (0.018+0.05*sky)*film);
       #endif
       // Broaden the directional reflection to represent a finite
       // light source. Keep the highlight off the lashes and eye corners.

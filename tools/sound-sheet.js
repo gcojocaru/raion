@@ -40,7 +40,7 @@ export function createSounds({ places,change,pick,write,close,redraw }) {
     const name = await reply.text(); if (!files.includes(name)) files.push(name); return name;
   }
   function give(text,name) { takes.delete(text.of); change(null,()=>{ if (name) text.of.sound = name; else delete text.of.sound; }); redraw(); }
-  const nameOf = ({ person,of,m }) => `${m===undefined ? person.name : 'player'} ${of.says.slice(0,40)}`;
+  const nameOf = ({ person,of,m }) => `${m===undefined ? of.by ?? person.name : 'player'} ${of.says.slice(0,40)}`;
   // A file for one text is named after who says what, as downloads are often called anything.
   async function attach(text,file,tell) {
     tell('Adding…');
@@ -49,6 +49,7 @@ export function createSounds({ places,change,pick,write,close,redraw }) {
   }
   const setTake = (of,take) => { takes.set(of,take); showTake.get(of)?.(); };
   async function ask({ person,of,m }) {
+    if (m===undefined && of.by) person = places.people.find(p=>p.name===of.by);
     const voice = m===undefined ? person.voice : places.voice;
     if (!of.says.trim()) throw new Error('there is nothing to say yet');
     if (!voice) throw new Error(`give ${m===undefined ? person.name : 'the player'} a voice first, on the Sounds page`);

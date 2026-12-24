@@ -201,7 +201,7 @@ export function createEditor({ canvas,camera,places,folk,cast,part,props,solids,
   function removeFlag(id) {
     change(null,()=>{
       places.flags = places.flags.filter(f=>f.id!==id); for (const f of places.flags) if (f.takes===id) delete f.takes;
-      for (const o of places.people.flatMap(p=>[p,...(p.talk ?? []).flatMap(line=>[line,...line.replies])])) { if (o.set===id) delete o.set; if (o.if?.replace('!','')===id) delete o.if; }
+      for (const o of places.people.flatMap(p=>[p,...(p.talk ?? []).flatMap(line=>[line,...line.replies])])) { if (o.set===id) delete o.set; if (o.if?.split(/[|&]/).some(one=>one.replace('!','')===id)) delete o.if; }
     });
     drawFlags(); drawDetail();
   }
@@ -254,7 +254,7 @@ export function createEditor({ canvas,camera,places,folk,cast,part,props,solids,
       says.oninput = () => { change('says'+line.id,()=>{ line.says = says.value; }); for (const o of box.querySelectorAll('option')) if (o.value===line.id) o.textContent = (o.dataset.lead ?? '')+caption(line); };
       return el('div',{ className:'line' },
         el('h3',{ textContent:n ? `Line ${n+1}` : 'Line 1, the start' },button('Delete',()=>redraw(()=>{
-          person.talk = lines.filter(l=>l!==line); for (const l of person.talk) { if (l.next===line.id) delete l.next; for (const r of l.replies) if (r.to===line.id) delete r.to; } delete person.talk[0]?.if; if (!person.talk.length) delete person.talk;
+          person.talk = lines.filter(l=>l!==line); for (const l of person.talk) { for (const way of ['next','to']) if (l[way]===line.id) delete l[way]; for (const r of l.replies) if (r.to===line.id) delete r.to; } delete person.talk[0]?.if; if (!person.talk.length) delete person.talk;
         }),{ ariaLabel:`Delete line ${n+1}` })),says,sounds.control({ person,of:line,n }),
         ...(n ? [flagSelect(line,'if','Reached only through replies',{ 'Opens the talk if: ':'','Opens the talk unless: ':'!' },`When line ${n+1} opens the talk`)] : []),
         nextSelect(line,n),

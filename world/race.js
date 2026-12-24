@@ -8,7 +8,7 @@ import { RUNNERS, RIVAL, FROM, DOOR, SILL, THROW, sill, far, onward, atDoorstep 
 const BOLT = 2.5, NOTICE = 0.7, TOP = 6.5, UP = new THREE.Vector3(0,1,0);
 
 // A shopping bag of oilcloth, with two handles.
-function bag() {
+export function bag() {
   const cloth = new THREE.MeshStandardMaterial({ color:'#6b2f2a',roughness:0.55 }), strap = new THREE.MeshStandardMaterial({ color:'#2a2320',roughness:0.7 }), g = new THREE.Group();
   g.add(new THREE.Mesh(new THREE.BoxGeometry(0.36,0.3,0.13).translate(0,-0.27,0),cloth));
   for (const z of [-0.05,0.05]) g.add(new THREE.Mesh(new THREE.TorusGeometry(0.1,0.009,6,18,Math.PI).translate(0,-0.12,z),strap));
