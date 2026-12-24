@@ -539,7 +539,7 @@ function lightLamps(delta,stairs,spot) {
   const out = flow.power.value[STREET]<=0; if (out!==dark) { dark = out; if (evening) { sound.crowd(!out); if (out) find(BLACKOUT); else say(BLACKOUT.back); } }
   const near = district.lamps.map(p=>({ p,d:Math.hypot(p[0]-spot.x,p[2]-spot.z) })).sort((x,y)=>x.d-y.d), weigh = rankFade(near.map(n=>n.d),bulbs.length);
   bulbs.forEach((bulb,i)=>{ bulb.position.set(...near[i].p); bulb.intensity = (stairs.home ? 0 : 34)*flow.dusk.value*weigh[i]*lit(near[i].p[3])*(near[i].p[1]<4 ? 0.35 : 1); });
-  if (stairs.shop) [[[BULB[0],BULB[1]-0.45,BULB[2]],18,'#ffc486'],...DAYLIGHT.map(at=>[at,7,'#b4cadb'])].forEach(([at,much,tone],i)=>{ bulbs[i].position.set(...at); bulbs[i].intensity = much; bulbs[i].color.set(tone); }); else for (const bulb of bulbs) bulb.color.set('#ffb468');
+  if (stairs.shop) [[[BULB[0],BULB[1]-0.45,BULB[2]],14,'#ffc486'],...DAYLIGHT.map(at=>[at,5,'#b4cadb'])].forEach(([at,much,tone],i)=>{ bulbs[i].position.set(...at); bulbs[i].intensity = much; bulbs[i].color.set(tone); }); else for (const bulb of bulbs) bulb.color.set('#ffb468');
   district.lamp.intensity = 4.2*lit(ENTRY.line);
   portrait.position.set(walker.x-1.5,stairs.height+2.1,walker.z+1.9); portrait.intensity = mode==='build' || mode==='start' ? 0 : (stairs.home ? 10 : 4.2)*flow.dusk.value*(1-k);
   // While walking, the light of a lamp somewhere to the left draws an edge around the hero.
