@@ -20,7 +20,9 @@ export const CHAPTERS = [
     thinks:{ wake:'Cinci dimineața. Sună cineva. Ori s-a întîmplat ceva, ori îi tanti Liuba.',queue:'Îi cinci dimineața, plouă, magazinu’ îi închis, și tăt raionu’ stă la ușă. Undeva trebuie să aibă și un capăt.',
       in_line:'Al nouășpelea. Zahăru’ se termină la al patrulea. Am la ce mă gîndi pînă la opt.',eight:'Zece. Și eu îs al nouășpelea. Va să zică, n-am să intru cum am stat.',
       inside:'Înăuntru-i mai frig ca afară. De piramida ceea de varză de mare nu s-a atins nimeni, niciodată.',shelf:'Stă pe poliță. Amu am și eu ceva pe poliță.',
-      carpet:'Covoru’ a nimerit drept pe urma celui vechi. Cine a stat aici nu știu, da’ măsura mi-a lăsat-o.',home:'Un lucru nou în casă. Amu parcă nu mai sună a gol.' },
+      carpet:'Covoru’ a nimerit drept pe urma celui vechi. Cine a stat aici nu știu, da’ măsura mi-a lăsat-o.',runner:'Doi metri de dorojcă. Amu am coridor, nu numai loc de trecut.',cloth:'Cleioncă nouă. Amu masa așteaptă musafiri, nu numai eu.',
+      thermos:'Termosu’ la geam. Să vadă și vecinii că la mine îi cald.',blanket:'Tigru’ stă pe divan. Eu stau unde mă lasă.',glasses:'Două pahare. Unu-i al meu. Celălalt așteaptă.',
+      home:'Un lucru nou în casă. Amu parcă nu mai sună a gol.' },
     end:'Sfîrșitul capitolului al doilea',sums:'Marfă a fost pentru zece. Au stat nouășpe.',letter:[
     { says:'Dragă mamă. Îs bine. Mă trezesc devreme, ca la noi.' },
     { says:'Dimineața ieșim tăți la aer.' },
