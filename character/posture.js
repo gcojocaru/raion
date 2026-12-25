@@ -28,12 +28,14 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
   // The old stoop, and hold their head up again to see.
   const stoop = age*(1-gait.run)*(low ? 0.3 : 1); for (const name of ['left','right']) gait[name].shoulderY += 0.012*stoop;
   // Whoever waits shifts their weight as recorded, over feet that stay where they are (`feet`, see tread.js).
-  const waits = act && !(low && low.part===undefined) && act.beat===undefined && act.swing===undefined ? still*up : 0, wait = key => waits*waited(key,seconds);
+  const { steps } = play, dances = steps ? steps.on*still : 0, waits = act && !(low && low.part===undefined) && act.beat===undefined && act.swing===undefined ? still*up-dances : 0, wait = key => waits*waited(key,seconds);
   if (low?.still) {
     // On the way down to a bench and up again the feet stay on the ground where they are, and the hips go away from over them.
     const at = Object.fromEntries(Object.entries(feet ?? homes(seconds)).map(([side,[x,z,yaw,lift = 0]])=>{ const shut = skirt ? low.sink : 0; return [side,[x*(1-0.25*shut),z-low.moved/scale,yaw*(1-shut),lift]]; })), stands = wait('drop');
     standOn(gait,{ ...Object.fromEntries(['sway','ahead','pelvis','tilt'].map(key=>[key,wait(key)])),drop:stands+(0.984-low.seat/scale-stands)*low.sink },at,hips,still); gait.sat = low.sink; gait.right.over = low.over;
   } else if (waits) standOn(gait,Object.fromEntries(['sway','ahead','drop','pelvis','tilt'].map(key=>[key,waited(key,seconds)])),feet ?? homes(seconds),hips,waits);
+  // And whoever dances puts them down as recorded.
+  if (steps) standOn(gait,steps,steps,hips,dances);
   if (low && !low.still) foldLegs(gait,low.hip ?? low.seat/scale,low.foot,skirt ? -0.1 : low.open,low);
   const [toward,mind,raise = 0] = heed ?? [0,0], care = mind*(1-play.busy);
   const idle = idlePose(seconds,speed);
@@ -42,8 +44,8 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
     gait,look:[play.yaw+(toward-play.yaw)*care,play.pitch+(raise-play.pitch)*care+0.1*stoop+walk*(recorded('nod',phase)-0.03)+0.12*creep],blink:idle.blink,effort:breath.expression*gait.run,lift:idle.breath+breath.lift,
     sweat:moisture ?? 0.4*gait.run*blend,
     lean:play.lean-0.13*stoop+0.008*idle.breath-1.5*(1-run)*blend*(0.062+0.019*speed+0.12*worn)+walk*(recorded('lean',phase)-0.045-0.1*age)+creep*recordedSneak('lean',phase)+run*(recordedRun('lean',phase)-0.12*worn)+wait('lean'),
-    turn:(play.turn ?? 0)-0.072*up*(still-waits)+wait('turn')+walk*recorded('turn',phase)+creep*recordedSneak('turn',phase)+run*recordedRun('turn',phase),
-    roll:walk*recorded('roll',phase)+creep*recordedSneak('roll',phase)+run*(recordedRun('roll',phase)+0.04*worn*Math.sin(TAU*phase))+0.033*up*(still-waits)+wait('roll')+(play.roll ?? 0),
+    turn:(play.turn ?? 0)-0.072*up*(still-waits-dances)+wait('turn')+walk*recorded('turn',phase)+creep*recordedSneak('turn',phase)+run*recordedRun('turn',phase),
+    roll:walk*recorded('roll',phase)+creep*recordedSneak('roll',phase)+run*(recordedRun('roll',phase)+0.04*worn*Math.sin(TAU*phase))+0.033*up*(still-waits-dances)+wait('roll')+(play.roll ?? 0),
     // Brow tension follows sustained effort while the jaw follows each breath.
     tension:focus ?? gait.run*blend*Math.min(1,0.22+0.72*gait.sprint+0.38*worn)*(1-0.65*smile),
     gaze:speed===0 ? seconds : 0,tail:blend*(0.42+0.26*Math.sin(2*TAU*phase)),
