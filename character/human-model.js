@@ -140,6 +140,20 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
       frame(knee,knee.clone().sub(hip),lateral),frame(knee,ankle.clone().sub(knee),lateral)].map(m=>m.invert());
     return { side,tag,chain,digits,leg,flat,toes,ball:toeJoint.sub(joints[2]),fur };
   });
+  // What hangs around a leg goes along with it, but its hem stays level: it leans instead of turning. Only a thigh that is lifted high, as on
+  // a chair, takes the cloth with it. One such bone for each leg, after those of the body.
+  for (const limb of limbs) {
+    const { tag,leg } = limb, i = pack.bones.length+(tag==='.L' ? 0 : 1), thigh = pack.bones.indexOf('thigh'+tag), s = tag==='.L' ? 'l-' : 'r-';
+    const bone = new THREE.Bone(), lean = new THREE.Matrix4(), down = vec(J[s+'knee']).sub(vec(J[s+'upper-leg'])), rest = [down.x/-down.y,down.z/-down.y], top = J[s+'upper-leg'][1];
+    bone.matrixAutoUpdate = false; figure.add(bone); bones[i] = bone; inverses[i] = new THREE.Matrix4();
+    limb.drape = (hip,knee) => {
+      const long = hip.distanceTo(knee), below = (hip.y-knee.y)/long, steep = Math.max(0.4,below), turned = 1-THREE.MathUtils.smoothstep(below,0.45,0.85);
+      const x = (knee.x-hip.x)/long/steep-rest[0], z = (knee.z-hip.z)/long/steep-rest[1], deep = 1/steep, from = J[s+'upper-leg'][2]; // a leg at a slant is deeper from front to back
+      leg[0].updateMatrix(); bone.matrix.multiplyMatrices(leg[0].matrix,inverses[thigh]);
+      lean.set(1,-x,0,hip.x-(tag==='.L' ? -hipX : hipX)+x*top, 0,1,0,hip.y-top, 0,-z,deep,hip.z-deep*from+z*top, 0,0,0,1);
+      bone.matrix.elements.forEach((v,k,all)=>{ all[k] = lean.elements[k]+(v-lean.elements[k])*turned; }); bone.matrixWorldNeedsUpdate = true;
+    };
+  }
   const skeleton = new THREE.Skeleton(bones,inverses);
 
   function mesh(parent,geometry,material,x = 0,y = 0,z = 0) {
@@ -300,7 +314,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     way.subVectors(ankle,hip); const long = Math.min(way.length(),2*SHANK-0.001); way.normalize(); knee.sub(hip); knee.addScaledVector(way,-knee.dot(way)).setLength(Math.sqrt(SHANK**2-long**2/4)).add(hip).addScaledVector(way,long/2); ankle.copy(hip).addScaledVector(way,long);
     across.lerp(plane.subVectors(ankle,knee).cross(way.subVectors(knee,hip)).normalize(),part).normalize();
   }
-  function poseLimb({ side,chain,digits,leg,flat,toes,ball,shoe,shade },step,{ blend,sprint,sway,run,slack,pelvis,wide }) {
+  function poseLimb({ side,chain,digits,leg,drape,flat,toes,ball,shoe,shade },step,{ blend,sprint,sway,run,slack,pelvis,wide }) {
     const { y,z,hipY,hipZ,kneeY,kneeZ,pitch,swing,lift,curl = 0,open = 0 } = bare ? barefoot(step,ball) : step, x = side*hipX;
     // Walkers put their feet nearly in line.
     const inline = x*(1-blend*(0.55-0.36*lift)-0.25*slack), footX = inline+(side*wide[0]-inline)*wide[1];
@@ -312,7 +326,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     // Whoever waits has each foot somewhere else.
     if (step.foot) { const { foot } = step, { part } = foot; ankle.x += (foot.x-ankle.x)*part; knee.x += (foot.knee-knee.x)*part; hip.x += (sway+side*hipX*Math.cos(pelvis)-hip.x)*part; yaw += (foot.yaw-yaw)*part; }
     const { over } = step; if (over) layOver(over,sway,hipY,hipZ,across);
-    aim(leg[0],hip,knee,across); aim(leg[1],knee,ankle,across);
+    aim(leg[0],hip,knee,across); aim(leg[1],knee,ankle,across); drape(hip,knee);
     if (shade) {
       shade.position.set(ankle.x*size,0.012,(ankle.z-0.055)*size);
       shade.material.opacity = (bare ? 0.8 : 1)*(1-THREE.MathUtils.smoothstep(ankle.y-ANKLE,0,0.16));

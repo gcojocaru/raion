@@ -267,12 +267,16 @@ const FAT = {
     neck:0.012,upper:[[0,0.014],[0.4,0.022],[1,0.013]],fore:[[0,0.013],[0.3,0.012],[1,0.002]],thigh:[[0,0.036],[0.3,0.036],[0.7,0.02],[1,0.01]],shin:[[0,0.01],[0.3,0.015],[0.7,0.008],[1,0.003]] }
 };
 // The same around the trunk for cloth that is not held: from where the body stands out furthest it hangs down, and falls back in by `slack` metres for each metre. `APART`: how much further out the legs stand.
+// Straight from knot to knot, because `at` stands still at every one of them, and that would be a ripple.
+const line = (knots,t) => { let k = 1; while (k<knots.length-1 && knots[k][0]<=t) k++; const [a,u] = knots[k-1], [b,v] = knots[k]; return u+(v-u)*Math.min(1,Math.max(0,(t-a)/(b-a))); };
 const APART = 0.012, LOW = -0.45, HIGH = 0.5, STEP = 0.01, hung = {};
-function around(sex,slack) {
-  return hung[sex+slack] ??= ['front','side','back'].map(way=>{
+// What a waistband holds hangs only from there, at the height `from`.
+function around(sex,slack,from = HIGH) {
+  return hung[sex+slack+from] ??= ['front','side','back'].map(way=>{
     // Lower down it still has to go around the thighs.
-    const knots = FAT[sex][way], legs = FAT[sex].thigh[1][1]+(way==='side' ? APART : 0), rows = Math.round((HIGH-LOW)/STEP)+1, out = new Float32Array(rows); let far = 0;
-    for (let j=rows-1;j>=0;j--) { const y = LOW+j*STEP; out[j] = far = Math.max(far-slack*STEP,at(knots,y),slack<1 && y<0.08 ? legs*smooth(-y,-0.08,0) : 0); }
+    const legs = FAT[sex].thigh[1][1]+(way==='side' ? APART : 0), rows = Math.round((HIGH-LOW)/STEP)+1; let out = new Float32Array(rows), far = 0;
+    for (let j=rows-1;j>=0;j--) { const y = LOW+j*STEP; out[j] = far = Math.max(y+STEP>from ? 0 : far-slack*STEP,line(FAT[sex][way],y),slack<1 && y<0.08 ? legs*smooth(-y,-0.08,0) : 0); }
+    for (let pass=0;pass<14;pass++) out = out.map((v,j)=>0.5*v+0.25*(out[Math.max(0,j-1)]+out[Math.min(rows-1,j+1)]));
     return y=>{ const t = Math.min(rows-1.001,Math.max(0,(y-LOW)/STEP)), j = Math.floor(t); return out[j]+(out[j+1]-out[j])*(t-j); };
   });
 }
@@ -291,8 +295,8 @@ export function shapeJoints(joints,fit) {
 // Move the surface of the reference body, or a garment on the same vertices, to the
 // chosen proportions. Each limb widens about its own bone and the skin weights blend
 // the parts, so joints stay where shapeJoints puts them. Skin and whatever is tight has no `slack`. Loose cloth does (`around`), and is one
-// tube over the hips. Trousers hang down from the `thigh` and do not show where the calf begins.
-export function shapeSurface(source,{ sex,joints:J,parts,normal,relief,slack,thigh:straight },fit,out = new Float32Array(source.length)) {
+// tube over the hips. Trousers hang down from the `thigh` and do not show where the calf begins, nor does whatever is `sleeved` show the elbow.
+export function shapeSurface(source,{ sex,joints:J,parts,normal,relief,slack,from,thigh:straight,sleeved },fit,out = new Float32Array(source.length)) {
   out.set(source); const shift = shifts(J,fit), n = PARTS.length;
   if (Object.values(fit).every(v=>v===0)) return out;
   const limb = (from,to) => {
@@ -301,7 +305,7 @@ export function shapeSurface(source,{ sex,joints:J,parts,normal,relief,slack,thi
   };
   const sides = ['l-','r-'].map(s=>({ upper:limb(s+'shoulder',s+'elbow'),fore:limb(s+'elbow',s+'hand'),
     thigh:limb(s+'upper-leg',s+'knee'),shin:limb(s+'knee',s+'ankle') }));
-  const reach = Math.abs(J['r-shoulder'][0]), loose = slack!==undefined, fat = fit.weight, on = FAT[sex], [front,flank,back] = around(sex,slack ?? 99);
+  const reach = Math.abs(J['r-shoulder'][0]), loose = slack!==undefined, fat = fit.weight, on = FAT[sex], [front,flank,back] = around(sex,slack ?? 99,from);
   const seats = loose ? Math.max(fit.hips,fit.hips+0.5*fit.thighs) : fit.hips, throat = 0.5*(0.5*fit.chest+0.3*fit.shoulders), calves = straight ? Math.max(fit.calves,0.7*fit.thighs) : fit.calves;
   for (let i=0;i<out.length;i+=3) {
     const x = source[i], y = source[i+1], z = source[i+2], side = x<0 ? -1 : 1, own = n*i/3;
@@ -330,10 +334,10 @@ export function shapeSurface(source,{ sex,joints:J,parts,normal,relief,slack,thi
       const u = px-along*d[0], v = py-along*d[1], w = pz-along*d[2], k = weight*(grow(t)+(fat ? fat*lay(t)/Math.max(0.02,Math.sqrt(u*u+v*v+w*w)) : 0));
       dx += k*u; dy += k*v; dz += k*w;
     };
-    widen(upper,chain.upper,t=>fit.arms*(0.35+0.65*smooth(t,-0.1,0.35))*(1-0.5*smooth(t,0.75,1)),t=>at(on.upper,t));
-    widen(fore,chain.fore,t=>fit.arms*(0.5+0.4*smooth(t,0,0.2))*(1-smooth(t,0.45,0.95)),t=>at(on.fore,t));
-    widen(thigh,chain.thigh,t=>fit.thighs*(1-(straight ? 0.3 : 0.8)*smooth(t,0.6,1)),t=>straight ? Math.max(0.6*on.thigh[1][1],at(on.thigh,t)) : at(on.thigh,t));
-    widen(shin,chain.shin,t=>straight ? 0.7*fit.thighs+(calves-0.7*fit.thighs)*smooth(t,0,0.2)-0.4*calves*smooth(t,0.5,1) : fit.calves*smooth(t,-0.05,0.2)*(1-smooth(t,0.5,0.95))+0.2*fit.thighs*(1-smooth(t,0,0.2)),t=>straight ? 0.6*on.thigh[1][1]*(1-0.4*smooth(t,0.2,1)) : at(on.shin,t));
+    widen(upper,chain.upper,t=>sleeved ? 0.75*fit.arms : fit.arms*(0.35+0.65*smooth(t,-0.1,0.35))*(1-0.5*smooth(t,0.75,1)),t=>line(on.upper,t));
+    widen(fore,chain.fore,t=>sleeved ? 0.75*fit.arms*(1-smooth(t,0.1,1)) : fit.arms*(0.5+0.4*smooth(t,0,0.2))*(1-smooth(t,0.45,0.95)),t=>line(on.fore,t));
+    widen(thigh,chain.thigh,t=>fit.thighs*(1-(straight ? 0.3 : 0.8)*smooth(t,0.6,1)),t=>straight ? Math.max(0.6*on.thigh[1][1],line(on.thigh,t)) : line(on.thigh,t));
+    widen(shin,chain.shin,t=>straight ? 0.7*fit.thighs+(calves-0.7*fit.thighs)*smooth(t,0,0.2)-0.4*calves*smooth(t,0.5,1) : fit.calves*smooth(t,-0.05,0.2)*(1-smooth(t,0.5,0.95))+0.2*fit.thighs*(1-smooth(t,0,0.2)),t=>straight ? 0.6*on.thigh[1][1]*(1-0.4*smooth(t,0.2,1)) : line(on.shin,t));
     // Deepen or soften the hollows between the muscles.
     const muscle = fit.definition*relief[i/3]*(1-head-hand-foot);
     out[i] += dx+muscle*normal[i]; out[i+1] += dy+muscle*normal[i+1]; out[i+2] += dz+muscle*normal[i+2];

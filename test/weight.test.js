@@ -40,3 +40,18 @@ test('the clothes of whoever is heavy hang outside of each other, and a coat goe
     const top = worn[layers.indexOf(jacket)]; for (let i=0;i<top.length;i+=3) if (jacket.cut[i/3]>0 && legs.cut[i/3]>0 && Math.abs(base.skin.position[i])<0.1 && base.skin.position[i+2]<-0.05) assert.ok(-top[i+2]>-trousers[i+2]-0.001);
   }
 });
+
+test('the hem of a coat stays level whether one stands or walks',async ()=>{
+  // Nothing here is drawn, so any canvas will do.
+  const ink = new Uint8ClampedArray(4*1024*1024), blank = new Proxy(function() {},{ get:(_,key)=>key===Symbol.toPrimitive ? ()=>0 : key==='data' ? ink : blank,apply:()=>blank,set:()=>true });
+  globalThis.document = { createElement:()=>({ getContext:()=>blank,style:{} }) }; globalThis.Path2D = class {}; globalThis.matchMedia ??= ()=>({ matches:false });
+  const { createCharacter } = await import('../character/character-three.js'), { Vector3 } = await import('three');
+  const who = createCharacter({ body:'male',build:'classic',shape:{ weight:75 },jacket:'coat',top:'shirt',bottom:'jeans' }), at = new Vector3();
+  let coat; who.root.traverse(o=>{ if (o.isSkinnedMesh && o.name==='skirt') coat = o; });
+  const { rest } = coat.geometry.attributes, low = Math.min(...rest.array.filter((_,i)=>i%3===1));
+  for (const pose of [{ speed:0,seconds:2 },{ speed:1.2,phase:0.1 },{ speed:1.2,phase:0.6 }]) {
+    who.pose(pose); who.root.updateMatrixWorld(true);
+    const hem = []; for (let i=0;i<rest.count;i++) if (rest.getY(i)<low+0.001) hem.push(coat.getVertexPosition(i,at).y);
+    assert.ok(hem.length>50 && Math.max(...hem)-Math.min(...hem)<0.02,`${JSON.stringify(pose)}: ${Math.max(...hem)-Math.min(...hem)}`);
+  }
+});
