@@ -18,7 +18,7 @@ export function buildClub(scene,hero,on) {
   const materials = makeMaterials(), disco = buildDisco(materials), place = buildRoadside(scene,materials,'disco'), { solids,step } = place, lamps = createShow(disco.inside,scene), deck = createDeck({ on }), crowd = createCrowd(scene,solids);
   scene.add(disco.root); solids.push(...disco.solids);
   const door = toWorld(0,0), post = toWorld(POSTS[0].x,POSTS[0].z), places = LAMPS.map(l=>{ const p = toWorld(l.at[0],l.at[2]); return { ...l,x:p.x,y:l.at[1],z:p.z,tone:new THREE.Color(l.colour) }; });
-  let deep = 0, heard = null, playing = false;
+  let deep = 0, heard = null, playing = false; const gone = new AbortController();
 
   const moves = { on:0,nth:-1,past:null,t:1,wants:false };
   function dance() { const again = moves.wants && moves.on>0.2; moves.past = again ? KNOWN[moves.nth%KNOWN.length] : null; moves.t = again ? 0 : 1; moves.nth++; moves.wants = true; }
@@ -51,7 +51,9 @@ export function buildClub(scene,hero,on) {
     stairs:(x,z) => { const cover = depth(x,z); return { height:floorAt(x,z).height,cover,close:0,floor:cover>0.2 }; },
     // How strong the colours of the picture are.
     get vivid() { return 0.15+0.85*deep; },get happy() { return 0.55*moves.on; },
-    async gather(pause) { await crowd.gather(crowd.first,pause); await crowd.gather(crowd.later,pause); },
+    gather:(pause,made) => crowd.gather([...crowd.first,...crowd.later],pause,made),fewer:crowd.fewer,scatter:crowd.scatter,
+    // For good: the music takes more than the hall.
+    close() { gone.abort(); deck.close(); },
     // The music plays only for those who are here. `sounds` is whether anything is to be heard, and in a game that stands still `delta` is 0.
     listen(sounds,runs) { if (deck.on!==sounds) deck.set(sounds); if (runs!==playing) { playing = runs; deck.pause(!runs); if (runs && sounds) deck.wake(); } },
     step(delta,camera,height,walker) {
@@ -61,7 +63,7 @@ export function buildClub(scene,hero,on) {
       disco.outside.visible = deep<0.985; disco.inside.visible = deep>0.01 || away<26; step.call(place,delta,camera);
     }
   };
-  document.addEventListener('visibilitychange',()=>{ if (playing) deck.pause(document.hidden); });
+  document.addEventListener('visibilitychange',()=>{ if (playing) deck.pause(document.hidden); },{ signal:gone.signal });
   // Not `Object.assign`, which would read `vivid` and `happy` once and for all.
   return Object.defineProperties(place,Object.getOwnPropertyDescriptors(own));
 }

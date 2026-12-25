@@ -125,7 +125,7 @@ function hall(ctx) { const long = 1.3, b = ctx.createBuffer(2,long*RATE,RATE); f
 
 // The deck: one song after another, and the beat it has come to. It runs on by the clock of the page while nobody has allowed any sound yet, so the hall never stands still.
 export function createDeck({ on = true,first = 0,songs = SONGS } = {}) {
-  let ctx = null, song = first, beat = 0, tape = null, far, volume, wanted = on, from = 0, count = 0; const records = new Map();
+  let ctx = null, song = first, beat = 0, tape = null, far, volume, wanted = on, from = 0, count = 0, closed = false; const records = new Map();
   // Only the song that runs and the next are kept, because each takes thirty megabytes.
   function record(i) { if (!records.has(i)) { const one = { ready:null }; records.set(i,one); one.coming = perform(songs[i]).then(r=>{ one.ready = r; return r; }); } return records.get(i); }
   const next = () => (song+1)%songs.length;
@@ -134,7 +134,7 @@ export function createDeck({ on = true,first = 0,songs = SONGS } = {}) {
     tape = new AudioBufferSourceNode(ctx,{ buffer:one.ready.record }); chain(tape,new GainNode(ctx,{ gain:one.ready.gain }),far); tape.start(0,0.05+offset);
   }
   function stop() { if (!tape) return; const old = tape; tape = null; old.stop(ctx.currentTime+0.02); }
-  function change(i) { stop(); song = i; beat = 0; count++; for (const k of [...records.keys()]) if (k!==song) records.delete(k); record(song).coming.then(()=>record(next())); play(); }
+  function change(i) { stop(); song = i; beat = 0; count++; for (const k of [...records.keys()]) if (k!==song) records.delete(k); record(song).coming.then(()=>closed || record(next())); play(); }
   return {
     get song() { return songs[song]; },get beat() { return beat; },get on() { return wanted; },
     // Counts the songs, so that others can tell when a new one has begun.
@@ -149,6 +149,8 @@ export function createDeck({ on = true,first = 0,songs = SONGS } = {}) {
     set(to) { wanted = to; if (to) this.wake(); },
     pause(away) { if (ctx) away ? ctx.suspend() : ctx.resume(); },
     another() { change(next()); },
+    // For whoever does not come back to this deck. A browser allows only a few of these contexts.
+    close() { closed = true; stop(); records.clear(); ctx?.close(); ctx = null; },
     // `depth` is 0 on the square and 1 in the hall (disco-plan.js), and `far` in metres is how far one is from the door. A wall lets through only the bass.
     step(delta,{ depth = 1,away = 0 } = {}) {
       const { bpm } = songs[song], long = beats(songs[song]);

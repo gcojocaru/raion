@@ -9,15 +9,15 @@ const OPENING = { name:'Al treilea garaj',says:'Se deschide ușa…',view:{ eye:
 
 // `game` is what main.js shares with the parts of a chapter.
 export function createBreakIn(game) {
-  const { story,sound,walker } = game;
+  const { story,sound,walker } = game; let seen = false; // Whether the hero has been inside: the card is for the first time.
   const open = () => game.chapter===CHAPTERS[2] && story.has('depot_go');
   const door = () => atGate(walker) && (inDepot(walker) ? LEAVE : open() && !game.gathering && ENTER);
   function visit(inside) {
-    const builds = inside && !game.depot, { name,says,view } = OPENING; sound.hinge();
+    const builds = inside && !seen, { name,says,view } = OPENING; sound.hinge(); seen ||= inside;
     game.through(builds ? [el('b',{ textContent:name }),el('span',{ textContent:says })] : '',async()=>{
       if (inside) await game.stockDepot(); if (game.mode!=='walk') return;
       const to = PASS[inside ? 'in' : 'out']; game.restage(); Object.assign(walker,to,{ height:stairAt(to.x,to.z).height,speed:0,slide:undefined }); game.face(to.heading,0.08);
-    },...(builds ? [2500,view,game.stockDepot()] : []));
+    },...(builds ? [2500,view,game.stockDepot] : []));
   }
   return { visit,door:{ where:['depot','yard'],find:door,act:what=>game.ready && visit(what===ENTER) } };
 }

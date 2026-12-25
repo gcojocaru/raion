@@ -1,4 +1,4 @@
-// The depot of chapter 3, a room of its own that is built when one first goes in: three garages in one, full of boxes, and no lamp. The garages as one sees them from the yard are in props.js, and what stands where in depot-plan.js.
+// The depot of chapter 3, a room of its own that is there only while one is in it (rooms.js): three garages in one, full of boxes, and no lamp. The garages as one sees them from the yard are in props.js, and what stands where in depot-plan.js.
 import * as THREE from 'three';
 import { Stock, surface } from './stock.js';
 import { crate, GARAGES } from './props.js';

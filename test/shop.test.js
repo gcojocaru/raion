@@ -57,12 +57,12 @@ test('the door opens for whoever comes to be served, and for good once the chapt
   assert.equal(at(38.3,20.1),false); assert.equal(at(38.3,20.1,'tin_lost').does,'intră în magazin'); assert.equal(at(38.3,20.1,...served),false);
   assert.equal(at(38.3,20.1,...served,'chapter_two').does,'intră în magazin'); assert.equal(at(35,20.1,...served,'chapter_two'),false); assert.equal(at(ARRIVE.door.x,ARRIVE.door.z,...served,'chapter_two').does,'ieși din magazin');
 });
-test('while the shop is being built there is a card with its front behind it, and later one goes straight in',async t=>{
+test('the first time there is a card with the front of the shop behind it while it is built, and later one goes straight in, although it is built anew',async t=>{
   t.after(()=>delete globalThis.document); globalThis.document = { createElement:()=>({ append() {} }) };
   const cards = [], game = { chapter:CHAPTERS[1],scene:new Scene(),folk:{ all:new Map() },walker:{ x:38.3,z:20.1,height:0 },story:{ has:id=>['tin','inside','served','sugar_got','chapter_two'].includes(id) },turns:new Set(),sound:{ hinge() {} },mode:'walk',ready:true,shop:null,stockShop:()=>'building',clear() {},restage() {},face() {},through:(...what)=>cards.push(what) };
   const { door } = createShopping(game), pass = async() => { door.act(door.find()); const [says,move,,view,work] = cards.pop(); await move(); return { says:[says].flat().map(e=>e.textContent ?? e),view,work }; };
-  const first = await pass(); assert.deepEqual(first.says,['Magazin nr. 14','Se deschide ușa…']); assert.equal(first.work,'building'); assert.ok([...first.view.eye,...first.view.aim,first.view.fov].every(Number.isFinite));
-  assert.ok(inShop(game.walker)); game.shop = {};
+  const first = await pass(); assert.deepEqual(first.says,['Magazin nr. 14','Se deschide ușa…']); assert.equal(first.work(),'building'); assert.ok([...first.view.eye,...first.view.aim,first.view.fov].every(Number.isFinite));
+  assert.ok(inShop(game.walker));
   for (const inside of [false,true]) { if (inside) game.walker.x = 38.3; const { says,view,work } = await pass(); assert.deepEqual([says,view,work],[[''],undefined,undefined]); assert.equal(inShop(game.walker),inside); }
 });
 test('Iurii is behind the counter when one comes back after the chapter, where one can talk to him',()=>{

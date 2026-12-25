@@ -46,12 +46,12 @@ test('the garage opens only in its own chapter and once the story says so, and l
   assert.ok(!at(PASS.out,3)); assert.ok(!at(PASS.out,3,'depot_plan')); assert.ok(!at(PASS.out,2,'depot_go')); assert.equal(at(PASS.out,3,'depot_go').does,'intră în garaj');
   assert.ok(!at({ x:doorAt(4),z:PASS.out.z },3,'depot_go')); assert.equal(at(PASS.in,3).does,'ieși din garaj'); assert.ok(!at({ x:BAYS[2],z:PASS.in.z },3));
 });
-test('while the depot is being built there is a card with the garages behind it, and later one goes straight in',async t=>{
+test('the first time there is a card with the garages behind it while the depot is built, and later one goes straight in, although it is built anew',async t=>{
   t.after(()=>delete globalThis.document); globalThis.document = { createElement:()=>({ append() {} }) };
   const cards = [], game = { chapter:CHAPTERS[2],walker:{ ...PASS.out,height:0 },story:{ has:id=>id==='depot_go' },sound:{ hinge() {} },mode:'walk',ready:true,depot:null,stockDepot:()=>'building',restage() {},face() {},through:(...what)=>cards.push(what) };
   const { door } = createBreakIn(game), pass = async() => { door.act(door.find()); const [says,move,,view,work] = cards.pop(); await move(); return { says,view,work }; };
-  const first = await pass(); assert.equal(first.says.length,2); assert.equal(first.work,'building'); assert.ok([...first.view.eye,...first.view.aim,first.view.fov].every(Number.isFinite)); assert.ok(inDepot(game.walker));
-  game.depot = {}; for (const inside of [false,true]) { const { says,view,work } = await pass(); assert.deepEqual([says,view,work],['',undefined,undefined]); assert.equal(inDepot(game.walker),inside); }
+  const first = await pass(); assert.equal(first.says.length,2); assert.equal(first.work(),'building'); assert.ok([...first.view.eye,...first.view.aim,first.view.fov].every(Number.isFinite)); assert.ok(inDepot(game.walker));
+  for (const inside of [false,true]) { const { says,view,work } = await pass(); assert.deepEqual([says,view,work],['',undefined,undefined]); assert.equal(inDepot(game.walker),inside); }
 });
 test('everybody of chapter 3 stands on free ground: the two on the stairs can be got past, and later wait beside the door',()=>{
   const cast = peopleOf(CHAPTERS[2],places.people), none = new Set(), by = (name,set) => posted(cast.find(p=>p.name===name),set), plan = new Set(['depot_plan']);
