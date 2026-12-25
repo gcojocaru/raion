@@ -2,6 +2,7 @@
 import { el, button } from './tools/dom.js';
 import { EGGS, count, tally } from './eggs.js';
 import { bought, low } from './world/goods.js';
+import { taken } from './world/search-plan.js';
 
 export const fresh = () => ({ seconds:0,metres:0,jogged:0,replies:0,lei:0,place:0,seen:0,talks:{},found:{} });
 // One chapter after another, by their places in the list: the figures of those finished are put away, and new ones begin. What was found counts for the whole game.
@@ -39,6 +40,20 @@ export function sugarReport({ place,seen },has) {
     ...(house.length ? [['Pentru casă',many(house.length,'Un lucru','lucruri'),'Tăte-s la locu’ lor.']] : []),
     ['Zgușonca',where,remark],['Zahăr',has('kilo') ? 'Două chile' : 'Un chil',has('kilo') ? 'Natașa nu mai vorbește cu tine.' : 'De la sumcă.']
   ],title:first && !seen ? 'Statuie' : first ? 'Primu’ cu picioare' : has('tin_sold') ? 'Comersant' : house.length>1 ? 'Gospodar' : things.length ? 'Om de rînd' : 'Om de varză' };
+}
+
+// The evening of the cassette.
+export function cassetteReport({ boxes = 0 },has) {
+  const ran = ['galoshes','galoshes_two','galoshes_many'].filter(has).length, bag = taken(has).length;
+  return { rows:[
+    ['Rap ori rock',...(has('rap') ? ['Rap','Jora a ascultat și el. Politicos.'] : ['Rock','Vadic zice că strigă tăți.'])],
+    ...(has('boys_said') ? [['Backstreet Boys','O întrebare','Noi n-am auzit-o.']] : []),
+    ['Cutii scuturate',many(boxes,'Una','cutii'),'Cutiile n-au zis nică.'],
+    ['Galoși',ran ? many(ran,'O cutie','cutii') : 'Nici unu’',ran ? 'Tăți stîngi.' : 'Jora-i oleacă dezamăgit.'],
+    ['Cliuciu’ de 13',...(has('key_home') ? ['Adus în aceeași zi','Bădia Vasile l-a arătat la tăt podiezdu’.'] : ['Încă la tine','Bădia Vasile se uită la ceas.'])],
+    ['Geanta',...(has('grabbed') ? ['La paznic','A ajutat și el.'] : bag ? [many(bag,'Un lucru','lucruri'),'Așteaptă bazaru’.'] : ['Goală','Jora atîta a și zis.'])],
+    ['Vadic','Opt fără două','A intrat. Și pe urmă a ieșit, cu tăt cu ușă.'],['Paznicu’','N-a văzut pe nimeni','S-a uitat bine.']
+  ],title:bag ? 'Om cu muzică și cu marfă' : 'Om cu muzică' };
 }
 
 // What the button to a chapter says.

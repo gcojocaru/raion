@@ -12,7 +12,7 @@ import { mixOf, thunderAt, footing, voiceGain, lips, picked, STATIONS } from '..
 import { pushOut, freeWay } from '../world/solid.js';
 import { moodOf, attend, express, plainly } from '../mood.js';
 import { perform, changing, low } from '../character/acts.js';
-import { stepWalker, steer, headFor, aside, chase, closeUp, trail, WALK, JOG } from '../walk.js';
+import { stepWalker, steer, headFor, aside, chase, closeUp, twoShot, ahead, trail, WALK, JOG } from '../walk.js';
 import { FIRST, stranger } from '../people.js';
 import places from '../world/places.js';
 
@@ -175,6 +175,18 @@ test('a talk is seen from the front, from where nobody and nothing is in the way
   const friend = { x:who.x+free.eye[0],z:who.z+free.eye[2],r:0.26 }, other = closeUp(who,0,[self,friend],1);
   assert.ok(Math.hypot(who.x+other.eye[0]-friend.x,who.z+other.eye[2]-friend.z)>0.4,'not inside a friend');
   assert.ok(who.z+closeUp(who,0,[{ x:2,z:-0.2,w:9,d:0.6,turn:0,tall:true }],1).eye[2]>0.1,'before the wall');
+});
+
+test('two who talk to each other are both in the picture, right of the middle, seen from where the hero is',()=>{
+  const width = 1.2, two = [{ x:9.2,z:-27 },{ x:9.2,z:-26 }];
+  for (const hero of [{ x:6.5,z:-29 },{ x:12,z:-24 }]) for (const [p,q] of [two,[...two].reverse()]) {
+    const { eye,target } = twoShot(p,q,hero,two.map(o=>({ ...o,r:0.26 })),width), mid = [9.2,-26.5], dir = [target[0]-eye[0],target[2]-eye[2]], d = Math.hypot(...dir); assert.ok(eye[0]*(hero.x-9.2)>0);
+    for (const o of two) { const dx = o.x-mid[0]-eye[0], dz = o.z-mid[1]-eye[2], ahead = (dx*dir[0]+dz*dir[1])/d, right = (dz*dir[0]-dx*dir[1])/d/ahead/width*2; assert.ok(right>-0.45 && right<0.95,`at ${right.toFixed(2)}`); }
+  }
+});
+
+test('whoever speaks to somebody beside them turns so far that the head can do the rest',()=>{
+  for (let i=0;i<=24;i++) { const at = { x:1,z:2 }, to = { x:1,z:3 }, a = i/24*Math.PI, f = ahead(at,to,{ x:1+3*Math.sin(a),z:2+3*Math.cos(a) }); assert.ok(Math.abs(Math.atan2(f.x-at.x,f.z-at.z))<0.9); }
 });
 
 test('lips open with a loud vowel, spread for i and stay round for u',()=>{

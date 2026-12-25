@@ -25,7 +25,7 @@ export function checkPlaces(data) {
     need(items.every(i=>text(i?.id) && i.id) && new Set(items.map(i=>i.id)).size===items.length,`every ${kind} needs its own id`);
     if (kind==='flag') {
       need(items.every(f=>text(f.name) && f.id[0]!=='!'),'every flag needs a name'); need(items.every(f=>f.chapter===undefined || Number.isInteger(f.chapter) && f.chapter>0),'the chapter of a flag is a number from 1');
-      for (const f of items) need((f.gives===undefined || text(f.gives) && f.gives) && known(f.takes) && (f.lei===undefined || Number.isInteger(f.lei)),`flag „${f.name}” gives a thing by its name, takes what a flag gave, or moves whole lei`);
+      for (const f of items) need((f.gives===undefined || text(f.gives) && f.gives) && known(f.takes) && [f.lei,f.worth,f.pays].every(n=>n===undefined || Number.isInteger(n)) && f.pays!==0,`flag „${f.name}” gives a thing by its name, takes what a flag gave, or moves whole lei`);
       for (const f of items) need((f.note===undefined || text(f.note)) && (f.quest===undefined || text(f.quest) && text(f.note)) && (f.ends===undefined || f.ends===true),`flag „${f.name}” needs a note for its errand`);
     }
     else for (const i of items) need([i.x,i.z,i.turn].every(Number.isFinite),`${kind} ${i.id} needs x, z and turn`);
@@ -37,7 +37,7 @@ export function checkPlaces(data) {
     need(condition(when) && (act===undefined || text(act) && Object.hasOwn(ACTS,act)) && text(name) && (notes===undefined || text(notes)) && look && typeof look==='object',`person ${id} needs a name, a look, something to do and flags that exist`);
     need(walk===undefined || !low(act) && list(walk) && walk.length>0 && walk.every(s=>[s?.x,s?.z,s?.turn,s?.wait ?? 0].every(Number.isFinite)),`person ${id} needs x, z and turn for every stop of their walk, and stands`);
     need(way===undefined || !low(act) && list(way) && way.length>0 && way.every(s=>[s?.x,s?.z].every(Number.isFinite)),`person ${id} needs x and z for every point of their way, and stands`);
-    need(list(talk) && talk.every(l=>text(l?.id) && text(l.says) && sound(l.sound) && tone(l.tone) && condition(l.if) && [l.next,l.to].every(id=>id===undefined || talk.some(o=>o.id===id)) && (l.once===undefined || l.once===true) && (l.by===undefined || data.people.some(p=>p.name===l.by)) && list(l.replies) && l.replies.every(r=>text(r?.says) && sound(r.sound) && tone(r.tone) && known(r.set) && condition(r.if) && (r.to===undefined || talk.some(o=>o.id===r.to)))),`person ${id} says something broken`);
+    need(list(talk) && talk.every(l=>text(l?.id) && text(l.says) && sound(l.sound) && tone(l.tone) && condition(l.if) && [l.next,l.to].every(id=>id===undefined || talk.some(o=>o.id===id)) && [l.once,l.pause].every(o=>o===undefined || o===true) && (l.by===undefined || data.people.some(p=>p.name===l.by)) && list(l.replies) && l.replies.every(r=>text(r?.says) && sound(r.sound) && tone(r.tone) && known(r.set) && condition(r.if) && (r.to===undefined || talk.some(o=>o.id===r.to)))),`person ${id} says something broken`);
   }
   return data;
 }
