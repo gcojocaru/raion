@@ -15,6 +15,7 @@ const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script 
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
 const { createCandles } = await import('../world/candles.js');
 const { block } = await import('../world/blocks.js');
+const { APRONS, HOUSES, TREES, CARS, LAMPS } = await import('../world/behind.js');
 const { YARD:yard } = await import('../world/district.js');
 const solids = [], doors = [], stock = { at() {},box() {},bar() {},add() {} };
 block({ solids,doors,stock },{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
@@ -248,4 +249,44 @@ test('from the stairs one sees the yard only by the door and the windows',()=>{
   assert.ok(behindWall(landing,at(-12,14))); assert.ok(!behindWall(window,at(2,20)));
   // Nobody is hidden on the stairs themselves, nor from a camera outside.
   assert.ok(!behindWall(landing,at(1,-8))); assert.ok(!behindWall(at(0,5),at(25,8)));
+});
+
+test('behind the block nothing stands in the wall of a house',()=>{
+  // How far inside a building, below 0 outside of it.
+  const within = ([x,z],b) => { const c = Math.cos(b.turn), n = Math.sin(b.turn), dx = x-b.x, dz = z-b.z; return Math.min(b.w/2-Math.abs(c*dx-n*dz),b.d/2-Math.abs(n*dx+c*dz)); };
+  const walls = [...APRONS,...HOUSES.map(([x,z,w,turn])=>({ x,z,w,d:7,turn }))];
+  for (const [kind,list,room] of [['tree',TREES,0.4],['car',CARS,1],['lamp',LAMPS,0.2]]) for (const at of list) for (const b of walls) assert.ok(within(at,b)<-room,`${kind} at ${at[0].toFixed(1)}, ${at[1].toFixed(1)} is in the building at ${b.x}, ${b.z}`);
+  for (const [i,a] of walls.entries()) for (const b of walls.slice(i+1)) assert.ok(within([a.x,a.z],b)<-3,`the buildings at ${a.x}, ${a.z} and ${b.x}, ${b.z}`);
+});
+
+test('a flight is one closed piece, rises as the walker does and is worn only where people step',async ()=>{
+  const { PARTS, WIDE } = await import('../world/stair-parts.js');
+  for (const [name,wide] of [['marchUp',WIDE.up],['marchBack',WIDE.back]]) {
+    const g = PARTS[name](), p = g.attributes.position, edges = new Map(); let volume = 0; assert.ok(!g.index && p.array.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite),name);
+    const key = i => [p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*1e4)).join();
+    for (let i=0;i<p.count;i+=3) {
+      const [a,b,c] = [i,i+1,i+2].map(k=>[p.getX(k),p.getY(k),p.getZ(k)]); volume += a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+      for (const [k,l] of [[i,i+1],[i+1,i+2],[i+2,i]]) { const there = key(k)+' '+key(l), back = key(l)+' '+key(k); if (edges.get(back)) edges.set(back,edges.get(back)-1); else edges.set(there,(edges.get(there) ?? 0)+1); }
+    }
+    assert.ok(volume>0,name+' faces outwards'); assert.ok([...edges.values()].every(n=>n===0),name+' has no gaps');
+    g.computeBoundingBox(); const { min,max } = g.boundingBox; assert.ok(Math.abs(max.x-min.x-wide)<1e-6 && Math.abs(max.y-RISE)<1e-6 && Math.abs(min.z+FLIGHT.count*FLIGHT.run)<1e-6,name);
+    // Worn by nine millimetres, and rounded by one or two more.
+    for (let i=0;i<p.count;i++) { const step = Math.round(p.getY(i)/FLIGHT.rise), off = step*FLIGHT.rise-p.getY(i); if (g.attributes.normal.getY(i)>0.95) assert.ok(off>-1e-6 && off<0.012,name); }
+  }
+});
+
+test('what hangs on the walls of the stairs has a place of its own in the picture, and a stroke for every letter',async ()=>{
+  const { PAPERS, SHEET, WRITTEN, writable } = await import('../world/stair-parts.js'), all = Object.entries(PAPERS);
+  for (const [name,{ at:[x,y,w,h],wide }] of all) {
+    assert.ok(x>=0 && y>=0 && x+w<=SHEET && y+h<=SHEET && wide>0,name);
+    for (const [other,{ at:[a,b,c,d] }] of all) if (other!==name) assert.ok(x+w<=a || a+c<=x || y+h<=b || b+d<=y,name+' lies over '+other);
+  }
+  for (const text of WRITTEN) assert.ok(writable(text),text);
+});
+
+test('the rubbish chute stops the walker on every floor',()=>{
+  for (let floor=0;floor<LEVELS;floor++) {
+    const who = { x:ENTRY.x-1.7,z:ENTRY.z-3,height:BASE+floor*FLOOR,speed:0 }; walk(who,Math.PI,2);
+    assert.ok(who.z<ENTRY.z-1.86-0.2,`floor ${floor}: ${who.z-ENTRY.z}`); assert.equal(who.height,BASE+floor*FLOOR);
+  }
 });

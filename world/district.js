@@ -6,7 +6,8 @@ import { makeMaterials, groundMaterial } from './materials.js';
 import { ENTRY, BACK, HALF, HOME, stairAt } from './stair-plan.js';
 import { stairwell } from './stairwell.js';
 import { DOORWAY, streetFrame, streetLeaf } from './doors.js';
-import { block, horizon } from './blocks.js';
+import { block } from './blocks.js';
+import { APRONS, LANES, TREES, behind, distance } from './behind.js';
 import { renderRoadsideTrees } from './roadside-trees.js';
 import { flowUniforms, makeTex } from './world-kit.js';
 import { seeded } from './geom.js';
@@ -16,14 +17,15 @@ import { board, font } from './board.js';
 import { STREET, STAIRS, SHOP, DEAD, FAILING } from './power.js';
 import { WINDOWS, LOW, TOP } from './shop-plan.js';
 import { trolleyLine } from './street.js';
-import { PROPS, bin, crate, createProps, footprint } from './props.js';
+import { PROPS, bin, crate, createProps, footprint, garages } from './props.js';
 import places from './places.js';
 
-const SIZE = 170;
+// The ground of the yard, and the coarser one far around it.
+const SIZE = 170, WIDE = 680;
 export const YARD = { left:-49,right:55,far:-23.6,near:45,floorAt:stairAt,farAt:x=>Math.abs(x-ENTRY.x)<HALF ? ENTRY.z-BACK : YARD.far };
 // Where the residents stand, with the way each one looks.
 export const START = [1.5,4.5];
-// The flat's windows look away from the yard. What can never be seen from them is on this layer; what moves along with the camera is not.
+// The flat's windows look away from the yard. What can never be seen from them is on this layer, and what only they show on another (behind.js); what moves along with the camera is not.
 export const YARD_SIDE = 2;
 
 // What people have pinned up beside the door of the shop, on top of older ones.
@@ -35,14 +37,16 @@ export function buildDistrict(scene) {
   block(kit,{ x:-58,z:12,turn:Math.PI/2,sections:4,floors:5,tone:'#cbb98f',seed:31,line:STAIRS+4,brick:true });
   block(kit,{ x:70,z:4,turn:-Math.PI/2,sections:4,floors:9,tone:'#a9a396',seed:203,line:STAIRS+8 });
   const { lamp,door } = stairwell(kit);
-  horizon(stock); shop(kit); garages(kit); yard(kit); const props = createProps(scene,stock.materials,solids); props.show(places.props); const trolley = trolleyLine(kit); vines(kit);
+  shop(kit); for (const [x,h,f] of garages(stock.at(-31,40.6,Math.PI),8,8)) roofs.push([-31-x,h,40.6-f]); solids.push({ x:-31,z:40.6,w:25,d:5.6,turn:0,tall:true }); yard(kit); const props = createProps(scene,stock.materials,solids); props.show(places.props); const trolley = trolleyLine(kit); vines(kit);
   const ways = plan(doors,solids), trees = plant(scene,solids);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE));
   ground.name = 'ground'; ground.receiveShadow = true;
-  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200).rotateX(-Math.PI/2),snowy(new THREE.MeshStandardMaterial({ color:'#4b4a3c',roughness:1 })));
-  beyond.position.y = -0.06; scene.add(ground,beyond);
+  // Drawn after the ground of the yard, so that what lies under that costs nothing.
+  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200).rotateX(-Math.PI/2),groundMaterial(plan(doors,solids,1024,WIDE).texture,WIDE));
+  beyond.name = 'beyond'; beyond.position.y = -0.06; beyond.renderOrder = 1; scene.add(ground,beyond);
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene);
   scene.traverse(mesh=>{ if (mesh.isMesh && mesh.frustumCulled && new THREE.Box3().setFromObject(mesh).min.z>HOME.far) mesh.layers.set(YARD_SIDE); });
+  distance(scene,stock.materials,YARD_SIDE); behind(scene,stock.materials);
   // `trolley` is where the trolleybus is and how fast it goes, and `roofs` where a crow can sit on a garage.
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
@@ -53,21 +57,22 @@ export function buildDistrict(scene) {
 }
 
 // The plan of the ground, drawn from above: red for asphalt, green for worn earth, blue for concrete slabs.
-function plan(doors,solids) {
-  const S = 1536, canvas = document.createElement('canvas'); canvas.width = canvas.height = S;
-  const ctx = canvas.getContext('2d',{ willReadFrequently:true }), k = S/SIZE;
+function plan(doors,solids,S = 1536,wide = SIZE) {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = S;
+  const ctx = canvas.getContext('2d',{ willReadFrequently:true }), k = S/wide;
   ctx.fillRect(0,0,S,S); ctx.setTransform(k,0,0,k,S/2,S/2); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const line = (colour,w,d,blur = 0) => { ctx.filter = blur ? `blur(${blur}px)` : 'none'; ctx.strokeStyle = colour; ctx.lineWidth = w; ctx.stroke(new Path2D(d)); };
+  const line = (colour,w,d,blur = 0) => { ctx.filter = blur ? `blur(${blur*k/9}px)` : 'none'; ctx.strokeStyle = colour; ctx.lineWidth = w; ctx.stroke(new Path2D(d)); };
   const R = '#f00', G = '#0f0', B = '#00f';
   line(R,5.4,'M-85 -14.5 H60 M29.5 -14 V48 M-46.5 -14 V48 M-85 48 H85'); line(R,3.4,'M-85 47 H85 M-85 50 H85');
+  for (const [way,w] of LANES) line(R,w,way);
   line(B,2,'M-36 -20.8 H36 M50.5 -30 V42 M-49.5 -14 V42',0);
   ctx.fillStyle = B; ctx.filter = 'none'; ctx.fillRect(33.4,4.5,5.4,25);
   for (const [x,z] of doors) { ctx.fillStyle = B; if (Math.abs(z+23)<2) ctx.fillRect(x-1.3,z,2.6,6.5); }
   // A concrete apron keeps the rain off the foundations.
-  for (const s of solids) if (s.tall && s.w>5) { ctx.save(); ctx.translate(s.x,s.z); ctx.rotate(-s.turn); ctx.fillStyle = B; ctx.fillRect(-s.w/2-0.7,-s.d/2-0.7,s.w+1.4,s.d+1.4); ctx.restore(); }
-  line(G,1.5,'M-24 -12 C-10 -4 14 -2 27 13 M-2 -12 C-6 6 -22 18 -44 24 M10 -12 C8 8 4 26 14 46 M27 17 C10 20 -18 10 -44 2 M-26 34 C-14 28 -2 24 8 27',3);
+  for (const s of [...solids.filter(s=>s.tall),...APRONS]) if (s.w>5) { ctx.save(); ctx.translate(s.x,s.z); ctx.rotate(-s.turn); ctx.fillStyle = B; ctx.fillRect(-s.w/2-0.7,-s.d/2-0.7,s.w+1.4,s.d+1.4); ctx.restore(); }
+  line(G,1.5,'M-24 -12 C-10 -4 14 -2 27 13 M-2 -12 C-6 6 -22 18 -44 24 M10 -12 C8 8 4 26 14 46 M27 17 C10 20 -18 10 -44 2 M-26 34 C-14 28 -2 24 8 27 M4 -59 C2 -72 8 -84 14 -104 M23 -62 C8 -72 -2 -74 -16 -76 M-30 -83 C-36 -90 -44 -98 -50 -112',3);
   line(G,0.7,'M-34 -12 C-30 4 -24 10 -16 12 M20 -12 C22 -4 25 2 27 10',2);
-  ctx.filter = 'blur(6px)'; ctx.fillStyle = G; for (const [x,z,a,b] of [[-14,12,9,6.5],[-28,36,16,4.5],[1,4,3,2],[16,29,3.5,3]]) { ctx.beginPath(); ctx.ellipse(x,z,a,b,0,0,7); ctx.fill(); }
+  ctx.filter = `blur(${6*k/9}px)`; ctx.fillStyle = G; for (const [x,z,a,b] of [[-14,12,9,6.5],[-28,36,16,4.5],[1,4,3,2],[16,29,3.5,3],[-15,-75,16,8]]) { ctx.beginPath(); ctx.ellipse(x,z,a,b,0,0,7); ctx.fill(); }
   const texture = new THREE.CanvasTexture(canvas); texture.flipY = false; texture.anisotropy = 8;
   const data = ctx.getImageData(0,0,S,S).data;
   // How bare the ground is at a point: nothing grows on asphalt.
@@ -130,23 +135,6 @@ function shop(kit) {
   stock.at(X+f,22,Math.PI/2); stock.box('tar',[0,1.1,0.01],[0.86,2.2,0.02],'#080706'); streetFrame(stock,[0,0,0.05],0.4,2.2,'#7d8a7c'); streetLeaf(stock,1,[0.37,0.02,0.05],'#5f7466',behind);
   board(kit,[0.02,1.62,0.085],[0.36,0.16],(c,w,h)=>{ c.fillStyle = '#e2dcc8'; c.fillRect(0,0,w,h); c.fillStyle = '#a3271c'; c.font = font(h*0.6); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ÎNCHIS',w/2,h*0.55,w*0.86); },{ dots:900 });
 }
-function garages({ stock,solids,roofs }) {
-  const pick = seeded(8), tones = ['#5d6b52','#7a4a33','#6d7276','#4f6468','#8a6a42','#7b7567'];
-  stock.at(-31,40.6,Math.PI); solids.push({ x:-31,z:40.6,w:25,d:5.6,turn:0,tall:true });
-  for (let i=0;i<8;i++) {
-    const x = (i-3.5)*3.12, h = 2.25+0.18*pick(), tone = tones[Math.floor(pick()*6)], f = 2.75+0.15*pick();
-    stock.box('sheet',[x,h/2,f-2.8],[3.05,h,5.5],tone); stock.box('oldpaint',[x,h+0.05,f-2.75],[3.14,0.1,5.7],'#4a4640',[0.02,0,0]); roofs.push([-31-x,h+0.05,40.6-f+0.2]);
-    for (const s of [-1,1]) { stock.box('sheet',[x+s*0.66,h/2-0.02,f+0.0],[1.28,h-0.2,0.07],tone);
-      // Angle iron welded around each leaf and across it, and hinges as thick as a wrist.
-      const tall = h-0.24, mid = h/2-0.02; for (const e of [-1,1]) stock.box('metal',[x+s*0.66+e*0.605,mid,f+0.045],[0.05,tall,0.02],'#4b4841'); for (const y of [mid-tall/2+0.025,mid,mid+tall/2-0.025]) stock.box('metal',[x+s*0.66,y,f+0.044],[1.2,0.05,0.02],'#4b4841');
-      for (const y of [0.42,h-0.46]) { stock.bar('metal',[x+s*1.315,y-0.09,f+0.06],[x+s*1.315,y+0.09,f+0.06],0.05,'#3d3a35','tube'); stock.box('metal',[x+s*1.2,y,f+0.058],[0.2,0.06,0.012],'#3d3a35'); }
-      for (let k=0;k<5;k++) stock.box('tar',[x+s*0.66+(k-2)*0.05,h-0.5,f+0.036],[0.022,0.09,0.003],'#0b0a09');
-    }
-    // A bar across both leaves, and the padlock under half a tin against the rain.
-    stock.box('metal',[x,1.12,f+0.066],[0.52,0.05,0.012],'#3a3733'); stock.box('metal',[x+0.12,1.03,f+0.085],[0.075,0.07,0.03],'#6a5d3c'); stock.add('ring','metal',[x+0.12,1.085,f+0.085],[0.075,0.09,0.05],'#77746c'); stock.box('metal',[x+0.12,1.15,f+0.09],[0.15,0.01,0.06],'#6d6a62',[0.3,0,0]);
-  }
-}
-
 function yard(kit) {
   const { stock,solids,doors,lamps } = kit;
   const bench = (x,z,turn,tone = PROPS.bench.colour) => { PROPS.bench.draw(stock.at(x,z,turn),tone); solids.push(...footprint({ kind:'bench',x,z,turn })); };
@@ -184,7 +172,7 @@ function yard(kit) {
 }
 
 function plant(scene,solids) {
-  const wear = m => snowy(m,0.5), ground = () => 0, birchBark = makeTex(128,256,(c,w,h)=>{
+  const wear = (m,kind) => snowy(m,kind==='far' ? 0.18 : 0.5), ground = () => 0, birchBark = makeTex(128,256,(c,w,h)=>{
     const pick = seeded(3); c.fillStyle = '#cfcac0'; c.fillRect(0,0,w,h);
     for (let i=0;i<90;i++) { c.fillStyle = `rgba(30,26,24,${0.35+0.6*pick()})`; const x = pick()*w, y = pick()*h, r = 2+13*pick()**2; for (const o of [-w,0,w]) { c.beginPath(); c.ellipse(x+o,y,r,0.5+1.7*pick(),0.12*(pick()-0.5),0,7); c.fill(); } }
   });
@@ -195,7 +183,7 @@ function plant(scene,solids) {
   // Eight are left of the thirty-one that class 7 B planted. The crooked one is Sandu’s.
   const birches = [[13.5,8,1.15,-0.2],[15.2,10.4,1],[12.4,11.2,1.05],[-30,12,1.1],[-32,14.5,1.2],[6,20.5,1.1],[-3.5,-8.6,1.2],[8.5,-8.4,1.1]].map(([x,z,s,lean])=>[x,z,s,2,0.62,false,lean]);
   for (const [x,z,s] of [...poplars,...others,...birches]) solids.push({ x,z,r:0.2*s });
-  return [renderRoadsideTrees(scene,[...poplars,...others],ground,wear,60),renderRoadsideTrees(scene,birches,ground,wear,60,birchBark)];
+  return [renderRoadsideTrees(scene,[...poplars,...others,...TREES],ground,wear,60),renderRoadsideTrees(scene,birches,ground,wear,60,birchBark,['#a9a59b','#97938a','#b5b1a7'])];
 }
 
 // Tufts of dry grass, thicker away from the paths.

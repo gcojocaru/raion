@@ -6550,7 +6550,7 @@ export default {
           "id": "T_carpet",
           "says": "De la Ungheni. Acolo leafa o dau în covoare. Cald au, pîine n-au.",
           "replies": [],
-          "to": "PH",
+          "to": "W4",
           "tone": "matter-of-fact",
           "sound": "iurii-de-la-ungheni-acolo-leafa-o-dau-in-covo.mp3"
         },
@@ -6558,7 +6558,7 @@ export default {
           "id": "T_thermos",
           "says": "Chinezesc. Ține cald o zi. Da’ ce torni în dînsu’, asta-i treaba ta.",
           "replies": [],
-          "to": "PH",
+          "to": "W4",
           "tone": "knowingly",
           "sound": "iurii-chinezesc-tine-cald-o-zi-da-ce-torni.mp3"
         },
@@ -6566,7 +6566,7 @@ export default {
           "id": "T_blanket",
           "says": "Turcesc. Să nu-l speli, că tigru’ se face mîță.",
           "replies": [],
-          "to": "PH",
+          "to": "W4",
           "tone": "stern, confidential",
           "sound": "iurii-turcesc-sa-nu-l-speli-ca-tigru-se-fac.mp3"
         },
@@ -6574,7 +6574,7 @@ export default {
           "id": "T_cloth",
           "says": "O ștergi cu cîrpa, și parcă n-a mîncat nimeni.",
           "replies": [],
-          "to": "PH",
+          "to": "W4",
           "tone": "matter-of-fact",
           "sound": "iurii-o-stergi-cu-cirpa-si-parca-n-a-mincat-n.mp3"
         },
@@ -6582,7 +6582,7 @@ export default {
           "id": "T_runner",
           "says": "Doi metri. Mai lung îi numai rîndu’ de afară.",
           "replies": [],
-          "to": "PH",
+          "to": "W4",
           "tone": "dry",
           "sound": "iurii-doi-metri-mai-lung-ii-numai-rindu-de-a.mp3"
         },
@@ -6590,7 +6590,7 @@ export default {
           "id": "T_glasses",
           "says": "Două. Erau șase, da’ patru n-au ajuns la Chișinău.",
           "replies": [],
-          "to": "PH",
+          "to": "W4",
           "tone": "deadpan",
           "sound": "iurii-doua-erau-sase-da-patru-n-au-ajuns.mp3"
         },
@@ -6620,6 +6620,296 @@ export default {
           ],
           "tone": "suspicious, struggling with a knot",
           "sound": "iurii-da-ce-i-cu-nodu-ista-ii-al-doilea-azi.mp3"
+        },
+        {
+          "id": "W4",
+          "says": "Banii pune-i lîngă mîță. Ea numără.",
+          "if": "chapter_two",
+          "next": "PH",
+          "once": true,
+          "replies": [
+            {
+              "says": "Covoru’.",
+              "to": "T_carpet",
+              "set": "carpet",
+              "if": "left_carpet",
+              "sound": "player-covoru.mp3"
+            },
+            {
+              "says": "Termosu’.",
+              "to": "T_thermos",
+              "set": "thermos",
+              "if": "left_thermos",
+              "sound": "player-termosu.mp3"
+            },
+            {
+              "says": "Pledu’ cu tigru.",
+              "to": "T_blanket",
+              "set": "blanket",
+              "if": "left_blanket",
+              "sound": "player-pledu-cu-tigru.mp3"
+            },
+            {
+              "says": "Dorojca.",
+              "to": "T_runner",
+              "set": "runner",
+              "if": "left_runner",
+              "sound": "player-dorojca.mp3"
+            },
+            {
+              "says": "Cleionca.",
+              "to": "T_cloth",
+              "set": "cloth",
+              "if": "left_cloth",
+              "sound": "player-cleionca.mp3"
+            },
+            {
+              "says": "Paharele.",
+              "to": "T_glasses",
+              "set": "glasses",
+              "if": "left_glasses",
+              "tone": "plain",
+              "sound": "player-paharele.mp3"
+            },
+            {
+              "says": "Mersi.",
+              "sound": "player-mersi.mp3"
+            }
+          ],
+          "tone": "matter-of-fact",
+          "sound": "iurii-banii-pune-i-linga-mita-ea-numara.mp3"
+        },
+        {
+          "id": "W7",
+          "says": "Poliță mai am. Marfă nu.",
+          "if": "chapter_two",
+          "next": "W7",
+          "replies": [
+            {
+              "says": "Logic.",
+              "tone": "amused",
+              "sound": "player-logic.mp3"
+            }
+          ],
+          "tone": "tired",
+          "sound": "iurii-polita-mai-am-marfa-nu.mp3"
+        },
+        {
+          "id": "W8",
+          "says": "Ai venit după a doua? Așa cerere n-am avut din optzeci și doi.",
+          "if": "chapter_two&cabbage",
+          "next": "W8",
+          "replies": [
+            {
+              "says": "Nu.",
+              "tone": "plain",
+              "sound": "player-nu.mp3"
+            }
+          ],
+          "tone": "surprised, moved",
+          "sound": "iurii-ai-venit-dupa-a-doua-asa-cerere-n-am-av.mp3"
+        },
+        {
+          "id": "W1",
+          "says": "La opt ai ales c-un ochi. Amu ai timp de amîndoi.",
+          "if": "chapter_two&left_carpet&!carpet|chapter_two&left_thermos&!thermos|chapter_two&left_blanket&!blanket|chapter_two&left_runner&!runner|chapter_two&left_cloth&!cloth|chapter_two&left_glasses&!glasses",
+          "next": "W2",
+          "replies": [
+            {
+              "says": "Covoru’.",
+              "to": "T_carpet",
+              "set": "carpet",
+              "if": "left_carpet",
+              "sound": "player-covoru.mp3"
+            },
+            {
+              "says": "Termosu’.",
+              "to": "T_thermos",
+              "set": "thermos",
+              "if": "left_thermos",
+              "sound": "player-termosu.mp3"
+            },
+            {
+              "says": "Pledu’ cu tigru.",
+              "to": "T_blanket",
+              "set": "blanket",
+              "if": "left_blanket",
+              "sound": "player-pledu-cu-tigru.mp3"
+            },
+            {
+              "says": "Dorojca.",
+              "to": "T_runner",
+              "set": "runner",
+              "if": "left_runner",
+              "sound": "player-dorojca.mp3"
+            },
+            {
+              "says": "Cleionca.",
+              "to": "T_cloth",
+              "set": "cloth",
+              "if": "left_cloth",
+              "sound": "player-cleionca.mp3"
+            },
+            {
+              "says": "Paharele.",
+              "to": "T_glasses",
+              "set": "glasses",
+              "if": "left_glasses",
+              "tone": "plain",
+              "sound": "player-paharele.mp3"
+            },
+            {
+              "says": "Zahăr.",
+              "to": "W5",
+              "sound": "player-zahar.mp3"
+            },
+            {
+              "says": "Numai mă uit.",
+              "to": "W6",
+              "tone": "casual",
+              "sound": "player-numai-ma-uit.mp3"
+            }
+          ],
+          "tone": "dry",
+          "sound": "iurii-la-opt-ai-ales-c-un-ochi-amu-ai-timp-de.mp3"
+        },
+        {
+          "id": "W2",
+          "says": "Jumate îs la cartoafe. Cealaltă jumate a uitat să iasă.",
+          "next": "W3",
+          "replies": [
+            {
+              "says": "Covoru’.",
+              "to": "T_carpet",
+              "set": "carpet",
+              "if": "left_carpet",
+              "sound": "player-covoru.mp3"
+            },
+            {
+              "says": "Termosu’.",
+              "to": "T_thermos",
+              "set": "thermos",
+              "if": "left_thermos",
+              "sound": "player-termosu.mp3"
+            },
+            {
+              "says": "Pledu’ cu tigru.",
+              "to": "T_blanket",
+              "set": "blanket",
+              "if": "left_blanket",
+              "sound": "player-pledu-cu-tigru.mp3"
+            },
+            {
+              "says": "Dorojca.",
+              "to": "T_runner",
+              "set": "runner",
+              "if": "left_runner",
+              "sound": "player-dorojca.mp3"
+            },
+            {
+              "says": "Cleionca.",
+              "to": "T_cloth",
+              "set": "cloth",
+              "if": "left_cloth",
+              "sound": "player-cleionca.mp3"
+            },
+            {
+              "says": "Paharele.",
+              "to": "T_glasses",
+              "set": "glasses",
+              "if": "left_glasses",
+              "tone": "plain",
+              "sound": "player-paharele.mp3"
+            },
+            {
+              "says": "Zahăr.",
+              "to": "W5",
+              "sound": "player-zahar.mp3"
+            },
+            {
+              "says": "Numai mă uit.",
+              "tone": "casual",
+              "sound": "player-numai-ma-uit.mp3"
+            }
+          ],
+          "tone": "deadpan",
+          "sound": "iurii-jumate-is-la-cartoafe-cealalta-jumate-a.mp3"
+        },
+        {
+          "id": "W3",
+          "says": "Iar tu? Pe vremuri atîta venea numai revizia.",
+          "replies": [
+            {
+              "says": "Covoru’.",
+              "to": "T_carpet",
+              "set": "carpet",
+              "if": "left_carpet",
+              "sound": "player-covoru.mp3"
+            },
+            {
+              "says": "Termosu’.",
+              "to": "T_thermos",
+              "set": "thermos",
+              "if": "left_thermos",
+              "sound": "player-termosu.mp3"
+            },
+            {
+              "says": "Pledu’ cu tigru.",
+              "to": "T_blanket",
+              "set": "blanket",
+              "if": "left_blanket",
+              "sound": "player-pledu-cu-tigru.mp3"
+            },
+            {
+              "says": "Dorojca.",
+              "to": "T_runner",
+              "set": "runner",
+              "if": "left_runner",
+              "sound": "player-dorojca.mp3"
+            },
+            {
+              "says": "Cleionca.",
+              "to": "T_cloth",
+              "set": "cloth",
+              "if": "left_cloth",
+              "sound": "player-cleionca.mp3"
+            },
+            {
+              "says": "Paharele.",
+              "to": "T_glasses",
+              "set": "glasses",
+              "if": "left_glasses",
+              "tone": "plain",
+              "sound": "player-paharele.mp3"
+            },
+            {
+              "says": "Numai mă uit.",
+              "tone": "casual",
+              "sound": "player-numai-ma-uit.mp3"
+            }
+          ],
+          "tone": "gruff, amused",
+          "sound": "iurii-iar-tu-pe-vremuri-atita-venea-numai-rev.mp3"
+        },
+        {
+          "id": "W5",
+          "says": "Joi. Da’ care joi, nu ți-am zis nică atunci.",
+          "replies": [
+            {
+              "says": "Logic.",
+              "tone": "amused",
+              "sound": "player-logic.mp3"
+            }
+          ],
+          "tone": "whispering, conspiratorial",
+          "sound": "iurii-joi-da-care-joi-nu-ti-am-zis-nica-atu.mp3"
+        },
+        {
+          "id": "W6",
+          "says": "Uită-te. Pentru uitat încă nu-i rînd.",
+          "replies": [],
+          "tone": "bored",
+          "sound": "iurii-uita-te-pentru-uitat-inca-nu-i-rind.mp3"
         },
         {
           "id": "U4",

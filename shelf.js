@@ -2,7 +2,7 @@
 // What can be said is still the talk’s (world/places.js): a thing on the shelf stands for the reply that buys it.
 import * as THREE from 'three';
 import places from './world/places.js';
-import { GOODS } from './world/goods.js';
+import { GOODS, onSale } from './world/goods.js';
 import { ROOM, SHELF } from './world/shop-plan.js';
 import { createEdge, outline } from './world/outline.js';
 import { lineAt } from './talk.js';
@@ -18,7 +18,7 @@ export function createShelf(game,root) {
   const there = () => { const { person,line } = game.talk; return !!person && (sells(line) || !!line.to && sells(lineAt(person.talk,line.to))); };
   const placeOf = w => { w.middle ??= new THREE.Box3().setFromObject(w.g).getCenter(new THREE.Vector3()); return w.middle; };
   // What is left, from the top row down and from left to right.
-  const onOffer = () => { const { choices } = game.talk; return there() && choices.length ? game.shop.wares.filter(w=>story.has(w.left) && !story.has(w.id)).sort((v,w)=>Math.round(2*(placeOf(w).y-placeOf(v).y)) || placeOf(v).z-placeOf(w).z) : []; };
+  const onOffer = () => { const { choices } = game.talk; return there() && choices.length ? game.shop.wares.filter(w=>onSale(w,story.has)).sort((v,w)=>Math.round(2*(placeOf(w).y-placeOf(v).y)) || placeOf(v).z-placeOf(w).z) : []; };
   const answer = w => game.talk.choices.findIndex(r=>r.set===w.id);
   function pick(w) { if (chosen===w) return; chosen = w; sound.click(false); }
   function take() { const n = chosen ? answer(chosen) : -1; if (n<0) return game.cheer('Nu-ți ajung banii!',true); game.talk.choose(n); }
@@ -41,7 +41,8 @@ export function createShelf(game,root) {
     const list = onOffer(); if (list.length && !list.includes(chosen)) chosen = list[0]; draw(list);
     rims ??= new Map(shop.wares.map(w=>[w,outline(w.g,edge)])); edge.color.set(root.classList.contains('dear') ? CANNOT : CAN);
     for (const [w,hulls] of rims) { const it = w===chosen && list.includes(w); for (const hull of hulls) hull.visible = it; w.g.position.x += ((it ? -0.1 : 0)-w.g.position.x)*(1-Math.exp(-10*delta)); }
-    const to = 15.1+0.35*((chosen ? placeOf(chosen).z : 15.1)-15.1); along = along===null || !share ? to : along+(to-along)*(1-Math.exp(-4*delta));
+    // The compartment at the left, up to z = 15, is seen as a whole from further left, or the edge of the picture cuts the pled and the carpet. In the next one the view hardly moves: further right Iurii stands in it.
+    const z = chosen ? placeOf(chosen).z : 15.1, to = z<15 ? 14.1 : 15.1+0.35*(z-15.1); along = along===null || !share ? to : along+(to-along)*(1-Math.exp(-4*delta));
     return { eye:[EYE[0],EYE[1],along-0.25],aim:[AIM[0],AIM[1],along+0.35],fov:48,share:glide(share) };
   }
   return { view,key:key_ };

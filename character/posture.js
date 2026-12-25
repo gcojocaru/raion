@@ -23,12 +23,12 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
   for (const key of ['busy','lean','yaw','pitch']) play[key] *= still;
   for (const [name,side] of [['left',-1],['right',1]]) {
     const step = gait[name], to = play[name]; if (play.hunch) step.shoulderY += play.hunch*part;
-    if (to) { const [arm,yaw,spread,elbow,x,y,z,grip,flat = 0] = to; for (const [key,v] of [['arm',arm],['armYaw',side*yaw],['armSpread',side*spread],['elbow',elbow]]) step[key] += (v-step[key])*part; Object.assign(step,{ hand:[x,side*y,side*z],grip,flat,part }); }
+    if (to) { const [arm,yaw,spread,elbow,x,y,z,grip,holds = 1,flat = 0] = to, much = part*holds; for (const [key,v] of [['arm',arm],['armYaw',side*yaw],['armSpread',side*spread],['elbow',elbow]]) step[key] += (v-step[key])*much*(key==='arm' && side>0 ? 1-(play.loose ?? 0) : 1); Object.assign(step,{ hand:[x,side*y,side*z],grip,flat,part:much }); }
   }
   // The old stoop, and hold their head up again to see.
   const stoop = age*(1-gait.run)*(low ? 0.3 : 1); for (const name of ['left','right']) gait[name].shoulderY += 0.012*stoop;
   // Whoever waits shifts their weight as recorded, over feet that stay where they are (`feet`, see tread.js).
-  const waits = act && !low && act.beat===undefined && act.swing===undefined ? still : 0, wait = key => waits*waited(key,seconds);
+  const waits = act && !(low && low.part===undefined) && act.beat===undefined && act.swing===undefined ? still*up : 0, wait = key => waits*waited(key,seconds);
   if (waits) standOn(gait,Object.fromEntries(['sway','ahead','drop','pelvis','tilt'].map(key=>[key,waited(key,seconds)])),feet ?? homes(seconds),hips,waits);
   if (low) foldLegs(gait,low.hip ?? low.seat/scale,low.foot,skirt ? -0.1 : low.open,low);
   const [toward,mind,raise = 0] = heed ?? [0,0], care = mind*(1-play.busy);
