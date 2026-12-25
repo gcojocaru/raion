@@ -12,12 +12,12 @@ export function crate(stock,x,y,z,turn) {
   for (let k=0;k<2;k++) for (const s of [-1,1]) stock.box('wood',[x+s*0.27*Math.cos(turn),y+0.08+0.14*k,z-s*0.27*Math.sin(turn)],[0.015,0.1,0.4],'#8c6d45',[0,turn,0]);
 }
 export function bin(stock,x,z) { stock.add('cone','oldpaint',[x,0.4,z],[0.42,0.62,0.42],'#4b5f58',[Math.PI,0,0]); stock.add('tube','metal',[x,0.05,z],[0.2,0.1,0.2],'#55524c'); }
-// A row of garages of sheet iron around the middle, the doors along +z.
+// A row of garages of sheet iron around the middle, the doors along +z. Gives back where a crow can sit above each door, [across, high, ahead].
 export function garages(stock,count,seed) {
-  const pick = seeded(seed), tones = ['#5d6b52','#7a4a33','#6d7276','#4f6468','#8a6a42','#7b7567'];
+  const roofs = [], pick = seeded(seed), tones = ['#5d6b52','#7a4a33','#6d7276','#4f6468','#8a6a42','#7b7567'];
   for (let i=0;i<count;i++) {
     const x = (i-(count-1)/2)*3.12, h = 2.25+0.18*pick(), tone = tones[Math.floor(pick()*6)], f = 2.75+0.15*pick();
-    stock.box('sheet',[x,h/2,f-2.8],[3.05,h,5.5],tone); stock.box('oldpaint',[x,h+0.05,f-2.75],[3.14,0.1,5.7],'#4a4640',[0.02,0,0]);
+    stock.box('sheet',[x,h/2,f-2.8],[3.05,h,5.5],tone); stock.box('oldpaint',[x,h+0.05,f-2.75],[3.14,0.1,5.7],'#4a4640',[0.02,0,0]); roofs.push([x,h+0.05,f-0.2]);
     for (const s of [-1,1]) { stock.box('sheet',[x+s*0.66,h/2-0.02,f+0.0],[1.28,h-0.2,0.07],tone);
       // Angle iron welded around each leaf and across it, and hinges as thick as a wrist.
       const tall = h-0.24, mid = h/2-0.02; for (const e of [-1,1]) stock.box('metal',[x+s*0.66+e*0.605,mid,f+0.045],[0.05,tall,0.02],'#4b4841'); for (const y of [mid-tall/2+0.025,mid,mid+tall/2-0.025]) stock.box('metal',[x+s*0.66,y,f+0.044],[1.2,0.05,0.02],'#4b4841');
@@ -27,6 +27,7 @@ export function garages(stock,count,seed) {
     // A bar across both leaves, and the padlock under half a tin against the rain.
     stock.box('metal',[x,1.12,f+0.066],[0.52,0.05,0.012],'#3a3733'); stock.box('metal',[x+0.12,1.03,f+0.085],[0.075,0.07,0.03],'#6a5d3c'); stock.add('ring','metal',[x+0.12,1.085,f+0.085],[0.075,0.09,0.05],'#77746c'); stock.box('metal',[x+0.12,1.15,f+0.09],[0.15,0.01,0.06],'#6d6a62',[0.3,0,0]);
   }
+  return roofs;
 }
 
 function bench(stock,tone) {

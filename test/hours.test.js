@@ -32,6 +32,16 @@ test('an hour changed halfway goes on from there without a jump, and the hours t
   clock.set('dawn',0); assert.ok(clock.still); assert.equal(clock.now.dusk,HOURS.dawn.dusk); assert.equal(JSON.stringify(HOURS),before);
 });
 
+test('the light can be held between two hours, and the next hour sets out from there',()=>{
+  const clock = createClock('day'); assert.ok(clock.between('day','evening',0.25)); assert.equal(clock.now.dusk,0.25); assert.equal(clock.step(1),false); assert.equal(clock.now.dusk,0.25);
+  assert.equal(clock.between('day','evening',0.2501),false); let last = bright(clock.now);
+  for (let share=0.3;share<=1.01;share+=0.05) { clock.between('day','evening',share); assert.ok(bright(clock.now)<last); last = bright(clock.now); }
+  clock.between('day','evening',1); assert.equal(clock.now.dusk,1); assert.equal(clock.between('day','evening',1),false);
+  clock.between('day','evening',0.5); clock.set('evening',10); assert.equal(clock.now.dusk,0.5); assert.ok(clock.step(5)); assert.equal(clock.now.dusk,0.75);
+  // What sets the hour at once, such as waking up, does not hold it.
+  clock.set('day',0); assert.ok(clock.between('day','evening',0.5)); assert.equal(clock.now.dusk,0.5);
+});
+
 test('nobody plays outside at night, and there is less traffic',()=>{
   const at = h => mixOf(airOf('clear'),h.dusk,0.2,h.asleep); assert.equal(at(HOURS.night).children,0); assert.ok(at(HOURS.night).street<at(HOURS.evening).street); assert.ok(at(HOURS.dawn).children<0.1);
 });

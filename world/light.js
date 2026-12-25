@@ -79,6 +79,8 @@ export function createLight(renderer,scene) {
     air,
     // One of HOURS, reached after so many seconds: 0 is at once, and some minutes are a real dawn.
     set(kind,seconds = 3.2) { clock.set(kind,seconds); if (!seconds) show(true); },
+    // Held between two hours, as while a chapter `fades` (chapter.js).
+    between(one,other,share) { if (clock.between(one,other,share)) show(); },
     weather(kind,glide = true) { goal = airOf(kind); if (!glide) { Object.assign(air,goal); show(true); } },
     // Keep the shadows around whoever we follow, in steps of a texel so that edges do not crawl.
     step(delta,x,z,wide) {

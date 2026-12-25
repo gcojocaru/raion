@@ -33,13 +33,13 @@ const PULL = 12.6;
 export const exhaling = seconds => { const t = seconds%PULL; return t>6.3 && t<8.4; };
 
 // Each pose of an arm: swing, yaw and spread at the shoulder, the elbow, three turns of the hand and the grip, as for the right
-// arm. Solved on the skeletons of both sexes and several builds, so that hands meet what they touch.
+// arm. Solved on the skeletons of both sexes and several builds, so that hands meet what they touch. A ninth number says how much the pose holds, and a tenth lays the hand flat, with its thumb beside it (`FLAT` in human-model.js).
 const ARMS = {
   rest:{ male:[-0.1,0.16,0.07,0.24,0,0.19,-0.055,0] },
   hold:{ male:[-0.02,0.28,0.1,0.75,0,0.1,0,0.12] },
   lips:{ male:[0.853,0.595,-0.3,2.124,-0.053,-0.75,-0.123,0.1],female:[1.015,0.492,-0.3,2.155,-0.252,-0.75,-0.16,0.1] },
-  near:{ male:[-0.08,0.764,0.03,1.537,-0.056,-0.121,0.6,0.06] },
-  far:{ male:[0.136,0.935,0.199,1.515,-0.35,-0.537,0.6,0.06] },
+  near:{ male:[0.218,0.864,0.072,1.052,0.859,0.283,0.834,0,1,1] },
+  far:{ male:[0.4,0.777,-0.006,1,0.811,0.202,0.757,0,1,1] },
   over:{ male:[1.25,1.51,-0.17,1.54,-0.05,-0.84,-0.36,0.3],female:[0.79,1.7,0.49,1.43,0.05,-1.13,-0.43,0.3] },
   under:{ male:[1.14,1.47,-0.35,1.85,-0.2,-0.61,0.52,0.3],female:[1.06,1.3,-0.26,2.02,-0.7,-0.81,0.49,0.3] },
   hip:{ male:[-1.19,0.35,0.65,1.94,0.04,-0.22,0.27,0.15],female:[-1.11,0.44,0.72,1.68,0.11,-0.32,0.43,0.15] },
@@ -74,9 +74,10 @@ const ARMS = {
 const STILL = { cross:['over','under'],hips:['hip','hip'],behind:['behind','clasp'],pockets:['pocket','pocket'],read:['read','read'],squat:['knee','knee'],sit:['lap','lap'] };
 // What the hands do by themselves while somebody waits in the cold.
 const HABITS = ['pockets','cross','behind','hips','pockets'];
-const mix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
-// From one pose of an arm to another. Where there is only one of them the arm comes from its own swing, or goes back to it: the last number is how much the pose holds.
-const passing = (a,b,t) => a && b ? mix([...a.slice(0,8),a[8] ?? 1],[...b.slice(0,8),b[8] ?? 1],t) : [...(a ?? b).slice(0,8),((a ?? b)[8] ?? 1)*(a ? 1-t : t)];
+// Numbers that a pose does not have are 0.
+const mix = (a,b,t) => Array.from({ length:Math.max(a.length,b.length) },(_,i)=>(a[i] ?? 0)+((b[i] ?? 0)-(a[i] ?? 0))*t);
+// From one pose of an arm to another. Where there is only one of them the arm comes from its own swing, or goes back to it: the ninth number is how much the pose holds.
+const passing = (a,b,t) => a && b ? mix([...a.slice(0,8),a[8] ?? 1,a[9] ?? 0],[...b.slice(0,8),b[8] ?? 1,b[9] ?? 0],t) : [...(a ?? b).slice(0,8),((a ?? b)[8] ?? 1)*(a ? 1-t : t),(a ?? b)[9] ?? 0];
 
 // The arms as in a recording, with the hands of a pose.
 const armOf = (clip,side,t,hand) => [...['arm','armYaw','armSpread','elbow'].map(key=>clip.at(`${side} ${key}`,t)),...hand.slice(4)];
@@ -137,7 +138,7 @@ export function perform(act,seconds,sex) {
     const t = seconds%PULL, up = eased(t,2.9,4.2)-eased(t,6.1,7.4);
     play.right = mix(pose('hold'),pose('lips'),up); play.busy = up; play.yaw *= 1-up; play.pitch += (0.05-play.pitch)*up;
   } else if (act==='warm') {
-    // Rub for a while, rest, and rub again.
+    // Rub for a while, rest, and rub again. The palms lie against each other in the middle of the body, and one slides forward while the other comes back, 6 cm, so neither ever gets into the other.
     const t = seconds%6.6, rub = 0.5*Math.sin(2*Math.PI*2.2*t)*(eased(t,0.2,0.7)-eased(t,3.9,4.6));
     play.right = mix(pose('near'),pose('far'),0.5+rub); play.left = mix(pose('near'),pose('far'),0.5-rub);
     play.hunch = 0.014; play.yaw *= 0.6;
