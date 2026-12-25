@@ -20,6 +20,10 @@ import { ANKLE, pivotHeight } from './runner-stride.js';
 import { blobTex, sharedTex } from './canvas-texture.js';
 import { isLong } from './character.js';
 
+// The joints of a flat hand, thumb first: how far each bends, and the thumb also to the side.
+export const FLAT = [[[-1,-0.32],[0.3,0.17],[0.18,0.1]],[[-0.31],[-0.19],[-0.13]],[[-0.37],[-0.1],[-0.07]],[[-0.36],[-0.08],[-0.05]],[[-0.43],[-0.14],[-0.1]]];
+// Palms that meet on slim shoulders would hang apart on broad ones. For each metre that a shoulder is further out than `SLIM`: the arm, its yaw and spread, the elbow, and three turns of the hand.
+const SLIM = 0.167, REACH = [-3.3,3,-4,-1.9,-1.2,1,2.9];
 const SHANK = 0.445;
 let pack;
 
@@ -316,21 +320,24 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     toes.position.copy(ball).applyQuaternion(shoe.quaternion).add(ankle);
     if (over) toes.quaternion.copy(shoe.quaternion).multiply(flat); else toes.quaternion.setFromEuler(turn.set(pitch+curl,yaw,0,'YXZ')).multiply(flat);
     // A walker's fingers hang half curled.
-    const own = blend*(0.73+0.18*sprint-0.045*swing+0.7*(1-run)), part = step.part ?? 0, mix = (a,b) => part ? a+(b-a)*part : a, grip = mix(own,step.grip);
+    const own = blend*(0.73+0.18*sprint-0.045*swing+0.7*(1-run)), part = step.part ?? 0, mix = (a,b) => part ? a+(b-a)*part : a, grip = mix(own,step.grip), level = part*(step.flat ?? 0);
+    if (level && broad) { const by = REACH.map(v=>v*broad*level); step.arm += by[0]; step.armYaw += side*by[1]; step.armSpread += side*by[2]; step.elbow += by[3]; step.hand = [step.hand[0]+by[4],step.hand[1]+side*by[5],step.hand[2]+side*by[6]]; }
     chain.hand.rotation.set(...[0.065*blend*swing,side*(0.19+0.21*blend),-side*(0.055+0.074*own)].map((v,i)=>mix(v,step.hand?.[i])));
     for (const [i,bone] of digits.entries()) {
       const f = Math.floor(i/3), k = i%3;
       bone.rotation.z = -side*(f ? [0.2+0.05*f+0.95*grip,0.46+1.04*grip,0.3+0.5*grip][k] : [0.02-0.22*grip,0.16+0.04*grip,0.24+0.21*grip][k]);
       // Lay the thumb along the closed fingers.
       if (!f) bone.rotation.x = -[0.52+0.48*grip,0.26+0.29*grip,0.12+0.33*grip][k];
+      // A flat hand: the fingers straight and the thumb beside them.
+      if (level) { const [z,x = 0] = FLAT[f][k]; bone.rotation.z += (-side*z-bone.rotation.z)*level; if (!f) bone.rotation.x += (x-bone.rotation.x)*level; }
     }
     rig.swingArm(chain,{ morphTargetInfluences:[] },step,grip,blend);
   }
 
-  let definition;
+  let definition, broad = 0;
   function setShape(fit) {
     const to = shapeJoints(J,fit);
-    hipX = to['r-upper-leg'][0];
+    hipX = to['r-upper-leg'][0]; broad = Math.max(0,to['r-shoulder'][0]-SLIM);
     rig.refit({ shoulderX:to['r-shoulder'][0],spread:0.02+0.12*Math.max(0,fit.hips+0.3*fit.arms),thighs:fit.thighs });
     // Limbs move sideways as a whole, so their bind poses only need the same shift.
     for (const [i,name] of pack.bones.entries()) {

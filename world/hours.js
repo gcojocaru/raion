@@ -21,7 +21,7 @@ export const hourOf = saved => Object.hasOwn(HOURS,saved) ? saved : saved==='1' 
 const copy = hour => Object.fromEntries(Object.entries(hour).map(([key,v])=>[key,v.clone?.() ?? v]));
 // `now` is the light at this moment, `passed` grows by one with every change of the hour.
 export function createClock(kind) {
-  const now = copy(HOURS[kind]); let from = now, to = HOURS[kind], t = 1, long = 1, stage = 0;
+  const now = copy(HOURS[kind]); let from = now, to = HOURS[kind], t = 1, long = 1, stage = 0, held = '';
   function mix() {
     for (const key in to) { const a = from[key], b = to[key]; if (typeof b==='number') now[key] = a+(b-a)*t; else now[key].copy(a).lerp(b,t); }
     now.sunAt.normalize();
@@ -31,8 +31,13 @@ export function createClock(kind) {
   return {
     now,get passed() { return stage+t; },get still() { return t===1; },
     // Without `seconds` it is that hour at once.
-    set(kind,seconds) { if (to===HOURS[kind] && seconds) return; from = copy(now); to = HOURS[kind]; long = seconds; t = seconds ? 0 : 1; stage++; mix(); },
+    set(kind,seconds) { if (to===HOURS[kind] && seconds && !held) return; held = ''; from = copy(now); to = HOURS[kind]; long = seconds; t = seconds ? 0 : 1; stage++; mix(); },
+    // Holds the light somewhere between two hours, 0 to 1: whoever calls it moves it on, until the next `set`. Steps nobody could see are left out.
+    between(one,other,share) {
+      const pair = one+' '+other; if (held===pair && Math.abs(share-t)<5e-4 && (share<1 || t===1)) return false;
+      if (held!==pair) { held = pair; from = copy(HOURS[one]); to = HOURS[other]; stage++; } t = Math.min(1,Math.max(0,share)); mix(); return true;
+    },
     // Says whether anything has changed.
-    step(delta) { if (t===1) return false; t = Math.min(1,t+delta/long); mix(); return true; }
+    step(delta) { if (held || t===1) return false; t = Math.min(1,t+delta/long); mix(); return true; }
   };
 }
