@@ -8,6 +8,7 @@ This repository and the page are public. What is only planned stays in the priva
 - `npm test`: the rules, the story and the files, 10 seconds. It fails while a spoken text has no sound.
 - `npm run check`: plays a little of each chapter in a hidden Chrome and fails on any error. The pictures are `local/check-1.jpg` and so on.
   `npm run check -- 2 "raion.view({ yaw:1 })"` opens one chapter and runs code before its picture. `window.raion` at the end of `main.js` lists what there is to use.
+  `npm run check -- --no-paint`, alone or with the above, is for a computer without a graphics card, such as a cloud container: it checks the same and paints nothing until the pictures.
   The neighbours come one by one for about 20 seconds; to wait for all: `while (!document.body.dataset.residents) await new Promise(r=>setTimeout(r,200));`
 - `npm run dev`: the game and its editor. In the desktop app start `raion` from `.claude/launch.json`, which finds a free port by itself.
 
