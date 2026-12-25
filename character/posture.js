@@ -23,7 +23,7 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
   for (const key of ['busy','lean','yaw','pitch']) play[key] *= still;
   for (const [name,side] of [['left',-1],['right',1]]) {
     const step = gait[name], to = play[name]; if (play.hunch) step.shoulderY += play.hunch*part;
-    if (to) { const [arm,yaw,spread,elbow,x,y,z,grip,holds = 1] = to, much = part*holds; for (const [key,v] of [['arm',arm],['armYaw',side*yaw],['armSpread',side*spread],['elbow',elbow]]) step[key] += (v-step[key])*much*(key==='arm' && side>0 ? 1-(play.loose ?? 0) : 1); Object.assign(step,{ hand:[x,side*y,side*z],grip,part:much }); }
+    if (to) { const [arm,yaw,spread,elbow,x,y,z,grip,holds = 1,flat = 0] = to, much = part*holds; for (const [key,v] of [['arm',arm],['armYaw',side*yaw],['armSpread',side*spread],['elbow',elbow]]) step[key] += (v-step[key])*much*(key==='arm' && side>0 ? 1-(play.loose ?? 0) : 1); Object.assign(step,{ hand:[x,side*y,side*z],grip,flat,part:much }); }
   }
   // The old stoop, and hold their head up again to see.
   const stoop = age*(1-gait.run)*(low ? 0.3 : 1); for (const name of ['left','right']) gait[name].shoulderY += 0.012*stoop;
