@@ -113,7 +113,7 @@ A new kind of prop is one more entry in `world/props.js`.
 ## The trailer
 
 `npm run trailer` makes the film for Instagram out of the game itself: 15 seconds, 1080×1920, with sound, and a picture for its cover. It needs Chrome and [ffmpeg](https://ffmpeg.org).
-It opens each chapter in a hidden Chrome, stops the clock of the game and draws one frame after another, so a slow computer makes the same film, only later: without a graphics card it takes about a quarter of an hour.
+It opens each chapter in a hidden Chrome, stops the clock of the game and draws one frame after another, so a slow computer makes the same film, only later: without a graphics card it takes about twenty minutes.
 All of it lands in `local/`, which git ignores: `trailer.mp4`, `trailer.jpg`, and in `trailer/` the frames of each shot.
 
 - `tools/trailer/cut.js` is the list of what one sees, hears and reads, and when. The music has a beat every 15 frames, and every cut is on one. The plate lands with its last chord.

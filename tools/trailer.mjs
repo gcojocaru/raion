@@ -2,7 +2,7 @@
 //   npm run trailer                 all of it: local/trailer.mp4, and local/trailer.jpg for its cover
 //   npm run trailer -- iurii yard   only these shots again, by their names in trailer/cut.js, with the pictures kept of the others
 //   npm run trailer -- titles       no shot at all: only what is written and heard, and the film
-// trailer/cut.js says what comes when, trailer/shots.js what each shot shows. Every frame is drawn for as long as it takes, so a slow computer makes the same film: without a graphics card in a quarter of an hour.
+// trailer/cut.js says what comes when, trailer/shots.js what each shot shows. Every frame is drawn for as long as it takes, so a slow computer makes the same film: without a graphics card in about twenty minutes.
 import { spawn } from 'node:child_process';
 import { mkdir,mkdtemp,readFile,readdir,rm,writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
