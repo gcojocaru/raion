@@ -1,14 +1,14 @@
 // The bazaar as a place one can be in: the street of stalls (world/bazaar.js), the road before it, and those who sell and buy. The trolleybus comes here (ride.js), and it has a page of its own (bazaar-page.js).
 import { createFolk } from './folk.js';
 import { buildBazaar } from './world/bazaar.js';
-import { BOUNDS, CUSTOMERS, LAMPS, SELLERS, STALLS, STREET, at } from './world/bazaar-plan.js';
+import { BOUNDS, CUSTOMERS, LAMPS, SAG, SELLERS, STALLS, STREET, WIRES, at, hangs } from './world/bazaar-plan.js';
 import { createBirds } from './world/birds.js';
 import { makeMaterials } from './world/materials.js';
 import { STREET as LINE } from './world/power.js';
 import { buildRoadside } from './world/roadside.js';
 
-// Pigeons live well where people eat out of paper. They sit on the wire over the gate.
-export const FLOCKS = [{ kind:'pigeon',count:7,ground:[-36.5,69.6,1.3],perches:Array.from({ length:10 },(_,i)=>[-30.6+0.9*i,5.35+0.03*i,66.3-0.18*i]) }];
+// Pigeons live well where people eat out of paper. They sit on the wire that comes from the gate.
+export const FLOCKS = [{ kind:'pigeon',count:7,ground:[-34.4,64.2,1.3],perches:Array.from({ length:10 },(_,i)=>hangs(WIRES[0],WIRES[1],SAG,0.25+0.07*i)) }];
 export function buildMarket(scene,story) {
   const materials = makeMaterials(), bazaar = buildBazaar(materials), place = buildRoadside(scene,materials,'bazaar'), { solids,step } = place, folk = createFolk(scene,solids,story,BOUNDS), people = [...SELLERS,...CUSTOMERS].sort((a,b)=>a.x-b.x);
   scene.add(bazaar.root); solids.push(...bazaar.solids);

@@ -145,8 +145,8 @@ Once a chapter is over, F at the stop, while trolleybus 7 stands there, opens th
 
 ## The bazaar
 
-An open-air market of the nineties. The trolleybus goes there, and it has a page of its own: `bazaar.html`, so http://localhost:5190/bazaar.html while `npm run dev` runs. One can walk through it and talk with those who sell there (F), but nothing can be bought. On its own page what was said is forgotten when it is loaded again.
-`world/bazaar-plan.js` says where the stalls and the people stand and what each sells, `world/bazaar-talk.js` what the sellers say, with the recording of each text, `world/bazaar-goods.js` draws the goods, `world/bazaar.js` builds the stalls, `bazaar-place.js` puts them beside the road with everybody who is there, for the game and for the page, and `bazaar-page.js` is the page.
+An open-air market of the nineties, right behind the stop: its fence stands on the pavement, and the gate opens to a small square from which the street of stalls leads to the hall. The trolleybus goes there, and it has a page of its own: `bazaar.html`, so http://localhost:5190/bazaar.html while `npm run dev` runs. One can walk through it and talk with those who sell there (F), but nothing can be bought. On its own page what was said is forgotten when it is loaded again.
+`world/bazaar-plan.js` says where the stalls and the people stand and what each sells, `world/bazaar-talk.js` what the sellers say, with the recording of each text, `world/bazaar-goods.js` draws the goods, `world/bazaar.js` builds the stalls, the fences and the pavement, `world/bazaar-things.js` draws what stands around besides (`THINGS` in the plan: the cart, the pump, the scales, what is piled up behind the counters), `bazaar-place.js` puts them beside the road with everybody who is there, for the game and for the page, and `bazaar-page.js` is the page.
 The signs have no prices, because those are not decided.
 
 ## The disco

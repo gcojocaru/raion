@@ -17,13 +17,13 @@ const any = (list,pick) => list[Math.floor(pick()*list.length)];
 function pile(stock,x,y,z,n,size,tones,pick,squash = 0.92) { for (let k=0;k<n;k++) for (let i=0;i<n-k;i++) for (let j=0;j<n-k;j++) stock.add('ball','fruit',[x+(i-(n-k-1)/2)*size*0.96,y+size*(0.46+0.72*k),z+(j-(n-k-1)/2)*size*0.96],[size,size*squash,size],any(tones,pick),[pick(),6*pick(),0]); }
 // Whatever is loose, heaped up in a crate or a sack: a layer that hides what is under it.
 function loose(stock,x,y,z,w,d,size,tones,pick) { for (let a=-w/2+size/2;a<=w/2-size/2+0.001;a+=size*0.9) for (let b=-d/2+size/2;b<=d/2-size/2+0.001;b+=size*0.9) stock.add('ball','fruit',[x+a+0.2*size*(pick()-0.5),y+0.5*size*pick(),z+b+0.2*size*(pick()-0.5)],[size,size*0.9,size],any(tones,pick),[pick(),6*pick(),pick()]); }
-function sack(stock,x,z,tones,size,pick) { stock.add('tube','linen',[x,0.27,z],[0.46,0.54,0.4],'#a8926a'); stock.add('ring','linen',[x,0.54,z],[0.52,0.46,0.3],'#b39c74',[Math.PI/2,0,0]); loose(stock,x,0.53,z,0.3,0.26,size,tones,pick); }
-function bucket(stock,x,y,z,tone) { stock.add('cone','enamel',[x,y+0.14,z],[0.3,0.28,0.3],tone,[Math.PI,0,0]); stock.add('ring','metal',[x,y+0.28,z],[0.33,0.33,0.06],'#8d8d86',[Math.PI/2,0,0]); }
+export function sack(stock,x,z,tones,size,pick) { stock.add('tube','linen',[x,0.27,z],[0.46,0.54,0.4],'#a8926a'); stock.add('ring','linen',[x,0.54,z],[0.52,0.46,0.3],'#b39c74',[Math.PI/2,0,0]); loose(stock,x,0.53,z,0.3,0.26,size,tones,pick); }
+export function bucket(stock,x,y,z,tone) { stock.add('cone','enamel',[x,y+0.14,z],[0.3,0.28,0.3],tone,[Math.PI,0,0]); stock.add('ring','metal',[x,y+0.28,z],[0.33,0.33,0.06],'#8d8d86',[Math.PI/2,0,0]); }
 // A line behind the seller with something hung on it, close together. `hang` draws one at x.
 function line(stock,back,w,step,hang) { stock.bar('metal',[-w/2,2.02,back],[w/2,2.02,back],0.012,'#6b675e'); let i = 0; for (let x=-w/2+step*0.6;x<w/2-step*0.4;x+=step) hang(x,i++); }
 const garment = (stock,shape,material,[x,top,z],[w,h],tone,lean = 0,thick = 0.05) => stock.add(shape,material,[x,top-h/2,z],[w,h,thick],tone,[0,lean,0]);
 function pair(stock,x,y,z,long,tone,sole,material = 'enamel',turn = -Math.PI/2) { for (const s of [-1,1]) { const c = Math.cos(turn), n = Math.sin(turn), dx = x+s*0.055*n, dz = z+s*0.055*c; stock.add('shoe',material,[dx,y+0.022,dz],[long,0.1,0.085],tone,[0,turn,0]); stock.box('enamel',[dx,y+0.012,dz],[long*1.03,0.026,0.095],sole,[0,turn,0]); } }
-function box(stock,x,y,z,[w,h,d],turn = 0) { stock.box('cardboard',[x,y+h/2,z],[w,h,d],'#a98a5c',[0,turn,0]); }
+export function box(stock,x,y,z,[w,h,d],turn = 0) { stock.box('cardboard',[x,y+h/2,z],[w,h,d],'#a98a5c',[0,turn,0]); }
 const books = ['#7a2a22','#2f4a5a','#4c5238','#8a6a2e','#3b3330','#b9b19c'], dyed = ['#a3271c','#26407c','#2f6b4a','#c79a2e','#6a3a6e','#1c1b1a','#d8d3c6'];
 
 export const GOODS = {
@@ -155,6 +155,11 @@ export const GOODS = {
       else { stock.add('tube','glassware',[x+0.04,y+0.1,0.2],[0.07,0.2,0.07],any(['#2f4a24','#5a3310','#c9702a','#c9d2cc'],pick)); stock.add('thin','glassware',[x+0.04,y+0.23,0.2],[0.026,0.07,0.026],'#2f4a24'); x += 0.09; } } }
   },
   money() {},
+  // Newspapers one over the other behind the glass, magazines on the ledge, and the day before yesterday's at the side.
+  press(stock,{ w },pick) {
+    for (let r=0;r<3;r++) for (let i=0;i<9;i++) { const x = -w/2+0.28+(w-0.56)*i/8, y = 1.14+0.4*r, wide = 0.27+0.06*pick(); stock.box('newsprint',[x,y,0.12+0.012*(i%2)],[wide,0.36,0.006],any(['#d6cfba','#c9c2ac','#dcd7c8'],pick),[-0.08,0,0.04*(pick()-0.5)]); stock.box('enamel',[x,y+0.135,0.128+0.012*(i%2)],[wide*0.86,0.055,0.006],any(['#1c1b1a','#a3271c','#1c1b1a','#26407c'],pick),[-0.08,0,0]); if (pick()<0.6) stock.box('linen',[x+0.04*(pick()-0.5),y-0.03,0.128+0.012*(i%2)],[0.12,0.13,0.006],'#7d7a72',[-0.08,0,0]); }
+    for (let i=0;i<8;i++) stock.box('enamel',[-w/2+0.34+(w-0.68)*i/7,0.965+0.01*(i%3),0.5],[0.2,0.012+0.02*(i%3),0.16],any(['#a3271c','#2c5fa0','#c79a2e','#d97a9a','#2f7a4a','#d8d3c6'],pick),[0,0.2*(pick()-0.5),0]); for (const s of [-1,1]) for (let k=0;k<3;k++) stock.box('newsprint',[s*(w/2+0.012),1.75-0.42*k,-0.35-0.5*(k%2)],[0.42,0.34,0.008],'#cfc8b2',[0,Math.PI/2,0]);
+  },
   boxes(stock,{ w },pick) { for (let i=0;i<4;i++) for (let k=0;k<4;k++) { const deep = -0.35-0.35*pick(); if (k<3 || pick()<0.6) box(stock,-0.84+0.56*i,0.16+0.46*k,deep,[0.54,0.44,0.46],0.08*(pick()-0.5)); } for (const [x,z,n] of [[-0.95,0.7,2],[-0.4,0.78,1]]) for (let k=0;k<n;k++) box(stock,x,0.42*k,z,[0.5,0.42,0.44],0.12*k); for (let k=0;k<3;k++) stock.box('linen',[0.45,0.1+0.17*k,0.75],[0.72,0.18,0.42],'#cfc8b6',[0.03,0.08*k,0]); }
 };
 // Where the sausages are grilled at their stall, along its counter: the smoke goes up from there (bazaar.js).

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
-import { ARRIVE, BOUNDS, CUSTOMERS, SELLERS, STALLS, STREET, at, solids } from '../world/bazaar-plan.js';
+import { ARRIVE, BOUNDS, CUSTOMERS, FENCE, PAVEMENT, SELLERS, STALLS, STREET, THINGS, at, solids } from '../world/bazaar-plan.js';
 import { pushOut } from '../world/solid.js';
 import { STROLL, stroll } from '../walk.js';
 import { lineAt, offered, opening } from '../talk.js';
@@ -11,7 +11,7 @@ import { textsOf } from '../tools/sound-sheet.js';
 
 const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]), { imports } = mapOf('index.html');
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
-const { GOODS } = await import('../world/bazaar-goods.js');
+const { GOODS } = await import('../world/bazaar-goods.js'), { DRAW } = await import('../world/bazaar-things.js');
 
 const people = [...SELLERS,...CUSTOMERS], far = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const free = ({ x,z }) => { const [px,pz] = pushOut(solids,x,z,0.26); return Math.hypot(px-x,pz-z)<1e-6 && x>BOUNDS.left && x<BOUNDS.right && z>BOUNDS.far && z<BOUNDS.near; };
@@ -30,10 +30,27 @@ test('everybody stands on free ground, and nobody in anybody else',()=>{
   people.forEach((a,i)=>people.slice(i+1).forEach(b=>assert.ok(far(a,b)>0.5,`${a.id} and ${b.id}`)));
 });
 
-test('one can walk from the gate to every stall, close enough to talk, and to the hall',()=>{
+test('whatever stands around can be drawn, and stands in no stall, no wall and nothing else',()=>{
+  for (const { kind,x,z } of THINGS) {
+    assert.equal(typeof DRAW[kind],'function',kind); const mine = solids.filter(s=>s.x===x && s.z===z), rest = solids.filter(s=>!mine.includes(s));
+    for (const { w,d,r,turn = 0 } of mine) for (const [a,b] of r ? [[0,0],[r,0],[-r,0],[0,r],[0,-r]] : [-0.5,0,0.5].flatMap(i=>[-0.5,0,0.5].map(j=>[i*w,j*d]))) { const px = x+Math.cos(turn)*a+Math.sin(turn)*b, pz = z-Math.sin(turn)*a+Math.cos(turn)*b, [qx,qz] = pushOut(rest,px,pz,0.01); assert.ok(Math.hypot(qx-px,qz-pz)<0.02,`${kind} at ${x.toFixed(1)}, ${z.toFixed(1)}`); }
+  }
+});
+
+// Wherever one gets to on foot, a quarter of a metre apart.
+function walked() {
   const step = 0.25, key = (i,j) => i+' '+j, seen = new Set([key(0,0)]), queue = [[0,0]], reached = [];
   while (queue.length) { const [i,j] = queue.pop(); reached.push({ x:ARRIVE.x+i*step,z:ARRIVE.z+j*step }); for (const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const n = [i+a,j+b], k = key(...n); if (!seen.has(k) && free({ x:ARRIVE.x+n[0]*step,z:ARRIVE.z+n[1]*step })) { seen.add(k); queue.push(n); } } }
-  const reach = Number(readFileSync('bazaar-place.js','utf8').match(/reach:([\d.]+)/)[1]), nearest = p => SELLERS.reduce((a,b)=>far(b,p)<far(a,p) ? b : a);
+  return reached;
+}
+
+test('outside the fence there is only the pavement of the stop, and nowhere to stray',()=>{
+  const outside = walked().filter(p=>p.x<FENCE.left || p.z<FENCE.far); assert.ok(outside.length);
+  for (const { x,z } of outside) assert.ok(x>PAVEMENT.left && x<PAVEMENT.right && z>PAVEMENT.far && z<FENCE.far,`${x}, ${z}`);
+});
+
+test('one can walk from the gate to every stall, close enough to talk, and to the hall',()=>{
+  const reached = walked(), reach = Number(readFileSync('bazaar-place.js','utf8').match(/reach:([\d.]+)/)[1]), nearest = p => SELLERS.reduce((a,b)=>far(b,p)<far(a,p) ? b : a);
   for (const s of SELLERS) assert.ok(reached.some(p=>far(p,s)<reach-0.2 && nearest(p)===s),s.name);
   for (const s of STALLS) assert.ok(reached.some(p=>far(p,at(s,0,1.3))<0.4),s.goods); assert.ok(reached.some(p=>p.x>STREET.right-0.6 && Math.abs(p.z-STREET.z)<0.5));
 });

@@ -1,11 +1,11 @@
-// The open-air bazaar of the nineties: two rows of stalls made of pipes, folding beds, a car and whatever else there was. Where everything stands is in bazaar-plan.js, and what they sell in bazaar-goods.js.
+// The open-air bazaar of the nineties: two rows of stalls made of pipes, folding beds, a car and whatever else there was, and the pavement before its gate. Where everything stands is in bazaar-plan.js, what they sell in bazaar-goods.js, and what stands around besides in bazaar-things.js.
 // It asks nothing of a page and stands by itself in `root`. `buildDistrict` can give it the materials it has, and its own ground lies a hair above that of the yard.
 import * as THREE from 'three';
 import { Stock, surface } from './stock.js';
 import { makeMaterials, groundMaterial } from './materials.js';
 import { DOORWAY, streetFrame, streetLeaf } from './doors.js';
 import { board, font } from './board.js';
-import { bin, crate } from './props.js';
+import { crate, garages } from './props.js';
 import { saloon } from './street.js';
 import { weave } from './weaves.js';
 import { createPuffs } from './breath.js';
@@ -13,7 +13,8 @@ import { seeded } from './geom.js';
 import { flow } from './light.js';
 import { STREET as LINE, SHOP } from './power.js';
 import { GOODS, GOODS_SHAPES, GRILL } from './bazaar-goods.js';
-import { STREET, ROW, FENCE, GATE, HALL, STALLS, SHED, LAMPS, at, solids } from './bazaar-plan.js';
+import { DRAW, THINGS_SHAPES, sign } from './bazaar-things.js';
+import { STREET, ROW, FENCE, GATE, HALL, PAVEMENT, PRESS, STALLS, SHED, LAMPS, THINGS, WIRES, SAG, at, hangs, solids } from './bazaar-plan.js';
 
 const SIZE = 170, print = name => surface({ rough:0.95,uniforms:{ marks:{ value:weave(name) } },declare:'uniform sampler2D marks;',age:'paint = texture2D(marks,vFace).rgb*(0.75+0.3*cloud(at*3.0));' });
 const more = () => ({
@@ -31,9 +32,12 @@ const more = () => ({
   // Canvas in stripes that has stood in many rains. The other rows of a stall have it in one colour.
   awning:surface({ rough:0.9,side:THREE.DoubleSide,age:'paint = mix(paint,vec3(0.56,0.54,0.47),step(0.5,fract(at.x*2.2))); paint *= 0.62+0.55*cloud(at*vec2(2.3,1.1)); paint *= 1.0-0.35*smoothstep(0.5,0.7,cloud(at*vec2(9.0,0.8)));' }),
   film:Object.assign(surface({ rough:0.1,transparent:true,opacity:0.24,depthWrite:false,side:THREE.DoubleSide,color:'#ffffff',age:'rough = 0.08+0.3*cloud(at*7.0); paint *= 0.4+0.9*cloud(at*vec2(6.0,3.0));' }),{ userData:{ noShadow:true } }),
-  persian:print('carpet'),tiger:print('tiger')
+  persian:print('carpet'),tiger:print('tiger'),
+  // Water that stands. A mirror, which is painted: below the ground and what stands on it, above the sky, and black spots where the silver has gone. Varnished furniture, and earth from a hole.
+  water:surface({ rough:0.04,metal:0.1,age:'paint *= 0.7+0.6*cloud(at*1.7);' }),mirror:surface({ rough:0.12,age:'float high = vFace.y+0.09*cloud(at*vec2(7.0,2.0)); paint = mix(vec3(0.055,0.05,0.042)*(0.6+0.8*cloud(at*vec2(9.0,3.0))),paint*(0.8+0.3*cloud(at*2.0)),smoothstep(0.42,0.56,high)); paint *= 1.0-0.7*smoothstep(0.62,0.7,cloud(at*11.0))*smoothstep(0.3,0.5,abs(vFace.x-0.5)+0.12*cloud(at*5.0));' }),polish:surface({ rough:0.24,age:'float ring = grain(vec2(at.x*26.0,at.y*1.6)); paint *= 0.62+0.6*ring; paint *= 0.85+0.25*cloud(at*3.0);' }),
+  soil:surface({ map:'brown_mud_03.jpg',normal:'brown_mud_03_nor.jpg',size:0.9,strength:0.8,rough:1,age:'paint *= 0.6+0.6*cloud(at*5.0);' })
 });
-const SHAPES = { ...DOORWAY,...GOODS_SHAPES,
+const SHAPES = { ...DOORWAY,...GOODS_SHAPES,...THINGS_SHAPES,
   // There are thousands of these here, and none is large.
   ball:() => new THREE.SphereGeometry(0.5,9,6),
   stud:() => { const g = new THREE.ConeGeometry(0.5,1,4,1,true).rotateX(Math.PI/2).toNonIndexed(); g.computeVertexNormals(); return g; },
@@ -43,11 +47,12 @@ const SHAPES = { ...DOORWAY,...GOODS_SHAPES,
 export function buildBazaar(materials = makeMaterials()) {
   const root = new THREE.Group(); root.name = 'bazaar';
   const stock = new Stock({ ...materials,...more() },SHAPES), kit = { scene:root,stock }, pick = seeded(1995), plan = ways();
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80,FENCE.near-FENCE.far+0.4).rotateX(-Math.PI/2).translate(0,0.004,STREET.z),groundMaterial(plan.texture,SIZE)); ground.name = 'bazaar-ground'; ground.receiveShadow = true; root.add(ground);
-  fences(kit); hall(kit); shed(stock); lights(stock);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,FENCE.near+0.2-PAVEMENT.far).rotateX(-Math.PI/2).translate(0,0.004,(FENCE.near+0.2+PAVEMENT.far)/2),groundMaterial(plan.texture,SIZE)); ground.name = 'bazaar-ground'; ground.receiveShadow = true; root.add(ground);
+  fences(kit); pavement(kit,pick); hall(kit); shed(stock); lights(stock);
   STALLS.forEach((s,i)=>{ stock.at(s.x,s.z,s.turn); const lay = KINDS[s.kind](kit,s,pick,i); GOODS[s.goods](stock,{ w:s.w,...lay },pick); });
+  THINGS.forEach(t=>{ stock.at(t.x,t.z,t.turn); DRAW[t.kind](kit,t,pick); });
   litter(stock,pick); stock.build(root);
-  const smoke = grill(root);
+  const smoke = fires(root);
   // `step` is for every frame. `ground` tells how a point is paved, like that of the yard.
   return { root,solids:[...solids],ground:plan.at,step:smoke };
 }
@@ -57,16 +62,10 @@ function ways() {
   const S = 1536, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d',{ willReadFrequently:true }), k = S/SIZE; canvas.width = canvas.height = S;
   ctx.fillRect(0,0,S,S); ctx.setTransform(k,0,0,k,S/2,S/2); ctx.globalCompositeOperation = 'lighter';
   const rect = (colour,x0,z0,x1,z1,blur = 0) => { ctx.filter = blur ? `blur(${blur*k}px)` : 'none'; ctx.fillStyle = colour; ctx.fillRect(x0,z0,x1-x0,z1-z0); };
-  rect('#0f0',-44,FENCE.far+0.6,33,FENCE.near-0.6,0.5); rect('#f00',-85,STREET.z-2.1,HALL.x,STREET.z+2.1,0.15); rect('#00f',SHED.left,STREET.z-ROW-1.7,SHED.right,STREET.z-ROW+0.9); rect('#00f',HALL.x-HALL.w/2-2.2,STREET.z-HALL.d/2,HALL.x,STREET.z+HALL.d/2);
+  rect('#0f0',FENCE.left,FENCE.far+0.6,33,FENCE.near-0.6,0.5); rect('#f00',FENCE.left+1.6,STREET.z-2.1,HALL.x,STREET.z+2.1,0.15); rect('#f00',GATE.x-GATE.wide/2,PAVEMENT.far,GATE.x+GATE.wide/2,STREET.z,0.15);
+  rect('#00f',-SIZE/2,PAVEMENT.far,GATE.x-GATE.wide/2,FENCE.far-0.1); rect('#00f',GATE.x+GATE.wide/2,PAVEMENT.far,SIZE/2,FENCE.far-0.1); rect('#00f',SHED.left,STREET.z-ROW-1.7,SHED.right,STREET.z-ROW+0.9); rect('#00f',HALL.x-HALL.w/2-2.2,STREET.z-HALL.d/2,HALL.x,STREET.z+HALL.d/2);
   const texture = new THREE.CanvasTexture(canvas), data = ctx.getImageData(0,0,S,S).data; texture.flipY = false; texture.anisotropy = 8;
   return { texture,at(x,z) { const i = 4*(Math.round((z/SIZE+0.5)*S)*S+Math.round((x/SIZE+0.5)*S)); return [data[i]/255,data[i+1]/255,data[i+2]/255]; } };
-}
-
-// What somebody has written on a piece of cardboard with a brush, or had painted.
-const hand = px => `700 ${px}px "Marker Felt","Comic Sans MS","Segoe Print",cursive`;
-function sign(kit,text,[x,y,z],[w,h],{ ground = '#b99a69',ink = '#1d1a17',turn = 0,face = hand,backed = 'cardboard' } = {}) {
-  const c = Math.cos(turn), s = Math.sin(turn); kit.stock.box(backed,[x-0.008*s,y,z-0.008*c],[w,h,0.012],ground,[0,turn,0]);
-  board(kit,[x,y,z],[w,h],(c,W,H)=>{ c.fillStyle = ground; c.fillRect(0,0,W,H); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; let px = H*0.72; c.font = face(px); px *= Math.min(1,W*0.88/c.measureText(text).width); c.font = face(px); c.fillText(text,W/2,H*0.53); },{ turn,dots:420,rough:0.9 });
 }
 
 // Each puts up a stall around the middle of its counter and says where the goods go: how deep and how high the top is, and where the back.
@@ -81,6 +80,10 @@ const KINDS = {
     stock.box('wood',[0,y-0.02,0],[w,0.035,0.9],'#8c7050'); stock.box('linen',[0,y+0.0,0.01],[w+0.02,0.01,0.92],'#b8b09a'); stock.box('linen',[0,y-0.3,0.465],[w+0.02,0.62,0.012],['#7d8a92','#8a7a62','#8f5a4a','#5f7260'][i%4],undefined,[i%2,0,0,0]);
     stock.box('linen',[0,1.24,back-0.02],[w-0.04,1.8,0.012],['#4a5560','#6a5a48','#5a3a38'][i%3]);
     if (text) sign(kit,text,[0,high-0.09,1.0],[Math.min(w*0.86,0.16*text.length+0.3),0.25]);
+    // A bulb on the wire everybody has tapped, bags for whoever has none, and a stool on which nobody ever sits for long.
+    const s = i%2 ? 1 : -1; stock.bar('tar',[0.2*s,2.36,-0.25],[0.2*s,2.02,-0.25],0.012,'#1c1b1a'); stock.add('ball','bulb',[0.2*s,1.96,-0.25],[0.075,0.1,0.075],'#fff0d2',undefined,[LINE,0,0,0]);
+    bags(stock,s*(w/2+0.02),1.72,0.44,i,pick);
+    stock.box('wood',[-s*(w/2-0.4),0.42,-1.2],[0.32,0.03,0.28],'#8c6d45'); for (const a of [-0.12,0.12]) for (const b of [-0.1,0.1]) stock.bar('wood',[-s*(w/2-0.4)+a*1.2,0,-1.2+b*1.2],[-s*(w/2-0.4)+a,0.41,-1.2+b],0.028,'#6a5236');
     return { d:0.9,y:y+0.006,back:back+0.02 };
   },
   counter(kit,{ w,sign:text }) { const { stock } = kit, y = 0.88; sign(kit,text,[0,2.36,1.02],[0.16*text.length+0.3,0.28]); stock.box('concrete',[0,y-0.04,0],[w,0.08,0.9],'#a39d90'); for (const x of [-w/2+0.2,w/2-0.2]) stock.box('concrete',[x,0.42,0],[0.14,0.84,0.7],'#8d887d'); stock.box('concrete',[0,0.3,-0.1],[w-0.4,0.05,0.6],'#8d887d'); return { d:0.9,y,back:-1.6 }; },
@@ -97,13 +100,13 @@ const KINDS = {
   },
   // A box of sheet iron with bars before the glass, and a hatch at the height of the belly, so that everybody has to bow.
   kiosk(kit,{ w,goods,sign:text }) {
-    const { stock } = kit, tone = goods==='money' ? '#4d6a80' : '#4f6b58', front = 0.42, back = -1.6, deep = front-back, mid = (front+back)/2, side = w/2;
+    const { stock } = kit, tone = { money:'#4d6a80',press:'#7a3f34' }[goods] ?? '#4f6b58', front = 0.42, back = -1.6, deep = front-back, mid = (front+back)/2, side = w/2;
     stock.box('oldpaint',[0,0.46,front-0.02],[w,0.92,0.05],tone); stock.box('oldpaint',[0,2.4,front-0.02],[w,0.36,0.05],tone); for (const s of [-1,1]) { stock.box('oldpaint',[s*(side-0.02),1.29,mid],[0.05,2.58,deep],tone); stock.box('oldpaint',[s*(side-0.06),1.57,front-0.02],[0.12,1.3,0.05],tone); } stock.box('oldpaint',[0,1.29,back],[w,2.58,0.05],tone);
     stock.box('metal',[0,2.62,mid+0.12],[w+0.24,0.06,deep+0.5],'#6d6a62'); stock.box('tar',[0,1.57,-0.02],[w-0.1,1.3,0.02],'#14110f'); stock.box('wood',[0,0.94,front+0.06],[w-0.1,0.03,0.24],'#8c7050');
     for (let x=-side+0.16;x<side-0.1;x+=0.12) if (Math.abs(x)>0.17) stock.bar('oldpaint',[x,0.95,front],[x,2.2,front],0.014,'#d0cbbd'); else stock.bar('oldpaint',[x,1.24,front],[x,2.2,front],0.014,'#d0cbbd'); for (const y of [1.24,1.7,2.1]) stock.bar('oldpaint',[-side+0.1,y,front],[side-0.1,y,front],0.018,'#d0cbbd');
     // Money is changed behind a curtain. What it costs today nobody writes on the outside.
     if (goods==='money') { stock.box('linen',[0,1.74,0.3],[w-0.14,1,0.012],'#8a7a5a'); stock.box('linen',[0,1.1,0.28],[0.4,0.28,0.012],'#d8d0b8'); stock.box('metal',[0.62,1.5,front+0.02],[0.22,0.3,0.02],'#6d6a62'); }
-    sign(kit,text,[0,2.4,front+0.02],[w-0.3,0.27],{ ground:'#d9d3c3',ink:goods==='money' ? '#1f3f6a' : '#a3271c',face:px=>font(px),backed:'metal' }); for (const x of [-side,side]) stock.box('concrete',[x*0.8,0.03,mid],[0.2,0.08,deep],'#8a857a'); return { d:0.4,y:0.96 };
+    sign(kit,text,[0,2.4,front+0.02],[w-0.3,0.27],{ ground:'#d9d3c3',ink:goods==='packets' ? '#a3271c' : '#1f3f6a',face:px=>font(px),backed:'metal' }); for (const x of [-side,side]) stock.box('concrete',[x*0.8,0.03,mid],[0.2,0.08,deep],'#8a857a'); return { d:0.4,y:0.96 };
   },
   // A container that crossed two seas, its doors laid back along the sides.
   container(kit,{ w,sign:text },pick,i) {
@@ -115,15 +118,35 @@ const KINDS = {
   car(kit,{ sign:text }) { const { stock,scene } = kit, car = saloon('#8f9a72'); car.matrixAutoUpdate = false; car.matrix.makeTranslation(0,0,-0.6).premultiply(stock.base); scene.add(car); sign(kit,text,[0.4,1.13,0.16],[0.8,0.28]); return { d:1,y:0.9 }; }
 };
 
-// Panels of concrete with rows of diamonds, as around every factory, and a gate in the short side.
+// Carrier bags on a hook, one over the other, each with its handles and something printed on it.
+function bags(stock,x,y,z,i,pick) {
+  stock.bar('metal',[x,y,z],[x,y,z+0.2],0.012,'#6b675e');
+  for (let k=0;k<4;k++) { const at = z+0.05+0.04*k, lean = 0.1*(pick()-0.5), tone = ['#d8d3c6','#a3271c','#26407c','#c79a2e','#2f6b4a'][(k+i)%5], low = y-0.36-0.02*k; for (const s of [-1,1]) stock.bar('enamel',[x,y+0.005,at],[x+0.085*s,low+0.17,at],0.022,tone); stock.box('enamel',[x,low,at],[0.3,0.36,0.014],tone,[0,0,lean]); stock.add('tube','enamel',[x,low+0.01,at+0.006],[0.17,0.012,0.17],k%2 ? '#e4dfd0' : '#1c1b1a',[Math.PI/2,0,0]); stock.box('enamel',[x,low-0.12,at+0.006],[0.2,0.04,0.012],k%2 ? '#e4dfd0' : '#1c1b1a',[0,0,lean]); }
+}
+
+// Panels of concrete with rows of diamonds, as around every factory. The one at the road runs on past the bazaar on both sides and has the gate in it.
 function fences({ stock,scene }) {
-  const h = 2.1, wide = 2.5, panel = (x,z,turn,w = wide) => { stock.at(x,z,turn).box('concrete',[0,h/2,0],[w-0.04,h,0.09],'#a19b8d'); const n = Math.round(w/0.5); for (let i=0;i<n;i++) for (let j=0;j<4;j++) stock.add('stud','concrete',[(i+0.5)*w/n-w/2,0.3+0.5*j,0.09],[0.48,0.48,0.1],'#a8a294'); stock.box('concrete',[w/2,h/2+0.05,0],[0.16,h+0.1,0.16],'#938d80'); };
-  for (let x=-40+wide/2;x<40;x+=wide) { panel(x,FENCE.far-0.1,0); panel(x,FENCE.near+0.1,Math.PI); }
-  const { x,wide:open } = GATE, top = 3.5; for (const s of [-1,1]) { const edge = STREET.z+s*open/2, out = s<0 ? FENCE.far : FENCE.near, w = Math.abs(out-edge)/2; for (const k of [0.5,1.5]) panel(x,edge+s*k*w,-Math.PI/2,w);
-    // A pipe on each side carries the name, and the leaves of the gate are open against the panels.
-    stock.at().bar('oldpaint',[x,0,edge],[x,top+0.9,edge],0.12,'#4f6b58','tube'); const leaf = edge+s*1.2; for (const y of [0.25,1.1,1.95]) stock.bar('oldpaint',[x+0.2,y,leaf-1.15],[x+0.2,y,leaf+1.15],0.04,'#4f6b58','tube'); for (let k=0;k<=14;k++) stock.bar('oldpaint',[x+0.2,0.2,leaf-1.15+2.3*k/14],[x+0.2,2,leaf-1.15+2.3*k/14],0.02,'#4f6b58'); }
-  stock.at(x,STREET.z,-Math.PI/2); stock.box('metal',[0,top+0.4,0],[open+0.3,0.9,0.07],'#8a857a');
+  const h = 2.1, panel = (x,z,turn,w,both) => { stock.at(x,z,turn).box('concrete',[0,h/2,0],[w-0.04,h,0.09],'#a19b8d'); const n = Math.round(w/0.5); for (const s of both ? [1,-1] : [1]) for (let i=0;i<n;i++) for (let j=0;j<4;j++) stock.add('stud','concrete',[(i+0.5)*w/n-w/2,0.3+0.5*j,0.09*s],[0.48,0.48,0.1],'#a8a294',[0,s<0 ? Math.PI : 0,0]); stock.box('concrete',[w/2,h/2+0.05,0],[0.16,h+0.1,0.16],'#938d80'); };
+  // From one corner to another, the diamonds on the right of whoever goes that way, or on `both` sides.
+  const run = ([x0,z0],[x1,z1],both) => { const long = Math.hypot(x1-x0,z1-z0), n = Math.round(long/2.5); for (let i=0;i<n;i++) { const t = (i+0.5)/n; panel(x0+(x1-x0)*t,z0+(z1-z0)*t,Math.atan2(z0-z1,x1-x0),long/n,both); } };
+  const { x,wide:open } = GATE, z = FENCE.far-0.1, near = FENCE.near+0.1, left = FENCE.left-0.1, top = 2.9;
+  run([x-open/2,z],[left,z],true); run([left,z],[-80,z]); run([80,z],[40,z]); run([40,z],[x+open/2,z],true); run([40,near],[left,near]); run([left,near],[left,z]); run([40,z],[40,near]);
+  run([-80,ACROSS],[80,ACROSS]);
+  // A pipe on each side carries the name, and the leaves of the gate are open against the panels.
+  for (const s of [-1,1]) { const edge = x+s*open/2, leaf = edge+s*1.2, at = z+0.28; stock.at().bar('oldpaint',[edge,0,z],[edge,top+0.9,z],0.12,'#4f6b58','tube'); for (const y of [0.25,1.1,1.95]) stock.bar('oldpaint',[leaf-1.15,y,at],[leaf+1.15,y,at],0.04,'#4f6b58','tube'); for (let k=0;k<=14;k++) stock.bar('oldpaint',[leaf-1.15+2.3*k/14,0.2,at],[leaf-1.15+2.3*k/14,2,at],0.02,'#4f6b58'); }
+  stock.at(x,z,Math.PI); stock.box('metal',[0,top+0.4,0],[open+0.3,0.9,0.07],'#8a857a');
   board({ scene,stock },[0,top+0.4,0.045],[open+0.2,0.82],(c,w,h)=>{ c.fillStyle = '#2d4a6d'; c.fillRect(0,0,w,h); c.fillStyle = '#e4dfd0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '10px'; c.font = font(h*0.7); c.fillText('BAZAR · РЫНОК',w/2,h*0.55,w*0.9); });
+}
+
+// Between the road and the fence: the kerb and the kiosk with the newspapers. Over the fence beside the gate look the roofs of garages, and on the other side of the road the workshops of whoever still has something to repair.
+const ACROSS = 40.4;
+function pavement(kit,pick) {
+  const { stock } = kit; stock.at(); for (let x=-79;x<80;x+=2) if (Math.abs(x-GATE.x)>GATE.wide/2) stock.box('concrete',[x,0.03,PAVEMENT.far],[1.96,0.1,0.16],'#a09a8d',[0,0.008*(pick()-0.5),0]);
+  stock.at(PRESS.x,PRESS.z,PRESS.turn); GOODS.press(stock,{ ...PRESS,...KINDS.kiosk(kit,{ ...PRESS,goods:'press' }) },pick); garages(stock.at(-54,60.6),8,31); garages(stock.at(-48,34.4),14,57);
+  for (const [x,w,h,tone] of [[14,42,5.4,'#b7a27c'],[55,30,4.2,'#a39d92']]) {
+    stock.at(x,32).box('brick',[0,h/2,0],[w,h,10],tone); stock.box('sheet',[0,h+0.1,0],[w+0.6,0.16,10.6],'#6d6a62'); stock.box('plaster',[0,h-0.35,5.03],[w,0.3,0.06],'#8f897d'); for (let i=0,n=Math.floor(w/4);i<n;i++) { const at = (i+0.5)*w/n-w/2; stock.box('pane',[at,h-1.75,5.02],[2.6,1.9,0.04],'#ffffff',undefined,[pick(),4+10*SHOP,2.6,1.9]); for (const s of [-0.65,0,0.65]) stock.box('oldpaint',[at+s,h-1.75,5.06],[0.06,1.9,0.04],'#b9b2a0'); stock.box('oldpaint',[at,h-1.5,5.06],[2.6,0.06,0.04],'#b9b2a0'); }
+  }
+  stock.at(37,30).add('cone','brick',[0,7,0],[1.9,14,1.9],'#8a5a44'); stock.at(); for (let x=-79;x<80;x+=2) stock.box('concrete',[x,0.03,44.5],[1.96,0.1,0.16],'#a09a8d',[0,0.008*(pick()-0.5),0]);
 }
 
 // The hall for meat and milk closes the street. It is shut.
@@ -146,8 +169,10 @@ function shed(stock) {
 // Lamp posts, and the wires that everybody has tapped.
 function lights(stock) {
   stock.at(); const tops = LAMPS.map(({ x,z })=>{ const s = Math.sign(STREET.z-z), hz = z+1.1*s; stock.add('cone','concrete',[x,3,z],[0.24,6,0.24],'#a5a094'); stock.bar('metal',[x,5.8,z],[x,6.15,hz],0.05,'#6e6b63'); stock.box('metal',[x,6.16,hz],[0.36,0.13,0.3],'#77746c'); stock.add('ball','bulb',[x,6.07,hz],[0.28,0.15,0.24],'#fff0d2',undefined,[LINE,0,0,0]); return [x,5.9,z]; });
-  const wire = (a,b,sag) => { let last; for (let i=0;i<=10;i++) { const t = i/10, p = a.map((v,d)=>v+(b[d]-v)*t); p[1] -= 4*sag*t*(1-t); if (last) stock.bar('tar',last,p,0.014,'#1c1b1a'); last = p; } };
-  [[GATE.x,4.3,STREET.z],...tops,[HALL.x-HALL.w/2,4.9,STREET.z]].reduce((a,b)=>{ wire(a,b,0.6); return b; }); STALLS.filter(s=>s.kind==='kiosk' || s.kind==='container' || s.goods==='cassettes').forEach(s=>{ const near = tops.reduce((a,b)=>Math.abs(a[0]-s.x)<Math.abs(b[0]-s.x) ? a : b), p = at(s,0,-0.6); wire(near,[p.x,2.6,p.z],0.35); });
+  // The loudspeaker of the bazaar, on the first of them.
+  const [x,,z] = tops[0]; stock.box('metal',[x,4.6,z],[0.16,0.2,0.2],'#6d6a62'); stock.add('cone','metal',[x-0.12,4.62,z-0.3],[0.42,0.4,0.42],'#8d8d86',[Math.PI/2,0.4,0]);
+  const wire = (a,b,sag) => { let last; for (let i=0;i<=10;i++) { const p = hangs(a,b,sag,i/10); if (last) stock.bar('tar',last,p,0.014,'#1c1b1a'); last = p; } };
+  WIRES.reduce((a,b)=>{ wire(a,b,SAG); return b; }); STALLS.filter(s=>s.kind==='kiosk' || s.kind==='container' || s.goods==='cassettes').forEach(s=>{ const near = tops.reduce((a,b)=>Math.abs(a[0]-s.x)<Math.abs(b[0]-s.x) ? a : b), p = at(s,0,-0.6); wire(near,[p.x,2.6,p.z],0.35); });
 }
 
 // Behind the counters and between the stalls: the bags they came with, boxes, and boards over the mud.
@@ -160,13 +185,14 @@ function litter(stock,pick) {
     if (s.kind==='frame') { const p = at(s,0.2*side,0.85); stock.at(p.x,p.z,s.turn+0.05*(pick()-0.5)); for (const x of [-0.55,0,0.55]) stock.box('wood',[x,0.03,0],[0.09,0.05,0.75],'#6a5236'); for (let k=0;k<5;k++) stock.box('wood',[0,0.066,-0.3+0.15*k],[1.25,0.02,0.11],'#7d6446'); }
     if (s.kind==='frame' || s.kind==='car') { const p = at(s,-side*(s.w/2+0.35),-1.5); stock.at(p.x,p.z,s.turn+0.4*pick()); for (let k=0;k<1+i%3;k++) stock.box('cardboard',[0,0.18+0.36*k,0],[0.5,0.35,0.4],'#a98a5c',[0,0.3*pick(),0]); }
   });
-  stock.at(); for (const [x,z,n] of [[-1.4,61.2,2],[5.2,61.1,3],[12.6,61.4,2],[13.4,70.9,2]]) for (let k=0;k<n;k++) crate(stock,x,0.31*k,z,0.2*k); bin(stock,-30.6,STREET.z+3.4); bin(stock,27.4,STREET.z-1.9);
+  stock.at(); for (const [x,z,n] of [[-1.4,-5.3,2],[5.2,-5.4,3],[12.6,-5.1,2],[13.4,4.4,2]]) for (let k=0;k<n;k++) crate(stock,x,0.31*k,STREET.z+z,0.2*k);
   // What the wind has left: paper, and the shells of seeds.
-  for (let i=0;i<90;i++) { const x = -30+58*pick(), z = STREET.z+(pick()-0.5)*(pick()<0.4 ? 13 : 4.6); stock.box(pick()<0.5 ? 'newsprint' : 'cardboard',[x,0.012,z],[0.05+0.13*pick(),0.004,0.04+0.1*pick()],pick()<0.5 ? '#c9c2ac' : '#a98a5c',[0.1*pick(),6*pick(),0]); }
+  for (let i=0;i<110;i++) { const x = -36+64*pick(), z = STREET.z+(pick()-0.5)*(pick()<0.4 ? 13 : 4.6); stock.box(pick()<0.5 ? 'newsprint' : 'cardboard',[x,0.012,z],[0.05+0.13*pick(),0.004,0.04+0.1*pick()],pick()<0.5 ? '#c9c2ac' : '#a98a5c',[0.1*pick(),6*pick(),0]); }
 }
 
-function grill(root) {
-  const s = STALLS.find(s=>s.goods==='sausages'), p = at(s,GRILL[0],0), { uniforms,puff } = createPuffs(root,'grill',{ count:60,life:4.2,size:[0.1,1.3],rise:0.09 }); let wait = 0;
+// The smoke of the grill and of the drum in turn.
+function fires(root) {
+  const drum = THINGS.find(t=>t.kind==='drum'), from = [[at(STALLS.find(s=>s.goods==='sausages'),GRILL[0],0),1.1,0.6],[drum,1,0.3]], { uniforms,puff } = createPuffs(root,'grill',{ count:110,life:4.2,size:[0.1,1.3],rise:0.09 }); let wait = 0, turn = 0;
   uniforms.thick.value = 0.07;
-  return (delta,height = 900) => { uniforms.pixels.value = height/2; uniforms.tone.value.set('#b9bcbd').multiplyScalar(1-0.85*flow.dusk.value); if ((wait -= delta)>0) return; wait = 0.09; puff({ x:p.x+0.6*(Math.random()-0.5),y:1.1,z:p.z+0.3*(Math.random()-0.5) },{ x:0.5*flow.wind.value+0.1*(Math.random()-0.5),y:2,z:0.25*(Math.random()-0.5) }); };
+  return (delta,height = 900) => { uniforms.pixels.value = height/2; uniforms.tone.value.set('#b9bcbd').multiplyScalar(1-0.85*flow.dusk.value); if ((wait -= delta)>0) return; wait = 0.045; const [p,y,wide] = from[turn = 1-turn]; puff({ x:p.x+wide*(Math.random()-0.5),y,z:p.z+0.3*(Math.random()-0.5) },{ x:0.5*flow.wind.value+0.1*(Math.random()-0.5),y:2,z:0.25*(Math.random()-0.5) }); };
 }
