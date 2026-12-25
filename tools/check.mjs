@@ -10,7 +10,7 @@ import { CHAPTERS } from '../chapter.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', [only,code] = process.argv.slice(2);
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const MOST = 3; // Millions of triangles in a frame of the queue.
+const MOST = { 'the yard':2,'the queue':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
 const sleep = seconds => new Promise(done=>setTimeout(done,1000*seconds));
 // The first thing a program prints that fits.
 const says = (child,stream,wanted) => new Promise((done,fail)=>{
@@ -34,6 +34,11 @@ async function play(site,number) {
     const send = (method,params = {}) => new Promise(done=>{ answers.set(++id,done); socket.send(JSON.stringify({ id,method,params })); });
     const run = async text => { const { result,exceptionDetails:bad } = await send('Runtime.evaluate',{ expression:`(async()=>{ ${text} })()`,awaitPromise:true,returnByValue:true }); if (bad) throw new Error(bad.exception?.description ?? bad.text); return result.value; };
     const until = async (what,seconds) => { for (let n=0;n<4*seconds;n++) { if (await run(`return ${what}`)) return; await sleep(0.25); } throw new Error(`not within ${seconds} s: ${what}`); };
+    // Triangles and not time, so this says the same on every machine. The shadows are drawn on every second frame.
+    const count = async (name,x,z,yaw) => {
+      const { sum,seen } = await run(`Object.assign(raion.walker,{ x:${x},z:${z},height:0,speed:0 }); raion.view({ yaw:${yaw},pitch:0.08,k:1 }); for (let i=0;i<12;i++) raion.frame(0.05); let sum = 0; for (let i=0;i<2;i++) { raion.frame(0.001); sum += raion.renderer.info.render.triangles/2e6; } return { sum,seen:[...raion.folk.all.values()].filter(o=>o.character.root.visible).length };`);
+      console.log(`  ${name}: ${sum.toFixed(2)} million triangles with ${seen} neighbours`); if (sum>MOST[name]) wrong.push(`${name} draws ${sum.toFixed(2)} million triangles, more than ${MOST[name]}`); return seen;
+    };
     for (const part of ['Runtime','Page','Network']) await send(part+'.enable');
     // Chapter 2 is played as if the flat could not be loaded: what happens in the yard does not need it.
     if (number===2 && !code) await send('Network.setBlockedURLs',{ urls:['*/world/flat.js'] });
@@ -49,14 +54,15 @@ async function play(site,number) {
       // The camera comes round to whoever one talks with, and the talk stays open for the picture.
       if (number===1) {
         await until('!!document.body.dataset.residents',90);
+        // From the block across the whole yard, where most of what is built, planted and lying about is in view.
+        await count('the yard',1.5,-10,3.14);
         const lost = await run(`const { folk,walker,talk,camera,frame } = raion, { person,at } = [...folk.all.values()].find(o=>o.here && o.person.talk?.length); Object.assign(walker,{ x:at.x+1.2,z:at.z,height:at.height,speed:0 }); talk.start(person); for (let i=0;i<30;i++) frame(0.05); return !talk.person || !camera.position.toArray().every(Number.isFinite);`);
         if (lost) wrong.push('the camera is lost in a talk');
       }
-      // In the queue most neighbours are in view at once. This counts triangles and not time, so it says the same on every machine.
+      // In the queue most neighbours are in view at once.
       if (number===2) {
         await until('!!document.body.dataset.residents',90);
-        const drawn = await run(`raion.story.set('in_line'); Object.assign(raion.walker,{ x:35.6,z:12,height:0,speed:0 }); raion.view({ yaw:-1.2,pitch:0.08,k:1 }); for (let i=0;i<12;i++) raion.frame(0.05); let sum = 0; for (let i=0;i<2;i++) { raion.frame(0.001); sum += raion.renderer.info.render.triangles/2e6; } return { sum,seen:[...raion.folk.all.values()].filter(o=>o.character.root.visible).length };`);
-        console.log(`  the queue: ${drawn.sum.toFixed(1)} million triangles with ${drawn.seen} neighbours`); if (drawn.sum>MOST) wrong.push(`the queue draws ${drawn.sum.toFixed(1)} million triangles, more than ${MOST}`); if (drawn.seen<8) wrong.push(`only ${drawn.seen} neighbours are seen in the queue`);
+        await run(`raion.story.set('in_line');`); const seen = await count('the queue',35.6,12,-1.2); if (seen<8) wrong.push(`only ${seen} neighbours are seen in the queue`);
         // Any key sends the card away, and then he stands in the queue.
         await run(`raion.story.set('ira_behind'); raion.startLine();`); await sleep(1.5); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyG',key:'g',windowsVirtualKeyCode:71 }); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyG',key:'g',windowsVirtualKeyCode:71 });
         await until('raion.line.staged',10);

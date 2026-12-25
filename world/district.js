@@ -12,6 +12,7 @@ import { renderRoadsideTrees } from './roadside-trees.js';
 import { flowUniforms, makeTex } from './world-kit.js';
 import { seeded } from './geom.js';
 import { flow } from './light.js';
+import { scatter } from './squares.js';
 import { SHELTER } from './fall.js';
 import { board, font } from './board.js';
 import { STREET, STAIRS, SHOP, DEAD, FAILING } from './power.js';
@@ -199,15 +200,14 @@ function grass(scene,ways,solids) {
   material.onBeforeCompile = shader => { Object.assign(shader.uniforms,{ now:flow.now,wind:flow.wind }); shader.vertexShader = 'uniform float now, wind; varying float vUp;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     vUp = position.y; transformed.xz += position.y*position.y*vec2(1.6,0.7)*(0.4+2.0*wind)*sin(now*1.7+instanceMatrix[3].x*1.3+instanceMatrix[3].z*0.9);`);
     shader.fragmentShader = 'varying float vUp;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb *= 0.45+3.8*vUp;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal *= faceDirection;'); };
-  const mesh = new THREE.InstancedMesh(g,snowy(material,0.7),count), m = new THREE.Object3D(), c = new THREE.Color(); let n = 0;
-  for (let tries=0;tries<160000 && n<count;tries++) {
+  const tones = ['#7d7551','#696848','#8f8560','#575a3c'].map(v=>new THREE.Color(v)), tufts = [], m = new THREE.Object3D();
+  for (let tries=0;tries<160000 && tufts.length<count;tries++) {
     const x = -44+84*pick(), z = -23+72*pick(), [r,d,b] = ways.at(x,z);
     if (r+b>0.05 || pick()<d*1.6 || solids.some(s=>s.w>2.5 && s.tall && Math.abs(x-s.x)<(s.turn ? s.d : s.w)/2 && Math.abs(z-s.z)<(s.turn ? s.w : s.d)/2)) continue;
     const thick = Math.sin(x*0.31+2*Math.sin(z*0.17))*Math.sin(z*0.37); if (pick()>0.75+0.5*thick) continue;
-    m.position.set(x,0,z); m.rotation.y = 6.3*pick(); m.scale.setScalar(0.4+0.75*pick()**1.6); m.updateMatrix(); mesh.setMatrixAt(n,m.matrix);
-    mesh.setColorAt(n++,c.set(['#7d7551','#696848','#8f8560','#575a3c'][Math.floor(pick()*4)]));
+    m.position.set(x,0,z); m.rotation.y = 6.3*pick(); m.scale.setScalar(0.4+0.75*pick()**1.6); m.updateMatrix(); tufts.push([m.matrix.clone(),tones[Math.floor(pick()*4)]]);
   }
-  mesh.count = n; mesh.receiveShadow = true; mesh.name = 'grass'; scene.add(mesh);
+  scatter(scene,g,snowy(material,0.7),tufts,{ name:'grass',full:10,axes:'xz',most:5 });
 }
 
 // Close to the camera the turf is thick. One small patch of it moves along with the camera, and the plan of the ground
@@ -259,15 +259,15 @@ function fallen(scene,ways,solids) {
   const pick = seeded(404), tones = ['#6e5227','#5b3a1e','#4a2c18','#7d6633','#3f2c1b','#5f4a26'].map(v=>new THREE.Color(v));
   const g = leaf();
   const material = new THREE.MeshStandardMaterial({ roughness:0.8,side:THREE.DoubleSide }), count = 15000, m = new THREE.Object3D();
-  const lying = new THREE.InstancedMesh(g,snowy(material.clone(),0.35),count);
+  const lying = [];
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
   for (let n=0;n<count;n++) {
     let x, z;
     if (pick()<0.72) { const t = crowns[Math.floor(pick()*crowns.length)], a = 6.283*pick(), r = 4.6*Math.sqrt(pick())*(1+pick()); x = t.x+r*Math.cos(a)+1.2; z = t.z+r*Math.sin(a); } else { x = -48+90*pick(); z = -23+72*pick(); }
     m.position.set(x,0.012+0.01*pick(),z); m.rotation.set(0.5*(pick()-0.5),6.3*pick(),0.5*(pick()-0.5)); m.scale.setScalar(0.7+0.75*pick()); m.updateMatrix();
-    lying.setMatrixAt(n,m.matrix); lying.setColorAt(n,tones[Math.floor(pick()*6)]);
+    lying.push([m.matrix.clone(),tones[Math.floor(pick()*6)]]);
   }
-  lying.receiveShadow = true; lying.name = 'leaves'; scene.add(lying);
+  scatter(scene,g,snowy(material.clone(),0.35),lying,{ name:'leaves',full:8,axes:'xyz',most:3 });
   const air = material.clone(), falling = new THREE.InstancedMesh(g,air,14), box = { value:new THREE.Vector3() };
   air.onBeforeCompile = shader => { Object.assign(shader.uniforms,{ now:flow.now,blown:flow.blown,around:box }); shader.vertexShader = SHELTER+'uniform float now, blown; uniform vec3 around;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     vec3 seat = instanceMatrix[3].xyz; float spin = now*(1.3+fract(seat.x)*2.2)+seat.z; mat2 r1 = mat2(cos(spin),sin(spin),-sin(spin),cos(spin));
