@@ -2,6 +2,7 @@
 //   npm run check                              every chapter, and the bazaar and the disco that stand by themselves
 //   npm run check -- 2 "raion.view({ yaw:1 })"   only chapter 2, with some code to run before its picture; what the code returns is printed
 //   npm run check -- bazaar                    only the bazaar, or `discoteca` for the disco, with code too if one likes
+//   npm run check -- --no-paint                for a computer without a graphics card, beside any of the above: nothing is painted until the picture
 // It serves the files itself on a free port. CHROME names the program if it is not in its usual place.
 import { spawn } from 'node:child_process';
 import { mkdir,mkdtemp,rm,writeFile } from 'node:fs/promises';
@@ -10,9 +11,15 @@ import { fileURLToPath } from 'node:url';
 import { PLAYABLE } from '../chapter.js';
 import { toWorld } from '../world/disco-plan.js';
 
-const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', [only,code] = process.argv.slice(2);
+const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', noPaint = process.argv.includes('--no-paint'), [only,code] = process.argv.slice(2).filter(word=>word!=='--no-paint');
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
 const PLACES = ['bazaar','discoteca'], MOST = { 'the yard':2,'the queue':2.3,'the bazaar':2.3,'the disco':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
+// Without a graphics card a frame takes about a second to paint, and every wait below runs out. With --no-paint the page does all it does otherwise, but the calls that draw do nothing until `painting`. three.js counts the triangles it sends, so the limits hold all the same, as long as the window has its usual size. The page is still slower there, so the waits are three times as long.
+const UNPAINTED = `for (const name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']) { const all = WebGL2RenderingContext.prototype, draw = all[name]; all[name] = function(...what) { if (window.painting) draw.apply(this,what); }; }`;
+// Only the software renderer says this, and only then it is no fault of the game.
+const LACKS = /KHR_parallel_shader_compile extension not supported/;
+// The reflections of the sky are drawn once for each weather, so they are made again. The ground stays as wet as the page has it. After two frames, because of the shadows, the page stands still, or the picture would wait for ever more of them.
+const PAINT = `window.painting = true; raion.renderer.setAnimationLoop(null); const wet = raion.flow.wet.value; raion.light.weather(localStorage.getItem('raion-weather-v1') ?? 'overcast',false); raion.flow.wet.value = wet; for (let i=0;i<2;i++) raion.frame(0.001);`;
 const sleep = seconds => new Promise(done=>setTimeout(done,1000*seconds));
 // The first thing a program prints that fits.
 const says = (child,stream,wanted) => new Promise((done,fail)=>{
@@ -30,18 +37,19 @@ async function play(site,number) {
       const { id,method,params,result,error } = JSON.parse(data);
       if (id) { answers.get(id)(error ? { error } : result); answers.delete(id); }
       else if (method==='Runtime.exceptionThrown') wrong.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
-      else if (method==='Runtime.consoleAPICalled' && ['error','warning'].includes(params.type)) wrong.push(params.args.map(a=>a.value ?? a.description).join(' '));
+      else if (method==='Runtime.consoleAPICalled' && ['error','warning'].includes(params.type)) { const said = params.args.map(a=>a.value ?? a.description).join(' '); if (!noPaint || !LACKS.test(said)) wrong.push(said); }
       else if (method==='Network.responseReceived' && params.response.status>=400) wrong.push(`${params.response.status} ${params.response.url}`);
     };
     const send = (method,params = {}) => new Promise(done=>{ answers.set(++id,done); socket.send(JSON.stringify({ id,method,params })); });
     const run = async text => { const { result,exceptionDetails:bad } = await send('Runtime.evaluate',{ expression:`(async()=>{ ${text} })()`,awaitPromise:true,returnByValue:true }); if (bad) throw new Error(bad.exception?.description ?? bad.text); return result.value; };
-    const until = async (what,seconds) => { for (let n=0;n<4*seconds;n++) { if (await run(`return ${what}`)) return; await sleep(0.25); } throw new Error(`not within ${seconds} s: ${what}`); };
+    const until = async (what,seconds) => { if (noPaint) seconds *= 3; for (let n=0;n<4*seconds;n++) { if (await run(`return ${what}`)) return; await sleep(0.25); } throw new Error(`not within ${seconds} s: ${what}`); };
     // Triangles and not time, so this says the same on every machine. The shadows are drawn on every second frame.
     const count = async (name,x,z,yaw) => {
       const { sum,seen } = await run(`Object.assign(raion.walker,{ x:${x},z:${z},height:0,speed:0 }); raion.view({ yaw:${yaw},pitch:0.08,k:1 }); for (let i=0;i<12;i++) raion.frame(0.05); let sum = 0; for (let i=0;i<2;i++) { raion.frame(0.001); sum += raion.renderer.info.render.triangles/2e6; } return { sum,seen:[...raion.folk.all.values()].filter(o=>o.character.root.visible).length };`);
       console.log(`  ${name}: ${sum.toFixed(2)} million triangles with ${seen} neighbours`); if (sum>MOST[name]) wrong.push(`${name} draws ${sum.toFixed(2)} million triangles, more than ${MOST[name]}`); return seen;
     };
     for (const part of ['Runtime','Page','Network']) await send(part+'.enable');
+    if (noPaint) await send('Page.addScriptToEvaluateOnNewDocument',{ source:UNPAINTED });
     // Chapter 2 is played as if the flat could not be loaded: what happens in the yard does not need it.
     if (number===2 && !code) await send('Network.setBlockedURLs',{ urls:['*/world/flat.js'] });
     await send('Page.navigate',{ url:alone ? `${site}${number}.html` : `${site}?capitol=${number}` }); await until(`!!window.raion && document.body?.classList.contains('ready')`,alone ? 90 : 40);
@@ -95,6 +103,7 @@ async function play(site,number) {
         await until(`!!raion.depot?.root.visible && document.body.classList.contains('ready')`,30); await sleep(1);
       }
     }
+    if (noPaint) await run(PAINT);
     const { data } = await send('Page.captureScreenshot',{ format:'jpeg',quality:80 }), picture = `local/check-${number}.jpg`; await writeFile(root+picture,Buffer.from(data,'base64'));
     console.log(`${name}: ${wrong.length ? 'WRONG' : 'fine'}, ${picture}`);
   } catch (error) { wrong.push(error.message); console.log(`${name}: WRONG`); }
@@ -103,6 +112,7 @@ async function play(site,number) {
 }
 
 const numbers = [...PLAYABLE.map((_,i)=>i+1),...PLACES].filter(n=>!only || String(n)===only); if (!numbers.length) throw new Error('there is no chapter '+only);
+if (noPaint) console.log('--no-paint: nothing is painted until the pictures, the waits may take three times as long, and the software renderer may lack KHR_parallel_shader_compile');
 await mkdir(root+'local',{ recursive:true });
 const server = spawn(process.execPath,[root+'tools/dev.mjs'],{ env:{ ...process.env,PORT:'0' },stdio:['ignore','pipe','inherit'] });
 try { const site = await says(server,'stdout',/(http:\S+)/); process.exitCode = (await Promise.all(numbers.map(n=>play(site,n)))).every(Boolean) ? 0 : 1; } finally { server.kill(); }

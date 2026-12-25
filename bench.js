@@ -27,14 +27,14 @@ export function placeOn(solids,{ x,z },taken) {
 // Where somebody is who has left the seat by `far` metres.
 export const before = ({ x,z,turn },far) => ({ x:x-Math.sin(turn)*far,z:z-Math.cos(turn)*far,turn });
 
-// `game` is what main.js shares. `burdened` says whether he has his hands full.
+// `game` is what main.js shares: `place` is the yard or the other quarter, and `edges` how far one can go there. `burdened` says whether he has his hands full.
 export function createBench(game,burdened) {
-  const { walker,folk,district,sound,calm } = game, mine = plainly(); let now = null, share = 0, heed, left = null;
-  const sitters = () => [...folk.all.values()].filter(o=>o.here && /^sit/.test(o.person.act)).map(o=>o.at), others = () => district.solids.filter(s=>s!==now?.seat.bench);
+  const { walker,folk,sound,calm } = game, mine = plainly(); let now = null, share = 0, heed, left = null;
+  const sitters = () => (game.place===game.district ? [...folk.all.values()] : []).filter(o=>o.here && /^sit/.test(o.person.act)).map(o=>o.at), others = () => game.place.solids.filter(s=>s!==now?.seat.bench);
   function place() {
-    const seat = burdened() ? null : placeOn(district.solids,walker,sitters()); if (!seat) return null;
+    const seat = burdened() ? null : placeOn(game.place.solids,walker,sitters()); if (!seat) return null;
     // Nobody and nothing stands where he would.
-    const { x,z } = before(seat,BEFORE), [px,pz] = pushOut(district.solids.filter(s=>s!==seat.bench),x,z,0.2); return Math.hypot(px-x,pz-z)<0.01 ? seat : null;
+    const { x,z } = before(seat,BEFORE), [px,pz] = pushOut(game.place.solids.filter(s=>s!==seat.bench),x,z,0.2); return Math.hypot(px-x,pz-z)<0.01 ? seat : null;
   }
   const next = part => Object.assign(now,{ part,t:0,from:[walker.x,walker.z],yaw:game.yaw });
   function start() { const seat = place(); if (!seat) return; game.held.clear(); now = { seat,stand:before(seat,BEFORE),laid:0,off:0,looks:0 }; left = null; next('come'); }
@@ -52,7 +52,7 @@ export function createBench(game,burdened) {
     if (now && !game.talking && steer(game.held).some(Boolean)) leave();
     if (!now) return null; now.t += delta; const { seat,stand,part,t,from } = now;
     if (part==='come') {
-      const there = headFor(walker,delta,[stand],{ pace:1.1,solids:others(),yard:game.yard }), k = 1-Math.exp(-6*delta);
+      const there = headFor(walker,delta,[stand],{ pace:1.1,solids:others(),yard:game.edges }), k = 1-Math.exp(-6*delta);
       // He steps back to the bench while he turns round.
       if (Math.hypot(stand.x-walker.x,stand.z-walker.z)<0.2) { walker.x += (stand.x-walker.x)*k; walker.z += (stand.z-walker.z)*k; }
       if (there && Math.abs(turnTo(walker.heading,seat.turn,9)-walker.heading)<0.04) { walker.slide = undefined; now.since = game.hero.motion.seconds; next('down'); } else if (t>6) { end(); return null; }
@@ -63,7 +63,7 @@ export function createBench(game,burdened) {
     else if (part==='up') { const p = Math.min(1,t/up.seconds), { x,z } = before(seat,up.at('hips',p)); move(x,z); if (p===1) next('off'); }
     else {
       // A step away from the bench, and then the keys lead him again.
-      stepWalker(walker,delta,{ aim:[0,1],yaw:seat.turn,pace:0.9,solids:others(),yard:game.yard }); if (Math.hypot(walker.x-seat.x,walker.z-seat.z)>=CLEAR || t>1.5) { end(); return null; }
+      stepWalker(walker,delta,{ aim:[0,1],yaw:seat.turn,pace:0.9,solids:others(),yard:game.edges }); if (Math.hypot(walker.x-seat.x,walker.z-seat.z)>=CLEAR || t>1.5) { end(); return null; }
     }
     cross(delta); left = [walker.x,walker.z]; look(delta); direct(); return { act:acts(),heed,sits:onSeat(),seated:now.part==='rest' };
   }
@@ -97,9 +97,9 @@ export function createBench(game,burdened) {
   // As close to him as to somebody who sits.
   function view(delta) {
     share = Math.max(0,Math.min(1,share+(onSeat() && now.part!=='up' ? delta/2.2 : -delta/1.4))); if (!share) return null;
-    const { eye,target } = chase(walker,game.yaw,game.pitch,3.5,district.solids,game.hero.value.height/176), k = glide(share); eye[1] -= 0.4; target[1] -= 0.6;
+    const { eye,target } = chase(walker,game.yaw,game.pitch,3.5,game.place.solids,game.hero.value.height/176), k = glide(share); eye[1] -= 0.4; target[1] -= 0.6;
     return { eye,aim:target,fov:42,lens:0.3*k,share:k };
   }
   return { step,stop,leave,view,get on() { return !!now; },
-    offer:{ where:['yard'],find:()=>place() && SIT,act:start },rise:{ where:['seat'],find:()=>RISE,act:leave } };
+    offer:{ where:['yard','quarter'],find:()=>place() && SIT,act:start },rise:{ where:['seat'],find:()=>RISE,act:leave } };
 }
