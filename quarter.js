@@ -51,6 +51,7 @@ function frame(delta) {
   bulbs.forEach((bulb,i)=>{ const [x,y,z,line] = near[i].p; bulb.position.set(x,y,z); bulb.intensity = 34*flow.dusk.value*weigh[i]*Math.max(0,flow.power.value[line])*(y<4 ? 0.35 : 1); });
   light.step(delta,spot.x,spot.z,30); quarter.step(delta,camera); light.fall(delta,camera,renderer.domElement.height);
   sound.step(delta,{ camera,title:false,talking:false,air:light.air,dusk:flow.dusk.value,asleep:flow.asleep.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:quarter.trolley,power:flow.power.value });
+  sound.traffic(delta,{ cars:quarter.cars,ear:camera.position,rain:light.air.rain });
   renderer.shadowMap.autoUpdate = odd = !odd; renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus:9,lens:0,rain:0.16*light.air.rain,flash:light.flash,now:flow.now.value,fuzz:0 });
 }
 // For looking around from the console and for checks.

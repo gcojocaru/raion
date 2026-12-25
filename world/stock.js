@@ -2,7 +2,9 @@
 // material. Surfaces take their photo from where they stand in the world, so no part needs texture coordinates.
 import * as THREE from 'three';
 import { flow } from './light.js';
+import { flowUniforms } from './world-kit.js';
 import { LINES } from './power.js';
+import { squares, plainer } from './squares.js';
 
 const NOISE = `
 float hash2(vec2 p) { p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
@@ -42,19 +44,21 @@ const WORLD_VERTEX = `
   vSpot = (modelMatrix*spot).xyz; vOut = normalize(mat3(modelMatrix)*out3);`;
 
 // A surface: paint times a photo, and `age` in GLSL for how it has weathered. It may change `paint`, `rough` and `metal`. What is `hung` on a hinge takes its wear along.
-export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal = 0,age = '',depth = 1,indoor = false,extra = false,once = false,hung = false,uniforms = {},declare = '',...options }) {
+// `bend` is GLSL for what the wind moves: it changes `transformed`, a corner of the part, and leaves in `slope` how steep that makes the front along x and y, in metres. Its shadow bends too.
+export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal = 0,age = '',depth = 1,indoor = false,extra = false,once = false,hung = false,bend = '',uniforms = {},declare = '',...options }) {
   const material = new THREE.MeshStandardMaterial({ roughness:rough,metalness:metal,...options });
   const colour = map && photo(map), bump = normal && photo(normal,false);
-  material.userData.extra = extra;
+  material.userData.extra = extra; if (bend) material.userData.shade = bent(bend);
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms,{ photoMap:{ value:colour?.map },photoMean:colour?.mean ?? { value:null },photoBump:{ value:bump?.map },wet:flow.wet,dusk:flow.dusk,asleep:flow.asleep,now:flow.now,snow:flow.snow,power:flow.power },uniforms);
+    Object.assign(shader.uniforms,{ photoMap:{ value:colour?.map },photoMean:colour?.mean ?? { value:null },photoBump:{ value:bump?.map },wet:flow.wet,dusk:flow.dusk,asleep:flow.asleep,now:flow.now,snow:flow.snow,power:flow.power },bend && { gust:flowUniforms.flowWind },uniforms);
     // `extra` is the same all over a part. It is `flat`, or rounding would break the seeds of the windows, and only where it is used, because that can cost a lot on a Mac (main.js).
     const rest = (hung ? 'varying vec3 vRest, vRestOut; ' : '')+(extra ? 'flat varying vec4 vExtra; ' : '');
-    shader.vertexShader = rest+'varying vec3 vSpot, vOut; varying vec2 vFace;'+(extra ? 'attribute vec4 extra;' : '')+'\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFace = uv;'+(extra ? ' vExtra = extra;' : '')+WORLD_VERTEX+(hung ? ' vRest = spot.xyz; vRestOut = normalize(out3);' : ''));
+    shader.vertexShader = rest+'varying vec3 vSpot, vOut; varying vec2 vFace;'+(extra ? 'attribute vec4 extra;' : '')+(bend && 'uniform float now, gust;')+'\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFace = uv;'+(bend && `vec2 slope = vec2(0.0); ${bend}
+ vNormal = normalize(vNormal-sign(normal.z)*mat3(viewMatrix)*(slope.x*normalize(instanceMatrix[0].xyz)+slope.y*normalize(instanceMatrix[1].xyz)));`)+(extra ? ' vExtra = extra;' : '')+WORLD_VERTEX+(hung ? ' vRest = spot.xyz; vRestOut = normalize(out3);' : ''));
     shader.fragmentShader = `${rest}varying vec3 vSpot, vOut; varying vec2 vFace; ${declare} uniform sampler2D photoMap, photoBump; uniform vec3 photoMean; uniform float wet, dusk, asleep, now, snow, power[${LINES}];\n${NOISE}
       vec2 flat2(vec3 p,vec3 n) { vec3 a = abs(n); return a.y>0.6 ? p.xz : a.x>a.z ? vec2(p.z,p.y) : p.xy; }\n`+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
-        vec3 paint = diffuseColor.rgb; float rough = roughness, shine = metalness, still = 0.0, tread = 0.0; vec3 glow = vec3(0.0); vec2 at = flat2(${hung ? 'vRest,vRestOut' : 'vSpot,vOut'});
+        vec3 paint = diffuseColor.rgb; float rough = roughness, shine = metalness, still = 0.0, tread = 0.0; vec3 glow = vec3(0.0); vec2 ripple = vec2(0.0), at = flat2(${hung ? 'vRest,vRestOut' : 'vSpot,vOut'});
         ${colour ? `vec3 shot = texture2D(photoMap,at/${size.toFixed(2)}).rgb/max(photoMean,vec3(0.02));
         // The same photo again at another size breaks up its repeat, unless it is a pattern.
         ${once ? '' : `shot = mix(shot,texture2D(photoMap,at/${(size*3.7).toFixed(2)}+0.37).rgb/max(photoMean,vec3(0.02)),0.35);`}
@@ -70,7 +74,7 @@ export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal =
       .replace('#include <metalnessmap_fragment>','float metalnessFactor = shine;')
       .replace('#include <emissivemap_fragment>','totalEmissiveRadiance += glow;')
       .replace('#include <normal_fragment_maps>',bump ? `#include <normal_fragment_maps>
-        { vec2 tilt = (texture2D(photoBump,at/${size.toFixed(2)}).xy*2.0-1.0)*${depth.toFixed(2)}*(1.0-still); vec3 a = abs(vOut);
+        { vec2 tilt = (texture2D(photoBump,at/${size.toFixed(2)}).xy*2.0-1.0)*${depth.toFixed(2)}*(1.0-still)+ripple; vec3 a = abs(vOut);
           vec3 u = a.y>0.6 ? vec3(1,0,0) : a.x>a.z ? vec3(0,0,1) : vec3(1,0,0), v = a.y>0.6 ? vec3(0,0,1) : vec3(0,1,0);
           normal = normalize(normal+(viewMatrix*vec4(u*tilt.x+v*tilt.y,0.0)).xyz*mix(1.0,smoothstep(60.0,12.0,vViewPosition.z),0.7)); }` : '#include <normal_fragment_maps>');
     // The sky reaches the stairwell only through the door.
@@ -78,8 +82,15 @@ export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal =
       reflectedLight.indirectDiffuse *= 0.16;
       reflectedLight.indirectSpecular *= 0.1;`);
   };
-  material.customProgramCacheKey = () => [map,normal,size,strength,depth,indoor,extra,once,hung,declare,age].join();
+  material.customProgramCacheKey = () => [map,normal,size,strength,depth,indoor,extra,once,hung,bend,declare,age].join();
   return material;
+}
+
+// What draws the shadow of something that bends.
+function bent(bend) {
+  const material = new THREE.MeshDepthMaterial();
+  material.onBeforeCompile = shader => { Object.assign(shader.uniforms,{ now:flow.now,gust:flowUniforms.flowWind }); shader.vertexShader = 'attribute vec4 extra; uniform float now, gust;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n vec2 slope = vec2(0.0); ${bend}`); };
+  material.customProgramCacheKey = () => 'bent'+bend; return material;
 }
 
 // Snow on everything that is not a `surface`: plants and what lies under them.
@@ -95,6 +106,8 @@ export function snowy(material,share = 1) {
 
 const shapes = {
   box:() => new THREE.BoxGeometry(1,1,1),
+  // A box that can bend.
+  cloth:() => new THREE.BoxGeometry(1,1,1,6,6,1),
   tube:() => new THREE.CylinderGeometry(0.5,0.5,1,14),
   thin:() => new THREE.CylinderGeometry(0.5,0.5,1,6),
   ring:() => new THREE.TorusGeometry(0.36,0.14,8,22),
@@ -128,15 +141,18 @@ export class Stock {
     door.position.set(x,y,z); behind.position.set(...middle); this.build(door); scene.add(door,behind); return Object.assign(door,{ behind });
   }
   build(scene) {
-    for (const [key,list] of this.batches) {
-      const [shape,material] = key.split(' '), g = this.shapes[shape](), kind = this.materials[material];
-      const mesh = new THREE.InstancedMesh(g,kind,list.length);
-      mesh.name = 'stock_'+shape+'_'+material;
-      const extra = kind.userData.extra && new Float32Array(4*list.length);
-      list.forEach(({ m,colour,extra:x },i)=>{ mesh.setMatrixAt(i,m); mesh.setColorAt(i,tint.set(colour)); if (extra && x) extra.set(x,4*i); });
-      if (extra) g.setAttribute('extra',new THREE.InstancedBufferAttribute(extra,4));
-      mesh.castShadow = !kind.userData.noShadow; mesh.receiveShadow = true;
-      mesh.computeBoundingSphere(); scene.add(mesh);
+    for (const [key,all] of this.batches) {
+      const [shape,material] = key.split(' '), whole = this.shapes[shape](), kind = this.materials[material], small = whole.userData.plain;
+      // What has a plain one for afar (doors.js) goes by squares, because each is at another distance.
+      for (const list of small ? squares(all,({ m })=>[m.elements[12],m.elements[14]]) : [all]) {
+        const extra = kind.userData.extra && new Float32Array(4*list.length), g = small && extra ? whole.clone() : whole;
+        const mesh = new THREE.InstancedMesh(g,kind,list.length);
+        mesh.name = 'stock_'+shape+'_'+material;
+        list.forEach(({ m,colour,extra:x },i)=>{ mesh.setMatrixAt(i,m); mesh.setColorAt(i,tint.set(colour)); if (extra && x) extra.set(x,4*i); });
+        if (extra) g.setAttribute('extra',new THREE.InstancedBufferAttribute(extra,4));
+        mesh.castShadow = !kind.userData.noShadow; mesh.receiveShadow = true; if (kind.userData.shade) mesh.customDepthMaterial = kind.userData.shade;
+        mesh.computeBoundingSphere(); if (small) plainer(mesh); scene.add(mesh);
+      }
     }
   }
 }

@@ -1,4 +1,4 @@
-import { trolleyAt, ROUND, STOP } from '../world/timetable.js';
+import { trolleyAt, carsAt, ROUND, STOP, REACH } from '../world/timetable.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -236,6 +236,18 @@ test('the trolleybus stops at its stop and never jumps',()=>{
     last = now;
   }
   assert.ok(waited>17 && waited<19);
+});
+
+test('the cars keep to their lanes, never jump, and never meet the trolleybus where one can see it',()=>{
+  const last = [null,null], seen = [0,0], step = 0.05;
+  for (let t=0;t<ROUND*40;t+=step) carsAt(t).forEach((car,i)=>{
+    const before = last[i]; last[i] = car;
+    if (!car) { if (before) assert.ok(Math.abs(before.x)>REACH-1,`vanishes at ${t}`); return; }
+    if (before) assert.ok(Math.abs(car.x-before.x-car.speed*step)<1e-6 && car.kind===before.kind,`jumps at ${t}`); else { seen[i]++; assert.ok(Math.abs(car.x)>REACH-1,`appears at ${t}`); }
+    assert.ok(car.kind>=0 && car.kind<1 && (car.speed>0)===(car.z>49)); const bus = trolleyAt(t);
+    if (bus && Math.abs(car.x)<100) assert.ok(Math.abs(bus[0]-car.x)>12,`beside the trolleybus at ${t}`);
+  });
+  assert.ok(seen.every(n=>n>12 && n<36),seen.join());
 });
 
 test('the quick ways to smooth cloth and to tie it to the body give what the plain ones give',async()=>{

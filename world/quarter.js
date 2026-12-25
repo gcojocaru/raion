@@ -11,7 +11,7 @@ import { renderRoadsideTrees } from './roadside-trees.js';
 import { flowUniforms } from './world-kit.js';
 import { flow } from './light.js';
 import { STREET, STAIRS, DEAD, FAILING } from './power.js';
-import { trolleyLine } from './street.js';
+import { trolleyLine, traffic } from './street.js';
 import { bin, createProps, footprint, garages, PROPS } from './props.js';
 import { KIOSKS, PITCH, SHELL, arbour, boiler, crane, fence, kiosk, loft, main, pitch, rocket, shell, site, storks } from './quarter-parts.js';
 
@@ -71,7 +71,7 @@ const TREES = [...[[-36,-14.6,2],[-22,-14.4,2.2],[-9,-14.6,1.9],[7,-14.8,2.1],[2
   ...[[-60,-54,1.8],[-44,-56,1.6],[-26,-55,1.9],[4,-55,1.7],[22,-57,1.8],[40,-54,1.6],[58,-40,1.7],[60,-20,1.6],[62,44,1.7],[-66,52,1.6],[-34,57,1.7],[-4,57,1.6],[30,57,1.8],[60,58,1.6]].map(([x,z,s])=>[x,z,s,2,0.9])];
 
 export function buildQuarter(scene) {
-  const stock = new Stock(makeMaterials(),DOORWAY), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene }, trolley = raise(kit), props = createProps(scene,stock.materials,solids); props.show(PROPS_HERE);
+  const stock = new Stock(makeMaterials(),DOORWAY), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene }, trolley = raise(kit), road = traffic(scene), props = createProps(scene,stock.materials,solids); props.show(PROPS_HERE);
   for (const [x,z,s] of TREES) solids.push({ x,z,r:0.2*s });
   const ways = plan(doors,solids,1536,SIZE), trees = renderRoadsideTrees(scene,TREES,()=>0,(m,kind)=>snowy(m,kind==='far' ? 0.18 : 0.5),60);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE)); ground.name = 'ground'; ground.receiveShadow = true;
@@ -83,8 +83,8 @@ export function buildQuarter(scene) {
   const ring = new THREE.Mesh(new THREE.CylinderGeometry(SKYLINE_AT,SKYLINE_AT,62,72,1,true).translate(0,30,0),stock.materials.skyline); ring.position.set(0,0,-20); ring.rotation.y = 2.3; ring.name = 'skyline'; all.add(ring); all.traverse(o=>{ o.castShadow = false; }); scene.add(all);
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
-  return { solids,doors,lamps,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,late:0,step(delta,camera) {
+  return { solids,doors,lamps,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,cars:[],late:0,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
-    trees(camera.position.x,camera.position.z); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22+this.late);
+    trees(camera.position.x,camera.position.z); leaves(camera); smoke(camera); meadow(camera); const now = flow.now.value+22+this.late; this.trolley = trolley(now); this.cars = road(now);
   } };
 }

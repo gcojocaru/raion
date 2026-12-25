@@ -111,7 +111,7 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
 
 function washing(stock,x,y,z,pick,any) {
   if (pick()>0.34) return;
-  for (let k=0,at=-1.1;at<1;k++) { const w = 0.3+0.5*pick(), h = 0.4+0.5*pick(); stock.box('linen',[x+at+w/2,y-h/2,z],[w,h,0.02],any(LINEN),[0.05*(pick()-0.5),0,0],[pick(),0,0,0]); at += w+0.05+0.25*pick(); }
+  for (let k=0,at=-1.1;at<1;k++) { const w = 0.3+0.5*pick(), h = 0.4+0.5*pick(); stock.box('linen',[x+at+w/2,y-h/2,z],[w,h,0.02],any(LINEN),[0.05*(pick()-0.5),0,0],[pick(),0.5,0,0]); at += w+0.05+0.25*pick(); }
 }
 
 function entrance(stock,x,face,number,pick,line) {

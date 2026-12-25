@@ -66,6 +66,7 @@ export const picked = ({ error,paused,readyState },sought,silent) => sought<1.4 
 export function createSound(doors,failing) {
   const spots = doors.map(([x,z])=>[x,1.6,z]), between = ([a,b]) => a+(b-a)*Math.random(), any = list => list[Math.floor(Math.random()*list.length)];
   const behind = {}; let on = true, paused = false, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road, aerial, whistle, sweep, through, direct, around, dial = null, sought = 0, silent = 0, playing = null; const tape = {}, places = {};
+  let passing;
   const ease = (param,value,slow = 0.25) => param.setTargetAtTime(value,ctx.currentTime,slow);
   const filter = (type,frequency,Q = 0.7) => new BiquadFilterNode(ctx,{ type,frequency,Q });
   const place = ([x,y,z],near) => new PannerNode(ctx,{ panningModel:'HRTF',distanceModel:'inverse',refDistance:near,positionX:x,positionY:y,positionZ:z });
@@ -116,6 +117,9 @@ export function createSound(doors,failing) {
     bus = { at:place([200,1,LANE],9),hum:new GainNode(ctx,{ gain:0 }),tyres:new GainNode(ctx,{ gain:0 }) };
     bus.tones = [[1,0.5,'sawtooth'],[2.01,0.35,'triangle'],[5.03,0.12,'triangle']].map(([k,gain,type])=>{ const o = new OscillatorNode(ctx,{ type,frequency:40 }); chain(o,new GainNode(ctx,{ gain }),motor); o.start(); return [o,k]; });
     chain(motor,bus.hum,bus.at,yard); chain(hiss(),road,bus.tyres,bus.at);
+    // A car: more tyres than motor.
+    passing = { due:0, at:place([200,0.6,LANE],7),loud:new GainNode(ctx,{ gain:0 }),tone:filter('bandpass',900,0.4),motor:new OscillatorNode(ctx,{ type:'sawtooth',frequency:62 }) };
+    chain(hiss(),passing.tone,passing.loud,passing.at,yard); chain(passing.motor,filter('lowpass',240),new GainNode(ctx,{ gain:0.5 }),passing.loud); passing.motor.start();
     // Behind the doors on the stairs, made here. What comes through is dull, and the stairwell throws it back.
     for (const [name,make] of [['telly',telly],['plates',plates]]) {
       const { at,bright,rate } = NEXT[name], samples = make(), buffer = new AudioBuffer({ length:samples.length,sampleRate:rate }), s = new AudioBufferSourceNode(ctx,{ buffer,loop:true }); buffer.copyToChannel(samples,0);
@@ -343,6 +347,12 @@ export function createSound(doors,failing) {
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },
     // The hero is in another place, with other doors and another lamp that fails.
     settle(doors,lamp) { spots.splice(0,spots.length,...doors.map(([x,z])=>[x,1.6,z])); failing = lamp; had = []; if (ctx) { move(places.waltz,dance()); move(places.buzz,failing); } },
+    // The cars on the road (timetable.js). Of two one hears the nearer, higher while it comes than when it goes.
+    traffic(delta,{ cars,ear,rain }) {
+      if (ctx?.state!=='running' || (passing.due -= delta)>0) return; passing.due = 0.1;
+      const car = cars.filter(Boolean).sort((a,b)=>Math.abs(a.x-ear.x)-Math.abs(b.x-ear.x))[0]; ease(passing.loud.gain,car ? 0.42+0.25*rain : 0,0.4); if (!car) return;
+      const comes = Math.max(-1,Math.min(1,(ear.x-car.x)*Math.sign(car.speed)/25)); move(passing.at,[car.x,0.6,car.z]); ease(passing.tone.frequency,(900+900*rain)*(1+0.12*comes),0.1); ease(passing.motor.frequency,62*(1+0.05*comes),0.1);
+    },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
     step(delta,{ camera,title,talking,cover = 0,home = false,radio = null,air,dusk,asleep,gust,strikes,trolley,power,caller }) {

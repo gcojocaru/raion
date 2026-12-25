@@ -4,7 +4,8 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 import { surface } from './stock.js';
 import { board, font } from './board.js';
 import { seeded } from './geom.js';
-import { STOP, LANE, trolleyAt } from './timetable.js';
+import { STOP, LANE, trolleyAt, carsAt } from './timetable.js';
+import { flow } from './light.js';
 
 const at = (g,x,y,z,ry = 0,rx = 0,rz = 0) => g.rotateZ(rz).rotateX(rx).rotateY(ry).translate(x,y,z);
 const box = (w,h,d,x,y,z,...turn) => at(new THREE.BoxGeometry(w,h,d),x,y,z,...turn);
@@ -24,8 +25,11 @@ const PAINTWORK = `float dirt = smoothstep(0.75,0.25,vSpot.y+0.3*cloud(vFace*2.0
   float rot = smoothstep(0.6,0.66,cloud(vFace*vec2(5.0,7.0)+3.0))*smoothstep(0.62,0.4,vSpot.y); paint = mix(paint,vec3(0.13,0.05,0.022),rot);
   paint = mix(paint,vec3(0.13,0.1,0.075),0.6*dirt); rough = mix(rough,0.9,max(dirt,rot));`;
 
-// A plain square saloon that no factory in particular made. The nose points along -x.
-export function saloon(colour) {
+// The lamps of whatever drives after dark.
+const HEADLIGHT = 'glow = vec3(1.0,0.86,0.62)*5.0*dusk;', TAIL = 'glow = vec3(1.0,0.06,0.03)*1.6*dusk;';
+
+// A plain square saloon that no factory in particular made. The nose points along -x. One that is `driven` has its lamps on.
+export function saloon(colour,{ driven = false } = {}) {
   const car = new THREE.Group(); car.name = 'car';
   const body = hull([[1.94,0.3],[1.98,0.5],[1.97,0.84],[1.9,0.91],[1.28,0.95],[0,0.94],[-0.98,0.92],[-1.5,0.87],[-1.9,0.8],[-1.97,0.72],[-1.97,0.5],[-1.92,0.3]],[-1.24,1.22],0.34,0.3,1.6,0.045);
   // The ends are narrower than the doors.
@@ -51,7 +55,7 @@ export function saloon(colour) {
   }
   dark.push(box(0.02,0.17,0.86,-2.012,0.7,0),box(0.012,0.012,1.3,-1.02,0.945,0)); for (let k=0;k<5;k++) chrome.push(box(0.012,0.012,0.86,-2.025,0.64+0.032*k,0)); chrome.push(box(0.01,0.1,0.44,-2.055,0.47,0),box(0.01,0.1,0.44,2.055,0.6,0));
   part(car,chrome,new THREE.MeshStandardMaterial({ color:'#a9a79f',roughness:0.34,metalness:0.75 })); part(car,dark,new THREE.MeshStandardMaterial({ color:'#0c0b0a',roughness:0.95 }),false);
-  part(car,tyre,new THREE.MeshStandardMaterial({ color:'#1b1a19',roughness:0.95 })); part(car,lamp,new THREE.MeshStandardMaterial({ color:'#cfd4cf',roughness:0.12,metalness:0.2 }),false); part(car,red,new THREE.MeshStandardMaterial({ color:'#6e130d',roughness:0.25 }),false);
+  part(car,tyre,new THREE.MeshStandardMaterial({ color:'#1b1a19',roughness:0.95 })); part(car,lamp,driven ? surface({ rough:0.12,color:'#cfd4cf',age:HEADLIGHT }) : new THREE.MeshStandardMaterial({ color:'#cfd4cf',roughness:0.12,metalness:0.2 }),false); part(car,red,driven ? surface({ rough:0.25,color:'#6e130d',age:TAIL }) : new THREE.MeshStandardMaterial({ color:'#6e130d',roughness:0.25 }),false);
   return car;
 }
 
@@ -83,7 +87,7 @@ function trolleybus() {
   for (const s of [-0.3,0.3]) { const a = new THREE.Vector3(-1.2,3.3,s), b = new THREE.Vector3(-6.7,5.52,s), way = b.clone().sub(a); dark.push(new THREE.CylinderGeometry(0.025,0.045,way.length(),8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),way.clone().normalize())).translate(...a.addScaledVector(way,0.5).toArray())); }
   part(bus,pane,surface({ rough:0.07,metal:0.2,color:'#12181b',age:'glow = vec3(1.0,0.72,0.4)*dusk*(0.3+0.5*vFace.y);' }),false); part(bus,frame,new THREE.MeshStandardMaterial({ color:'#85837a',roughness:0.55,metalness:0.4 }));
   part(bus,dark,new THREE.MeshStandardMaterial({ color:'#100f0e',roughness:0.95 })); part(bus,tyre,new THREE.MeshStandardMaterial({ color:'#1b1a19',roughness:0.95 })); part(bus,hub,new THREE.MeshStandardMaterial({ color:'#6d6a62',roughness:0.6,metalness:0.4 }),false);
-  part(bus,lamp,surface({ rough:0.15,color:'#d8dcd4',age:'glow = vec3(1.0,0.86,0.62)*5.0*dusk;' }),false); part(bus,red,surface({ rough:0.3,color:'#7a140d',age:'glow = vec3(1.0,0.06,0.03)*1.6*dusk;' }),false);
+  part(bus,lamp,surface({ rough:0.15,color:'#d8dcd4',age:HEADLIGHT }),false); part(bus,red,surface({ rough:0.3,color:'#7a140d',age:TAIL }),false);
   // The route number, lit from behind.
   board({ scene:bus,stock:{ base:new THREE.Matrix4() } },[e-0.02,2.72,0],[1.7,0.3],(c,w,h)=>{ c.fillStyle = '#e6dfc6'; c.fillRect(0,0,w,h); c.fillStyle = '#1c1a17'; c.font = font(h*0.8); c.textBaseline = 'middle'; c.fillText('7',w*0.05,h*0.55); c.font = font(h*0.5); c.fillText('CENTRU · ЦЕНТР',w*0.22,h*0.55,w*0.75); },{ lit:0.8,turn:Math.PI/2 });
   return bus;
@@ -91,7 +95,7 @@ function trolleybus() {
 const drumX = (r,x,y,z) => at(new THREE.CylinderGeometry(r,r,0.05,24),x,y,z,0,0,Math.PI/2);
 
 export function trolleyLine(kit) {
-  const { stock,solids,scene } = kit, bus = trolleybus(), y = 5.55; bus.rotation.y = Math.PI; scene.add(bus); bus.traverse(o=>{ o.frustumCulled = false; });
+  const { stock,solids,scene } = kit, bus = trolleybus(), y = 5.55; bus.rotation.y = Math.PI; scene.add(bus);
   // The road runs on past the edge of the district.
   for (const s of [-1,1]) { const road = new THREE.Mesh(new THREE.PlaneGeometry(400,8).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({ color:'#4a4946',roughness:0.95 })); road.position.set(s*285,-0.03,48.4); road.receiveShadow = true; scene.add(road); }
   stock.at(); const posts = []; for (let x=-196;x<=196;x+=28) posts.push(x+6);
@@ -99,6 +103,25 @@ export function trolleyLine(kit) {
   for (let i=1;i<posts.length;i++) for (const s of [-0.3,0.3]) { const mid = (posts[i-1]+posts[i])/2; stock.bar('tar',[posts[i-1],y,LANE+s],[mid,y-0.07,LANE+s],0.022,'#1c1b1a'); stock.bar('tar',[mid,y-0.07,LANE+s],[posts[i],y,LANE+s],0.022,'#1c1b1a'); }
   shelter(kit,STOP,42.6);
   return seconds => { const now = trolleyAt(seconds); bus.visible = !!now; if (now) bus.position.set(now[0],0.0013*Math.sin(seconds*9)*now[1],LANE); return now; };
+}
+
+// The cars that pass on the road. Each way has one, and it is another colour every time.
+const PAINTS = ['#b9ac8a','#7b2119','#53707c','#d0cbbb','#5c6b45','#b5762f','#2f4a63','#c9c4a6'].map(c=>new THREE.Color(c));
+export function traffic(scene) {
+  // What the headlamps throw on the asphalt: one flat patch of light, as long as it is dark.
+  const beam = new THREE.ShaderMaterial({ transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,uniforms:{ dusk:flow.dusk,wet:flow.wet,haze:flow.haze },
+    vertexShader:'varying vec2 vUv; varying float vFar; void main() { vUv = uv; vec4 p = modelViewMatrix*vec4(position,1.0); vFar = -p.z; gl_Position = projectionMatrix*p; }',
+    fragmentShader:`uniform float dusk, wet, haze; varying vec2 vUv; varying float vFar;
+    // Two lamps that run into one wide patch, brightest a few metres ahead. A wet road throws less of it back.
+    void main() { float t = clamp(1.0-vUv.x,0.0,1.0), off = (abs(vUv.y-0.5)-0.08*(1.0-t))/(0.05+0.17*sqrt(t)); gl_FragColor = vec4(vec3(1.0,0.82,0.56)*0.3*dusk*(1.0-0.35*wet)*exp(-off*off)*smoothstep(0.03,0.4,t)*(1.0-t)*(1.0-t)*exp(-vFar*(0.008+0.03*haze)),1.0); }` });
+  const cars = [0,1].map(()=>{
+    const car = saloon('#ffffff',{ driven:true }), light = new THREE.Mesh(new THREE.PlaneGeometry(15,9).rotateX(-Math.PI/2),beam); light.position.set(-9.2,0.03,0); car.add(light); car.name = 'passing'; car.visible = false; scene.add(car);
+    return { car,light,paint:car.children[0].material.color };
+  });
+  return seconds => carsAt(seconds).map((now,i)=>{
+    const { car,light,paint } = cars[i]; if (!(car.visible = !!now)) return null;
+    car.position.set(now.x,0.006*Math.sin(now.x*1.1),now.z); car.rotation.set(0,now.speed>0 ? Math.PI : 0,0.004*Math.sin(now.x*0.8)); light.visible = flow.dusk.value>0.02; paint.copy(PAINTS[Math.floor(now.kind*PAINTS.length)]); return now;
+  });
 }
 
 // A concrete stop with a mosaic on its back wall, as they stand all over the country: a sun, vines and grapes.

@@ -12,11 +12,12 @@ import { renderRoadsideTrees } from './roadside-trees.js';
 import { flowUniforms, makeTex } from './world-kit.js';
 import { seeded } from './geom.js';
 import { flow } from './light.js';
+import { scatter } from './squares.js';
 import { SHELTER } from './fall.js';
 import { board, font } from './board.js';
 import { STREET, STAIRS, SHOP, DEAD, FAILING } from './power.js';
 import { WINDOWS, LOW, TOP } from './shop-plan.js';
-import { trolleyLine } from './street.js';
+import { trolleyLine, traffic } from './street.js';
 import { PROPS, bin, crate, createProps, footprint, garages } from './props.js';
 import places from './places.js';
 
@@ -37,7 +38,7 @@ export function buildDistrict(scene) {
   block(kit,{ x:-58,z:12,turn:Math.PI/2,sections:4,floors:5,tone:'#cbb98f',seed:31,line:STAIRS+4,brick:true });
   block(kit,{ x:70,z:4,turn:-Math.PI/2,sections:4,floors:9,tone:'#a9a396',seed:203,line:STAIRS+8 });
   const { lamp,door } = stairwell(kit);
-  shop(kit); for (const [x,h,f] of garages(stock.at(-31,40.6,Math.PI),8,8)) roofs.push([-31-x,h,40.6-f]); solids.push({ x:-31,z:40.6,w:25,d:5.6,turn:0,tall:true }); yard(kit); const props = createProps(scene,stock.materials,solids); props.show(places.props); const trolley = trolleyLine(kit); vines(kit);
+  shop(kit); for (const [x,h,f] of garages(stock.at(-31,40.6,Math.PI),8,8)) roofs.push([-31-x,h,40.6-f]); solids.push({ x:-31,z:40.6,w:25,d:5.6,turn:0,tall:true }); yard(kit); const props = createProps(scene,stock.materials,solids); props.show(places.props); const trolley = trolleyLine(kit), road = traffic(scene); vines(kit);
   const ways = plan(doors,solids), trees = plant(scene,solids);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE));
   ground.name = 'ground'; ground.receiveShadow = true;
@@ -47,12 +48,12 @@ export function buildDistrict(scene) {
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene);
   scene.traverse(mesh=>{ if (mesh.isMesh && mesh.frustumCulled && new THREE.Box3().setFromObject(mesh).min.z>HOME.far) mesh.layers.set(YARD_SIDE); });
   distance(scene,stock.materials,YARD_SIDE); behind(scene,stock.materials);
-  // `trolley` is where the trolleybus is and how fast it goes, `late` how many seconds its timetable is off (ride.js), and `roofs` where a crow can sit on a garage.
+  // `trolley` is where the trolleybus is and how fast it goes, `cars` the same for the cars (timetable.js), `late` how many seconds both are off (ride.js), and `roofs` where a crow can sit on a garage.
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
-  return { solids,doors,lamps,roofs,lamp,door,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,late:0,step(delta,camera) {
+  return { solids,doors,lamps,roofs,lamp,door,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,cars:[],late:0,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
-    trees.forEach(update=>update(camera.position.x,camera.position.z)); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22+this.late);
+    trees.forEach(update=>update(camera.position.x,camera.position.z)); leaves(camera); smoke(camera); meadow(camera); const now = flow.now.value+22+this.late; this.trolley = trolley(now); this.cars = road(now);
   } };
 }
 
@@ -209,15 +210,14 @@ export function grass(scene,ways,solids) {
   material.onBeforeCompile = shader => { Object.assign(shader.uniforms,{ now:flow.now,wind:flow.wind }); shader.vertexShader = 'uniform float now, wind; varying float vUp;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     vUp = position.y; transformed.xz += position.y*position.y*vec2(1.6,0.7)*(0.4+2.0*wind)*sin(now*1.7+instanceMatrix[3].x*1.3+instanceMatrix[3].z*0.9);`);
     shader.fragmentShader = 'varying float vUp;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb *= 0.45+3.8*vUp;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal *= faceDirection;'); };
-  const mesh = new THREE.InstancedMesh(g,snowy(material,0.7),count), m = new THREE.Object3D(), c = new THREE.Color(); let n = 0;
-  for (let tries=0;tries<160000 && n<count;tries++) {
+  const tones = ['#7d7551','#696848','#8f8560','#575a3c'].map(v=>new THREE.Color(v)), tufts = [], m = new THREE.Object3D();
+  for (let tries=0;tries<160000 && tufts.length<count;tries++) {
     const x = -44+84*pick(), z = -23+72*pick(), [r,d,b] = ways.at(x,z);
     if (r+b>0.05 || pick()<d*1.6 || solids.some(s=>s.w>2.5 && s.tall && Math.abs(x-s.x)<(s.turn ? s.d : s.w)/2 && Math.abs(z-s.z)<(s.turn ? s.w : s.d)/2)) continue;
     const thick = Math.sin(x*0.31+2*Math.sin(z*0.17))*Math.sin(z*0.37); if (pick()>0.75+0.5*thick) continue;
-    m.position.set(x,0,z); m.rotation.y = 6.3*pick(); m.scale.setScalar(0.4+0.75*pick()**1.6); m.updateMatrix(); mesh.setMatrixAt(n,m.matrix);
-    mesh.setColorAt(n++,c.set(['#7d7551','#696848','#8f8560','#575a3c'][Math.floor(pick()*4)]));
+    m.position.set(x,0,z); m.rotation.y = 6.3*pick(); m.scale.setScalar(0.4+0.75*pick()**1.6); m.updateMatrix(); tufts.push([m.matrix.clone(),tones[Math.floor(pick()*4)]]);
   }
-  mesh.count = n; mesh.receiveShadow = true; mesh.name = 'grass'; scene.add(mesh);
+  scatter(scene,g,snowy(material,0.7),tufts,{ name:'grass',full:10,axes:'xz',most:5 });
 }
 
 // Close to the camera the turf is thick. One small patch of it moves along with the camera, and the plan of the ground
@@ -269,15 +269,15 @@ export function fallen(scene,ways,solids) {
   const pick = seeded(404), tones = ['#6e5227','#5b3a1e','#4a2c18','#7d6633','#3f2c1b','#5f4a26'].map(v=>new THREE.Color(v));
   const g = leaf();
   const material = new THREE.MeshStandardMaterial({ roughness:0.8,side:THREE.DoubleSide }), count = 15000, m = new THREE.Object3D();
-  const lying = new THREE.InstancedMesh(g,snowy(material.clone(),0.35),count);
+  const lying = [];
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
   for (let n=0;n<count;n++) {
     let x, z;
     if (pick()<0.72) { const t = crowns[Math.floor(pick()*crowns.length)], a = 6.283*pick(), r = 4.6*Math.sqrt(pick())*(1+pick()); x = t.x+r*Math.cos(a)+1.2; z = t.z+r*Math.sin(a); } else { x = -48+90*pick(); z = -23+72*pick(); }
     m.position.set(x,0.012+0.01*pick(),z); m.rotation.set(0.5*(pick()-0.5),6.3*pick(),0.5*(pick()-0.5)); m.scale.setScalar(0.7+0.75*pick()); m.updateMatrix();
-    lying.setMatrixAt(n,m.matrix); lying.setColorAt(n,tones[Math.floor(pick()*6)]);
+    lying.push([m.matrix.clone(),tones[Math.floor(pick()*6)]]);
   }
-  lying.receiveShadow = true; lying.name = 'leaves'; scene.add(lying);
+  scatter(scene,g,snowy(material.clone(),0.35),lying,{ name:'leaves',full:8,axes:'xyz',most:3 });
   const air = material.clone(), falling = new THREE.InstancedMesh(g,air,14), box = { value:new THREE.Vector3() };
   air.onBeforeCompile = shader => { Object.assign(shader.uniforms,{ now:flow.now,blown:flow.blown,around:box }); shader.vertexShader = SHELTER+'uniform float now, blown; uniform vec3 around;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     vec3 seat = instanceMatrix[3].xyz; float spin = now*(1.3+fract(seat.x)*2.2)+seat.z; mat2 r1 = mat2(cos(spin),sin(spin),-sin(spin),cos(spin));
