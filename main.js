@@ -57,6 +57,8 @@ const canvas = $('view');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas,antialias:false,reversedDepthBuffer:true,powerPreference:'high-performance' }); }
 catch (error) { $('loading').textContent = 'Jocul are nevoie de WebGL, da’ browserul ista îl are oprit.'; throw error; }
+// What is `flat` in a shader (world/stock.js) comes from the last corner of a triangle, but Metal knows only the first, so on a Mac the list of triangles would be written anew for every such draw. All corners have the same value here, so the first will do.
+const corner = renderer.getContext().getExtension('WEBGL_provoking_vertex'); corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30,1,0.1,700);
 const light = createLight(renderer,scene), look = createLook(renderer,scene,camera), district = buildDistrict(scene), sound = createSound(district.doors,district.lamps.find(p=>p[3]===FAILING));
@@ -360,12 +362,14 @@ async function makeShop() {
   await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); shop = next;
 }
 const stockShop = () => stocking ??= makeShop().catch(error=>{ stocking = null; throw error; });
-// A card with text has a `view` of the neighbourhood behind it, as it is at that hour. It is drawn like the start screen, without the hero, and any key ends it.
+// A card with text has a `view` of the neighbourhood behind it, as it is at that hour. It is drawn like the start screen, without the hero, and any key ends it, but not before the `work` is done that goes on meanwhile. Work that fails is left to `move`, which tries it again.
 const rest = ms => new Promise(done=>setTimeout(done,ms)); let posed = null;
-async function through(says,move,dark = 350,view = null) {
+async function through(says,move,dark = 350,view = null,work = null) {
   held.clear(); meet(null); document.body.classList.toggle('titled',!!view);
   ready = false; $('loading').replaceChildren(...[says].flat()); document.body.classList.remove('ready');
-  const over = new Promise(done=>{ setTimeout(done,dark); if (view) for (const type of ['keydown','pointerdown']) addEventListener(type,done,{ once:true }); });
+  // The key that led to the card does not end it while it is held down.
+  const read = new Promise(done=>{ setTimeout(done,dark); if (view) for (const type of ['keydown','pointerdown']) addEventListener(type,function ends(e) { if (e.repeat) return; removeEventListener(type,ends); done(); }); });
+  const over = Promise.all([read,Promise.allSettled([work])]);
   if (view) {
     const was = mode; await rest(350); land(); obey(); restage(); light.set(hour,0); mode = 'start'; posed = view; document.body.classList.add('posed');
     await over; document.body.classList.remove('posed'); await rest(350); posed = null; mode = was;

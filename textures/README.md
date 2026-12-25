@@ -14,6 +14,7 @@ the hero's flat, where one stands close to them. `_nor` files are the matching n
 | `concrete_wall_008.jpg` | [concrete_wall_008](https://polyhaven.com/a/concrete_wall_008) |
 | `corrugated_iron_02.jpg` | [corrugated_iron_02](https://polyhaven.com/a/corrugated_iron_02) |
 | `grass_ground.jpg`, `grass_ground_nor.jpg` | [grass_ground](https://polyhaven.com/a/grass_ground) |
+| `green_metal_rust.jpg`, `green_metal_rust_nor.jpg` | [green_metal_rust](https://polyhaven.com/a/green_metal_rust), as old paint of any colour on the machines and tin signs of the shop |
 | `plastered_wall_02.jpg`, `plastered_wall_02_nor.jpg` | [plastered_wall_02](https://polyhaven.com/a/plastered_wall_02) |
 | `yellow_brick.jpg`, `yellow_brick_nor.jpg` | [yellow_brick](https://polyhaven.com/a/yellow_brick) |
 | `beige_wall_001.jpg`, `beige_wall_001_nor.jpg` | [beige_wall_001](https://polyhaven.com/a/beige_wall_001) |

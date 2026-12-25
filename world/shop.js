@@ -5,7 +5,7 @@ import { Stock, surface } from './stock.js';
 import { board, font } from './board.js';
 import { DOORWAY, streetFrame, streetLeaf } from './doors.js';
 import { crate } from './props.js';
-import { ROOM, BULB, WINDOWS, LOW, TOP, COUNTER, FLAP, TILL, SHELF, RACK, COOLER, CRATES, BACKDOOR, WC, SOAKED, inShop, SPOTS } from './shop-plan.js';
+import { ROOM, BULB, WINDOWS, LOW, TOP, COUNTER, FLAP, TILL, SHELF, RACK, COOLER, CRATES, SCALES, BACKDOOR, WC, SOAKED, inShop, SPOTS } from './shop-plan.js';
 import { DOOR } from './race-plan.js';
 import { GOODS, onSale } from './goods.js';
 import { WARES } from './wares.js';
@@ -15,6 +15,9 @@ import { SHOP } from './power.js';
 import { clutter, paper } from './shop-clutter.js';
 import { store, BULBLIGHT } from './shop-back.js';
 import { cat } from './cat.js';
+import { scales, SCALE_SHAPES } from './scales.js';
+import { weave } from './weaves.js';
+import { till, cooler, FURNITURE } from './shop-fittings.js';
 
 // A tin of condensed milk, blue and white and with a dent, standing on y. `Stock` may be of any place.
 export function tin(stock,[x,y,z],kind = 'enamel') {
@@ -38,8 +41,27 @@ export function buildShop(bag) {
     wood:{ ...both('walnut_veneer'),size:1.1,rough:0.5,age:'paint *= 0.75+0.35*cloud(at*2.2);' },
     enamel:{ rough:0.25,age:'paint *= 0.88+0.16*cloud(at*5.0);' },metal:{ rough:0.35,metal:0.45,age:'paint *= 0.75+0.35*grain(at*30.0);' },
     doorpaint:{ rough:0.5,age:'paint *= 0.8+0.25*cloud(at*3.0); float worn = cloud(at*vec2(13.0,6.0)+9.0); paint = mix(paint,paint*0.45+vec3(0.1,0.08,0.055),0.8*smoothstep(0.74,0.77,worn));' },fur:{ rough:1,age:'paint *= 0.55+0.45*grain(at*vec2(90.0,420.0))+0.35*cloud(at*vec2(9.0,38.0));' },
+    // The paint of machines: the scratches and the rust of the photo without its green, chipped down to the iron, and brown at the foot of what stands on the floor.
+    shell:{ ...both('green_metal_rust'),size:0.6,depth:1.7,rough:0.34,age:`float worn = dot(shot,vec3(0.3,0.6,0.1)), rust = smoothstep(1.12,1.7,shot.r/max(shot.g,0.05)), foot = smoothstep(0.32,0.0,vSpot.y-${Y.toFixed(2)}); paint = diffuseColor.rgb*clamp(0.25+0.75*worn,0.3,1.2)*(0.86+0.2*cloud(at*3.0))*mix(vec3(1.0),vec3(0.9,0.84,0.7),smoothstep(0.4,0.75,cloud(at*1.7+5.0)));
+      float chip = cloud(at*vec2(23.0,17.0)+2.7)*(0.62+0.52*smoothstep(0.35,0.75,cloud(at*2.1+9.0)))+0.09*foot; rust = max(rust,smoothstep(0.69,0.72,chip)); paint = mix(paint,vec3(0.15,0.075,0.04)*(0.6+0.8*cloud(at*40.0)),0.85*rust); paint = mix(paint,vec3(0.07,0.065,0.06),smoothstep(0.735,0.75,chip)); paint *= 1.0-0.25*foot; rough = mix(rough+0.2*cloud(at*7.0),0.9,rust);` },
+    // Steel that has been wiped and scratched for years, and the nickel of the weights.
+    steel:{ rough:0.3,metal:0.55,age:`float brush = grain(at*vec2(9.0,520.0)), scuff = cloud(at*vec2(17.0,13.0)); vec2 turned = vec2(0.8*at.x+0.6*at.y,0.8*at.y-0.6*at.x); float scratch = smoothstep(0.93,0.99,grain(turned*vec2(7.0,310.0)))+smoothstep(0.94,0.99,grain(turned.yx*vec2(5.0,260.0))); paint *= 0.86+0.06*brush+0.16*scuff; paint += 0.1*scratch; rough += 0.22*scuff+0.1*brush;` },
+    nickel:{ rough:0.24,metal:0.6,age:'float dull = cloud(at*vec2(60.0,45.0)); paint *= 0.62+0.55*dull; rough += 0.35*dull;' },
+    // Boxes of corrugated cardboard: paler where the edges are worn, and with two arrows for whoever stacks them. Thread wound on a ball.
+    cardboard:{ rough:0.94,age:`vec2 edge = min(vFace,1.0-vFace); float close2 = smoothstep(3.2,1.2,vViewPosition.z), side = step(abs(vOut.y),0.5); paint *= 0.8+0.16*grain(at*vec2(30.0,190.0))+0.2*cloud(at*4.0); paint *= 1.0-0.05*close2*sin(at.x*760.0)*side;
+      paint = mix(paint,paint*1.3+vec3(0.03,0.02,0.01),0.6*smoothstep(0.03,0.0,min(edge.x,edge.y)-0.03*cloud(at*21.0)+0.008)); paint *= 1.0-0.35*smoothstep(0.62,0.72,cloud(at*3.1+8.0));
+      vec2 mark = vec2(abs(abs(vFace.x-0.78)-0.06),vFace.y-0.12); float ink = step(mark.x,0.012)*step(0.0,mark.y)*step(mark.y,0.16)+step(mark.x,0.75*(0.26-mark.y)*0.4)*step(0.16,mark.y)*step(mark.y,0.26)+step(abs(vFace.x-0.78),0.11)*step(abs(vFace.y-0.09),0.008); paint = mix(paint,vec3(0.05,0.04,0.035),0.7*min(ink,1.0)*side*smoothstep(0.25,0.45,cloud(at*37.0)));` },
+    // A page of the notebook: ruled, written full from the top, and crossed out where somebody has paid.
+    notes:{ rough:0.95,age:`vec2 leaf = vec2(1.0-vFace.y,vFace.x); float row = leaf.y*17.0, line = floor(row), up2 = fract(row)-0.5, page = step(0.5,vOut.y); paint *= 0.9+0.12*cloud(at*9.0); paint = mix(paint,vec3(0.22,0.36,0.55),0.45*page*step(abs(up2+0.32),0.045)); paint = mix(paint,vec3(0.55,0.1,0.08),0.6*page*step(abs(leaf.x-0.14),0.004));
+      float word = step(0.16,leaf.x)*step(leaf.x,0.42+0.3*hash2(vec2(line,3.0)))+step(0.82,leaf.x)*step(leaf.x,0.93), pen = step(abs(up2-0.1-0.17*sin(leaf.x*210.0+line*3.0)*grain(vec2(leaf.x*46.0,line*7.0))),0.075)*step(0.3,grain(vec2(leaf.x*26.0,line*5.0+2.0))), struck = step(0.62,hash2(vec2(line,8.0)))*step(abs(up2-0.08),0.05)*step(0.15,leaf.x)*step(leaf.x,0.94);
+      paint = mix(paint,vec3(0.03,0.05,0.2),0.85*page*step(4.0,line)*step(line,15.0)*min(1.0,word*pen+struck));` },
+    twine:{ rough:1,age:'float wound = sin((at.x+0.45*at.y)*1500.0)*0.5+0.5*sin((at.y-0.35*at.x)*1300.0); paint *= 0.66+0.26*wound+0.2*cloud(at*50.0);' },
+    // What is rolled up or folded on the shelf, as it will lie in the flat (weaves.js). `lay` says which part of the drawing one sees, and `lid` which on top of the blanket: around the roll and along it to across and up.
+    ...Object.fromEntries([['carpet',[0.29,0,0.02,0,1,0]],['runner',[0,1,0,0.235,0,0]],['checks',[0,0.58,0,0.36,0,0]],['tiger',[0,0.3,0.04,1,0,0],[0,-0.44,0.72,0.98,0,0]]].map(([name,lay,lid = lay])=>[name,{ ...(name==='checks' ? { rough:0.3 } : { ...both('wool_boucle'),size:0.4,depth:1.5,rough:1 }),
+      declare:'uniform sampler2D marks; uniform mat3 lay, lid;',uniforms:{ marks:{ value:weave(name) },lay:{ value:new THREE.Matrix3(...lay,0,0,1) },lid:{ value:new THREE.Matrix3(...lid,0,0,1) } },
+      age:`vec2 seen = ((abs(vOut.y)>0.6 && abs(vOut.x)<0.1 ? lid : lay)*vec3(vFace,1.0)).xy; paint = texture2D(marks,seen).rgb*${name==='checks' ? '(0.92+0.1*cloud(at*4.0))' : 'mix(1.0,dot(paint,vec3(0.33)),0.3)*(1.0+0.16*cloud(at*3.0))'};` }])),
     // Tin cans with a green label. Glass that was last washed for the first of May. The day behind a drawn curtain, and the bulb.
-    can:{ rough:0.3,age:'float label = step(0.2,vFace.y)*step(vFace.y,0.8)*step(abs(vOut.y),0.5); paint = mix(vec3(0.42,0.42,0.4),vec3(0.05,0.17,0.1)+vec3(0.42,0.36,0.2)*step(0.42,vFace.y)*step(vFace.y,0.6),label); shine = 0.4*(1.0-label);' },
+    can:{ rough:0.3,age:'float side = step(abs(vOut.y),0.5), label = step(0.14,vFace.y)*step(vFace.y,0.86)*side, weed = step(abs(fract(vFace.x*11.0+0.22*sin(vFace.y*38.0))-0.5),0.13)*step(vFace.y,0.42); paint = mix(vec3(0.42,0.42,0.4)*(side>0.5 ? 1.0 : 0.82+0.18*sin(length(vFace-0.5)*88.0)),vec3(0.05,0.17,0.1)+vec3(0.07,0.13,0.04)*weed+vec3(0.42,0.36,0.2)*step(0.46,vFace.y)*step(vFace.y,0.64),label); paint *= 0.8+0.3*cloud(at*14.0); shine = 0.4*(1.0-label);' },
     bottle:{ rough:0.12,metal:0.1,age:'glow = paint*0.3*(1.0-dusk); paint = mix(paint,vec3(0.6),step(abs(vFace.y-0.42),0.16)*step(0.3,length(vOut.xz)));' },
     glassware:{ rough:0.1,metal:0.1 },
     clear:{ transparent:true,depthWrite:false,opacity:0.1,rough:0.08,age:'float streak = cloud(at*vec2(9.0,1.6)); diffuseColor.a *= 0.4+1.3*streak*streak; paint *= 0.6;' },
@@ -47,8 +69,8 @@ export function buildShop(bag) {
     lamp:{ rough:0.4,age:'glow = vec3(1.0,0.74,0.42)*6.0*max(0.0,power['+SHOP+']);' }
   };
   // The same paint twice: in the store the light of its own bulb is added (shop-back.js).
-  const painted = more => new Stock(Object.fromEntries(Object.entries(looks).map(([name,look])=>[name,inside({ ...look,age:(look.age ?? '')+more })])),{ ...FITTINGS,...DOORWAY });
-  const stock = painted(''), back = painted(BULBLIGHT), midZ = (F+N)/2, midX = (L+R)/2, white = '#d9d3c3'; stock.materials.clear.userData.noShadow = true;
+  const painted = more => new Stock(Object.fromEntries(Object.entries(looks).map(([name,look])=>[name,inside({ ...look,age:(look.age ?? '')+more })])),{ ...FITTINGS,...DOORWAY,...SCALE_SHAPES,...FURNITURE });
+  const stock = painted(''), back = painted(BULBLIGHT), midZ = (F+N)/2, midX = (L+R)/2, white = '#d9d3c3'; for (const flat of ['clear','notes','twine']) stock.materials[flat].userData.noShadow = true;
   stock.at(0,0,0,Y);
   // The room.
   stock.box('floor',[midX,-0.05,midZ],[R-L,0.1,N-F]); stock.box('ceiling',[midX,H+0.05,midZ],[R-L+0.2,0.1,N-F+0.2],'#cfcabd');
@@ -84,30 +106,25 @@ export function buildShop(bag) {
   // On the counter: the pyramid, the scales with the cat, the abacus and the notebook of who owes what.
   for (let n=5,y=desktop;n>0;n--,y+=0.09) for (let i=0;i<n;i++) for (let j=0;j<n;j++) stock.add('tube','can',[cx+0.104*(i-(n-1)/2),y+0.045,14.1+0.104*(j-(n-1)/2)],[0.1,0.088,0.1]);
   for (const [y,...at] of [[0.865,12.45,13.1,13.75,14.3,14.9],[1.365,12.45,13.1]]) for (const z of at) for (let i=0;i<2;i++) stock.add('tube','can',[SHELF.x-0.05,y+0.045,z+0.12*i],[0.1,0.088,0.1]);
-  const sz = 18.55; stock.box('enamel',[cx+0.02,desktop+0.07,sz],[0.36,0.14,0.42],'#cfd3cf'); stock.box('metal',[cx-0.02,desktop+0.17,sz],[0.4,0.02,0.44],'#b5b5ae'); stock.box('enamel',[cx+0.24,desktop+0.3,sz],[0.07,0.6,0.32],'#cfd3cf'); stock.add('tube','enamel',[cx+0.2,desktop+0.44,sz],[0.26,0.012,0.26],'#f1efe6',[0,0,Math.PI/2]); stock.box('metal',[cx+0.19,desktop+0.48,sz],[0.004,0.1,0.006],'#a3271c');
-  root.add(cat([cx-0.02,Y+desktop+0.18,sz]));
+  const on = Y+desktop; stock.at(SCALES.x,SCALES.z,-Math.PI/2,Y); scales({ scene:root,stock },desktop); stock.at(0,0,0,Y); root.add(cat([cx+0.015,on+SCALES.top,SCALES.z+SCALES.tray]));
   const az = 16.55, frame = '#6a3d22'; for (const s of [-1,1]) { stock.box('wood',[cx,desktop+0.012,az+s*0.17],[0.26,0.024,0.018],frame); stock.box('wood',[cx+s*0.13,desktop+0.012,az],[0.018,0.024,0.35],frame); }
   for (let r=0;r<7;r++) { const x = cx-0.105+0.035*r; stock.bar('metal',[x,desktop+0.016,az-0.17],[x,desktop+0.016,az+0.17],0.003,'#a9a9a2'); for (let b=0;b<10;b++) stock.add('ball','wood',[x,desktop+0.018,az-0.15+0.017*b+(b>=(r*3+4)%9 ? 0.13 : 0)],[0.028,0.024,0.014],b===4 || b===5 ? '#2a1c14' : '#c08a4c'); }
-  stock.box('enamel',[cx-0.03,desktop+0.008,17.85],[0.21,0.016,0.3],'#2d3a5a',[0,0.25,0]); stock.box('white',[cx-0.03,desktop+0.018,17.85],[0.2,0.006,0.29],'#e8e1cc',[0,0.25,0]);
+  stock.box('enamel',[cx-0.03,desktop+0.008,17.85],[0.21,0.016,0.3],'#2d3a5a',[0,0.25,0]); stock.box('notes',[cx-0.03,desktop+0.018,17.85],[0.2,0.006,0.29],'#e8e1cc',[0,0.25,0]);
   // The flap, and the till in its booth, behind glass. From inside it one looks along +z.
   stock.box('wood',[FLAP.x,desktop-0.02,FLAP.z],[FLAP.w,0.035,FLAP.d-0.03],'#8a6b48'); for (const e of [-0.2,0.2]) stock.box('metal',[FLAP.x+e,desktop,FLAP.z-FLAP.d/2],[0.05,0.006,0.09],'#8d8d86');
   const { x:tx,z:tz,w:td,d:tw } = TILL, glass = desktop+0.86; stock.at(tx,tz,Math.PI/2,Y); stock.box('doorpaint',[0,desktop/2-0.03,0],[tw-0.02,desktop-0.06,td-0.06],'#6f8a86'); stock.box('wood',[0,desktop-0.02,0],[tw,0.04,td+0.04],'#9a7a55');
   for (const x of [-tw/2+0.02,0.1,0.52,tw/2-0.02]) stock.box('wood',[x,(desktop+glass)/2,-td/2+0.02],[0.04,glass-desktop,0.04],'#7a5636'); stock.box('wood',[0,glass,-td/2+0.02],[tw,0.05,0.05],'#7a5636'); stock.box('wood',[0.31,desktop+0.34,-td/2+0.02],[0.42,0.03,0.04],'#7a5636');
   for (const [x,y,w,h] of [[-0.34,(desktop+glass)/2,0.84,glass-desktop-0.05],[0.31,desktop+0.6,0.38,0.49],[0.65,(desktop+glass)/2,0.22,glass-desktop-0.05]]) stock.box('clear',[x,y,-td/2+0.02],[w,h,0.006],'#a9b5b5');
   stock.box('wood',[tw/2-0.02,(desktop+glass)/2,td/2-0.02],[0.04,glass-desktop,0.04],'#7a5636'); stock.box('wood',[tw/2-0.02,glass,0],[0.04,0.05,td],'#7a5636'); stock.box('clear',[tw/2-0.02,(desktop+glass)/2,0],[0.006,glass-desktop-0.05,td-0.08],'#a9b5b5');
-  stock.box('enamel',[-0.3,desktop+0.13,0.03],[0.44,0.26,0.42],'#7f8a80'); stock.box('enamel',[-0.3,desktop+0.33,-0.02],[0.36,0.16,0.14],'#6d776e'); stock.box('metal',[-0.3,desktop+0.33,0.052],[0.26,0.07,0.006],'#15181a'); stock.box('metal',[-0.3,desktop+0.33,-0.092],[0.26,0.07,0.006],'#15181a');
-  for (let i=0;i<4;i++) for (let j=0;j<4;j++) stock.add('tube','enamel',[-0.42+0.07*i,desktop+0.27,0.09+0.045*j],[0.034,0.03,0.034],j===3 ? '#a3271c' : '#e6e0cf');
+  till(stock,-0.3,desktop);
   // Receipts on their spike, and a dish for the change.
   stock.bar('metal',[0.14,desktop,0.05],[0.14,desktop+0.17,0.05],0.004,'#a9a9a2'); for (let i=0;i<9;i++) stock.box('white',[0.14,desktop+0.012+0.009*i,0.05],[0.06,0.002,0.09],'#e8e1cc',[0,0.7*i,0]); stock.add('tube','enamel',[0.31,desktop+0.008,-0.17],[0.17,0.016,0.17],'#5a3310');
   paper({ scene:root,stock },[-0.34,desktop+0.5,-td/2+0.012],[0.44,0.24],['Casa-i închisă','Plătiți la Iurii'],{ turn:Math.PI });
   // Before the wall next to the door a rack for bread, bare at this hour, and in the corner a cooler that cools nothing, with its price tags. Each looks along its own -z or -x.
-  const { x:rx,z:rz,w:rd,d:rw } = RACK, { x:ox,z:oz,w:od,d:ow } = COOLER; stock.at(rx,rz,-Math.PI/2,Y);
+  const { x:rx,z:rz,w:rd,d:rw } = RACK; stock.at(rx,rz,-Math.PI/2,Y);
   for (const e of [-1,0,1]) stock.box('wood',[e*(rw/2-0.02),0.95,0],[0.04,1.9,rd],'#8c7050');
   for (const y of [0.3,0.75,1.2,1.65]) { for (let i=0;i<5;i++) stock.box('wood',[0,y+0.02*i,-rd/2+0.05+i*(rd-0.1)/4],[rw-0.06,0.02,0.055],'#a5825a'); stock.box('wood',[0,y+0.03,-rd/2],[rw,0.07,0.02],'#8c7050'); }
-  stock.at(ox,oz,-Math.PI/2,Y); stock.box('metal',[0.03,0.05,0],[ow-0.1,0.1,od-0.06],'#4c4b47'); stock.box('enamel',[0,0.42,0],[ow,0.64,od],'#d8d8cf'); stock.box('metal',[-ow/2-0.004,0.66,0],[0.01,0.05,od],'#a9a9a2');
-  stock.box('metal',[0,0.76,0],[ow-0.12,0.03,od-0.1],'#8f918d'); stock.box('enamel',[ow/2-0.05,0.97,0],[0.1,0.46,od],'#d8d8cf'); stock.box('enamel',[0.2,1.21,0],[ow-0.4,0.04,od],'#d8d8cf');
-  for (const e of [-1,1]) stock.box('enamel',[0.1,0.97,e*(od/2-0.015)],[ow-0.25,0.46,0.03],'#d8d8cf');
-  stock.box('clear',[-0.33,0.97,0],[0.006,0.5,od-0.06],'#a9b5b5',[0,0,-0.45]); for (let i=0;i<3;i++) stock.box('white',[-0.12+0.1*(i%2),0.81,-od/2+0.3+0.5*i],[0.004,0.07,0.11],'#e8e1cc',[0,0,0.3]);
+  stock.at(COOLER.x,COOLER.z,-Math.PI/2,Y); cooler(stock);
   stock.at(0,0,0,Y);
   for (const [z,y,r] of [[0,0,0.1],[0.01,0.33,-0.06]]) crate(stock,CRATES.x,y,CRATES.z+z,r+Math.PI/2);
   clutter({ scene:root,stock }); stock.at(0,0,0,Y);

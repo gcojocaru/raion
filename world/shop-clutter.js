@@ -3,16 +3,17 @@ import { board, font } from './board.js';
 import { crate } from './props.js';
 import { seeded } from './geom.js';
 import { GOODS } from './goods.js';
+import { glass } from './wares.js';
 import { ROOM, COUNTER, SHELF, RACK, COOLER, CASE, EMPTIES, TILL, BACKDOOR, WC, BULB, WINDOWS, SPOTS } from './shop-plan.js';
 import { DOOR } from './race-plan.js';
 
-const { left:L,right:R,far:F,near:N,height:Y,tall:H } = ROOM, INK = '#23262e';
-// A sheet of paper on a wall, its lines one under the other. The first is `head` times as large as the others.
-export function paper(to,at,[w,h],lines,{ turn = 0,tone = '#d8cba4',ink = INK,head = 1.5 } = {}) {
+const { left:L,right:R,far:F,near:N,height:Y,tall:H } = ROOM, INK = '#23262e', TIN = 'green_metal_rust.jpg';
+// A sheet of paper on a wall, its lines one under the other. The first is `head` times as large as the others. Signs of tin are painted on another `sheet`.
+export function paper(to,at,[w,h],lines,{ turn = 0,tone = '#d8cba4',ink = INK,head = 1.5,sheet = 'paper-folded.jpg' } = {}) {
   board(to,at,[w,h],(c,W,H)=>{
     c.fillStyle = tone; c.fillRect(0,0,W,H); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle';
     const step = H/(lines.length+head-0.4); lines.forEach((line,i)=>{ const px = step*(i ? 0.72 : 0.72*head), weight = i ? 500 : 700; c.font = font(px,weight); c.font = font(px*Math.min(1,W*0.9/c.measureText(line).width),weight); c.fillText(line,W/2,i ? step*(head+i-0.2) : step*(head/2+0.1)); });
-  },{ turn,rough:0.95,dots:Math.min(900,1000/w) });
+  },{ turn,rough:0.95,dots:Math.min(900,1000/w),sheet });
 }
 // November 1995, a Wednesday to begin with. Somebody has crossed out what is over: it is the 21st.
 function calendar(to,at,turn) {
@@ -22,7 +23,7 @@ function calendar(to,at,turn) {
     for (let d=1;d<=30;d++) { const n = d+1, x = W*(0.11+0.13*(n%7)), y = H*(0.58+0.085*Math.floor(n/7)); c.fillStyle = n%7===6 ? '#a3271c' : INK; c.font = font(H*0.05,500); c.fillText(d,x,y); if (d<21) { c.strokeStyle = '#2d4a8d'; c.lineWidth = 2; c.beginPath(); c.moveTo(x-W*0.04,y+H*0.02); c.lineTo(x+W*0.04,y-H*0.02); c.stroke(); } }
   },{ turn,rough:0.6,dots:900 });
 }
-export const carton = (stock,[x,y,z],[w,h,d],turn = 0,tone = '#a98658') => { stock.box('white',[x,y+h/2,z],[w,h,d],tone,[0,turn,0]); stock.box('white',[x,y+h+0.001,z],[w*0.99,0.003,0.05],'#cdbb8c',[0,turn,0]); };
+export const carton = (stock,[x,y,z],[w,h,d],turn = 0,tone = '#a98658') => { stock.box('cardboard',[x,y+h/2,z],[w,h,d],tone,[0,turn,0]); stock.box('white',[x,y+h+0.001,z],[w*0.99,0.003,0.05],'#cdbb8c',[0,turn,0]); };
 export const can = (stock,x,y,z) => stock.add('tube','can',[x,y+0.044,z],[0.1,0.088,0.1]);
 
 // The consignment: what came in bags from Turkey and Poland, behind glass. Colours only, the names on such packets belong to somebody.
@@ -45,7 +46,7 @@ function consignment(to) {
     else if (kind<0.75) for (let i=0;i<4;i++) for (const e of [-0.032,0.032]) { stock.box('enamel',[at+e,y+0.012+0.0235*i,0],[0.056,0.022,0.086],i%2 ? tone : '#f0ece0'); stock.box('enamel',[at+e,y+0.012+0.0235*i,0.03],[0.0565,0.0225,0.027],i%2 ? '#e8b71e' : tone); }
     else { stock.box('enamel',[at,y+0.085,-0.02],[0.085,0.17,0.022],'#2b2d33',[-0.2,0,0]); stock.box('enamel',[at,y+0.113,-0.012],[0.06,0.075,0.02],'#9aa583',[-0.2,0,0]); for (let i=0;i<3;i++) stock.add('ball','enamel',[at-0.022+0.022*i,y+0.045,0.0],[0.016,0.016,0.012],'#e8b71e'); } });
   stock.box('metal',[0,1.3,d/2+0.012],[0.05,0.045,0.02],'#8d8d86'); for (const e of [-1,1]) stock.bar('metal',[0.016*e,1.32,d/2+0.012],[0.016*e,1.355,d/2+0.012],0.006,'#b5b5ae'); stock.bar('metal',[-0.016,1.355,d/2+0.012],[0.016,1.355,d/2+0.012],0.006,'#b5b5ae');
-  paper(to,[0,2.2,-d/2+0.015],[1.5,0.32],['CONSIGNAȚIE'],{ tone:'#8d2a20',ink:'#efe6cf',head:1.3 }); paper(to,[0.62,1.72,d/2+0.004],[0.3,0.15],['Deschis de la 10','Nu bateți în sticlă']);
+  paper(to,[0,2.2,-d/2+0.015],[1.5,0.32],['CONSIGNAȚIE'],{ sheet:TIN,tone:'#8d2a20',ink:'#efe6cf',head:1.3 }); paper(to,[0.62,1.72,d/2+0.004],[0.3,0.15],['Deschis de la 10','Nu bateți în sticlă']);
 }
 
 export function clutter(to) {
@@ -57,21 +58,20 @@ export function clutter(to) {
   // The name of each thing stays on the shelf when the thing itself is gone.
   const edge = SHELF.x-0.232; for (const { id,name } of GOODS) { const [y,z] = SPOTS[id]; paper(to,[edge,y-0.045,z],[0.24,0.085],[name],{ turn:-Math.PI/2,tone:'#f1ead2',ink:'#26407c' }); }
   for (const [y,z] of [[1.82,12.95],[1.32,13.1],[0.82,13.75]]) paper(to,[edge,y,z],[0.34,0.085],['Varză de mare'],{ turn:-Math.PI/2,tone:'#f1ead2',ink:'#26407c' });
-  // On the counter: wrapping paper with its string, the weights of the scales, and tea in a glass.
-  const { x:cx } = COUNTER, on = 0.98; for (let i=0;i<4;i++) stock.box('white',[cx,on+0.006+0.011*i,15.35],[0.36,0.01,0.48],'#b39a6c',[0,0.05*(pick()-0.5)*4,0]); stock.add('ball','fur',[cx+0.02,on+0.085,15.3],[0.085,0.075,0.085],'#c2a870'); stock.bar('fur',[cx+0.02,on+0.05,15.3],[cx-0.2,on+0.046,15.48],0.005,'#c2a870');
-  for (let i=0;i<5;i++) { const s = 0.062-0.009*i; stock.add('tube','metal',[cx-0.1,on+s*0.55,18.98+0.065*i],[s,s*1.1,s],'#b08d3e'); stock.add('ball','metal',[cx-0.1,on+s*1.25,18.98+0.065*i],[s*0.5,s*0.5,s*0.5],'#b08d3e'); }
-  stock.add('tube','enamel',[cx+0.1,on+0.045,17.35],[0.062,0.09,0.062],'#7a3a14'); stock.add('tube','metal',[cx+0.1,on+0.03,17.35],[0.068,0.05,0.068],'#a9a9a2');
+  // On the counter: wrapping paper with its string, and tea in a glass.
+  const { x:cx } = COUNTER, on = 0.98; for (let i=0;i<4;i++) stock.box('white',[cx,on+0.006+0.011*i,15.35],[0.36,0.01,0.48],'#b39a6c',[0,0.05*(pick()-0.5)*4,0]); stock.add('ball','twine',[cx+0.02,on+0.085,15.3],[0.085,0.075,0.085],'#c2a870'); stock.bar('twine',[cx+0.02,on+0.05,15.3],[cx-0.2,on+0.046,15.48],0.005,'#c2a870');
+  glass(stock,[cx+0.1,on,17.35],true);
   // Bottles that were brought back, in their crates. Behind the door what is needed for the floor, and cardboard against the mud.
   for (const [dx,y,r] of [[-0.31,0,0.03],[0.31,0,-0.04],[-0.28,0.31,-0.05]]) { crate(stock,EMPTIES.x+dx,y,EMPTIES.z,r); for (let i=0;i<5;i++) for (let j=0;j<3;j++) if (pick()<0.8) { const at = [EMPTIES.x+dx-0.2+0.1*i,EMPTIES.z-0.12+0.12*j], tone = pick()<0.7 ? '#2f4a24' : '#5a3310'; stock.add('tube','glassware',[at[0],y+0.13,at[1]],[0.07,0.2,0.07],tone); stock.add('tube','glassware',[at[0],y+0.27,at[1]],[0.028,0.1,0.028],tone); } }
-  stock.box('white',[L+0.62,0.004,DOOR.z],[1.1,0.006,1.5],'#86683f',[0,0.05,0]); stock.box('white',[L+1.45,0.004,DOOR.z+0.25],[0.8,0.006,1.05],'#7a5d38',[0,-0.22,0]);
+  stock.box('cardboard',[L+0.62,0.004,DOOR.z],[1.1,0.006,1.5],'#86683f',[0,0.05,0]); stock.box('cardboard',[L+1.45,0.004,DOOR.z+0.25],[0.8,0.006,1.05],'#7a5d38',[0,-0.22,0]);
   stock.add('tube','metal',[L+0.28,0.14,N-0.3],[0.3,0.28,0.3],'#8f918d'); stock.add('tube','metal',[L+0.28,0.281,N-0.3],[0.27,0.004,0.27],'#2a2723'); stock.bar('wood',[L+0.5,0.05,N-0.2],[L+0.12,1.5,N-0.05],0.026,'#a5825a'); stock.box('fur',[L+0.5,0.05,N-0.2],[0.34,0.08,0.09],'#8a7a55',[0,0.35,0]);
   // Papers. What is painted is older than the leu, and what is written by hand is by Iurii.
-  const facing = -Math.PI/2; paper(to,[R-0.012,2.86,SHELF.z],[4.4,0.3],['PRODUSE ALIMENTARE · ПРОДУКТЫ'],{ turn:facing,tone:'#2d4a6d',ink:'#e4dfd0',head:1.2 });
+  const facing = -Math.PI/2; paper(to,[R-0.012,2.86,SHELF.z],[4.4,0.3],['PRODUSE ALIMENTARE · ПРОДУКТЫ'],{ sheet:TIN,turn:facing,tone:'#2d4a6d',ink:'#e4dfd0',head:1.2 });
   paper(to,[R-0.012,1.6,21.4],[0.62,0.42],['Pe datorie nu dăm','Nici vecinilor'],{ turn:facing }); calendar(to,[R-0.012,1.65,20.72],facing);
-  paper(to,[COOLER.x,1.55,COOLER.z+0.02],[0.66,0.34],['Nu răcește','Se repară din aprilie'],{ turn:Math.PI }); stock.box('wood',[COOLER.x,1.35,COOLER.z+0.05],[0.03,0.42,0.02],'#a5825a');
+  paper(to,[COOLER.x,1.55,COOLER.z+0.02],[0.66,0.34],['Nu răcește','Se repară din aprilie'],{ turn:Math.PI }); stock.box('wood',[COOLER.x,1.4,COOLER.z+0.05],[0.03,0.34,0.02],'#a5825a');
   paper(to,[L+0.012,2.2,RACK.z],[0.72,0.4],['Pîine nu-i','Nu întrebați'],{ turn:Math.PI/2 }); paper(to,[EMPTIES.x,1.7,F+0.012],[0.6,0.4],['Sticle primim','joi, curate']);
   paper(to,[43.62,1.95,N-0.012],[0.5,0.36],['Cupoane','nu primim'],{ turn:Math.PI,head:1.1 });
-  paper(to,[R-0.03,2.3,BACKDOOR],[0.92,0.2],['Intrarea străinilor interzisă'],{ turn:facing,tone:'#e0d9c2',ink:'#8d2a20',head:1.1 });
+  paper(to,[R-0.03,2.3,BACKDOOR],[0.92,0.2],['Intrarea străinilor interzisă'],{ sheet:TIN,turn:facing,tone:'#e0d9c2',ink:'#8d2a20',head:1.1 });
   paper(to,[WC,1.68,N-0.034],[0.2,0.13],['WC'],{ turn:Math.PI,tone:'#e4dfd0',ink:'#2d4a6d',head:1.2 }); paper(to,[WC+0.02,1.4,N-0.034],[0.34,0.22],['Defect','Mergeți acasă'],{ turn:Math.PI });
   fixtures(to);
 }
@@ -102,7 +102,7 @@ function fixtures(to) {
   stock.box('enamel',[R-0.03,2.42,21.1],[0.06,0.4,0.4],'#6d3f26');
   board(to,[R-0.064,2.42,21.1],[0.36,0.36],(c,W,h)=>{ const m = W/2; c.fillStyle = '#6d3f26'; c.fillRect(0,0,W,h); c.fillStyle = '#e6dfc8'; c.beginPath(); c.arc(m,m,m*0.95,0,7); c.fill(); c.strokeStyle = INK; for (let i=0;i<12;i++) { const a = i*Math.PI/6; c.lineWidth = i%3 ? W*0.012 : W*0.03; c.beginPath(); c.moveTo(m+m*0.76*Math.sin(a),m-m*0.76*Math.cos(a)); c.lineTo(m+m*0.88*Math.sin(a),m-m*0.88*Math.cos(a)); c.stroke(); } for (const [a,long,wide] of [[(3+40/60)*Math.PI/6,0.48,0.045],[40*Math.PI/30,0.74,0.028]]) { c.lineWidth = W*wide; c.beginPath(); c.moveTo(m,m); c.lineTo(m+m*long*Math.sin(a),m-m*long*Math.cos(a)); c.stroke(); } },{ turn:-Math.PI/2,rough:0.4,dots:700 });
   // The book of complaints hangs on its string from the booth, under what Iurii thinks of it.
-  const at = TILL.x-TILL.w/2; stock.bar('fur',[at-0.012,0.86,21.55],[at-0.02,0.62,21.55],0.005,'#c2a870'); stock.box('enamel',[at-0.022,0.49,21.55],[0.022,0.26,0.19],'#7a1f1c',[0.08,0,0]); paper(to,[at-0.012,0.62,21.05],[0.5,0.26],['Reclamații','numai în scris, numai joi'],{ turn:-Math.PI/2 });
+  const at = TILL.x-TILL.w/2; stock.bar('twine',[at-0.012,0.86,21.55],[at-0.02,0.62,21.55],0.005,'#c2a870'); stock.box('enamel',[at-0.022,0.49,21.55],[0.022,0.26,0.19],'#7a1f1c',[0.08,0,0]); paper(to,[at-0.012,0.62,21.05],[0.5,0.26],['Reclamații','numai în scris, numai joi'],{ turn:-Math.PI/2 });
   // A board and a knife for the bread that has not come.
   stock.box('wood',[COUNTER.x-0.02,0.992,12.75],[0.3,0.024,0.44],'#b08a5a'); stock.box('metal',[COUNTER.x-0.06,1.006,12.72],[0.035,0.003,0.22],'#b5b5ae',[0,0.3,0]); stock.box('wood',[COUNTER.x-0.018,1.012,12.87],[0.026,0.016,0.11],'#4a3527',[0,0.3,0]);
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
-import { placed, inShop, shopSolids, ARRIVE, ROOM, COUNTER, SOAKED } from '../world/shop-plan.js';
+import { placed, inShop, shopSolids, ARRIVE, ROOM, COUNTER, SOAKED, SCALES } from '../world/shop-plan.js';
 import { pushOut } from '../world/solid.js';
 import { stairAt } from '../world/stair-plan.js';
 import places from '../world/places.js';
@@ -11,7 +11,7 @@ import { LINE, KEEPER, PLACES, STRANGERS, standing, spotOf } from '../world/queu
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
-const { Scene } = await import('three'), { createShopping } = await import('../shopping.js');
+const { Scene } = await import('three'), { createShopping } = await import('../shopping.js'), { SCALE_SHAPES,WEIGHTS,CAT,REST,swing } = await import('../world/scales.js');
 
 const cast = places.people.filter(p=>p.chapter===2);
 // Everybody who is there, once these flags are set, one after another.
@@ -56,7 +56,22 @@ test('the door opens for whoever comes to be served, and for good once the chapt
   assert.equal(at(38.3,20.1),false); assert.equal(at(38.3,20.1,'tin_lost').does,'intră în magazin'); assert.equal(at(38.3,20.1,...served),false);
   assert.equal(at(38.3,20.1,...served,'chapter_two').does,'intră în magazin'); assert.equal(at(35,20.1,...served,'chapter_two'),false); assert.equal(at(ARRIVE.door.x,ARRIVE.door.z,...served,'chapter_two').does,'ieși din magazin');
 });
+test('while the shop is being built there is a card with its front behind it, and later one goes straight in',async t=>{
+  t.after(()=>delete globalThis.document); globalThis.document = { createElement:()=>({ append() {} }) };
+  const cards = [], game = { scene:new Scene(),folk:{ all:new Map() },walker:{ x:38.3,z:20.1,height:0 },story:{ has:id=>['tin','inside','served','sugar_got','chapter_two'].includes(id) },turns:new Set(),sound:{ hinge() {} },mode:'walk',ready:true,shop:null,stockShop:()=>'building',clear() {},restage() {},face() {},through:(...what)=>cards.push(what) };
+  const { door } = createShopping(game), pass = async() => { door.act(door.find()); const [says,move,,view,work] = cards.pop(); await move(); return { says:[says].flat().map(e=>e.textContent ?? e),view,work }; };
+  const first = await pass(); assert.deepEqual(first.says,['Magazin nr. 14','Se deschide ușa…']); assert.equal(first.work,'building'); assert.ok([...first.view.eye,...first.view.aim,first.view.fov].every(Number.isFinite));
+  assert.ok(inShop(game.walker)); game.shop = {};
+  for (const inside of [false,true]) { if (inside) game.walker.x = 38.3; const { says,view,work } = await pass(); assert.deepEqual([says,view,work],[[''],undefined,undefined]); assert.equal(inShop(game.walker),inside); }
+});
 test('Iurii is behind the counter when one comes back after the chapter, where one can talk to him',()=>{
   const all = stage(['written','served','sugar','potatoes','home','sugar_got','chapter_two']), iurii = all.find(p=>p.name==='Iurii'); assert.ok(inShop(iurii) && iurii.x>COUNTER.x);
   const [x,z] = pushOut(shopSolids,COUNTER.x-COUNTER.w/2-0.05,iurii.z,0.2); assert.ok(Math.hypot(x-iurii.x,z-iurii.z)<2);
+});
+test('the scales stand on the counter with their block of weights, and the needle shows what the cat weighs more than the weights',()=>{
+  const across = name => { const g = SCALE_SHAPES[name](); g.computeBoundingBox(); return g.boundingBox; }, body = across('scaleBody'), end = COUNTER.z+COUNTER.d/2;
+  assert.ok(body.max.x<SCALES.block[0]-0.116,'the block is beside them'); assert.ok(SCALES.z+SCALES.block[0]+0.116<end,'the block is on the counter'); assert.ok(Math.max(-body.min.z,body.max.z)<COUNTER.w/2);
+  // The tray, the neck of the head and the plate do not touch, or it would never weigh right.
+  const steel = SCALE_SHAPES.scaleSteel().attributes.position, low = []; for (let i=0;i<steel.count;i++) if (steel.getY(i)<SCALES.top+0.01) low.push(Math.abs(steel.getX(i)-SCALES.neck)); assert.ok(low.length && Math.min(...low)>0.057);
+  assert.equal(WEIGHTS.reduce((a,b)=>a+b,REST),CAT); assert.ok(REST>0 && REST<1000,'on the dial'); assert.ok(Math.abs(swing(500))<1e-9 && swing(0)<swing(REST) && swing(REST)<swing(1000) && swing(5000)===swing(1000));
 });
