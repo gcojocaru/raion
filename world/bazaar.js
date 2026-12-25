@@ -5,6 +5,7 @@ import { Stock, surface } from './stock.js';
 import { makeMaterials, groundMaterial } from './materials.js';
 import { DOORWAY, streetFrame, streetLeaf } from './doors.js';
 import { board, font } from './board.js';
+import { kiosk } from './kiosk.js';
 import { crate, garages } from './props.js';
 import { saloon } from './street.js';
 import { weave } from './weaves.js';
@@ -50,12 +51,12 @@ export function buildBazaar(materials = makeMaterials()) {
   const stock = new Stock({ ...materials,...more() },SHAPES), kit = { scene:root,stock }, pick = seeded(1995), plan = ways();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,FENCE.near+0.2-PAVEMENT.far).rotateX(-Math.PI/2).translate(0,0.004,(FENCE.near+0.2+PAVEMENT.far)/2),groundMaterial(plan.texture,SIZE)); ground.name = 'bazaar-ground'; ground.receiveShadow = true; root.add(ground);
   fences(kit); pavement(kit,pick); hall(kit); shed(stock); lights(stock);
-  STALLS.forEach((s,i)=>{ stock.at(s.x,s.z,s.turn); const lay = KINDS[s.kind](kit,s,pick,i); GOODS[s.goods](stock,{ w:s.w,...lay },pick); });
+  STALLS.forEach((s,i)=>{ stock.at(s.x,s.z,s.turn); const lay = KINDS[s.kind](kit,s,pick,i); GOODS[s.goods]?.(stock,{ w:s.w,...lay },pick); });
   THINGS.forEach(t=>{ stock.at(t.x,t.z,t.turn); DRAW[t.kind](kit,t,pick); });
   litter(stock,pick); stock.build(root);
   const smoke = fires(root);
   // `step` is for every frame. `ground` tells how a point is paved, like that of the yard.
-  return { root,solids:[...solids],ground:plan.at,step:smoke };
+  return { root,kiosks:kit.kiosks,solids:[...solids],ground:plan.at,step:smoke };
 }
 
 // Red for asphalt, green for worn earth, blue for slabs, as in the yard.
@@ -99,16 +100,7 @@ const KINDS = {
     if (/sit/.test(seller[3])) { stock.box('wood',[0,0.231,-0.87],[0.46,0.462,0.36],'#8c6d45'); stock.box('linen',[0,TOP-0.01,-0.87],[0.48,0.02,0.38],'#7a3a34'); }
     if (text) { const x = w/2-0.1; stock.bar('wood',[x,0,0.38],[x,0.75,0.36],0.025,'#a5825a'); sign(kit,text,[x,0.72,0.385],[0.13*text.length+0.12,0.24]); } return { d:1,y:0.018 };
   },
-  // A box of sheet iron with bars before the glass, and a hatch at the height of the belly, so that everybody has to bow.
-  kiosk(kit,{ w,goods,sign:text }) {
-    const { stock } = kit, tone = { money:'#4d6a80',press:'#7a3f34' }[goods] ?? '#4f6b58', front = 0.42, back = -1.6, deep = front-back, mid = (front+back)/2, side = w/2;
-    stock.box('oldpaint',[0,0.46,front-0.02],[w,0.92,0.05],tone); stock.box('oldpaint',[0,2.4,front-0.02],[w,0.36,0.05],tone); for (const s of [-1,1]) { stock.box('oldpaint',[s*(side-0.02),1.29,mid],[0.05,2.58,deep],tone); stock.box('oldpaint',[s*(side-0.06),1.57,front-0.02],[0.12,1.3,0.05],tone); } stock.box('oldpaint',[0,1.29,back],[w,2.58,0.05],tone);
-    stock.box('metal',[0,2.62,mid+0.12],[w+0.24,0.06,deep+0.5],'#6d6a62'); stock.box('tar',[0,1.57,-0.02],[w-0.1,1.3,0.02],'#14110f'); stock.box('wood',[0,0.94,front+0.06],[w-0.1,0.03,0.24],'#8c7050');
-    for (let x=-side+0.16;x<side-0.1;x+=0.12) if (Math.abs(x)>0.17) stock.bar('oldpaint',[x,0.95,front],[x,2.2,front],0.014,'#d0cbbd'); else stock.bar('oldpaint',[x,1.24,front],[x,2.2,front],0.014,'#d0cbbd'); for (const y of [1.24,1.7,2.1]) stock.bar('oldpaint',[-side+0.1,y,front],[side-0.1,y,front],0.018,'#d0cbbd');
-    // Money is changed behind a curtain. What it costs today nobody writes on the outside.
-    if (goods==='money') { stock.box('linen',[0,1.74,0.3],[w-0.14,1,0.012],'#8a7a5a'); stock.box('linen',[0,1.1,0.28],[0.4,0.28,0.012],'#d8d0b8'); stock.box('metal',[0.62,1.5,front+0.02],[0.22,0.3,0.02],'#6d6a62'); }
-    sign(kit,text,[0,2.4,front+0.02],[w-0.3,0.27],{ ground:'#d9d3c3',ink:goods==='packets' ? '#a3271c' : '#1f3f6a',face:px=>font(px),backed:'metal' }); for (const x of [-side,side]) stock.box('concrete',[x*0.8,0.03,mid],[0.2,0.08,deep],'#8a857a'); return { d:0.4,y:0.96 };
-  },
+  kiosk:(kit,stall) => kiosk(kit,stall),
   // A container that crossed two seas, its doors laid back along the sides.
   container(kit,{ w,sign:text },pick,i) {
     const { stock } = kit, tone = i%2 ? '#7a3a2c' : '#3f5f73', h = 2.5, front = 0.4, long = 4, mid = front-long/2;
@@ -143,7 +135,7 @@ function fences({ stock,scene }) {
 const ACROSS = 40.4;
 function pavement(kit,pick) {
   const { stock } = kit; stock.at(); for (let x=-79;x<80;x+=2) if (Math.abs(x-GATE.x)>GATE.wide/2) stock.box('concrete',[x,0.03,PAVEMENT.far],[1.96,0.1,0.16],'#a09a8d',[0,0.008*(pick()-0.5),0]);
-  stock.at(PRESS.x,PRESS.z,PRESS.turn); GOODS.press(stock,{ ...PRESS,...KINDS.kiosk(kit,{ ...PRESS,goods:'press' }) },pick); garages(stock.at(-54,60.6),8,31); garages(stock.at(-48,34.4),14,57);
+  KINDS.kiosk(kit,PRESS); garages(stock.at(-54,60.6),8,31); garages(stock.at(-48,34.4),14,57);
   for (const [x,w,h,tone] of [[14,42,5.4,'#b7a27c'],[55,30,4.2,'#a39d92']]) {
     stock.at(x,32).box('brick',[0,h/2,0],[w,h,10],tone); stock.box('sheet',[0,h+0.1,0],[w+0.6,0.16,10.6],'#6d6a62'); stock.box('plaster',[0,h-0.35,5.03],[w,0.3,0.06],'#8f897d'); for (let i=0,n=Math.floor(w/4);i<n;i++) { const at = (i+0.5)*w/n-w/2; stock.box('pane',[at,h-1.75,5.02],[2.6,1.9,0.04],'#ffffff',undefined,[pick(),4+10*SHOP,2.6,1.9]); for (const s of [-0.65,0,0.65]) stock.box('oldpaint',[at+s,h-1.75,5.06],[0.06,1.9,0.04],'#b9b2a0'); stock.box('oldpaint',[at,h-1.5,5.06],[2.6,0.06,0.04],'#b9b2a0'); }
   }

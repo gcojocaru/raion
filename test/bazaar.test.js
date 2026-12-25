@@ -11,14 +11,14 @@ import { textsOf } from '../tools/sound-sheet.js';
 
 const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]), { imports } = mapOf('index.html');
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
-const { GOODS } = await import('../world/bazaar-goods.js'), { DRAW } = await import('../world/bazaar-things.js');
+const { GOODS } = await import('../world/bazaar-goods.js'), { SHELVES } = await import('../world/kiosk-goods.js'), { DRAW } = await import('../world/bazaar-things.js');
 
 const people = [...SELLERS,...CUSTOMERS], far = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const free = ({ x,z }) => { const [px,pz] = pushOut(solids,x,z,0.26); return Math.hypot(px-x,pz-z)<1e-6 && x>BOUNDS.left && x<BOUNDS.right && z>BOUNDS.far && z<BOUNDS.near; };
 
 test('the page of the bazaar loads the same three.js as the game',()=>assert.deepEqual(mapOf('bazaar.html'),mapOf('index.html')));
 
-test('everything a stall sells can be drawn',()=>{ for (const { goods } of STALLS) assert.equal(typeof GOODS[goods],'function',goods); });
+test('everything a stall sells can be drawn',()=>{ for (const { goods,kind } of STALLS) if (kind==='kiosk') assert.ok(SHELVES[goods],goods); else assert.equal(typeof GOODS[goods],'function',goods); });
 
 test('no stall stands in another',()=>{
   for (const side of [-1,1]) STALLS.filter(s=>s.side===side).reduce((a,b)=>{ assert.ok(b.x-b.w/2>a.x+a.w/2,`${a.goods} and ${b.goods}`); return b; });

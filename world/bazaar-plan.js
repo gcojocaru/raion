@@ -30,7 +30,7 @@ export const STALLS = [
   { x:-22.8,side:-1,w:3.2,kind:'frame',goods:'jeans',sign:'BLUGI',cover:'#a8392b',seller:[1303,true,33,'smoke',{ jacket:'denim',bottom:'jeans' }] },
   { x:-18.4,side:-1,w:1.9,kind:'cot',goods:'toys',sign:'JUCĂRII',seller:[1409,true,48,'cross',{ jacket:'padded',hat:'beanie' }] },
   { x:-14.4,side:-1,w:3.2,kind:'frame',goods:'leather',sign:'SCURTE DE PIELE',cover:'#4c7350',seller:[1511,false,36,'pockets',{ jacket:'leather',hat:'none',beard:'moustache' }] },
-  { x:-9.4,side:-1,w:2.8,kind:'kiosk',goods:'packets',sign:'ȚIGĂRI · GUMĂ' },
+  { x:-9.4,side:-1,w:2.8,kind:'kiosk',goods:'packets',sign:'ȚIGĂRI · GUMĂ',tone:'#4f6b58',ink:'#a3271c',ads:['marlboro','cola'],notes:['debt','glass'],barred:true,seed:311 },
   { x:-5.2,side:-1,w:2,kind:'ground',goods:'flowers',sign:'FLORI',seller:[1613,true,71,'sit',{ hat:'headscarf',jacket:'sheepskin vest',bottom:'skirt',build:'broad' }] },
   { x:0,side:-1,w:3.3,kind:'counter',goods:'apples',sign:'MERE',seller:[1709,false,63,'hips',{ hat:'cushma',jacket:'sheepskin vest' }] },
   { x:3.5,side:-1,w:3.3,kind:'counter',goods:'potatoes',sign:'BARABULE',seller:[1811,true,55,'stand',{ hat:'headscarf',jacket:'quilted',build:'broad' }] },
@@ -44,7 +44,7 @@ export const STALLS = [
   { x:-18.6,side:1,w:1.9,kind:'cot',goods:'galoshes',sign:'GALOȘI · КАЛОШИ',seller:[2609,false,52,'smoke',{ jacket:'quilted',hat:'ushanka' }] },
   { x:-14.4,side:1,w:3.2,kind:'frame',goods:'tracksuits',sign:'COSTUME SPORTIVE',cover:'#c79a2e',seller:[2707,true,30,'talk',{ jacket:'tracksuit',hat:'none' }] },
   { x:-10.2,side:1,w:1.9,kind:'cot',goods:'batteries',sign:'BATERII',seller:[2801,false,67,'behind',{ jacket:'blazer',hat:'flat cap' }] },
-  { x:-6.2,side:1,w:1.7,kind:'kiosk',goods:'money',sign:'SCHIMB VALUTAR' },
+  { x:-6.2,side:1,w:1.7,kind:'kiosk',goods:'money',sign:'SCHIMB VALUTAR',tone:'#4d6a80',seed:317 },
   { x:-0.9,side:1,w:4.2,kind:'car',goods:'spares',sign:'PIESE',at:[-2.7,-0.3],seller:[2903,false,46,'pockets',{ jacket:'leather',hat:'flat cap' }] },
   { x:4.8,side:1,w:2.4,kind:'ground',goods:'tools',seller:[3011,false,69,'squat smoke',{ jacket:'padded',hat:'beanie' }] },
   { x:8.2,side:1,w:2.4,kind:'ground',goods:'attic',seller:[3109,true,66,'stand',{ jacket:'coat',hat:'beret' }] },
@@ -86,7 +86,7 @@ export const THINGS = [
 ];
 const takes = ({ kind,x,z,turn }) => { const size = TAKES[kind]; return size===null ? [] : [Array.isArray(size) ? { x,z,w:size[0],d:size[1],turn,...(['wc','fitting','furniture'].includes(kind) && { tall:true }) } : { x,z,r:size }]; };
 // The kiosk with the newspapers closes the pavement on the other side. It looks at the stop.
-export const PRESS = { x:PAVEMENT.left-0.42,z:53.65,w:3.3,turn:Math.PI/2,sign:'ZIARE · ГАЗЕТЫ' };
+export const PRESS = { x:PAVEMENT.left-0.42,z:53.65,w:3.3,turn:Math.PI/2,goods:'press',sign:'ZIARE · ГАЗЕТЫ',tone:'#7a3f34',ink:'#1f3f6a',ads:['novosti','makler'],notes:['read'],seed:313 };
 export const solids = [
   ...STALLS.flatMap(s=>KINDS[s.kind](s.w).map(o=>({ ...o,...at(s,o.x,o.z),turn:0 }))),
   ...SHED.posts.map(x=>({ x,z:STREET.z-ROW+0.62,r:0.07 })),...LAMPS.map(p=>({ ...p,r:0.1 })),...THINGS.flatMap(takes),

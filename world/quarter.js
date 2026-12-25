@@ -17,7 +17,7 @@ import { cat } from './cat.js';
 import { createBirds } from './birds.js';
 import { cellar, dump, kvass, patch, phone, plate, scrawl, swan } from './quarter-life.js';
 import { bin, createProps, footprint, garages, PROPS } from './props.js';
-import { BOILER, KIOSKS, PITCH, SHELL, arbour, boiler, crane, fence, kiosk, loft, main, pitch, rocket, shell, site, storks } from './quarter-parts.js';
+import { BOILER, KIOSKS, PITCH, SHELL, arbour, boiler, crane, fence, loft, main, pitch, rocket, shell, site, stand, storks } from './quarter-parts.js';
 
 export const YARD = { left:-49.4,right:43,far:-47,near:45 };
 // Where one begins on its own page, and where one stands after getting off the trolleybus, and which way one looks then.
@@ -46,7 +46,7 @@ export function raise(kit) {
   // Concrete around the whole of it, and around the site. Whoever wants to get in finds where a panel is down.
   fence(kit,[-50,-47],[43,-47]); fence(kit,[-50,-47],[-50,-19.2]); fence(kit,[43,-47],[43,-13.2]); fence(kit,[1.2,-46.8],[1.2,-24.2]); fence(kit,[1.2,-24.2],[42.8,-24.2],[7],true);
   boiler(kit); main(kit,-41,-27,29,[[-23.4,-16.8,4.6],[-5,-1.6,2.7],[12,16,2.7]]);
-  KIOSKS.forEach((k,i)=>kiosk(kit,20.6+4.3*i,40.2,k,700+i)); pitch(kit); loft(kit,-34,-9,0.5); rocket(kit,14,0,0.3); arbour(kit,-33.5,11,1.35);
+  KIOSKS.forEach((k,i)=>stand(kit,20.6+4.3*i,40.2,k,700+i)); pitch(kit); loft(kit,-34,-9,0.5); rocket(kit,14,0,0.3); arbour(kit,-33.5,11,1.35);
   garages(stock.at(42.6,38.2,-Math.PI/2),3,17); solids.push({ x:42.6,z:38.2,w:9.5,d:5.6,turn:-Math.PI/2,tall:true });
   const kerb = kerbs(stock); kerb(-20,-22.9,42,0.1); kerb(-3.5,-17.1,68,0.1); kerb(-42.1,14,0.1,58); kerb(31.1,14,0.1,58); kerb(36.9,9,0.1,48); kerb(-6,44.6,68,0.1);
   // A bench or two at every stairwell, and a bin.
@@ -110,7 +110,7 @@ export function buildQuarter(scene) {
   const puss = cat([-40.98,0.94,9.4]); puss.rotation.y = 1.3; scene.add(puss); const birds = createBirds(scene,FLOCKS);
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
-  return { solids,doors,lamps,props,birds,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,cars:[],late:0,line:trolley,step(delta,camera) {
+  return { solids,doors,lamps,props,birds,kiosks:kit.kiosks,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,cars:[],late:0,line:trolley,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
     trees(camera.position.x,camera.position.z); leaves(camera); smoke(camera); meadow(camera); const now = flow.now.value+22+this.late; this.trolley = trolley(now); this.cars = road(now);
   } };
