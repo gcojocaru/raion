@@ -64,7 +64,7 @@ export function createRaceGame(game) {
     $('way').style.translate = `${innerWidth/2+px}px ${Math.max(150,Math.min(innerHeight-260,behind ? innerHeight/2 : (1-a.y)*innerHeight/2))}px`;
   }
   function start() {
-    if (!game.chapter.mud || game.mode!=='walk' || !game.ready || game.gathering) return false;
+    if (!game.chapter.queue || game.mode!=='walk' || !game.ready || game.gathering) return false;
     sound.song.prepare(); game.quit(); game.opens();
     game.through('',()=>{ if (game.mode!=='walk') return; game.clear(); game.story.set('eight'); for (const one of folk.all.values()) folk.settle(one); race.start(walker); game.cues = []; taps.reset(); cleared = null; shouted = new Set(); ahead = windy = going = false; game.face(walker.heading,0.1); game.setHour('dawn',0); game.setHour('day',240); }); return true;
   }

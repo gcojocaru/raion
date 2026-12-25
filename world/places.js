@@ -432,6 +432,21 @@ export default {
       "id": "seeds",
       "name": "Took sunflower seeds from Lena",
       "gives": "Coji de răsărită. Lena a zis în buzunar, îs în buzunar."
+    },
+    {
+      "id": "depot_plan",
+      "name": "Sandu and Vitalik wait at the third garage",
+      "chapter": 3
+    },
+    {
+      "id": "depot_go",
+      "name": "The third garage is open",
+      "chapter": 3
+    },
+    {
+      "id": "chapter_three",
+      "name": "Chapter 3 is over (nothing sets it yet)",
+      "chapter": 3
     }
   ],
   "people": [
@@ -7663,6 +7678,214 @@ export default {
           "sound": "tamara-frig.mp3"
         }
       ]
+    },
+    {
+      "id": "35",
+      "chapter": 3,
+      "name": "Sandu",
+      "x": 6.7,
+      "z": -25.05,
+      "turn": 0.25,
+      "height": 3.7,
+      "act": "squat",
+      "voice": "5asM3ZxsegvXfXI5vqKQ",
+      "look": {
+        "hairStyle": "buzz",
+        "hair": "#5a3a24",
+        "beard": "stubble",
+        "skin": "#c98d64",
+        "iris": "brown",
+        "build": "classic",
+        "height": 176,
+        "face": {
+          "cheeks": -15,
+          "jaw": 40,
+          "chin": 30,
+          "spacing": -5,
+          "size": -30,
+          "tilt": -5,
+          "brow": -45,
+          "noseWidth": 35,
+          "noseDepth": 50,
+          "bridge": 90,
+          "mouth": 15,
+          "lips": -15,
+          "weight": -15,
+          "age": 30
+        },
+        "jacket": "tracksuit",
+        "jacketColour": "#26407c",
+        "top": "sailor",
+        "shirt": "#33343c",
+        "bottom": "track pants",
+        "trousers": "#1c2b45",
+        "footwear": "sneakers",
+        "shoes": "#d8d3c6",
+        "hat": "flat cap",
+        "hatColour": "#4e4a3f",
+        "complexion": {
+          "pores": 70,
+          "freckles": 35,
+          "lines": 45,
+          "shine": 35
+        }
+      }
+    },
+    {
+      "id": "36",
+      "chapter": 3,
+      "name": "Vitalik",
+      "x": 8.35,
+      "z": -24.95,
+      "turn": -0.2,
+      "height": 3.7,
+      "act": "pockets",
+      "voice": "zCILCMwOsMNLnHI2W9lY",
+      "look": {
+        "hairStyle": "mullet",
+        "hair": "#7a5a35",
+        "beard": "moustache",
+        "skin": "#e3b08c",
+        "iris": "green",
+        "build": "lean",
+        "height": 184,
+        "face": {
+          "length": 65,
+          "cheeks": -45,
+          "jaw": -30,
+          "chin": 55,
+          "spacing": 10,
+          "size": 8,
+          "tilt": -15,
+          "brow": 10,
+          "noseWidth": -15,
+          "noseDepth": 55,
+          "bridge": 20,
+          "mouth": 40,
+          "lips": -10,
+          "weight": -45,
+          "age": 14
+        },
+        "jacket": "denim",
+        "jacketColour": "#7d8790",
+        "top": "checked shirt",
+        "shirt": "#7a3b30",
+        "bottom": "camouflage",
+        "trousers": "#4c5238",
+        "footwear": "boots",
+        "shoes": "#141111",
+        "complexion": {
+          "pores": 50,
+          "freckles": 90,
+          "lines": 28,
+          "shine": 38
+        }
+      }
+    },
+    {
+      "id": "37",
+      "chapter": 3,
+      "name": "Marcel",
+      "x": 8.4,
+      "z": -23.1,
+      "turn": 3.14,
+      "height": 0.9,
+      "act": "pockets",
+      "voice": "uDtgx2yETLvuBvy8O70B",
+      "look": {
+        "hairStyle": "side part",
+        "hair": "#dcb46e",
+        "beard": "shadow",
+        "skin": "#e8bf9f",
+        "iris": "blue",
+        "build": "broad",
+        "height": 177,
+        "face": {
+          "length": -40,
+          "cheeks": 75,
+          "jaw": 15,
+          "chin": -15,
+          "spacing": 30,
+          "size": 25,
+          "tilt": 15,
+          "brow": 30,
+          "noseWidth": 30,
+          "noseDepth": -35,
+          "bridge": -60,
+          "mouth": 45,
+          "lips": 20,
+          "weight": 60
+        },
+        "jacket": "tracksuit",
+        "jacketColour": "#2d5a3c",
+        "top": "tee",
+        "shirt": "#b9b19c",
+        "bottom": "jeans",
+        "trousers": "#37424f",
+        "footwear": "sneakers",
+        "shoes": "#cfc9ba",
+        "hat": "beanie",
+        "hatColour": "#6e1f2c",
+        "complexion": {
+          "pores": 35,
+          "freckles": 45,
+          "lines": 18,
+          "shine": 42
+        }
+      }
+    },
+    {
+      "id": "38",
+      "chapter": 3,
+      "name": "Bădia Vasile",
+      "x": -18.4,
+      "z": -17.75,
+      "turn": -3.04,
+      "act": "hips",
+      "voice": "OlBp4oyr3FBAGEAtJOnU",
+      "look": {
+        "hairStyle": "short",
+        "hair": "#b9b3ab",
+        "beard": "moustache",
+        "skin": "#c98d64",
+        "build": "broad",
+        "height": 174,
+        "face": {
+          "length": -30,
+          "cheeks": 60,
+          "jaw": 85,
+          "chin": 40,
+          "spacing": 16,
+          "size": -55,
+          "tilt": -30,
+          "brow": -55,
+          "noseWidth": 90,
+          "noseDepth": 60,
+          "bridge": -20,
+          "mouth": 30,
+          "lips": -45,
+          "weight": 70,
+          "age": 70
+        },
+        "shape": {
+          "waist": 12
+        },
+        "complexion": {
+          "pores": 90,
+          "freckles": 40,
+          "lines": 90,
+          "shine": 48
+        },
+        "jacket": "quilted",
+        "top": "sailor",
+        "shirt": "#26364a",
+        "bottom": "trousers",
+        "trousers": "#3b4350",
+        "footwear": "boots",
+        "shoes": "#1c1815",
+        "jacketColour": "#4c5238",
+        "iris": "brown"
+      }
     }
   ],
   "props": [

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Stock, surface } from './stock.js';
 import { saloon } from './street.js';
 import { seeded } from './geom.js';
+import { ROW } from './depot-plan.js';
 
 const red = '#a8392b', blue = '#2f5f86', yellow = '#c79a2e', green = '#4c7350';
 
@@ -12,11 +13,12 @@ export function crate(stock,x,y,z,turn) {
   for (let k=0;k<2;k++) for (const s of [-1,1]) stock.box('wood',[x+s*0.27*Math.cos(turn),y+0.08+0.14*k,z-s*0.27*Math.sin(turn)],[0.015,0.1,0.4],'#8c6d45',[0,turn,0]);
 }
 export function bin(stock,x,z) { stock.add('cone','oldpaint',[x,0.4,z],[0.42,0.62,0.42],'#4b5f58',[Math.PI,0,0]); stock.add('tube','metal',[x,0.05,z],[0.2,0.1,0.2],'#55524c'); }
+// The height, the paint and the front of each, from the left. The depot behind three of them has the same paint inside (depot.js).
+export const GARAGES = (pick=>Array.from({ length:ROW.count },()=>({ h:2.25+0.18*pick(),tone:['#5d6b52','#7a4a33','#6d7276','#4f6468','#8a6a42','#7b7567'][Math.floor(pick()*6)],f:2.75+0.15*pick() })))(seeded(8));
 // A row of garages of sheet iron around the middle, the doors along +z.
-export function garages(stock,count,seed) {
-  const pick = seeded(seed), tones = ['#5d6b52','#7a4a33','#6d7276','#4f6468','#8a6a42','#7b7567'];
-  for (let i=0;i<count;i++) {
-    const x = (i-(count-1)/2)*3.12, h = 2.25+0.18*pick(), tone = tones[Math.floor(pick()*6)], f = 2.75+0.15*pick();
+export function garages(stock) {
+  for (const [i,{ h,tone,f }] of GARAGES.entries()) {
+    const x = (i-(ROW.count-1)/2)*ROW.wide;
     stock.box('sheet',[x,h/2,f-2.8],[3.05,h,5.5],tone); stock.box('oldpaint',[x,h+0.05,f-2.75],[3.14,0.1,5.7],'#4a4640',[0.02,0,0]);
     for (const s of [-1,1]) { stock.box('sheet',[x+s*0.66,h/2-0.02,f+0.0],[1.28,h-0.2,0.07],tone);
       // Angle iron welded around each leaf and across it, and hinges as thick as a wrist.

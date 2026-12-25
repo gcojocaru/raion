@@ -5,6 +5,7 @@ import { registerHooks } from 'node:module';
 import { placed, inShop, shopSolids, ARRIVE, ROOM, COUNTER, SOAKED, SCALES } from '../world/shop-plan.js';
 import { pushOut } from '../world/solid.js';
 import { stairAt } from '../world/stair-plan.js';
+import { CHAPTERS } from '../chapter.js';
 import places from '../world/places.js';
 import { holds } from '../talk.js';
 import { LINE, KEEPER, PLACES, STRANGERS, standing, spotOf } from '../world/queue-plan.js';
@@ -35,7 +36,7 @@ test('one arrives where nobody stands, and the floor of the shop is as high as i
     const flags = flag==='door' ? [] : STEPS.slice(0,1+STEPS.findIndex(s=>s.includes(flag==='out' ? 'written' : flag))).flat();
     for (const one of stage(flags)) assert.ok(Math.hypot(one.x-at.x,one.z-at.z)>0.6,`${flag}: ${one.name}`);
   }
-  assert.deepEqual([stairAt(ARRIVE.door.x,ARRIVE.door.z,0).height,!!stairAt(ARRIVE.door.x,ARRIVE.door.z,0).shop,!!stairAt(ARRIVE.out.x,ARRIVE.out.z,0).shop],[ROOM.height,true,false]);
+  assert.deepEqual([stairAt(ARRIVE.door.x,ARRIVE.door.z,0).height,stairAt(ARRIVE.door.x,ARRIVE.door.z,0).room,stairAt(ARRIVE.out.x,ARRIVE.out.z,0).room],[ROOM.height,'shop',undefined]);
 });
 test('the queue stands where the game begins, and nobody waits in a place of somebody else',()=>{
   const has = new Set(['sugar_wanted','in_line','ira_ahead']), out = [...cast.filter(p=>holds(p.if,has)).map(p=>placed(p,has)),...STRANGERS];
@@ -52,13 +53,13 @@ test('from the door one gets to everybody in the hall, and never behind the coun
   for (const one of stage([]).filter(p=>inShop(p) && p.name!=='Iurii')) assert.ok(reached.some(([x,z])=>Math.hypot(x-one.x,z-one.z)<0.6),one.name);
 });
 test('the door opens for whoever comes to be served, and for good once the chapter is over',()=>{
-  const at = (x,z,...flags) => createShopping({ scene:new Scene(),folk:{ all:new Map() },walker:{ x,z,height:0 },story:{ has:id=>flags.includes(id) },turns:new Set(),gathering:false }).door.find(), served = ['tin','inside','served','sugar_got'];
+  const at = (x,z,...flags) => createShopping({ chapter:CHAPTERS[1],scene:new Scene(),folk:{ all:new Map() },walker:{ x,z,height:0 },story:{ has:id=>flags.includes(id) },turns:new Set(),gathering:false }).door.find(), served = ['tin','inside','served','sugar_got'];
   assert.equal(at(38.3,20.1),false); assert.equal(at(38.3,20.1,'tin_lost').does,'intră în magazin'); assert.equal(at(38.3,20.1,...served),false);
   assert.equal(at(38.3,20.1,...served,'chapter_two').does,'intră în magazin'); assert.equal(at(35,20.1,...served,'chapter_two'),false); assert.equal(at(ARRIVE.door.x,ARRIVE.door.z,...served,'chapter_two').does,'ieși din magazin');
 });
 test('while the shop is being built there is a card with its front behind it, and later one goes straight in',async t=>{
   t.after(()=>delete globalThis.document); globalThis.document = { createElement:()=>({ append() {} }) };
-  const cards = [], game = { scene:new Scene(),folk:{ all:new Map() },walker:{ x:38.3,z:20.1,height:0 },story:{ has:id=>['tin','inside','served','sugar_got','chapter_two'].includes(id) },turns:new Set(),sound:{ hinge() {} },mode:'walk',ready:true,shop:null,stockShop:()=>'building',clear() {},restage() {},face() {},through:(...what)=>cards.push(what) };
+  const cards = [], game = { chapter:CHAPTERS[1],scene:new Scene(),folk:{ all:new Map() },walker:{ x:38.3,z:20.1,height:0 },story:{ has:id=>['tin','inside','served','sugar_got','chapter_two'].includes(id) },turns:new Set(),sound:{ hinge() {} },mode:'walk',ready:true,shop:null,stockShop:()=>'building',clear() {},restage() {},face() {},through:(...what)=>cards.push(what) };
   const { door } = createShopping(game), pass = async() => { door.act(door.find()); const [says,move,,view,work] = cards.pop(); await move(); return { says:[says].flat().map(e=>e.textContent ?? e),view,work }; };
   const first = await pass(); assert.deepEqual(first.says,['Magazin nr. 14','Se deschide ușa…']); assert.equal(first.work,'building'); assert.ok([...first.view.eye,...first.view.aim,first.view.fov].every(Number.isFinite));
   assert.ok(inShop(game.walker)); game.shop = {};

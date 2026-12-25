@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ENTRY, HALF, BACK, HOME } from './stair-plan.js';
 import { HOUSE } from './shop-plan.js';
+import { DEPOT } from './depot-plan.js';
 
 const R = 20, H = 16, N = 20000, wrap = (v,size) => v-size*Math.floor(v/size);
 // Use the final world position, including wind and wrapping, for every outdoor particle.
@@ -12,7 +13,8 @@ export const SHELTER = `
     bool porch = abs(q.x)<1.5 && q.z<=1.75 && q.z>=0.0 && p.y<3.45;
     bool home = p.x>${HOME.left-0.3} && p.x<${HOME.right+0.3} && p.z<${HOME.near.toFixed(1)} && p.z>${HOME.far-0.3};
     bool shop = p.x>${HOUSE.left}.0 && p.x<${HOUSE.right}.0 && p.z>${HOUSE.far} && p.z<${HOUSE.near} && p.y<4.0;
-    return inside || porch || home || shop;
+    bool depot = p.x>${DEPOT.left-0.1} && p.x<${DEPOT.right+0.1} && p.z>${DEPOT.far-0.1} && p.z<${DEPOT.near+0.1} && p.y<${DEPOT.tall+0.1};
+    return inside || porch || home || shop || depot;
   }`;
 const PLACE = SHELTER+`
   uniform vec3 around, gone; varying float vSeen;

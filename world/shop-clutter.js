@@ -1,6 +1,7 @@
 // What fills the shop without being for sale. The goods of the story run out, and then there is only seaweed (goods.js), so everything here is either seaweed, empty, or somebody else's: the locked case of the consignment opens at ten.
 import { board, font } from './board.js';
 import { crate } from './props.js';
+import { carton } from './carton.js';
 import { seeded } from './geom.js';
 import { GOODS } from './goods.js';
 import { glass } from './wares.js';
@@ -23,7 +24,6 @@ function calendar(to,at,turn) {
     for (let d=1;d<=30;d++) { const n = d+1, x = W*(0.11+0.13*(n%7)), y = H*(0.58+0.085*Math.floor(n/7)); c.fillStyle = n%7===6 ? '#a3271c' : INK; c.font = font(H*0.05,500); c.fillText(d,x,y); if (d<21) { c.strokeStyle = '#2d4a8d'; c.lineWidth = 2; c.beginPath(); c.moveTo(x-W*0.04,y+H*0.02); c.lineTo(x+W*0.04,y-H*0.02); c.stroke(); } }
   },{ turn,rough:0.6,dots:900 });
 }
-export const carton = (stock,[x,y,z],[w,h,d],turn = 0,tone = '#a98658') => { stock.box('cardboard',[x,y+h/2,z],[w,h,d],tone,[0,turn,0]); stock.box('white',[x,y+h+0.001,z],[w*0.99,0.003,0.05],'#cdbb8c',[0,turn,0]); };
 export const can = (stock,x,y,z) => stock.add('tube','can',[x,y+0.044,z],[0.1,0.088,0.1]);
 
 // The consignment: what came in bags from Turkey and Poland, behind glass. Colours only, the names on such packets belong to somebody.
