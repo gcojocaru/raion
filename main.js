@@ -59,6 +59,7 @@ import { hold } from './character/held.js';
 import { detail } from './character/detail.js';
 import { mountReport, named, fresh, turnPage, yardReport, sugarReport } from './report.js';
 import { CHAPTERS, PLAYABLE, byNow, chapterAt, faded, flagsOf, peopleOf, letterOf, rewind } from './chapter.js';
+import { createMeter } from './meter.js';
 import { el } from './tools/dom.js';
 
 const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', HOUR = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', CHAPTER = 'raion-chapter-v1', HEARD = 'raion-heard-v1', STATS = 'raion-stats-v1', PAST = 'raion-past-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
@@ -738,7 +739,8 @@ addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ă
 
 // For looking around from the console and for checks.
 window.raion = { restage,ride,bench,through,get shop() { return shop; },stockShop,get depot() { return depot; },stockDepot,visitDepot:breakIn.visit,renderer,scene,camera,look,light,sound,flow,walker,hero,prints,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
-let last = 0, frames = 0, since = 0, worked = 0, asking = false, capped = false;
+const meter = createMeter(renderer.info);
+let last = 0, worked = 0, asking = false, capped = false;
 // To save the battery some browsers draw only 30 times a second, and fewer pixels do not help against that. If frames come no faster while nothing is drawn, it is not the drawing.
 async function drawLess() {
   const at = []; asking = true; worked = 2; while (at.length<4) at.push(await new Promise(requestAnimationFrame));
@@ -754,9 +756,8 @@ renderer.setAnimationLoop(now=>{
   if (slow>50 && ratio>0.75) { slow = good = 0; if (capped) less += 0.25; else drawLess(); }
   else if (good>patience && less) { do less -= 0.25; while (less && sharp()===ratio); slow = good = 0; patience *= 2; }
   if (ratio!==sharp()) { ratio = sharp(); resize(); }
-  frame(stopped() ? 0 : delta);
-  // The pixel ratio stands beside the rate, because the page lowers it to keep the rate up.
-  frames++; if (now-since>500) { $('fps').textContent = `${Math.round(frames*1000/(now-since))} fps, ${ratio}x pixeli`; frames = 0; since = now; }
+  const began = performance.now(); frame(stopped() ? 0 : delta);
+  const numbers = meter(now,{ real,spent:performance.now()-began,ratio }); if (numbers) $('fps').textContent = numbers;
 });
 
 await photosReady(); light.set(mode==='start' ? 'evening' : hour,0);
