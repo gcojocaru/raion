@@ -239,6 +239,9 @@ export function createSound(doors,failing) {
     chime([[0.25,NOTES[nth],0.7],[0.4,NOTES[nth+2],1]]); once('ah',filter('lowpass',7000),{ loud:0.5,wait:0.45,rate:[1,0.95,1.04,0.97,1.06,0.93,1.02][nth%7],destination:out });
   });
   // A foot against a concrete wall. The second time somebody below answers on the heating pipe.
+  // Somebody lets himself down on the planks of a bench, and his clothes when he gets up again.
+  const rustle = awake(()=>grains(0.5,Array.from({ length:26 },(_,i)=>[0.016*i+0.01*Math.random(),0.012,0.2*Math.random()*Math.sin(Math.PI*(i+2)/29)]),filter('highpass',300),filter('lowpass',2400),new GainNode(ctx,{ gain:0.3 })));
+  const sit = awake(()=>{ once('thud',filter('lowpass',520),{ long:0.35,loud:0.3,rate:1.35,destination:steps }); rustle(); });
   const splash = awake(()=>{ once('splatter',filter('lowpass',2400),{ from:0.4,long:0.7,loud:0.9,rate:0.75,destination:steps }); once('thud',filter('lowpass',700),{ long:0.4,loud:0.5,rate:1.2,destination:steps }); });
   const kick = awake(()=>once('thud',filter('lowpass',900),{ long:0.6,loud:0.7,rate:0.95,destination:steps }));
   const pipe = awake(()=>{ kick(); for (const at of [0.9,1.12,1.34,1.75,1.97]) for (const [hz,loud,ring] of [[410,0.12,0.3],[1130,0.09,0.2],[2270,0.05,0.1]]) tone('sine',[[0,hz],[at+ring,hz]],[[0,0],[at,0],[at+0.003,loud],[at+0.3*ring,loud*0.3],[at+ring,0]],filter('lowpass',2600),steps); });
@@ -333,7 +336,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },

@@ -40,3 +40,9 @@ test('the palms lie flat against each other, one ahead while the other is back, 
   const ahead = rubs.map(({ right })=>right[0]), back = rubs.map(({ left })=>left[0]), sum = ahead.map((v,i)=>v+back[i]); assert.ok(Math.max(...ahead)-Math.min(...ahead)>0.15); assert.ok(Math.max(...sum)-Math.min(...sum)<1e-9);
   const half = perform({ from:STAND,to:WARM,t:0.5 },1,'male'); assert.ok(half.left[8]*half.left[9]>0.4 && half.left[8]*half.left[9]<0.6 && half.left.every(Number.isFinite)); assert.ok(perform({ from:STAND,to:WARM,t:0 },1,'male').left.every(Number.isFinite));
 });
+
+test('whoever sits down while they rub their hands lets them come down on the way to the bench',()=>{
+  const cold = createCold(), feel = more => cold.step(0.05,{ cold:true,speed:0,seconds:clock += 0.05,...more }); let clock = 0, n = 0; while (feel()!==WARM) assert.ok(n++<600);
+  const first = feel({ act:'free' }); assert.equal(first.to,WARM); assert.ok(first.t>0.9); for (let i=0;i<15;i++) feel({ act:'free',speed:1 }); assert.equal(feel({ act:'free' }),'free');
+  const sits = { sit:1 }; assert.equal(feel({ act:sits }),sits); assert.equal(feel(),STAND);
+});
