@@ -1,5 +1,5 @@
 // What the neighbourhood is made of. `age` is how each surface has weathered: rain streaks, rust, chipped paint, moss.
-import { DoubleSide } from 'three';
+import { BackSide, DoubleSide } from 'three';
 import { photo, surface } from './stock.js';
 import { SHOP, CITY } from './power.js';
 
@@ -67,12 +67,18 @@ export function makeMaterials() {
     // Windows. extra: seed, kind (0 flat, 1 stairwell, 2 door, 3 balcony glazing, 4 shop) and ten times the line it hangs on, width, height.
     pane:surface({ rough:0.1,extra:true,age:PANE }),
     // Blocks too far away to walk to: the windows are only painted on.
-    far:surface({ rough:0.95,extra:true,age:FAR }),
+    // extra: seed, height, width and turn.
+    far:surface({ rough:0.95,extra:true,declare:SASH,age:FAR }),
+    // The hills around the city with their woods and blocks, on the inside of one wide ring.
+    skyline:surface({ rough:1,side:BackSide,age:SKYLINE }),
     chimney:surface({ rough:0.95,age:`float band = step(0.5,fract(vSpot.y/11.0)); paint = mix(vec3(0.5,0.48,0.45),vec3(0.36,0.07,0.045),band*step(30.0,vSpot.y)); paint *= 0.75+0.35*grain(vec2(vSpot.x*0.8,vSpot.y*0.06));
       if (vSpot.y>77.5) glow = vec3(4.0,0.15,0.05)*dusk*step(0.35,fract(now*0.45));` })
   };
 }
 
+// How long the ring of the skyline is, in metres, and how far away.
+export const SKYLINE_AT = 270;
+const RING = 2*Math.PI*SKYLINE_AT;
 const PANE = `
   float seed = vExtra.x, kind = mod(vExtra.y,10.0), live = power[int(vExtra.y*0.1+0.01)]; vec2 metres = vFace*vExtra.zw, far2 = vExtra.zw-metres;
   float side = min(metres.x,far2.x), top = far2.y, low = metres.y, px = max(fwidth(metres.x),fwidth(metres.y));
@@ -109,23 +115,66 @@ const PANE = `
   if (kind<0.5 && live<0.0) { float late = hash2(vec2(seed,15.0)), d = length((metres-vec2(vExtra.z*(0.25+0.5*hash2(vec2(seed,16.0))),0.24))*vec2(1.0,0.75));
     glow += smoothstep(late*2.6,late*2.6+0.12,-live)*dusk*(1.0-bars)*vec3(1.0,0.42,0.1)*(1.5*exp(-60.0*d*d)+0.3*exp(-2.6*d)*(0.5+cloth))*(0.78+0.3*grain(vec2(now*3.5,seed*70.0))); }
 `;
+// A window from afar: its colour, and in `.a` how much of it is glass. `e` is the size of a pixel in metres, so that thin bars fade instead of flickering.
+const SASH = `
+  float hash2(vec2 p);
+  float inBox(vec2 p,vec2 low,vec2 high,float e) { vec2 v = clamp((p-low)/e+0.5,0.0,1.0)*clamp((high-p)/e+0.5,0.0,1.0); return v.x*v.y; }
+  float line2(float d,float w,float e) { return clamp((w-abs(d))/e+0.5,0.0,1.0)*min(1.0,2.0*w/e); }
+  vec4 sash(vec2 p,vec2 size,vec2 key,float e) {
+    float h = hash2(key), bar = size.x*(h<0.5 ? 0.35 : 0.65), rim = min(min(p.x,size.x-p.x),min(p.y,size.y-p.y));
+    float frame = max(line2(rim,0.075,e),line2(p.x-bar,0.045,e)); if ((p.x-bar)*(bar-size.x*0.5)>0.0) frame = max(frame,line2(size.y-p.y-0.36,0.03,e));
+    vec3 wood = h>0.86 ? vec3(0.17,0.09,0.045) : vec3(0.47,0.45,0.39)*(0.75+0.4*hash2(key+4.0));
+    // Net curtains, heavier ones at the sides, and the dark of the room.
+    float net = step(0.3,hash2(key+8.0)), drape = step(min(p.x,size.x-p.x),size.x*0.3*hash2(key+6.0))*step(0.35,hash2(key+7.0));
+    vec3 room = mix(vec3(0.014,0.016,0.018),vec3(0.2,0.19,0.165)*(0.85+0.15*sin(p.x*34.0)),net*0.6); room = mix(room,mix(vec3(0.24,0.17,0.1),vec3(0.13,0.16,0.14),step(0.5,hash2(key+9.0))),drape);
+    return vec4(mix(room,wood,frame),1.0-frame);
+  }`;
 const FAR = `
-  float side = abs(vOut.y)>0.5 ? 0.0 : 1.0; vec2 cell = vec2(at.x/3.1,(vSpot.y-1.0)/2.8), id = floor(cell), f = fract(cell);
-  float h1 = hash2(id+vExtra.x*37.0), hole = side*step(0.0,cell.y)*step(vSpot.y,vExtra.y-0.7);
-  float loggia = step(0.62,hash2(vec2(id.x,vExtra.x*91.0))), pane2 = step(0.26,f.x)*step(f.x,0.76)*step(0.33,f.y)*step(f.y,0.84), rail = loggia*step(0.06,f.x)*step(f.x,0.94);
-  paint *= 0.75+0.4*cloud(at*0.3); paint *= 1.0-0.35*side*max(step(f.x,0.025),step(f.y,0.03)); paint *= 1.0-0.3*smoothstep(0.4,0.6,grain(vec2(at.x*2.0,at.y*0.15)));
-  vec3 patch2 = mix(vec3(0.27,0.17,0.075),mix(vec3(0.15,0.2,0.23),vec3(0.36,0.33,0.27),step(0.5,h1)),step(0.3,h1));
-  paint = mix(paint,vec3(0.045),hole*rail*step(0.4,f.y)*step(f.y,0.95)); paint = mix(paint,patch2*(0.6+0.5*h1),hole*rail*step(0.05,f.y)*step(f.y,0.4));
-  // White frames with a casement bar, and curtains drawn to different widths.
-  vec2 q = vec2((f.x-0.26)/0.5,(f.y-0.33)/0.51); float inset = min(min(q.x,1.0-q.x)*1.55,min(q.y,1.0-q.y)*1.43), bar = h1<0.5 ? 0.36 : 0.64;
-  float frame = max(step(inset,0.075),max(step(abs(q.x-bar),0.035),step(abs(q.y-0.74),0.03)*step(q.x,bar)));
-  float net = step(0.35,hash2(id+8.0)), drape = step(min(q.x,1.0-q.x),0.12+0.2*h1); vec3 room = mix(vec3(0.035,0.04,0.045),vec3(0.25,0.24,0.21)*(0.85+0.15*sin(q.x*40.0)),net*(0.35+0.5*drape));
-  paint = mix(paint,mix(room,mix(vec3(0.42,0.4,0.35),vec3(0.2,0.12,0.07),step(0.75,h1)),frame),hole*pane2*(1.0-rail));
-  // Every third loggia is glazed in.
-  float glazed = hole*rail*step(0.4,f.y)*step(f.y,0.95)*step(0.6,hash2(id+21.0)), bars3 = max(step(abs(fract(f.x*4.0)-0.5),0.06),step(abs(f.y-0.93),0.025)); paint = mix(paint,mix(vec3(0.06,0.07,0.075),vec3(0.36,0.34,0.3),bars3),glazed);
-  // A shaded edge under each loggia roof.
-  paint *= 1.0-0.5*hole*rail*smoothstep(0.86,0.95,f.y);
-  float lit = step(0.68,hash2(id+vExtra.x*11.0))*smoothstep(asleep-0.03,asleep,hash2(id+5.0))*hole*pane2; glow = lit*(1.0-0.9*frame)*smoothstep(0.3,0.95,dusk)*mix(vec3(1.0,0.5,0.18),vec3(1.0,0.75,0.42),h1)*(0.35+0.6*hash2(id+3.0))*max(0.0,power[${CITY}]);
+  // Which face this is, how wide, and where on it: bays of three metres and the floors. Slabs have a front, a back and bare ends, towers four sides alike.
+  float fore = dot(vOut.xz,vec2(sin(vExtra.w),cos(vExtra.w))), slab = step(20.0,vExtra.z), front = step(0.7,abs(fore)), wall = step(abs(vOut.y),0.5);
+  float wide = slab*(1.0-front)>0.5 ? 12.0 : vExtra.z, bays = floor(wide/3.0+0.5), floors = floor((vExtra.y-0.9)/2.8);
+  float seed = floor(vExtra.x*31.0+0.5)+(fore>0.7 ? 0.0 : fore<-0.7 ? 7.0 : dot(vOut.xz,vec2(cos(vExtra.w),-sin(vExtra.w)))>0.0 ? 13.0 : 19.0);
+  vec2 metres = vec2(vFace.x*wide,vSpot.y-0.9), size = vec2(wide/bays,2.8), id = floor(metres/size), f = metres-id*size, key = id+vec2(seed,seed*3.0); float e = max(0.01,max(fwidth(metres.x),fwidth(metres.y)));
+  float lived = wall*step(0.0,id.y)*step(id.y,floors-0.5)*(1.0-slab*(1.0-front)), nth = slab>0.5 ? mod(id.x,6.0) : id.x;
+  bool loggia = slab>0.5 ? nth<0.5 || nth>3.5 : nth<0.5 || nth>bays-1.5, stairs = nth>1.5 && nth<2.5 && front>0.5;
+  // Panels: each cast on another day, tarred at the joints and streaked by the rain.
+  paint *= 0.8+0.32*cloud(at*0.3); paint *= mix(1.0,0.92+0.16*hash2(key+31.0),wall); paint *= 1.0-0.3*wall*smoothstep(0.38,0.66,grain(vec2(metres.x*2.2+seed,metres.y*0.16))*0.6+0.4*grain(vec2(metres.x*7.0,metres.y*0.4)));
+  float seam = max(line2(min(f.x,size.x-f.x),0.05,e),line2(min(f.y,size.y-f.y),0.045,e)); paint *= 1.0-0.55*seam*wall*step(0.0,id.y);
+  paint = mix(paint,vec3(0.16,0.15,0.13)*(0.7+0.5*cloud(at*0.8)),wall*step(metres.y,0.0));
+  if (lived>0.5) {
+    // Where the look goes on behind the face, for every metre into it.
+    vec3 look = normalize(vSpot-cameraPosition), out2 = normalize(vec3(vOut.x,0.0,vOut.z)); vec2 slope = vec2(dot(look,cross(vec3(0.0,1.0,0.0),out2)),look.y)/max(0.08,-dot(look,out2));
+    vec3 skin = paint; float glass = 0.0, h1 = hash2(key+2.0);
+    if (loggia) {
+      float gap = inBox(f,vec2(0.08,1.12),vec2(size.x-0.08,2.66),e), t = min(1.25,min(((slope.x>0.0 ? size.x-0.08 : 0.08)-f.x)/(abs(slope.x)<0.001 ? 0.001 : slope.x),slope.y>0.001 ? (2.66-f.y)/slope.y : 9.0)); vec2 p = f+slope*max(t,0.0);
+      vec3 deep = skin*(t>1.249 ? 0.5 : 0.36)*(0.5+0.5*smoothstep(0.0,1.1,2.75-p.y));
+      if (t>1.249) { vec2 q = p-vec2(size.x*0.5-1.1,0.85); if (min(q.x,q.y)>0.0 && q.x<1.3 && q.y<1.45) { vec4 s = sash(q,vec2(1.3,1.45),key,e); deep = s.rgb*0.62; glass = s.a; } q -= vec2(1.42,-0.8); if (min(q.x,q.y)>0.0 && q.x<0.72 && q.y<2.2) { vec4 s = sash(q,vec2(0.72,2.2),key+3.0,e); deep = s.rgb*0.62; glass = s.a*step(0.8,q.y); } }
+      // Many have been glazed in with whatever could be found.
+      if (hash2(key+21.0)>0.56) { float n = 3.0+floor(3.0*h1), bar = max(line2((fract(f.x/size.x*n)-0.5)*size.x/n,0.035,e),max(line2(f.y-2.62,0.05,e),line2(f.y-2.1,0.025,e)*step(0.5,h1))); deep = mix(deep*0.55+vec3(0.012,0.015,0.017),mix(vec3(0.4,0.38,0.33),vec3(0.2,0.13,0.08),step(0.7,hash2(key+22.0))),bar); glass = (1.0-bar)*max(0.5,glass); }
+      vec3 sheet = hash2(key+12.0)<0.5 ? skin*1.02 : mix(mix(vec3(0.24,0.15,0.07),vec3(0.13,0.19,0.21),step(0.4,h1)),mix(vec3(0.34,0.31,0.24),vec3(0.2,0.24,0.17),step(0.85,h1)),step(0.62,h1)); sheet *= (0.72+0.4*cloud(metres*1.7))*(1.0-0.25*line2(fract(f.x/0.3)*0.3-0.15,0.03,e));
+      paint = mix(paint,sheet,inBox(f,vec2(0.06,0.08),vec2(size.x-0.06,1.12),e)); paint = mix(paint,deep,gap); glass *= gap;
+    } else {
+      bool door = stairs && id.y<0.5; vec2 half2 = door ? vec2(0.78,1.12) : stairs ? vec2(0.75,0.475) : vec2(0.775,0.725), low = vec2(size.x*0.5-half2.x,door ? 0.0 : stairs ? 0.1 : 0.85), p = f+slope*(door ? 0.5 : 0.16)-low;
+      float hole = inBox(f,low,low+2.0*half2,e); vec3 deep = skin*(p.y>2.0*half2.y ? 0.3 : 0.5);
+      if (min(p.x,p.y)>0.0 && p.x<2.0*half2.x && p.y<2.0*half2.y) { if (door) deep = vec3(0.09,0.055,0.035)*(0.6+0.8*h1); else { vec4 s = sash(p,2.0*half2,key,e); deep = s.rgb; glass = s.a*hole; } }
+      // Rain runs down from the ends of the sill, which itself is of tin. Over a door there is a slab.
+      paint *= 1.0-0.3*step(f.y,low.y)*line2(abs(f.x-size.x*0.5)-half2.x,0.12,max(e,0.12)); paint = mix(paint,deep,hole);
+      paint = mix(paint,door ? skin*0.45 : vec3(0.3,0.29,0.27),door ? line2(f.y-2.42,0.09,e)*step(abs(f.x-size.x*0.5),1.45) : line2(f.y-low.y+0.03,0.03,e)*step(abs(f.x-size.x*0.5),half2.x+0.05));
+    }
+    rough = mix(rough,0.12,glass);
+    float home = stairs ? 0.7 : step(0.62,hash2(key+11.0))*smoothstep(asleep-0.03,asleep,hash2(key+5.0));
+    glow = home*glass*smoothstep(0.3,0.95,dusk)*mix(vec3(1.0,0.5,0.18),vec3(1.0,0.75,0.42),h1)*(0.35+0.75*hash2(key+3.0))*(0.45+2.2*min(paint.r,0.25))*max(0.0,power[${CITY}]);
+  }
+`;
+const SKYLINE = `
+  float u = vFace.x*${RING.toFixed(1)}, y = vSpot.y, ends = smoothstep(0.0,0.03,vFace.x)*smoothstep(1.0,0.97,vFace.x);
+  float hill = 4.0+ends*(17.0*grain(vec2(u/170.0,3.0))+6.0*grain(vec2(u/52.0,8.0))), wood = hill+3.6*grain(vec2(u/4.3,1.0))+1.6*grain(vec2(u/1.3,5.0));
+  // Now and then a block stands on them, long or tall.
+  float cell = floor(u/41.0), h1 = hash2(vec2(cell,2.0)), tower = step(0.7,h1), wide = mix(17.0,7.5,tower), x = u-(cell+0.5)*41.0-(h1-0.5)*8.0, top = hill+mix(15.0,31.0,tower)-5.0*hash2(vec2(cell,5.0));
+  bool block = abs(x)<wide && y<top && hash2(vec2(cell,9.0))>0.42; if (y>wood && !block) discard;
+  if (block && y>wood-1.5) { vec2 f = fract(vec2(x/3.0,(top-y)/2.8)), id = floor(vec2(x/3.0,(top-y)/2.8))+cell*3.0; float pane2 = step(abs(f.x-0.5),0.28)*step(abs(f.y-0.5),0.27); paint = vec3(0.33,0.32,0.29)*(0.8+0.35*hash2(vec2(cell,7.0)))*(1.0-0.62*pane2);
+    glow = pane2*step(0.66,hash2(id))*smoothstep(asleep-0.03,asleep,hash2(id+5.0))*smoothstep(0.3,0.95,dusk)*vec3(1.0,0.62,0.3)*0.8*max(0.0,power[${CITY}]); }
+  else { float far2 = grain(vec2(u/3.0,y/2.2)); paint = mix(vec3(0.085,0.075,0.062),vec3(0.15,0.135,0.1),far2)*(0.75+0.4*grain(vec2(u/37.0,y/9.0))); if (y<hill-2.0) paint = mix(paint,vec3(0.14,0.13,0.085),step(0.55,grain(vec2(u/29.0,y/4.0)))); }
 `;
 
 // The ground of the yard is one sheet. A painted plan says what lies where: asphalt, trodden earth or slabs. The rest is grass.
@@ -135,13 +184,13 @@ export function groundMaterial(plan,size) {
     uniforms:{ plan:{ value:plan },asphaltMap:{ value:asphalt.map },asphaltMean:asphalt.mean,slabMap:{ value:slabs.map },slabMean:slabs.mean },
     declare:'uniform sampler2D plan, asphaltMap, slabMap; uniform vec3 asphaltMean, slabMean;',
     age:`
-    float broad = cloud(at*0.13), mid2 = cloud(at*0.7+5.0), small = cloud(at*4.0);
+    float broad = cloud(at*0.13), mid2 = cloud(at*0.7+5.0), far2 = smoothstep(45.0,110.0,vViewPosition.z), small = mix(cloud(at*4.0),0.5,far2);
     vec2 bent = at+0.5*(vec2(grain(at*1.7),grain(at*1.7+9.0))-0.5)+0.12*(vec2(grain(at*9.0),grain(at*9.0+4.0))-0.5);
     vec4 what = texture2D(plan,bent/${size.toFixed(1)}+0.5);
     // Dead November grass, with bare patches where people cut across.
     paint *= mix(vec3(0.165,0.142,0.093),vec3(0.098,0.1,0.064),smoothstep(0.35,0.65,broad)); paint *= 0.7+0.5*mid2;
     float earth = max(smoothstep(0.28,0.72,what.g+0.5*(small-0.5)),0.85*smoothstep(0.5,0.64,mid2*0.6+0.4*broad));
-    vec3 soil = vec3(0.118,0.09,0.066)*(0.62+0.75*small)*(0.8+0.35*grain(at*38.0));
+    vec3 soil = vec3(0.118,0.09,0.066)*(0.62+0.75*small)*(0.8+0.35*mix(grain(at*38.0),0.5,far2));
     float damp = smoothstep(0.36,0.6,cloud(at*0.32+21.0));
     paint = mix(paint,soil*(1.0-0.45*damp),earth); rough = mix(rough,mix(0.92,0.55,damp*wet),earth);
     float hard = smoothstep(0.42,0.58,what.r+0.28*(small-0.5)), flag = smoothstep(0.45,0.55,what.b+0.16*(small-0.5));

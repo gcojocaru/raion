@@ -1,4 +1,4 @@
-// The housing: panel blocks with loggias, a brick five-storey one with balconies, and the shapes on the horizon.
+// The housing: panel blocks with loggias, a brick five-storey one with balconies, and those far away.
 import { seeded } from './geom.js';
 import { streetFrame, streetLeaf } from './doors.js';
 import { ENTRY, BASE, WINDOW, PORCH, JAMB, HALF, FLOOR, LEVELS, TOP, stairWalls } from './stair-plan.js';
@@ -9,7 +9,8 @@ const DOORS = ['#6b412a','#4a5f66','#5f3a2c','#59674a'];
 const LINEN = ['#d9d4c6','#c7ccd0','#a9b7bd','#c79f98','#d3c79c','#8595a4'];
 
 // One block faces +z. Every section of six bays has its own stairwell. Notes the doors in world space. `line` is the power line of its first stairwell.
-export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone,seed,line,brick = false }) {
+// A block that is only seen from `afar` hangs on that one line, and its doors are plain boards without hinges and handles.
+export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone,seed,line,brick = false,afar = false }) {
   const pick = seeded(seed), any = list => list[Math.floor(pick()*list.length)], wall = brick ? 'stone' : 'panel';
   const plan = brick ? 'LWSWL' : 'LWSWLL', bays = sections*plan.length, long = bays*BAY, tall = BASE+floors*FLOOR;
   const depth = 12, face = depth/2, back = brick ? face-0.3 : face-1.25, deep = face-back;
@@ -25,7 +26,7 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
   } else stock.box(wall,[0,tall/2,(back-face)/2],[long,tall,depth-deep],tone);
   stock.box('plaster',[0,BASE/2,back+deep/2],[long,BASE,deep],'#777168');
   for (let b=0;b<bays;b++) {
-    const kind = plan[b%plan.length], on = line+Math.floor(b/plan.length), cx = (b+0.5)*BAY-long/2;
+    const kind = plan[b%plan.length], on = line+(afar ? 0 : Math.floor(b/plan.length)), cx = (b+0.5)*BAY-long/2;
     const enter = open && cx===centre;
     for (let f=0;f<floors;f++) {
       const y = BASE+f*FLOOR, colour = shade(), window = enter && f>0 && f<LEVELS;
@@ -46,6 +47,7 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
           const top = FLOOR-(enter ? 0.01 : 0); stock.box(wall,[cx,y+(2.25+top)/2,mid],[BAY,top-2.25,deep],colour);
           for (const s of [-1,1]) stock.box(wall,[cx+s*(BAY/2+JAMB)/2,y+1.12,mid],[BAY/2-JAMB,2.26,deep],colour);
           if (enter) continue;
+          if (afar) { stock.box('doorpaint',[cx,y+1.1,face-0.14],[1.5,2.2,0.06],DOORS[(seed+b)%DOORS.length]); continue; }
           const tone = DOORS[(seed+b)%DOORS.length]; streetFrame(stock,[cx,y,face-0.12],0.73,2.19,tone);
           for (const s of [-1,1]) streetLeaf(stock,s,[cx+s*0.73,y+0.018,face-0.12],tone,(at,[w,h,d])=>stock.box('pane',at,[w,h,d],'#ffffff',undefined,[0.3,1+10*on,w,h]));
         }
@@ -129,14 +131,23 @@ function entrance(stock,x,face,number,pick,line) {
   for (let k=0;k<4;k++) stock.box('linen',[x-1.05+0.13*(pick()-0.5)*2,y+1.2+0.45*pick(),face+0.012+0.002*k],[0.14+0.08*pick(),0.2,0.004],k%2 ? '#d8d2bf' : '#c3bda5',[0,0,0.2*(pick()-0.5)],[0.1,0,0,0]);
 }
 
-// Blocks on the horizon are plain boxes with painted windows.
-export function horizon(stock) {
-  const pick = seeded(515), tones = ['#a49b8a','#8f8a80','#a89a80','#9aa0a0'];
-  for (const [x,z,w,h,d,turn] of [[-96,-58,60,26,12,0.05],[-140,-120,14,45,14,0.3],[-118,-96,14,45,14,0.1],[70,-78,70,26,12,-0.1],[30,-120,90,26,12,0.04],[-30,-150,16,45,16,0],[4,-168,16,45,16,0.2],[118,-40,60,26,12,1.4],
-    [-104,6,70,15,11,1.57],[-118,92,60,26,12,1.2],[110,6,72,26,12,1.57],[112,104,60,15,11,1.2],[-62,84,70,15,11,0],[14,90,72,26,12,0],[86,98,50,26,12,0.1],[-20,140,90,26,12,0.1],[60,150,16,45,16,0]]) {
-    stock.at(x,z,turn).box('far',[0,h/2,0],[w,h,d],tones[Math.floor(pick()*4)],undefined,[pick(),h,0,0]);
-    stock.box('roof',[0,h+0.9,0],[w*0.2,1.8,d*0.4],'#6c675e');
+// Blocks too far away to walk to: x, z, width, floors, turn. Those under 20 m are towers.
+export const FAR = [[-140,-120,14,16,0.3],[-118,-96,14,16,0.1],[-30,-150,16,16,0],[4,-168,16,16,0.2],[118,-40,60,9,1.4],
+  [-104,6,72,5,1.57],[-118,92,60,9,1.2],[110,6,72,9,1.57],[132,104,60,5,1.2],[-62,84,72,5,0],[14,90,72,9,0],[86,98,54,9,0.1],[-20,140,90,9,0.1],[60,150,16,16,0]];
+// These three stand before the windows of flat 79. From there they are built like the blocks of the yard (behind.js), from the yard they are painted too.
+export const FACING = [[-93,-58,54,9,0.05],[70,-78,72,9,-0.1],[30,-120,90,9,0.04]];
+const TONES = ['#a49b8a','#8f8a80','#a89a80','#9aa0a0'];
+
+// They are plain boxes with everything else painted on.
+export function painted(stock,list,seed) {
+  const pick = seeded(seed);
+  for (const [x,z,w,floors,turn] of list) {
+    const d = w<20 ? w : 12, h = BASE+floors*FLOOR+0.6, tone = TONES[Math.floor(pick()*4)];
+    stock.at(x,z,turn).box('far',[0,h/2,0],[w,h,d],tone,undefined,[pick(),h,w,turn]); stock.box('metal',[0,h+0.02,0],[w+0.3,0.06,d+0.3],'#6d6a62');
+    // The lifts and the way out to the roof.
+    for (let n=Math.max(1,Math.round(w/18)),i=0;i<n;i++) stock.box('panel',[(i+0.45)*w/n-w/2,h+1.2,-1],[4,2.4,4],tone);
   }
   stock.at();
-  for (const [x,z,r] of [[-208,-142,4.2],[-180,-172,3.8]]) stock.add('cone','chimney',[x,40,z],[2*r,80,2*r]);
 }
+
+export function chimneys(stock) { for (const [x,z,r] of [[-208,-142,4.2],[-180,-172,3.8]]) stock.at().add('cone','chimney',[x,40,z],[2*r,80,2*r]); }

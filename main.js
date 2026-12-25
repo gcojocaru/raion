@@ -4,6 +4,7 @@ import { createCharacter } from './character/character-three.js';
 import { mountEditor } from './character/character-editor.js';
 import { serializeCharacter, parseCharacter } from './character/character.js';
 import { buildDistrict, YARD, YARD_SIDE, START } from './world/district.js';
+import { HOME_SIDE } from './world/behind.js';
 import { ENTRY, BASE, FLOOR, BACK, HOME, stairAt, porchCeiling, behindWall } from './world/stair-plan.js';
 import { flatSolids, atDoor, closetAt, INSIDE, LANDING, BEDSIDE, PILLOW, CLOCK, WARDROBE, VIEW, GLASS, switchAt, pencilAt, radioAt, RADIO as TABLE, place } from './world/flat-plan.js';
 import { createLight, flow } from './world/light.js';
@@ -668,7 +669,7 @@ function frame(delta) {
   breath(delta,[...(stairs.home ? [] : [hero]),...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:(0.5+0.5*k)*(1-0.8*cut),lamps:lit(STREET) });
   sound.step(delta,{ camera,title:music,talking:!!talk.person,cover:stairs.cover,home:stairs.home,radio:tuned ? station : null,air:light.air,dusk:flow.dusk.value,asleep:flow.asleep.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value });
   if (sound.lost && !waltz) say(RADIO.on.lost,{ wait:1.5 }); waltz = sound.lost;
-  camera.layers[stairs.home || stairs.shop ? 'disable' : 'enable'](YARD_SIDE);
+  camera.layers[stairs.home || stairs.shop ? 'disable' : 'enable'](YARD_SIDE); camera.layers[stairs.home ? 'enable' : 'disable'](HOME_SIDE);
   shopping.step(); unpacking.step(delta);
   // While walking and on the start screen, the shadows are drawn on every second frame.
   renderer.shadowMap.autoUpdate = !starting && k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(cut),soft),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value,
