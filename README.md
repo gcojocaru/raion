@@ -10,10 +10,12 @@ Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
 npm run dev     # then open http://localhost:5190
 npm test
 npm run check   # plays a little of each chapter in a hidden Chrome, and leaves pictures in local/
+npm run trailer # makes the trailer for Instagram, local/trailer.mp4
 ```
 
 WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal,
 I the inventory with their money, U the hero's identity card (buletin), with a photo taken before the wardrobe. What somebody hands over shows in the corner with its picture. Nothing in chapter 1 pays yet.
+F before a bench in the yard sits him down, in any chapter (`bench.js`): he takes the nearest free place, beside whoever sits there already, lays an ankle on his other knee after a while and looks about, and the camera comes round to his face. One can talk from there. F or a step gets him up; with tanti Liuba’s bag in his hand he stays on his feet.
 At home F also works the light switch one looks at, and the radio once somebody has given it: it goes on the table in the living room, and plays without electricity too.
 R turns it to the next station, with static in between. The stations are real ones from Chișinău, live, so they need the internet; when one cannot be reached, the radio plays the old waltz.
 They are listed in `STATIONS` in `world/sound.js`. A new one needs an `https` address that lets other pages use its sound (an `Access-Control-Allow-Origin` header), or it stays silent.
@@ -42,9 +44,12 @@ In the race tins fall down the screen of a little electronic game, in one lane f
 
 The notes, their beat and what a miss costs are in `tap.js`, the puddles in `world/race-plan.js`. They are written for a song that belongs to somebody, so it is not in this repository: put 28.3 seconds of it, from 0:58 on, into `local/race.mp3`, a folder git leaves alone. Without that file the race plays a small tune of its own to the same beat.
 The chapter has `mud`, so the grass and the trodden earth of the yard slow whoever runs over them and let them slide, and whoever walks does not notice. The asphalt round by the drive is longer and firm.
+Every step in the mud leaves a print, and shoes carry it onto the asphalt and up the stairs until it is gone: the player, the neighbours, and those who came by before (`WAYS` and `UP` in `world/tracks.js`). There are none in the shop, and at the door of flat 79 the shoes come off.
 `world/race-plan.js` has the ways of the neighbours, how fast they are and how well they stand in mud, `grip` in `tap.js` is the hero's own hold in the race, and `MUD` and `HEAVY` in `walk.js` say how bad it is.
 Esc opens the menu, and everything stands still while it is open: dawn, day, evening or night (T), the weather (E), the sound (M), the frame rate with the pixel ratio (P), and the version, which
 comes from `package.json`. The letters also work without the menu. At night most windows are dark, nobody plays outside and there are stars; the power goes only in the evening.
+Chapter 1 begins at a quarter to four and `fades` into the evening within half an hour of play (`chapter.js`), and a reload finds the same light. The power holds until it is over.
+Whoever comes near two neighbours may hear them talk to each other, each exchange once (`chatter.js`). A talk or a thought cuts them short, and they go on after it.
 A scene can let one hour pass into another as slowly as it likes: in the console `raion.setHour('dawn',0); raion.setHour('day',240)` is a dawn of four minutes. The sound starts with the first click or key.
 
 The story begins at home, in flat 79. Leave by the front door and take the stairs down to the yard. To find the way back, walk
@@ -90,7 +95,7 @@ text its sound without asking. **Stop** ends it, and the next time it takes up w
 again one by one. The field beside a text is how it is said, in English: `whispering`, `tired, sighs`. Only the voice gets it, players never
 see it. A new text starts without one.
 
-What the small finds say, the hero's thoughts and the neighbours behind their doors, is written in `eggs.js` and has no place in the editor.
+What the small finds say, the hero's thoughts and the neighbours behind their doors, is written in `eggs.js`, and what the neighbours say to each other in `chatter.js`. Neither has a place in the editor.
 `npm run voices` has ElevenLabs say whatever of it is still silent, with the same key, and lists it when there is no key. After a
 change to a text only that one is silent again. To hear one anew, delete its line in `world/find-voices.js`.
 
@@ -115,6 +120,33 @@ lines, and names what the wiki does not know yet. Run it after a merge.
 Save writes `world/places.js`, which the game reads, so commit it like any other file. The published page has no editor.
 A new kind of prop is one more entry in `world/props.js`.
 
+## The trailer
+
+`npm run trailer` makes the film for Instagram out of the game itself: 15 seconds, 1080×1920, with sound, and a picture for its cover. It needs Chrome and [ffmpeg](https://ffmpeg.org).
+It opens each chapter in a hidden Chrome, stops the clock of the game and draws one frame after another, so a slow computer makes the same film, only later: without a graphics card it takes about twenty minutes.
+All of it lands in `local/`, which git ignores: `trailer.mp4`, `trailer.jpg`, and in `trailer/` the frames of each shot.
+
+- `tools/trailer/cut.js` is the list of what one sees, hears and reads, and when. The music has a beat every 15 frames, and every cut is on one. The plate lands with its last chord.
+- `tools/trailer/shots.js` has a camera for each shot, and what stands before it.
+- `tools/trailer/sound.mjs` puts the voices, the music and the sounds of the yard together. The voices are lines the game already has, so nothing is recorded for it.
+- `tools/trailer/titles.html` draws the titles. The plate comes from `index.html`, the names, days and hours of the chapters from `chapter.js`.
+
+`npm run trailer -- iurii yard` makes only these shots again and keeps the others, `npm run trailer -- titles` none, only what is written and heard. A line that is recorded again may get a new file: change its name in `cut.js`, and where it starts and ends.
+Who publishes the film without a paid plan of ElevenLabs has to name them beside it, for the voices and the music.
+## The bazaar
+
+An open-air market of the nineties, on a page of its own: `bazaar.html`, so http://localhost:5190/bazaar.html while `npm run dev` runs. One can walk through it and talk with those who sell there (F), but nothing can be bought, and nothing in the game leads there yet. What was said is forgotten when the page is loaded again.
+`world/bazaar-plan.js` says where the stalls and the people stand and what each sells, `world/bazaar-talk.js` what the sellers say (silently, so `npm test` fails until it is recorded), `world/bazaar-goods.js` draws the goods, `world/bazaar.js` builds the place, and `bazaar-page.js` is the page. It lies south of the road, on ground that the yard does not use, so it can join the game without moving. The top of `bazaar-page.js` says how.
+The signs have no prices, because those are not decided.
+
+## The disco
+
+A neighbourhood of its own around a House of Culture where a disco of the nineties is on: `discoteca.html`, so http://localhost:5190/discoteca.html while `npm run dev` runs. One comes over the square, up the steps and through the foyer into the hall. F dances there, and once more brings another dance; at the desk of the DJ it brings another song, and M turns the music off. Nobody speaks, and nothing in the game leads there yet.
+- `world/disco-plan.js` says in numbers where everything and everybody is, `world/disco.js` builds the square, the house and the foyer, `world/disco-hall.js` the hall, and `discoteca-page.js` is the page. It lies beyond the road, east of the bazaar, so it can join the game without moving. The top of `discoteca-page.js` says how.
+- `world/disco-music.js` holds the four songs as notes and plays them on instruments of its own: no files, and nothing that belongs to somebody. A song is ready in a second or two, and its beat goes on when the sound is off. The lamps of `world/disco-lights.js`, the crowd of `disco-crowd.js` and the hero all go by that beat.
+- `world/disco-steps.js` says who dances what. The dances are recordings of people, in `character/recorded-dance.js`, each as many beats long as it says there, and `character/acts.js` plays them. There is a song for couples and one to which everybody does the same.
+- The lamps change at most as often as the drum, about twice a second, and hold still for those who have asked their system for less motion.
+
 ## Versions
 
 Every merged pull request raises the version, and its label says which number:
@@ -132,19 +164,27 @@ published again. A commit made straight on `main` raises nothing.
 
 GitHub Pages lets browsers keep files for ten minutes. `sw.js` asks each time whether the code has changed, so that nobody gets half of an old version and half of a new one. If the game still cannot load, the page says so and offers to try again.
 
+## The other quarter
+
+Some stops of trolleybus 7 further on there is a second quarter. Once a chapter is over, F at the stop gets the hero on while the trolleybus stands there, and in the same way back (`ride.js`). While a chapter goes on the driver takes nobody. In the debug menu **To the other quarter** goes there at any time, and `/quarter.html` shows it without the game. The blocks are the same, put together the other way round, and between them stand a block that was never finished with its crane, a boiler house, kiosks, a pitch and a pigeon loft.
+Nobody lives there so far, and no door opens. Whoever goes to the start screen, changes the hero or begins a chapter there is back in the yard. On its own page one walks as the hero this browser has, T, E and M change the hour, the weather and the sound, and nothing is saved.
+`buildQuarter` answers with what `buildDistrict` does, except for the stairs. It is built on the first ride, while the card is shown. Both have the same coordinates, so only one of them is in the scene, and `ride.place` in `main.js` is the one where the hero is.
+
 ## The code
 
-- `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric, `folds.js` holds how each one hangs, `hats.js` makes the hats, `detail.js` draws whoever is far away with fewer triangles) and
+- `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric, `folds.js` holds how each one hangs, `hats.js` makes the hats, `detail.js` draws whoever is far away with fewer triangles, and across the yard with fewer still) and
   walking. It started as a copy of character-creation-sdk 0.8.0.
   After changing a body or a cut, run `node tools/cloth-folds.mjs`: it drops every garment on a standing body and writes `folds.js`.
-- `world/` is the neighbourhood: `places.js` says who and what stands where, `props.js` draws what can be moved, `district.js` builds the rest, `blocks.js` builds the panel and limestone blocks,
+- `world/` is the neighbourhood: `places.js` says who and what stands where, `props.js` draws what can be moved, `district.js` builds the rest, `blocks.js` builds the panel and limestone blocks, `lived-in.js` what the people have added to them (the gas pipe, what hangs on the balconies, what was left by the garages),
+  `marks.js` what lies flat on the ground (carpets of leaves, gutters, ruts, lids, chalk: one mesh with one picture) and `litter.js` the small things on it, drawn only near the camera,
   `behind.js` what the windows of the flat look out on (drawn only for who is at home) and the city in the distance,
-  `stairwell.js` the inside of entrance 3, `stair-parts.js` its cast flights, its bottles and jars, and everything that is written or pinned on its walls, `flat-plan.js`, `flat.js`, `laying.js`, `fittings.js`, `bed.js`, `clock.js`, `bathroom.js` and `candles.js` the hero's flat (its plan, what is in it, how what was bought comes to its place, the shapes of its radiators, sink, stove and bath, the bed and its rumpled blanket, the clock across from it, the water that runs, and the candles for when the power goes), `pillowcase.js` the pillowcase of tanti Valentina, `play.js` how the swings and the carpet move, `race-plan.js`, `race.js` and `puddles.js` the race of chapter 2, `bag.js` the shopping bag of oilcloth, `shop-plan.js` and `shop.js` the inside of the shop (a room of its own, built when one first goes in; it and the yard are never drawn together), `shop-clutter.js` what fills it without being for sale and what belongs to the building, `scales.js` the scales on its counter, `cat.js` the cat on them (a scan, in `cat-data.js`), `shop-fittings.js` its till and its cooler, `weaves.js` what is woven on the carpet, the runner, the oilcloth and the blanket, in the shop and in the flat, `shop-back.js` the store behind its counter, which one only looks into, `carton.js` the cardboard boxes there and in the depot, `depot-plan.js` and `depot.js` the depot of chapter 3 (another room of its own), `find-voices.js` which recording belongs to which find, `street.js` the car, the trolleybus and its stop, `timetable.js` when it comes, `materials.js` the paint, stone and rust, `hours.js` the four
-  times of day and how one becomes another, `light.js` what they do to the sky and the light, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive),
+  `tracks.js` who leaves traces of mud where and `footprints.js` how they look, `next-door.js` what is heard behind the doors on the stairs, `stairwell.js` the inside of entrance 3, `stair-parts.js` its cast flights, its bottles and jars, and everything that is written or pinned on its walls, `flat-plan.js`, `flat.js`, `laying.js`, `fittings.js`, `bed.js`, `clock.js`, `bathroom.js` and `candles.js` the hero's flat (its plan, what is in it, how what was bought comes to its place, the shapes of its radiators, sink, stove and bath, the bed and its rumpled blanket, the clock across from it, the water that runs, and the candles for when the power goes), `pillowcase.js` the pillowcase of tanti Valentina, `flock.js` what the birds do and where they sit, and `birds.js` how they are drawn (pigeons by the shop, sparrows at the sandpit, hooded crows on lamp posts and garages, none in the rain or after dark), `play.js` how the swings and the carpet move, `race-plan.js`, `race.js` and `puddles.js` the race of chapter 2, `bag.js` the shopping bag of oilcloth, `shop-plan.js` and `shop.js` the inside of the shop (a room of its own, built when one first goes in; it and the yard are never drawn together), `shop-clutter.js` what fills it without being for sale and what belongs to the building, `scales.js` the scales on its counter, `cat.js` the cat on them (a scan, in `cat-data.js`), `shop-fittings.js` its till and its cooler, `weaves.js` what is woven on the carpet, the runner, the oilcloth and the blanket, in the shop and in the flat, `shop-back.js` the store behind its counter, which one only looks into, `carton.js` the cardboard boxes there and in the depot, `depot-plan.js` and `depot.js` the depot of chapter 3 (another room of its own), `find-voices.js` which recording belongs to which find, `street.js` the cars, the trolleybus and its stop, `timetable.js` when they come, `materials.js` the paint, stone and rust, and what moves in them (the washing in the wind, the lights and shadows in the windows, the rain in the puddles), `hours.js` the four
+  times of day and how one becomes another, `light.js` what they do to the sky and the light, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive), `squares.js` draws the grass, the leaves and the door fittings a square at a time and with less from afar,
   `sound.js` what one hears.
+- `quarter.html` and `quarter.js` are the page of the other quarter, `world/quarter.js` its plan and `world/quarter-parts.js` what stands only there. The ground, the grass, the kerbs and the lamps come from `district.js`.
 - `look.js` is the film look, `wake.js` waking up in the dark, `tap.js` running with a key for each leg, `walk.js` the walking, the sliding in mud, the rounds of the neighbours and the camera, `people.js` ready-made looks, `folk.js` the
-  residents and whom they look at, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `closet.js` the hero's own clothes, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `queue-game.js`, `race-game.js`, `shopping.js`, `shelf.js`, `way-home.js` and `unpacking.js` chapter 2 as it is played, `break-in.js` the way into the depot of chapter 3, `main.js` the page and the list `offers` of everything F can do. `tools/` has the dev server, the editor and the check.
+  residents and whom they look at, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `closet.js` the hero's own clothes, `cold.js` how they rub their hands while they stand outside without a jacket, `chatter.js` what the neighbours say to each other while one passes, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `queue-game.js`, `race-game.js`, `shopping.js`, `shelf.js`, `way-home.js` and `unpacking.js` chapter 2 as it is played, `break-in.js` the way into the depot of chapter 3, `bench.js` sitting on a bench, `ride.js` the ride to the other quarter and back, `main.js` the page and the list `offers` of everything F can do. `tools/` has the dev server, the editor, the check and the trailer.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, except the cat of the shop, a scan by mustafasahinfb under CC BY 4.0, all credited in
-`textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, the hero's doors and the music, which were made with [ElevenLabs](https://elevenlabs.io). How people walk, run, sneak, wait in a queue, step round, shuffle in old age and use their hands was measured from recordings 07_01, 09_01, 139_31, 40_10, 40_11, 137_28, 69_16, 69_18, 137_33, 19_08 and 18_10 of the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
+`textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, the hero's doors and the music, which were made with [ElevenLabs](https://elevenlabs.io). How people walk, run, sneak, wait in a queue, step round, shuffle in old age, use their hands, sit down, get up and lay one leg over the other was measured from recordings 07_01, 09_01, 139_31, 40_10, 40_11, 137_28, 69_16, 69_18, 137_33, 19_08, 18_10, 143_18 and 14_30, and how they dance from 15_04, 15_05, 20_01, 49_02, 55_02 and 93_03, of the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
 Bastioni, Data Collection AB, Joel Palmius and Jonas Hauquier.

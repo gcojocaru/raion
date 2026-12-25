@@ -84,6 +84,8 @@ export function makeWhiskers(head,mesh,face,style,colour) {
   const g = new THREE.BufferGeometry();
   const position = new THREE.Float32BufferAttribute(offsets,3);
   g.setIndex(indices);
+  // From across the yard one hair in six is enough over the pigment (detail.js).
+  const corners = 6*sections.length-3; g.userData.farther = indices.filter((_,i)=>Math.floor(i/corners)%6===0);
   g.setAttribute('position',position);
   // Each strand translates as a unit during slider edits and breathing,
   // so its normals and fibre directions only depend on the local offsets.

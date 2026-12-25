@@ -6,7 +6,7 @@ import { subdivide, triangles, coarseTriangles } from '../character/human-body.j
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
-const THREE = await import('three'), { thin,detail } = await import('../character/detail.js');
+const THREE = await import('three'), { thin,detail,uncovered } = await import('../character/detail.js');
 
 test('the coarse list of a refined surface has a quarter of the triangles, covers the same ground, and leaves a cut edge as it is',()=>{
   // A flat sheet of 6 by 6 quads.
@@ -19,13 +19,33 @@ test('the coarse list of a refined surface has a quarter of the triangles, cover
   const keep = (...q) => q.every(i=>at(i)[0]<=2.51), cut = triangles(sheet.quads,keep), cutFar = coarseTriangles(sheet.quads,keep); assert.ok(cutFar.length<cut.length); assert.ok(Math.abs(area(cutFar)/area(cut)-1)<0.01);
 });
 test('whoever is far away has fewer triangles without a hole, a coarse shadow at any distance, and does not change to and fro',()=>{
-  const root = new THREE.Group(), body = new THREE.Mesh(new THREE.SphereGeometry(0.3,80,60)), eye = new THREE.Mesh(new THREE.SphereGeometry(0.012,8,6)); for (const o of [body,eye]) { o.castShadow = true; root.add(o); }
-  const g = body.geometry, fine = g.index.count; [...thin(root)]; const [start,count] = g.userData.far, range = () => [g.drawRange.start,g.drawRange.count];
-  assert.equal(start,fine); assert.ok(count<fine/2 && start+count===g.index.count); assert.deepEqual(range(),[0,fine]);
+  const root = new THREE.Group(), body = new THREE.Mesh(new THREE.SphereGeometry(0.3,200,150)), eye = new THREE.Mesh(new THREE.SphereGeometry(0.012,8,6)); for (const o of [body,eye]) { o.castShadow = true; root.add(o); }
+  const g = body.geometry, fine = g.index.count; [...thin(root)]; const [,[start,count],[begin,rest]] = g.userData.far, range = () => [g.drawRange.start,g.drawRange.count];
+  assert.equal(start,fine); assert.ok(count<fine/2 && start+count===begin && rest<count && begin+rest===g.index.count); assert.deepEqual(range(),[0,fine]);
   // Every triangle looks outwards, so none is a hole.
-  const [a,b,c] = [0,1,2].map(()=>new THREE.Vector3()); for (let k=start;k<start+count;k+=3) { [a,b,c].forEach((v,d)=>v.fromBufferAttribute(g.attributes.position,g.index.getX(k+d))); const middle = a.clone().add(b).add(c); assert.ok(b.sub(a).cross(c.sub(a)).dot(middle)>=-1e-9); }
+  const [a,b,c] = [0,1,2].map(()=>new THREE.Vector3()); for (let k=start;k<begin+rest;k+=3) { [a,b,c].forEach((v,d)=>v.fromBufferAttribute(g.attributes.position,g.index.getX(k+d))); const middle = a.clone().add(b).add(c); assert.ok(b.sub(a).cross(c.sub(a)).dot(middle)>=-1e-9); }
   body.onBeforeShadow(); assert.deepEqual(range(),[start,count]); body.onAfterShadow(); assert.deepEqual(range(),[0,fine]);
   detail(root,1); assert.deepEqual(range(),[0,fine]); assert.ok(eye.castShadow);
   detail(root,2.1); assert.deepEqual(range(),[start,count]); assert.ok(!eye.castShadow);
   detail(root,1.9); assert.deepEqual(range(),[start,count]); detail(root,1.7); assert.deepEqual(range(),[0,fine]); assert.ok(eye.castShadow);
+  // Across the yard the third list is enough, for the shadow too.
+  detail(root,9.1); assert.deepEqual(range(),[begin,rest]); body.onBeforeShadow(); assert.deepEqual(range(),[begin,rest]); body.onAfterShadow(); assert.deepEqual(range(),[begin,rest]);
+  detail(root,8.5); assert.deepEqual(range(),[begin,rest]); detail(root,7.5); assert.deepEqual(range(),[start,count]); detail(root,30); detail(root,1); assert.deepEqual(range(),[0,fine]);
+});
+test('from across the yard an eye is still there, and what is no surface keeps the list it brings',()=>{
+  const root = new THREE.Group(), eye = new THREE.Mesh(new THREE.SphereGeometry(0.012,40,28)), beard = new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.1,20,20)); root.add(eye,beard); beard.geometry.userData.farther = [0,1,2];
+  const fine = eye.geometry.index.count; [...thin(root)]; detail(root,3); assert.equal(eye.geometry.drawRange.count,fine); detail(root,10);
+  assert.ok(eye.geometry.drawRange.count>=60 && eye.geometry.drawRange.count<fine/4,`${eye.geometry.drawRange.count} of ${fine}`); assert.equal(beard.geometry.drawRange.count,3);
+});
+
+test('from across the yard a shirt is not drawn under the jacket, but it is where the jacket ends',()=>{
+  // Two sheets, 4 mm apart and facing up. The one above covers the left half.
+  const sheet = (w,x,y) => { const g = new THREE.PlaneGeometry(w,0.6,Math.round(w/0.03),20).rotateX(-Math.PI/2).translate(x,y,0); return { o:new THREE.Mesh(g),g,farther:[...g.index.array] }; };
+  const shirt = sheet(0.6,0,0), jacket = sheet(0.3,-0.15,0.004), left = uncovered(shirt,[jacket]), xs = left.map(i=>shirt.g.attributes.position.getX(i)), inner = i => Math.abs(shirt.g.attributes.position.getZ(i))<0.2;
+  assert.equal(left.length%3,0); for (let k=0;k<left.length;k+=3) assert.ok(Math.max(...xs.slice(k,k+3))>-0.04 || !left.slice(k,k+3).every(inner));
+  // Whatever can be seen beside it is whole.
+  const beside = list => { let n = 0; for (let k=0;k<list.length;k+=3) if (list.slice(k,k+3).some(i=>shirt.g.attributes.position.getX(i)>0.001)) n++; return n; }; assert.equal(beside(left),beside(shirt.farther));
+  assert.deepEqual(uncovered(jacket,[shirt]),jacket.farther);
+  // Two that only meet over it hide it neither, or there would be a hole at the throat.
+  const strip = x => sheet(0.03,x,0.004), narrow = uncovered(shirt,[strip(-0.03),strip(0.03)]); assert.equal(narrow.length,shirt.farther.length);
 });

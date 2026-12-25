@@ -1,5 +1,7 @@
 // What people do while they stand about, squat or sit.
 import { gesture } from './recorded-hands.js';
+import { down, up, over, back } from './recorded-sit.js';
+import { DANCES } from './recorded-dance.js';
 
 export const ACTS = { stand:'Standing',note:'Writing in a notebook',smoke:'Smoking',warm:'Keeping warm',cross:'Arms crossed',hips:'Hands on hips',behind:'Hands behind the back',
   pockets:'Hands in pockets',talk:'Talking with the hands',scold:'Scolding',wave:'Waving',watch:'Checking a watch',scratch:'Scratching the head',point:'Pointing the way',
@@ -16,10 +18,14 @@ export function changing(one,act,delta) {
   one.since += delta/0.7; return one.did && one.since<1 ? { from:one.did,to:act,t:one.since } : act;
 }
 
+// How high the hips are on a bench.
+const SEAT = 0.565;
 const eased = (x,a,b) => { const t = Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
 const chance = k => { const v = Math.sin(k*127.1+311.7)*43758.5453; return v-Math.floor(v); };
 // Holds a value for a while, then eases over to the next one.
 const drift = (seconds,period,ease,pick) => { const k = Math.floor(seconds/period), from = pick(k-1); return from+(pick(k)-from)*eased(seconds-k*period,0,ease); };
+// Where somebody looks who looks at nothing in particular.
+const wander = seconds => drift(seconds,4.7,0.7,k=>chance(k+50)<0.35 ? 0 : 1.1*(chance(k+90)-0.5)), nodding = seconds => drift(seconds,4.7,0.7,k=>0.16*(chance(k+130)-0.6));
 // Up between `from` and `to`, taking `ease` seconds each way.
 const during = (t,from,to,ease) => eased(t,from,from+ease)-eased(t,to-ease,to);
 
@@ -28,13 +34,13 @@ const PULL = 12.6;
 export const exhaling = seconds => { const t = seconds%PULL; return t>6.3 && t<8.4; };
 
 // Each pose of an arm: swing, yaw and spread at the shoulder, the elbow, three turns of the hand and the grip, as for the right
-// arm. Solved on the skeletons of both sexes and several builds, so that hands meet what they touch.
+// arm. Solved on the skeletons of both sexes and several builds, so that hands meet what they touch. A ninth number says how much the pose holds, and a tenth lays the hand flat, with its thumb beside it (`FLAT` in human-model.js).
 const ARMS = {
   rest:{ male:[-0.1,0.16,0.07,0.24,0,0.19,-0.055,0] },
   hold:{ male:[-0.02,0.28,0.1,0.75,0,0.1,0,0.12] },
   lips:{ male:[0.853,0.595,-0.3,2.124,-0.053,-0.75,-0.123,0.1],female:[1.015,0.492,-0.3,2.155,-0.252,-0.75,-0.16,0.1] },
-  near:{ male:[-0.08,0.764,0.03,1.537,-0.056,-0.121,0.6,0.06] },
-  far:{ male:[0.136,0.935,0.199,1.515,-0.35,-0.537,0.6,0.06] },
+  near:{ male:[0.218,0.864,0.072,1.052,0.859,0.283,0.834,0,1,1] },
+  far:{ male:[0.4,0.777,-0.006,1,0.811,0.202,0.757,0,1,1] },
   over:{ male:[1.25,1.51,-0.17,1.54,-0.05,-0.84,-0.36,0.3],female:[0.79,1.7,0.49,1.43,0.05,-1.13,-0.43,0.3] },
   under:{ male:[1.14,1.47,-0.35,1.85,-0.2,-0.61,0.52,0.3],female:[1.06,1.3,-0.26,2.02,-0.7,-0.81,0.49,0.3] },
   hip:{ male:[-1.19,0.35,0.65,1.94,0.04,-0.22,0.27,0.15],female:[-1.11,0.44,0.72,1.68,0.11,-0.32,0.43,0.15] },
@@ -60,26 +66,67 @@ const ARMS = {
   carry:{ male:[-0.04,0.05,0.13,0.1,0,0.1,0,0.95] },
   crook:{ male:[-0.05,0.35,0.12,1,0,-0.1,0,0.4] },
   hook:{ male:[0.03,-0.85,0.23,2.4,-0.24,0.99,-0.36,0.4] },
-  lap:{ male:[-0.11,0.25,0.09,1.25,0.4,1.26,-0.05,0.05],female:[0.33,0.65,-0.04,0.42,0.17,1.04,0.54,0.05] }
+  lap:{ male:[-0.11,0.25,0.09,1.25,0.4,1.26,-0.05,0.05],female:[0.33,0.65,-0.04,0.42,0.17,1.04,0.54,0.05] },
+  // On the raised knee and on the shin of a leg that is laid over.
+  raised:{ male:[-0.513,0.034,0.577,2.241,0.372,1.502,-0.071,0.05] },
+  shin:{ male:[0.233,0.816,0.338,0.986,0.201,0.421,-0.002,0.05] }
 };
 // Those that only hold still, the right arm and the left.
 const STILL = { cross:['over','under'],hips:['hip','hip'],behind:['behind','clasp'],pockets:['pocket','pocket'],read:['read','read'],squat:['knee','knee'],sit:['lap','lap'] };
 // What the hands do by themselves while somebody waits in the cold.
 const HABITS = ['pockets','cross','behind','hips','pockets'];
-const mix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
-// From one pose of an arm to another. Where there is only one of them the arm comes from its own swing, or goes back to it: the last number is how much the pose holds.
-const passing = (a,b,t) => a && b ? mix([...a.slice(0,8),a[8] ?? 1],[...b.slice(0,8),b[8] ?? 1],t) : [...(a ?? b).slice(0,8),((a ?? b)[8] ?? 1)*(a ? 1-t : t)];
+// Numbers that a pose does not have are 0.
+const mix = (a,b,t) => Array.from({ length:Math.max(a.length,b.length) },(_,i)=>(a[i] ?? 0)+((b[i] ?? 0)-(a[i] ?? 0))*t);
+// From one pose of an arm to another. Where there is only one of them the arm comes from its own swing, or goes back to it: the ninth number is how much the pose holds.
+const passing = (a,b,t) => a && b ? mix([...a.slice(0,8),a[8] ?? 1,a[9] ?? 0],[...b.slice(0,8),b[8] ?? 1,b[9] ?? 0],t) : [...(a ?? b).slice(0,8),((a ?? b)[8] ?? 1)*(a ? 1-t : t),(a ?? b)[9] ?? 0];
+
+// The arms as in a recording, with the hands of a pose.
+const armOf = (clip,side,t,hand) => [...['arm','armYaw','armSpread','elbow'].map(key=>clip.at(`${side} ${key}`,t)),...hand.slice(4)];
+function seated({ sit,rises,bag,over:laid = 0,off = 0,looks = 0 },pose,seconds,play) {
+  const clip = rises ? up : down, t = rises ? 1-sit : sit, rest = pose('rest'), lap = pose('lap');
+  // From where the hands hang into the recording, and out of it onto the knees, or the other way round.
+  const [into,out] = rises ? [eased(t,0,0.3),eased(t,0.65,1)] : [eased(t,0,0.25),eased(t,0.5,0.85)], [first,last] = rises ? [lap,rest] : [rest,lap];
+  for (const side of ['right','left']) play[side] = mix(mix(first,armOf(clip,side,t,mix(first,last,t)),into),last,out);
+  if (bag) play.right = mix(pose('carry'),lap,eased(sit,0.45,1));
+  // The trunk too, and between the two recordings it stays as it was.
+  for (const [key,row] of [['lean','lean'],['turn','turn'],['roll','roll'],['pitch','nod']]) play[key] = rises ? (up.at(row,t)+(down.at(row,1)-up.at(row,0))*(1-eased(t,0,0.4)))*(1-eased(t,0.6,1)) : down.at(row,t)*eased(t,0,0.25);
+  play.low = { seat:SEAT,part:eased(sit,0,0.3),sink:clip.at('sink',t),moved:down.at('hips',0)-clip.at('hips',t),still:true };
+  if (laid) {
+    // The thigh here is thinner than that of the one who was recorded: the ankle lies a little lower.
+    const rests = eased(laid,0.55,0.9)*(1-eased(off,0,0.3)), of = (...keys) => keys.map(key=>{ const lies = over.at(key,laid); return lies+(back.at(key,off)-lies)*eased(off,0,0.3); });
+    // One hand stays on the knee until that is down, the other lets go of the shin.
+    for (const [side,there,from,to] of [['right','raised',0.5,0.95],['left','shin',0,0.7]]) play[side] = mix(play[side],mix(armOf(over,side,laid,lap),pose(there),eased(laid,0.4,1)),eased(laid,0,0.6)*(1-eased(off,from,to)));
+    play.lean += (over.at('lean',laid)-over.at('lean',0))*(1-eased(off,0,1));
+    play.low.over = { part:eased(laid,0,0.3)*(1-eased(off,0.4,1)),knee:of('knee across','knee up','knee ahead'),ankle:of('ankle across','ankle up','ankle ahead').map((v,i)=>i===1 ? v-0.045*rests : v),turn:of('toes','yaw','tip') };
+  }
+  play.yaw = looks*wander(seconds); play.pitch += looks*nodding(seconds); return play;
+}
+
+// On a dance floor: `dance` names one of the recordings, `at` counts how many times it has been through, `much` is how far the arms go along with it, `on` how far somebody is into it at all.
+// `mirror` swaps left and right. Whoever is led (`follow`) does the mirrored steps, and goes back where the other comes forward. Their left hand lies on the shoulder and not on the back.
+function dancing({ dance,at,on = 1,much = 1,mirror = false,follow = false }) {
+  const row = DANCES[dance].at, side = mirror || follow ? -1 : 1, back = follow ? -1 : 1, now = key => row(key,at), play = { busy:0.8*on,lean:on*now('lean'),yaw:side*on*now('look'),pitch:on*now('nod'),turn:side*on*now('turn'),roll:side*on*now('roll') };
+  play.steps = { on,sway:side*now('sway'),ahead:back*now('ahead'),drop:now('drop'),pelvis:side*now('pelvis'),tilt:side*now('tilt') };
+  for (const name of ['left','right']) {
+    const from = side>0 ? name : name==='left' ? 'right' : 'left', of = key => now(`${from} ${key}`);
+    const high = follow && name==='left' ? 1 : 0; play[name] = [of('arm')+0.38*high,of('armYaw'),of('armSpread')+0.1*high,of('elbow')-0.42*high,0,0.1,-0.05,0.3,on*much];
+    play.steps[name] = [side*of('x'),back*of('z'),side*of('yaw'),Math.max(0,of('lift')),of('toes')];
+  }
+  return play;
+}
+// The way from one dance (`past`) into the next, number by number: `t` from 0 to 1.
+const blend = (a,b,t) => typeof b==='number' ? a+(b-a)*t : Array.isArray(b) ? b.map((v,i)=>blend(a[i],v,t)) : Object.fromEntries(Object.keys(b).map(key=>[key,blend(a[key],b[key],t)]));
 
 // What follows something outside instead of a clock. All parts go from 0 to 1, `on` is how far they are into it.
 // On a swing: `swing` is 1 at full speed ahead and 0 at full speed back, `high` how wide it goes. The legs reach out and fold again.
-// With a carpet: `beat` is 0 with the arm back and 1 on the carpet. On the way down to a bench: `sit` is 1 there, and a `bag` is set down first.
-function along({ swing,high,beat,on = 0,sit,bag },pose) {
+// With a carpet: `beat` is 0 with the arm back and 1 on the carpet.
+// On a bench: `sit` is 1 there, 0 before, and 0 again after one `rises`. A `bag` is set down first. Whoever sits lays one leg `over` the other and takes it `off` again, and `looks` about.
+function along(act,pose,seconds) {
+  if (act.dance) return act.past && act.t<1 ? blend(dancing(act.past),dancing(act),eased(act.t,0,1)) : dancing(act);
+  const { swing,high,beat,on = 0,sit } = act;
   const play = { busy:on,lean:0,yaw:0,pitch:0 }, rest = pose('rest');
   if (beat!==undefined) { play.right = mix(rest,mix(pose('raise'),pose('hit'),beat),on); play.turn = on*(-0.3+0.5*beat); play.lean = -0.1*on*beat; return play; }
-  if (sit!==undefined) {
-    const k = eased(sit,0,1); play.left = mix(rest,pose('lap'),eased(sit,0.3,1)); play.right = bag ? mix(pose('carry'),pose('lap'),eased(sit,0.45,1)) : play.left;
-    play.lean = -0.42*Math.sin(Math.PI*k); play.low = { seat:0.565,foot:0.42,open:0.12,part:k }; return play;
-  }
+  if (sit!==undefined) return seated(act,pose,seconds,play);
   const at = (low,back,front) => low+high*(back+(front-back)*swing-low);
   play.right = play.left = mix(rest,mix(pose('chainBack'),pose('chainFront'),at(0.3,0,1)),on);
   play.lean = on*at(0.13,0.06,0.36); play.pitch = -0.1*on*high*swing;
@@ -100,15 +147,15 @@ function between({ from,to,t },seconds,sex) {
 // of the figure (`hip`), how far ahead the feet are, and how far the knees part.
 export function perform(act,seconds,sex) {
   const pose = name => ARMS[name][sex] ?? ARMS[name].male;
-  if (typeof act==='object') return act.to ? between(act,seconds,sex) : along(act,pose);
+  if (typeof act==='object') return act.to ? between(act,seconds,sex) : along(act,pose,seconds);
   const whole = act; act = doing(act);
   const play = { busy:0,lean:0,
-    yaw:drift(seconds,4.7,0.7,k=>chance(k+50)<0.35 ? 0 : 1.1*(chance(k+90)-0.5)),pitch:drift(seconds,4.7,0.7,k=>0.16*(chance(k+130)-0.6)) };
+    yaw:wander(seconds),pitch:nodding(seconds) };
   if (act==='smoke') {
     const t = seconds%PULL, up = eased(t,2.9,4.2)-eased(t,6.1,7.4);
     play.right = mix(pose('hold'),pose('lips'),up); play.busy = up; play.yaw *= 1-up; play.pitch += (0.05-play.pitch)*up;
   } else if (act==='warm') {
-    // Rub for a while, rest, and rub again.
+    // Rub for a while, rest, and rub again. The palms lie against each other in the middle of the body, and one slides forward while the other comes back, 6 cm, so neither ever gets into the other.
     const t = seconds%6.6, rub = 0.5*Math.sin(2*Math.PI*2.2*t)*(eased(t,0.2,0.7)-eased(t,3.9,4.6));
     play.right = mix(pose('near'),pose('far'),0.5+rub); play.left = mix(pose('near'),pose('far'),0.5-rub);
     play.hunch = 0.014; play.yaw *= 0.6;
@@ -158,6 +205,6 @@ export function perform(act,seconds,sex) {
   // Between two pulls the arm rests on the knee.
   if (whole==='squat smoke') { play.right = mix(pose('knee'),pose('lips'),play.busy); play.left = pose('knee'); }
   if (/^squat/.test(whole)) { play.low = { hip:0.33,foot:0.15,open:0.35 }; play.lean = -0.5; }
-  if (/^sit/.test(whole)) play.low = { seat:0.565,foot:0.42,open:0.12 };
+  if (/^sit/.test(whole)) play.low = { seat:SEAT,foot:0.42,open:0.12 };
   return play;
 }

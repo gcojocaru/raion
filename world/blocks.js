@@ -1,6 +1,7 @@
 // The housing: panel blocks with loggias, a brick five-storey one with balconies, and those far away.
 import { seeded } from './geom.js';
 import { streetFrame, streetLeaf } from './doors.js';
+import { aired, front } from './lived-in.js';
 import { ENTRY, BASE, WINDOW, PORCH, JAMB, HALF, FLOOR, LEVELS, TOP, stairWalls } from './stair-plan.js';
 
 const BAY = 3;
@@ -11,7 +12,7 @@ const LINEN = ['#d9d4c6','#c7ccd0','#a9b7bd','#c79f98','#d3c79c','#8595a4'];
 // One block faces +z. Every section of six bays has its own stairwell. Notes the doors in world space. `line` is the power line of its first stairwell.
 // A block that is only seen from `afar` hangs on that one line, and its doors are plain boards without hinges and handles.
 export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone,seed,line,brick = false,afar = false }) {
-  const pick = seeded(seed), any = list => list[Math.floor(pick()*list.length)], wall = brick ? 'stone' : 'panel';
+  const pick = seeded(seed), own = seeded(seed+1), any = list => list[Math.floor(pick()*list.length)], wall = brick ? 'stone' : 'panel';
   const plan = brick ? 'LWSWL' : 'LWSWLL', bays = sections*plan.length, long = bays*BAY, tall = BASE+floors*FLOOR;
   const depth = 12, face = depth/2, back = brick ? face-0.3 : face-1.25, deep = face-back;
   stock.at(x,z,turn);
@@ -66,7 +67,7 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
             stock.box('pane',[cx,cy+1.65,face+0.97],[2.66,1.35,0.04],'#ffffff',undefined,[pick(),3+10*on,2.66,1.35]);
             for (const e of [-1,1]) stock.box('front',[cx+e*1.33,cy+1.65,out],[0.05,1.35,0.96],paint,undefined,[s,0,0,0]);
             stock.box('sheet',[cx,cy+2.36,out],[2.8,0.06,1.1],'#8a8378');
-          } else washing(stock,cx,cy+1.9,face+0.8,pick,any);
+          } else { washing(stock,cx,cy+1.9,face+0.8,pick,any); if (!afar) aired(stock,cx,cy-0.13,face+1,b,f,own); }
         }
       } else {
         // A loggia is a room without a front wall. Some are glazed with whatever could be found.
@@ -79,7 +80,7 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
         stock.box('metal',[cx,y+1.15,face-0.05],[BAY-0.12,0.05,0.1],'#77736a');
         if (pick()<0.42) stock.box('pane',[cx,y+1.95,face-0.07],[BAY-0.16,1.55,0.04],'#ffffff',undefined,[pick(),3+10*on,BAY-0.16,1.55]);
         else {
-          washing(stock,cx,y+2.35,face-0.35,pick,any);
+          washing(stock,cx,y+2.35,face-0.35,pick,any); if (!afar) aired(stock,cx,y,face-0.01,b,f,own);
           if (pick()<0.3) stock.box('wood',[cx+(pick()-0.5)*1.6,y+0.95,back+0.35],[0.5,1.7,0.35],any(['#6c4a2c','#8a7a62','#4d5a5c']));
         }
       }
@@ -103,6 +104,7 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
     for (let k=0;k<3;k++) { const ax = cx+3+2.1*k+pick(), h = tall+2.2+2*pick(); stock.bar('metal',[ax,tall,1],[ax,h,1],0.05,'#4a4844'); for (let i=0;i<4;i++) stock.bar('metal',[ax-0.55+0.09*i,h-0.12*i,1],[ax+0.55-0.09*i,h-0.12*i,1],0.025,'#4a4844'); }
   }
   for (const s of [-1,1]) stock.bar('metal',[s*(long/2-0.2),0.2,face+0.1],[s*(long/2-0.2),tall+0.4,face+0.1],0.13,'#7f7b71');
+  if (!afar) front(stock,{ long,face,floors,plan,bay:BAY,pick:own });
   const c = Math.cos(turn), n = Math.sin(turn);
   if (open) solids.push(...stairWalls(x-long/2,x+long/2,z-face));
   else solids.push({ x,z,w:long,d:depth,turn,tall:true });
@@ -111,7 +113,7 @@ export function block({ stock,solids,doors },{ x,z,turn = 0,sections,floors,tone
 
 function washing(stock,x,y,z,pick,any) {
   if (pick()>0.34) return;
-  for (let k=0,at=-1.1;at<1;k++) { const w = 0.3+0.5*pick(), h = 0.4+0.5*pick(); stock.box('linen',[x+at+w/2,y-h/2,z],[w,h,0.02],any(LINEN),[0.05*(pick()-0.5),0,0],[pick(),0,0,0]); at += w+0.05+0.25*pick(); }
+  for (let k=0,at=-1.1;at<1;k++) { const w = 0.3+0.5*pick(), h = 0.4+0.5*pick(); stock.box('linen',[x+at+w/2,y-h/2,z],[w,h,0.02],any(LINEN),[0.05*(pick()-0.5),0,0],[pick(),0.5,0,0]); at += w+0.05+0.25*pick(); }
 }
 
 function entrance(stock,x,face,number,pick,line) {

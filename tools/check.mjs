@@ -1,16 +1,18 @@
 // Plays a little of each chapter in a Chrome of its own that nobody sees, and fails on any error. Pictures go to local/, which git ignores.
-//   npm run check                              every chapter
+//   npm run check                              every chapter, and the bazaar and the disco that stand by themselves
 //   npm run check -- 2 "raion.view({ yaw:1 })"   only chapter 2, with some code to run before its picture; what the code returns is printed
+//   npm run check -- bazaar                    only the bazaar, or `discoteca` for the disco, with code too if one likes
 // It serves the files itself on a free port. CHROME names the program if it is not in its usual place.
 import { spawn } from 'node:child_process';
 import { mkdir,mkdtemp,rm,writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { PLAYABLE } from '../chapter.js';
+import { toWorld } from '../world/disco-plan.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', [only,code] = process.argv.slice(2);
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const MOST = 3; // Millions of triangles in a frame of the queue.
+const PLACES = ['bazaar','discoteca'], MOST = { 'the yard':2,'the queue':2.3,'the bazaar':2.3,'the disco':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
 const sleep = seconds => new Promise(done=>setTimeout(done,1000*seconds));
 // The first thing a program prints that fits.
 const says = (child,stream,wanted) => new Promise((done,fail)=>{
@@ -19,7 +21,7 @@ const says = (child,stream,wanted) => new Promise((done,fail)=>{
 });
 
 async function play(site,number) {
-  const profile = await mkdtemp(tmpdir()+'/raion-check-'), wrong = [], answers = new Map(); let id = 0;
+  const profile = await mkdtemp(tmpdir()+'/raion-check-'), wrong = [], answers = new Map(), alone = PLACES.includes(number), name = alone ? number : 'chapter '+number; let id = 0;
   const chrome = spawn(program,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run','--mute-audio','--autoplay-policy=no-user-gesture-required','--window-size=1280,800',...(mac ? ['--use-angle=metal'] : []),'about:blank'],{ stdio:['ignore','ignore','pipe'] });
   try {
     const port = await says(chrome,'stderr',/ws:\/\/127\.0\.0\.1:(\d+)/), page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t=>t.type==='page');
@@ -34,12 +36,35 @@ async function play(site,number) {
     const send = (method,params = {}) => new Promise(done=>{ answers.set(++id,done); socket.send(JSON.stringify({ id,method,params })); });
     const run = async text => { const { result,exceptionDetails:bad } = await send('Runtime.evaluate',{ expression:`(async()=>{ ${text} })()`,awaitPromise:true,returnByValue:true }); if (bad) throw new Error(bad.exception?.description ?? bad.text); return result.value; };
     const until = async (what,seconds) => { for (let n=0;n<4*seconds;n++) { if (await run(`return ${what}`)) return; await sleep(0.25); } throw new Error(`not within ${seconds} s: ${what}`); };
+    // Triangles and not time, so this says the same on every machine. The shadows are drawn on every second frame.
+    const count = async (name,x,z,yaw) => {
+      const { sum,seen } = await run(`Object.assign(raion.walker,{ x:${x},z:${z},height:0,speed:0 }); raion.view({ yaw:${yaw},pitch:0.08,k:1 }); for (let i=0;i<12;i++) raion.frame(0.05); let sum = 0; for (let i=0;i<2;i++) { raion.frame(0.001); sum += raion.renderer.info.render.triangles/2e6; } return { sum,seen:[...raion.folk.all.values()].filter(o=>o.character.root.visible).length };`);
+      console.log(`  ${name}: ${sum.toFixed(2)} million triangles with ${seen} neighbours`); if (sum>MOST[name]) wrong.push(`${name} draws ${sum.toFixed(2)} million triangles, more than ${MOST[name]}`); return seen;
+    };
     for (const part of ['Runtime','Page','Network']) await send(part+'.enable');
     // Chapter 2 is played as if the flat could not be loaded: what happens in the yard does not need it.
     if (number===2 && !code) await send('Network.setBlockedURLs',{ urls:['*/world/flat.js'] });
-    await send('Page.navigate',{ url:`${site}?capitol=${number}` }); await until(`!!window.raion && document.body?.classList.contains('ready')`,40);
-    await run(`raion.setMode('walk'); Object.assign(raion.walker,{ x:13.5,z:7,height:0 });`); await sleep(2.5);
+    await send('Page.navigate',{ url:alone ? `${site}${number}.html` : `${site}?capitol=${number}` }); await until(`!!window.raion && document.body?.classList.contains('ready')`,alone ? 90 : 40);
+    if (!alone) await run(`raion.setMode('walk'); Object.assign(raion.walker,{ x:13.5,z:7,height:0 });`); await sleep(2.5);
     if (code) { const said = await run(code); if (said!==undefined) console.log(JSON.stringify(said)); await sleep(1); }
+    else if (number==='bazaar') {
+      // From the gate, where the whole street is in view, and then on foot between the stalls.
+      for (const x of [-33,-24,-12,4]) await count('the bazaar',x,66.5,-1.57);
+      await run(`Object.assign(raion.walker,{ x:-26,z:66.5 });`); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyW',key:'w',windowsVirtualKeyCode:87 }); await until('raion.walker.x>-22',20); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyW',key:'w',windowsVirtualKeyCode:87 });
+      // At the counter with the apples F begins a talk, which stays open for the picture.
+      await run(`Object.assign(raion.walker,{ x:0.4,z:64.9,speed:0 });`); await until(`document.getElementById('near').textContent.startsWith('F')`,5); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyF',key:'f',windowsVirtualKeyCode:70 }); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyF',key:'f',windowsVirtualKeyCode:70 });
+      if (await run(`const { talk,camera,frame } = raion; for (let i=0;i<30;i++) frame(0.05); return !talk.person || !camera.position.toArray().every(Number.isFinite);`)) wrong.push('nobody answers at the counter with the apples'); await sleep(1);
+    }
+    else if (number==='discoteca') {
+      // From the square, from the steps, and from the end of the hall, where everybody who dances is in view.
+      await until('!!document.body.dataset.crowd',90); let seen = 0;
+      for (const [x,z] of [[-3.4,26],[-1.5,9],[0,-3],[0.5,-8]]) { const at = toWorld(x,z); seen = await count('the disco',at.x,at.z,-1.57); } if (seen<15) wrong.push(`only ${seen} people are seen in the hall`);
+      // F, and he dances. A step, and he stops.
+      const tap = async (type,code,key,number) => send('Input.dispatchKeyEvent',{ type,code,key,windowsVirtualKeyCode:number }), label = `document.getElementById('near').textContent`;
+      await until(`${label}==='F – dansează'`,5); await tap('rawKeyDown','KeyF','f',70); await tap('keyUp','KeyF','f',70); await until(`${label}==='F – alt dans'`,5); await sleep(1.5);
+      const beat = await run('return raion.deck.beat;'); await sleep(1); if (await run('return raion.deck.beat;')===beat) wrong.push('the music stands still');
+      await tap('rawKeyDown','KeyW','w',87); await until(`${label}==='F – dansează'`,10); await tap('keyUp','KeyW','w',87);
+    }
     else {
       // A key that is held down acts once: at the birch.
       await until(`document.getElementById('near').textContent.startsWith('F')`,5);
@@ -49,14 +74,15 @@ async function play(site,number) {
       // The camera comes round to whoever one talks with, and the talk stays open for the picture.
       if (number===1) {
         await until('!!document.body.dataset.residents',90);
+        // From the block across the whole yard, where most of what is built, planted and lying about is in view.
+        await count('the yard',1.5,-10,3.14);
         const lost = await run(`const { folk,walker,talk,camera,frame } = raion, { person,at } = [...folk.all.values()].find(o=>o.here && o.person.talk?.length); Object.assign(walker,{ x:at.x+1.2,z:at.z,height:at.height,speed:0 }); talk.start(person); for (let i=0;i<30;i++) frame(0.05); return !talk.person || !camera.position.toArray().every(Number.isFinite);`);
         if (lost) wrong.push('the camera is lost in a talk');
       }
-      // In the queue most neighbours are in view at once. This counts triangles and not time, so it says the same on every machine.
+      // In the queue most neighbours are in view at once.
       if (number===2) {
         await until('!!document.body.dataset.residents',90);
-        const drawn = await run(`raion.story.set('in_line'); Object.assign(raion.walker,{ x:35.6,z:12,height:0,speed:0 }); raion.view({ yaw:-1.2,pitch:0.08,k:1 }); for (let i=0;i<12;i++) raion.frame(0.05); let sum = 0; for (let i=0;i<2;i++) { raion.frame(0.001); sum += raion.renderer.info.render.triangles/2e6; } return { sum,seen:[...raion.folk.all.values()].filter(o=>o.character.root.visible).length };`);
-        console.log(`  the queue: ${drawn.sum.toFixed(1)} million triangles with ${drawn.seen} neighbours`); if (drawn.sum>MOST) wrong.push(`the queue draws ${drawn.sum.toFixed(1)} million triangles, more than ${MOST}`); if (drawn.seen<8) wrong.push(`only ${drawn.seen} neighbours are seen in the queue`);
+        await run(`raion.story.set('in_line');`); const seen = await count('the queue',35.6,12,-1.2); if (seen<8) wrong.push(`only ${seen} neighbours are seen in the queue`);
         // Any key sends the card away, and then he stands in the queue.
         await run(`raion.story.set('ira_behind'); raion.startLine();`); await sleep(1.5); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyG',key:'g',windowsVirtualKeyCode:71 }); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyG',key:'g',windowsVirtualKeyCode:71 });
         await until('raion.line.staged',10);
@@ -70,13 +96,13 @@ async function play(site,number) {
       }
     }
     const { data } = await send('Page.captureScreenshot',{ format:'jpeg',quality:80 }), picture = `local/check-${number}.jpg`; await writeFile(root+picture,Buffer.from(data,'base64'));
-    console.log(`chapter ${number}: ${wrong.length ? 'WRONG' : 'fine'}, ${picture}`);
-  } catch (error) { wrong.push(error.message); console.log(`chapter ${number}: WRONG`); }
+    console.log(`${name}: ${wrong.length ? 'WRONG' : 'fine'}, ${picture}`);
+  } catch (error) { wrong.push(error.message); console.log(`${name}: WRONG`); }
   finally { if (chrome.exitCode===null && chrome.pid) { const gone = new Promise(done=>chrome.once('exit',done)); chrome.kill(); await gone; } await rm(profile,{ recursive:true,force:true,maxRetries:5 }); }
   for (const one of new Set(wrong)) console.log('  '+one); return !wrong.length;
 }
 
-const numbers = PLAYABLE.map((_,i)=>i+1).filter(n=>!only || n===Number(only)); if (!numbers.length) throw new Error('there is no chapter '+only);
+const numbers = [...PLAYABLE.map((_,i)=>i+1),...PLACES].filter(n=>!only || String(n)===only); if (!numbers.length) throw new Error('there is no chapter '+only);
 await mkdir(root+'local',{ recursive:true });
 const server = spawn(process.execPath,[root+'tools/dev.mjs'],{ env:{ ...process.env,PORT:'0' },stdio:['ignore','pipe','inherit'] });
 try { const site = await says(server,'stdout',/(http:\S+)/); process.exitCode = (await Promise.all(numbers.map(n=>play(site,n)))).every(Boolean) ? 0 : 1; } finally { server.kill(); }

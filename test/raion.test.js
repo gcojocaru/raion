@@ -1,4 +1,4 @@
-import { trolleyAt, ROUND, STOP } from '../world/timetable.js';
+import { trolleyAt, carsAt, ROUND, STOP, REACH } from '../world/timetable.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -120,7 +120,7 @@ test('hands pass from one thing to the next without a jump, and a bench is reach
   for (const act of ['bag','escort','hooked','telling','hooked','free','bag']) for (let i=0;i<60;i++) {
     const now = arm(perform(changing(hands,act,1/60),3,'male')); if (last) now.flat().forEach((v,k)=>assert.ok(Math.abs(v-last.flat()[k])<0.12,`${act}: ${v} after ${last.flat()[k]}`)); last = now;
   }
-  const sits = [0,0.5,1].map(sit=>perform({ sit,bag:true },0,'male')); assert.deepEqual(sits.map(play=>play.low.part),[0,0.5,1]); assert.ok(sits[1].lean<-0.3 && Math.abs(sits[2].lean)<1e-9,'one leans forward on the way down'); assert.ok(low('sit'));
+  const sits = [0,0.5,1].map(sit=>perform({ sit,bag:true },0,'male')); const [,half] = sits.map(play=>play.low.sink); assert.ok(sits[0].low.sink<0.01 && half>0.2 && half<0.9 && sits[2].low.sink>0.999); assert.ok(sits[1].lean<-0.3 && Math.abs(sits[2].lean)<0.15,'one leans forward on the way down'); assert.ok(low('sit'));
 });
 
 test('a head turns to whoever it is told to look at and back, and only an open mouth moves the jaw',()=>{
@@ -236,6 +236,18 @@ test('the trolleybus stops at its stop and never jumps',()=>{
     last = now;
   }
   assert.ok(waited>17 && waited<19);
+});
+
+test('the cars keep to their lanes, never jump, and never meet the trolleybus where one can see it',()=>{
+  const last = [null,null], seen = [0,0], step = 0.05;
+  for (let t=0;t<ROUND*40;t+=step) carsAt(t).forEach((car,i)=>{
+    const before = last[i]; last[i] = car;
+    if (!car) { if (before) assert.ok(Math.abs(before.x)>REACH-1,`vanishes at ${t}`); return; }
+    if (before) assert.ok(Math.abs(car.x-before.x-car.speed*step)<1e-6 && car.kind===before.kind,`jumps at ${t}`); else { seen[i]++; assert.ok(Math.abs(car.x)>REACH-1,`appears at ${t}`); }
+    assert.ok(car.kind>=0 && car.kind<1 && (car.speed>0)===(car.z>49)); const bus = trolleyAt(t);
+    if (bus && Math.abs(car.x)<100) assert.ok(Math.abs(bus[0]-car.x)>12,`beside the trolleybus at ${t}`);
+  });
+  assert.ok(seen.every(n=>n>12 && n<36),seen.join());
 });
 
 test('the quick ways to smooth cloth and to tie it to the body give what the plain ones give',async()=>{
