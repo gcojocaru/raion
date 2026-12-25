@@ -1,8 +1,9 @@
 // What the yard sounds like. Rain, thunder, birds, children and the street are recordings, the wind and the trolleybus are made here.
 import { ROUND } from '../tap.js';
 import { LANE } from './timetable.js';
-import { HOME } from './stair-plan.js';
+import { ENTRY, HOME } from './stair-plan.js';
 import { RADIO, earshot } from './flat-plan.js';
+import { NEXT, nextDoor, plates, telly } from './next-door.js';
 import { STAIRS, CITY, FAILING } from './power.js';
 
 const FILES = ['title','rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut','pee','splatter','tap','flush','pipes','bell','yawn','ah'];
@@ -15,6 +16,8 @@ const BIRDS = { crow:{ ends:[0.95,2,3.2],far:[18,60],high:16,loud:0.75 },sparrow
 // Sounds laid out in one file, one after the other: how many and how many seconds apart. Snow is dry leaves, slower and duller.
 const SHEETS = { 'step-leaves':[7,0.5],'step-earth':[12,0.5],'step-stone':[14,0.5],door:[2,2],cough:[3,1.6],thud:[1,0.8],key:[3,1],hinge:[3,1.5],shut:[3,1.1] };
 const STEPS = { stone:['step-stone',0.3,7000,1],earth:['step-earth',0.34,2600,0.85],leaves:['step-leaves',0.32,8000,1],snow:['step-leaves',0.4,2400,0.6],floor:['step-stone',0.17,1300,0.85] };
+// How loud the neighbours are who are heard through their doors (next-door.js).
+const NEAR = { telly:0.2,plates:0.22 };
 // Another yard's playground, behind the limestone block.
 const ELSEWHERE = [-82,2,26];
 
@@ -62,7 +65,7 @@ export const picked = ({ error,paused,readyState },sought,silent) => sought<1.4 
 
 export function createSound(doors,failing) {
   const spots = doors.map(([x,z])=>[x,1.6,z]), between = ([a,b]) => a+(b-a)*Math.random(), any = list => list[Math.floor(Math.random()*list.length)];
-  let on = true, paused = false, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road, aerial, whistle, sweep, through, direct, around, dial = null, sought = 0, silent = 0, playing = null; const tape = {}, places = {};
+  const behind = {}; let on = true, paused = false, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road, aerial, whistle, sweep, through, direct, around, dial = null, sought = 0, silent = 0, playing = null; const tape = {}, places = {};
   const ease = (param,value,slow = 0.25) => param.setTargetAtTime(value,ctx.currentTime,slow);
   const filter = (type,frequency,Q = 0.7) => new BiquadFilterNode(ctx,{ type,frequency,Q });
   const place = ([x,y,z],near) => new PannerNode(ctx,{ panningModel:'HRTF',distanceModel:'inverse',refDistance:near,positionX:x,positionY:y,positionZ:z });
@@ -112,6 +115,11 @@ export function createSound(doors,failing) {
     bus = { at:place([200,1,LANE],9),hum:new GainNode(ctx,{ gain:0 }),tyres:new GainNode(ctx,{ gain:0 }) };
     bus.tones = [[1,0.5,'sawtooth'],[2.01,0.35,'triangle'],[5.03,0.12,'triangle']].map(([k,gain,type])=>{ const o = new OscillatorNode(ctx,{ type,frequency:40 }); chain(o,new GainNode(ctx,{ gain }),motor); o.start(); return [o,k]; });
     chain(motor,bus.hum,bus.at,yard); chain(hiss(),road,bus.tyres,bus.at);
+    // Behind the doors on the stairs, made here. What comes through is dull, and the stairwell throws it back.
+    for (const [name,make] of [['telly',telly],['plates',plates]]) {
+      const { at,bright,rate } = NEXT[name], samples = make(), buffer = new AudioBuffer({ length:samples.length,sampleRate:rate }), s = new AudioBufferSourceNode(ctx,{ buffer,loop:true }); buffer.copyToChannel(samples,0);
+      chain(s,filter('lowpass',bright),behind[name] = new GainNode(ctx,{ gain:0 }),place(at,1.5),steps); s.start(0,buffer.duration*Math.random());
+    }
     for (const name of FILES) load(name);
   }
   async function load(name) {
@@ -128,9 +136,10 @@ export function createSound(doors,failing) {
     g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(loud,t+0.03); g.gain.setValueAtTime(loud,end-0.2); g.gain.linearRampToValueAtTime(0,end);
     chain(s,g,to).connect(destination); s.start(t,from); s.stop(end); s.onended = () => to.disconnect();
   }
-  function bird(name,ear) {
-    const { ends,piece,of,far,high,loud } = BIRDS[name], long = ends ? any(ends) : between(piece), a = Math.random()*2*Math.PI, d = between(far);
-    once(name,place([ear.x+d*Math.cos(a),high*between([0.7,1.4]),ear.z+d*Math.sin(a)],12),{ from:ends ? 0 : Math.random()*(of-long),long,loud,rate:between([0.94,1.06]) });
+  // One of those in the yard (`caller` in flock.js), or now and then one that nobody sees.
+  function bird(name,ear,caller) {
+    const { ends,piece,of,far,high,loud } = BIRDS[name], long = ends ? any(ends) : between(piece), a = Math.random()*2*Math.PI, d = between(far), seen = Math.random()<0.75 && caller?.(name,ear.x,ear.z);
+    once(name,place(seen || [ear.x+d*Math.cos(a),high*between([0.7,1.4]),ear.z+d*Math.sin(a)],12),{ from:ends ? 0 : Math.random()*(of-long),long,loud,rate:between([0.94,1.06]) });
   }
   function one(name,to,loud,rate = 1,destination) { const [count,apart] = SHEETS[name]; once(name,to,{ from:apart*Math.floor(Math.random()*count),long:apart-0.02,loud,destination,rate:rate*between([0.93,1.07]) }); }
   function thunder() {
@@ -211,6 +220,13 @@ export function createSound(doors,failing) {
   const yawn = awake(()=>once('yawn',filter('lowpass',7000),{ loud:0.5,destination:out }));
   // The clock, higher and lower in turn.
   const tick = awake((at,low)=>grains(0.06,[[0,0.0011,0.9],[0.004,0.004,0.35]],new BiquadFilterNode(ctx,{ type:'peaking',frequency:low ? 2100 : 2700,Q:4,gain:14 }),filter('lowpass',6000),new GainNode(ctx,{ gain:0.09 }),place(at,1)));
+  // Wings clap when a bird takes off, a flock a little apart from one another: [beats a second, how long a beat rings, how loud, how bright].
+  const WINGS = { pigeon:[8,0.011,0.5,1900],sparrow:[17,0.004,0.13,4200],crow:[4.5,0.022,0.45,900] };
+  const flutter = awake((at,kind,count)=>{
+    const [beat,ring,loud,bright] = WINGS[kind], list = [];
+    for (let n=0;n<count;n++) { const from = n ? 0.5*Math.random() : 0, rate = beat*between([0.88,1.12]); for (let i=0;i<1.1*rate;i++) list.push([from+i/rate+0.004*Math.random(),ring*between([0.7,1.3]),loud*(1-i/(1.1*rate))**1.2*between([0.6,1])]); }
+    grains(1.9,list,filter('highpass',220),filter('lowpass',bright),new GainNode(ctx,{ gain:0.5/Math.sqrt(count) }),place([at[0],at[1]+0.6,at[2]],3));
+  });
   const knock = awake(()=>{ for (const wait of [0,0.21,0.42]) once('thud',filter('lowpass',1700),{ long:0.35,loud:0.4,wait,rate:1.9,destination:steps }); });
   // A blow on a carpet, and the dust.
   const beat = awake(()=>{ once('thud',filter('lowpass',1100),{ long:0.6,loud:0.55,rate:1.15,destination:steps }); grains(0.5,[[0.02,0.012,0.6],[0.03,0.09,0.12]],filter('lowpass',3200),new GainNode(ctx,{ gain:0.22 })); });
@@ -223,6 +239,9 @@ export function createSound(doors,failing) {
     chime([[0.25,NOTES[nth],0.7],[0.4,NOTES[nth+2],1]]); once('ah',filter('lowpass',7000),{ loud:0.5,wait:0.45,rate:[1,0.95,1.04,0.97,1.06,0.93,1.02][nth%7],destination:out });
   });
   // A foot against a concrete wall. The second time somebody below answers on the heating pipe.
+  // Somebody lets himself down on the planks of a bench, and his clothes when he gets up again.
+  const rustle = awake(()=>grains(0.5,Array.from({ length:26 },(_,i)=>[0.016*i+0.01*Math.random(),0.012,0.2*Math.random()*Math.sin(Math.PI*(i+2)/29)]),filter('highpass',300),filter('lowpass',2400),new GainNode(ctx,{ gain:0.3 })));
+  const sit = awake(()=>{ once('thud',filter('lowpass',520),{ long:0.35,loud:0.3,rate:1.35,destination:steps }); rustle(); });
   const splash = awake(()=>{ once('splatter',filter('lowpass',2400),{ from:0.4,long:0.7,loud:0.9,rate:0.75,destination:steps }); once('thud',filter('lowpass',700),{ long:0.4,loud:0.5,rate:1.2,destination:steps }); });
   const kick = awake(()=>once('thud',filter('lowpass',900),{ long:0.6,loud:0.7,rate:0.95,destination:steps }));
   const pipe = awake(()=>{ kick(); for (const at of [0.9,1.12,1.34,1.75,1.97]) for (const [hz,loud,ring] of [[410,0.12,0.3],[1130,0.09,0.2],[2270,0.05,0.1]]) tone('sine',[[0,hz],[at+ring,hz]],[[0,0],[at,0],[at+0.003,loud],[at+0.3*ring,loud*0.3],[at+ring,0]],filter('lowpass',2600),steps); });
@@ -317,13 +336,13 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,beat,unroll,settle,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
-    step(delta,{ camera,title,talking,cover = 0,home = false,radio = null,air,dusk,asleep,gust,strikes,trolley,power }) {
+    step(delta,{ camera,title,talking,cover = 0,home = false,radio = null,air,dusk,asleep,gust,strikes,trolley,power,caller }) {
       if (ctx?.state!=='running') { struck = strikes; return detune(); }
       if (strikes!==struck) { struck = strikes; thunder(); }
       const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
@@ -333,6 +352,7 @@ export function createSound(doors,failing) {
       const mix = mixOf(air,dusk,gust,asleep), room = shelter(cover,talking,home);
       ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level*(title ? 0.4 : 1),0.3); ease(echo.gain,home ? 0 : 0.23*cover,0.08);
       mix.gutter *= room.gutter;
+      const near = nextDoor({ cover:title ? 0 : cover,home,asleep,power:power[ENTRY.line],talking }); ease(behind.telly.gain,NEAR.telly*near.telly,near.telly ? 0.4 : 0.05); ease(behind.plates.gain,NEAR.plates*near.plates,0.4);
       // With the power gone the radio stops, the relays drop and the hum of the city sinks.
       mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 && asleep<0.4 && !title ? 0.6 : 0; mix.title = title ? 0.45 : 0;
       spots.forEach((spot,i)=>{ const live = power[STAIRS+i]>0; if (had[i] && !live) one('thud',place([spot[0],1,spot[2]],8),0.5); had[i] = live; });
@@ -357,7 +377,7 @@ export function createSound(doors,failing) {
       move(places.gutter,spots.reduce((a,b)=>Math.hypot(a[0]-ear.x,a[2]-ear.z)<Math.hypot(b[0]-ear.x,b[2]-ear.z) ? a : b));
       const [x,speed] = trolley ?? [200,0], v = trolley ? speed/9 : 0; move(bus.at,[x,1,LANE]); ease(bus.hum.gain,0.15*Math.min(1,v*2)*(0.5+0.5*v)); ease(bus.tyres.gain,v**1.5*(0.4+0.4*air.rain));
       for (const [o,k] of bus.tones) ease(o.frequency,(34+230*v)*k,0.1); ease(road.frequency,650+1500*air.rain);
-      for (const name in BIRDS) if (Math.random()<mix[name]/600) bird(name,ear);
+      for (const name in BIRDS) if (Math.random()<mix[name]/600) bird(name,ear,caller);
     }
   };
 }

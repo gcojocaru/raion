@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { flow } from './light.js';
 import { LINES } from './power.js';
+import { squares, plainer } from './squares.js';
 
 const NOISE = `
 float hash2(vec2 p) { p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
@@ -48,9 +49,10 @@ export function surface({ map,normal,size = 2,strength = 0.8,rough = 0.9,metal =
   material.userData.extra = extra;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms,{ photoMap:{ value:colour?.map },photoMean:colour?.mean ?? { value:null },photoBump:{ value:bump?.map },wet:flow.wet,dusk:flow.dusk,asleep:flow.asleep,now:flow.now,snow:flow.snow,power:flow.power },uniforms);
-    const rest = hung ? 'varying vec3 vRest, vRestOut; ' : '';
-    shader.vertexShader = rest+'varying vec3 vSpot, vOut; varying vec2 vFace; flat varying vec4 vExtra;'+(extra ? 'attribute vec4 extra;' : '')+'\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFace = uv; vExtra = '+(extra ? 'extra' : 'vec4(0.0)')+';'+WORLD_VERTEX+(hung ? ' vRest = spot.xyz; vRestOut = normalize(out3);' : ''));
-    shader.fragmentShader = `${rest}varying vec3 vSpot, vOut; varying vec2 vFace; flat varying vec4 vExtra; ${declare} uniform sampler2D photoMap, photoBump; uniform vec3 photoMean; uniform float wet, dusk, asleep, now, snow, power[${LINES}];\n${NOISE}
+    // `extra` is the same all over a part. It is `flat`, or rounding would break the seeds of the windows, and only where it is used, because that can cost a lot on a Mac (main.js).
+    const rest = (hung ? 'varying vec3 vRest, vRestOut; ' : '')+(extra ? 'flat varying vec4 vExtra; ' : '');
+    shader.vertexShader = rest+'varying vec3 vSpot, vOut; varying vec2 vFace;'+(extra ? 'attribute vec4 extra;' : '')+'\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFace = uv;'+(extra ? ' vExtra = extra;' : '')+WORLD_VERTEX+(hung ? ' vRest = spot.xyz; vRestOut = normalize(out3);' : ''));
+    shader.fragmentShader = `${rest}varying vec3 vSpot, vOut; varying vec2 vFace; ${declare} uniform sampler2D photoMap, photoBump; uniform vec3 photoMean; uniform float wet, dusk, asleep, now, snow, power[${LINES}];\n${NOISE}
       vec2 flat2(vec3 p,vec3 n) { vec3 a = abs(n); return a.y>0.6 ? p.xz : a.x>a.z ? vec2(p.z,p.y) : p.xy; }\n`+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec3 paint = diffuseColor.rgb; float rough = roughness, shine = metalness, still = 0.0, tread = 0.0; vec3 glow = vec3(0.0); vec2 at = flat2(${hung ? 'vRest,vRestOut' : 'vSpot,vOut'});
@@ -127,15 +129,18 @@ export class Stock {
     door.position.set(x,y,z); behind.position.set(...middle); this.build(door); scene.add(door,behind); return Object.assign(door,{ behind });
   }
   build(scene) {
-    for (const [key,list] of this.batches) {
-      const [shape,material] = key.split(' '), g = this.shapes[shape](), kind = this.materials[material];
-      const mesh = new THREE.InstancedMesh(g,kind,list.length);
-      mesh.name = 'stock_'+shape+'_'+material;
-      const extra = kind.userData.extra && new Float32Array(4*list.length);
-      list.forEach(({ m,colour,extra:x },i)=>{ mesh.setMatrixAt(i,m); mesh.setColorAt(i,tint.set(colour)); if (extra && x) extra.set(x,4*i); });
-      if (extra) g.setAttribute('extra',new THREE.InstancedBufferAttribute(extra,4));
-      mesh.castShadow = !kind.userData.noShadow; mesh.receiveShadow = true;
-      mesh.computeBoundingSphere(); scene.add(mesh);
+    for (const [key,all] of this.batches) {
+      const [shape,material] = key.split(' '), whole = this.shapes[shape](), kind = this.materials[material], small = whole.userData.plain;
+      // What has a plain one for afar (doors.js) goes by squares, because each is at another distance.
+      for (const list of small ? squares(all,({ m })=>[m.elements[12],m.elements[14]]) : [all]) {
+        const extra = kind.userData.extra && new Float32Array(4*list.length), g = small && extra ? whole.clone() : whole;
+        const mesh = new THREE.InstancedMesh(g,kind,list.length);
+        mesh.name = 'stock_'+shape+'_'+material;
+        list.forEach(({ m,colour,extra:x },i)=>{ mesh.setMatrixAt(i,m); mesh.setColorAt(i,tint.set(colour)); if (extra && x) extra.set(x,4*i); });
+        if (extra) g.setAttribute('extra',new THREE.InstancedBufferAttribute(extra,4));
+        mesh.castShadow = !kind.userData.noShadow; mesh.receiveShadow = true;
+        mesh.computeBoundingSphere(); if (small) plainer(mesh); scene.add(mesh);
+      }
     }
   }
 }

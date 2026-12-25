@@ -1,10 +1,10 @@
 // The chapters in the order they are played. Each begins on its `day` at its `start`, after a card with a `view` of the neighbourhood behind it. Until its flag `done` is set it keeps its time of day and its weather,
-// and at the end come the report, headed by `end` and `sums`, and the `letter` home. One that is `soon` is only announced to players, and in one with `mud` the yard is soaked. One that begins `asleep` wakes the hero in bed with the lamps off (wake.js). `clock` is the hour on the wall when it begins. `idle` stands in the corner before the first errand, and `thinks` is what the hero thinks there, each once: on waking, when he sees the queue, once he is `in_line`, at `eight`, `inside` the shop, and at `home` with what he bought: a `carpet` on the wall, the tin on the `shelf` or anything else. `later` is what the hour and the weather become once a flag is set. Nothing in a letter is a lie, and nothing is quite true: the player was there. A line with an `if` needs that condition (talk.js).
+// and at the end come the report, headed by `end` and `sums`, and the `letter` home. One that is `soon` is only announced to players, with what `soon` says, and until there is something to play it needs no more than a `name` and a `day`. In one with `mud` the yard is soaked. One that begins `asleep` wakes the hero in bed with the lamps off (wake.js). `clock` is the hour on the wall when it begins, and `at` says it on the card. In one that `fades` the light goes over from its `hour` `to` another one within so many `minutes` of play. `idle` stands in the corner before the first errand, and `thinks` is what the hero thinks there, each once: on waking, when he sees the queue, once he is `in_line`, at `eight`, `inside` the shop, and at `home` with what he bought: a `carpet` on the wall, the tin on the `shelf` or anything else. `later` is what the hour and the weather become once a flag is set. Nothing in a letter is a lie, and nothing is quite true: the player was there. A line with an `if` needs that condition (talk.js).
 import { BEDSIDE } from './world/flat-plan.js';
 import { holds } from './talk.js';
 
 export const CHAPTERS = [
-  { done:'chapter_one',name:'Capitolul 1: Ograda',day:'Luni, 13 noiembrie',remark:'De luni tăți se lasă de ceva. Azi îi luni.',hour:'day',clock:9,weather:'overcast',start:BEDSIDE,view:{ eye:[-30,1.6,8],aim:[12,6,-20],fov:42 },
+  { done:'chapter_one',name:'Capitolul 1: Ograda',day:'Luni, 13 noiembrie',at:'patru fără un sfert',remark:'De luni tăți se lasă de ceva. Azi îi luni.',hour:'day',clock:15.75,fades:{ to:'evening',minutes:30 },weather:'overcast',start:BEDSIDE,view:{ eye:[-30,1.6,8],aim:[12,6,-20],fov:42 },
     end:'Sfîrșitul capitolului întîi',sums:'Nimeni n-a plecat. Vitalik pleacă luni.',letter:[
     { says:'Dragă mamă. Îs bine. Lucrez cu mașini.' },
     { says:'La poștă mă știu.' },
@@ -39,8 +39,11 @@ export const CHAPTERS = [
     { says:'Am zahăr. Dacă vii, îți fac ceaiu’ dulce.' },
     { says:'Mă întrebi dacă-i mai bine. A plouat, și pe urmă a ieșit soarele.' },
     { says:'Mănînc. Cartoafe. Al matale, știi tu cine.' }
-  ] }
+  ] },
+  { name:'Capitolul 3',day:'Miercuri, 29 noiembrie',soon:'Miercuri încă n-a venit. Da’ la rînd amu știi să stai.' }
 ];
+// Those with something to play. One that is only announced has no place to begin.
+export const PLAYABLE = CHAPTERS.filter(c=>c.start);
 // Which one a save is in. Those from before there were two are in the first, and so are unreadable ones.
 export const chapterAt = saved => CHAPTERS[saved] ?? CHAPTERS[0];
 // The flags, or the people, that belong to a chapter: `chapter` counts from 1, and one without it is of the first.
@@ -48,4 +51,6 @@ export const flagsOf = (chapter,flags) => flags.filter(f=>CHAPTERS[(f.chapter ??
 export const peopleOf = flagsOf;
 // Takes a save back to where a chapter begins: those before it are finished, and nothing of it or of a later one has happened.
 export const rewind = (chapter,flags,set) => CHAPTERS.forEach((c,i)=>{ if (i<CHAPTERS.indexOf(chapter)) set.add(c.done); else for (const f of flagsOf(c,flags)) set.delete(f.id); });
+// How far the light of a chapter has gone over after so many seconds of play, 0 to 1. It follows the play, so that a reload finds the same light.
+export const faded = ({ fades },seconds) => fades ? Math.min(1,seconds/(60*fades.minutes)) : 0;
 export const letterOf = ({ letter },has) => letter.filter(l=>holds(l.if,{ has })).map(l=>l.says);

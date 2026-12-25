@@ -18,13 +18,19 @@ export function loft(rings,hoop) {
   }
   const g = new THREE.BufferGeometry(); g.setIndex(index); g.setAttribute('position',new THREE.Float32BufferAttribute(at,3)); g.computeVertexNormals(); return g;
 }
-const skin = rows => () => loft(rows.map(([y,...size])=>[y,oblong(...size)]));
-const round = rows => () => loft(rows.map(([y,r])=>[y,Array.from({ length:24 },(_,i)=>[r*Math.cos(i*Math.PI/12),r*Math.sin(i*Math.PI/12)])]));
+export const skin = rows => () => loft(rows.map(([y,...size])=>[y,oblong(...size)]));
+export const round = rows => () => loft(rows.map(([y,r])=>[y,Array.from({ length:24 },(_,i)=>[r*Math.cos(i*Math.PI/12),r*Math.sin(i*Math.PI/12)])]));
 // An egg seen from above: half its width, and how far it reaches to the front and to the back of `z`.
 const egg = (w,front,back,z = 0.03) => Array.from({ length:32 },(_,i)=>{ const s = Math.sin(i*Math.PI/16); return [w*Math.cos(i*Math.PI/16),s*(s>0 ? front : back)+z]; });
 const eggs = (rows,hoop) => () => loft(rows.map(([y,...size])=>[y,egg(...size)]),hoop);
+// Several shapes of one paint as one, each moved to its place, so that they are drawn together.
+export const joined = (...parts) => () => {
+  const g = new THREE.BufferGeometry(), all = parts.map(([shape,x = 0,y = 0,z = 0])=>{ const one = shape(); return (one.index ? one.toNonIndexed() : one).translate(x,y,z); });
+  for (const name of ['position','normal']) { const lists = all.map(o=>o.attributes[name].array), list = new Float32Array(lists.reduce((n,l)=>n+l.length,0)); lists.reduce((n,l)=>(list.set(l,n),n+l.length),0); g.setAttribute(name,new THREE.BufferAttribute(list,3)); }
+  return g;
+};
 // A box with softened edges, around its middle.
-const soft = (w,h,d,r = 0.012,e = 0.006) => skin([[-h/2,w/2-e,d/2-e,r],[e-h/2,w/2,d/2,r],[h/2-e,w/2,d/2,r],[h/2,w/2-e,d/2-e,r]]);
+export const soft = (w,h,d,r = 0.012,e = 0.006) => skin([[-h/2,w/2-e,d/2-e,r],[e-h/2,w/2,d/2,r],[h/2-e,w/2,d/2,r],[h/2,w/2-e,d/2-e,r]]);
 const hose = (thick,...points) => () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),16,thick/2,8);
 
 // One section of the cast iron radiator found in every block: a front and a back column, joined at the top and at the bottom where the water runs through.

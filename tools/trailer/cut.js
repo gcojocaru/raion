@@ -11,12 +11,12 @@ export const VOICES = [
   { file:'rind-marcel-ai-da-eu-ce-nu-s-om.mp3',pieces:[[0,0.36,0],[0.57,1.9,0.08]],at:9.4,loud:1.4,seen:'sneak',who:'Marcel',tone:'outraged' },
   { file:'elevenlabs-2026-12-22t20-31-18-amalia-romanian-narrator-pvc.mp3',pieces:[[2.7,5.85,0]],at:11.1,loud:1.5,seen:'bench',who:'Tanti Liuba',tone:'warm' }
 ];
-// What is written, from one second to another. A chapter has its name and its day from ../../chapter.js, and `hour` follows the day. `named` is when the name comes, if whoever speaks is not seen at once.
+// What is written, from one second to another. A chapter has its name, its day and its hour from ../../chapter.js. `named` is when the name comes, if whoever speaks is not seen at once.
 export const TITLES = [
   { from:0,to:2.5,who:'Marcel',says:'Ăi! Încoa! Da’ eu credeam că te-ai dus în Italia, ca tăți.' },
   { from:2.62,to:4,chapter:1 },
   { from:4.1,to:6.5,who:'Iurii',named:5,says:'Dacă ai venit după zahăr:\nce zahăr?' },
-  { from:6.62,to:8,chapter:2,hour:'cinci dimineața' },
+  { from:6.62,to:8,chapter:2 },
   { from:9.4,to:10.5,who:'Marcel',says:'Ăi! Da’ eu ce, nu-s om?' },
   { from:11.05,to:12,who:'Tanti Liuba',says:'Scameica-i rece, da’-i a noastră.' }
 ];

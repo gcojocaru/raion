@@ -23,7 +23,7 @@ const plate = page.querySelector('#start h1'); $('#start').append(plate); $('#wh
 window.seek = t => {
   const now = TITLES.find(o=>t>=o.from-1e-6 && t<o.to-1e-6), age = now && t-now.from, seen = !now ? 0 : now.from ? ease(age/0.16) : 1, u = t-PLATE;
   $('#shade').style.opacity = seen; $('#card').style.opacity = now?.chapter ? seen : 0; $('#talk').style.opacity = now?.says ? seen : 0; $('#end').style.opacity = u>=-1e-6 ? 1 : 0;
-  if (now?.chapter) { const { name,day } = CHAPTERS[now.chapter-1], [number,title] = name.split(': '); $('#card span').textContent = number; $('#card b').textContent = title; $('#card i').textContent = [day,now.hour].filter(Boolean).join(', '); $('#card').style.transform = `translateY(${(1-ease(age/0.3))*26}px)`; }
+  if (now?.chapter) { const { name,day,at } = CHAPTERS[now.chapter-1], [number,title] = name.split(': '); $('#card span').textContent = number; $('#card b').textContent = title; $('#card i').textContent = [day,at].filter(Boolean).join(', '); $('#card').style.transform = `translateY(${(1-ease(age/0.3))*26}px)`; }
   if (now?.says) { $('#talk h2').textContent = now.who; $('#talk p').textContent = now.says; $('#talk h2').style.opacity = now.named ? ease((t-now.named+1/30)/0.1) : 1; }
   // The plate is nailed to the wall: it lands, and settles.
   const hit = Math.min(1,(u+1/30)/0.13), shake = u>0.1 ? 0.9*Math.exp(-9*(u-0.1))*Math.sin(34*(u-0.1)) : 0; plate.style.transform = `rotate(${-0.7+shake}deg) scale(${1.35-0.35*hit*hit})`; plate.style.opacity = Math.min(1,hit*1.6);

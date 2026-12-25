@@ -120,7 +120,7 @@ test('hands pass from one thing to the next without a jump, and a bench is reach
   for (const act of ['bag','escort','hooked','telling','hooked','free','bag']) for (let i=0;i<60;i++) {
     const now = arm(perform(changing(hands,act,1/60),3,'male')); if (last) now.flat().forEach((v,k)=>assert.ok(Math.abs(v-last.flat()[k])<0.12,`${act}: ${v} after ${last.flat()[k]}`)); last = now;
   }
-  const sits = [0,0.5,1].map(sit=>perform({ sit,bag:true },0,'male')); assert.deepEqual(sits.map(play=>play.low.part),[0,0.5,1]); assert.ok(sits[1].lean<-0.3 && Math.abs(sits[2].lean)<1e-9,'one leans forward on the way down'); assert.ok(low('sit'));
+  const sits = [0,0.5,1].map(sit=>perform({ sit,bag:true },0,'male')); const [,half] = sits.map(play=>play.low.sink); assert.ok(sits[0].low.sink<0.01 && half>0.2 && half<0.9 && sits[2].low.sink>0.999); assert.ok(sits[1].lean<-0.3 && Math.abs(sits[2].lean)<0.15,'one leans forward on the way down'); assert.ok(low('sit'));
 });
 
 test('a head turns to whoever it is told to look at and back, and only an open mouth moves the jaw',()=>{

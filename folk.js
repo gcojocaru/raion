@@ -85,12 +85,12 @@ export function createFolk(scene,solids,story,yard) {
     stroll(at,delta,stops,{ pace:paceOf(one),walker,talking:talking && !low(person.act),solids:person.walk && solids.filter(s=>s!==solid),yard }); stand(one);
   }
   // Where they look, [yaw, pitch], as far as a neck goes: at the hero, the more often the closer, at whoever is in a talk (`speaker`) or talks with their hands beside
-  // them, or at the nearest neighbour in sight. Now and then at nobody, by a clock of their own.
+  // them, at whom they chat with (`heeds`, chatter.js), or at the nearest neighbour in sight. Now and then at nobody, by a clock of their own.
   const eyes = new Vector3(), theirs = new Vector3();
   function regard(one,hero,speaker) {
     const { root,anchors } = one.character, mind = Math.sin(0.9*one.age)+Math.sin(0.37*one.age), far = c => Math.hypot(c.root.position.x-root.position.x,c.root.position.z-root.position.z);
     const beside = [...all.values()].filter(o=>o!==one && o.here && far(o.character)<3).sort((a,b)=>far(a.character)-far(b.character)), company = mind>-0.6 ? [...beside.filter(o=>o.person.act==='talk'),...beside] : [];
-    const wanted = [(speaker===one || one.stares) && hero,mind>-1 && beside.includes(speaker) && speaker.character,hero && mind>0.45*far(hero)-2.9 && hero,...company.map(o=>o.character)];
+    const wanted = [(speaker===one || one.stares) && hero,!speaker && one.heeds?.character,mind>-1 && beside.includes(speaker) && speaker.character,hero && mind>0.45*far(hero)-2.9 && hero,...company.map(o=>o.character)];
     anchors.head.getWorldPosition(eyes);
     for (const c of wanted) if (c) {
       c.anchors.head.getWorldPosition(theirs); const dx = eyes.x-theirs.x, dz = eyes.z-theirs.z, yaw = Math.atan2(dx,dz)-root.rotation.y, turn = Math.atan2(Math.sin(yaw),Math.cos(yaw));

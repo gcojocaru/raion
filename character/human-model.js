@@ -20,6 +20,10 @@ import { ANKLE, pivotHeight } from './runner-stride.js';
 import { blobTex, sharedTex } from './canvas-texture.js';
 import { isLong } from './character.js';
 
+// The joints of a flat hand, thumb first: how far each bends, and the thumb also to the side.
+export const FLAT = [[[-1,-0.32],[0.3,0.17],[0.18,0.1]],[[-0.31],[-0.19],[-0.13]],[[-0.37],[-0.1],[-0.07]],[[-0.36],[-0.08],[-0.05]],[[-0.43],[-0.14],[-0.1]]];
+// Palms that meet on slim shoulders would hang apart on broad ones. For each metre that a shoulder is further out than `SLIM`: the arm, its yaw and spread, the elbow, and three turns of the hand.
+const SLIM = 0.167, REACH = [-3.3,3,-4,-1.9,-1.2,1,2.9];
 const SHANK = 0.445;
 let pack;
 
@@ -285,6 +289,14 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
       // The toes stay on the ground while the heel rises.
       curl:Math.min(0.95,Math.max(0,-pitch))*(1-THREE.MathUtils.smoothstep(clear,0,0.09)) };
   }
+  // A leg that is laid over the other goes where the recording has its ankle, and its knee is as near to the recorded one as its bones allow.
+  const pelvic = new THREE.Vector3(), way = new THREE.Vector3(), plane = new THREE.Vector3(), lying = new THREE.Quaternion();
+  const from = (sway,hipY,hipZ,[across,up,ahead]) => pelvic.set(sway+across,hipY+up,hipZ-ahead);
+  function layOver({ part,knee:k,ankle:a },sway,hipY,hipZ,across) {
+    ankle.lerp(from(sway,hipY,hipZ,a),part); knee.lerp(from(sway,hipY,hipZ,k),part);
+    way.subVectors(ankle,hip); const long = Math.min(way.length(),2*SHANK-0.001); way.normalize(); knee.sub(hip); knee.addScaledVector(way,-knee.dot(way)).setLength(Math.sqrt(SHANK**2-long**2/4)).add(hip).addScaledVector(way,long/2); ankle.copy(hip).addScaledVector(way,long);
+    across.lerp(plane.subVectors(ankle,knee).cross(way.subVectors(knee,hip)).normalize(),part).normalize();
+  }
   function poseLimb({ side,chain,digits,leg,flat,toes,ball,shoe,shade },step,{ blend,sprint,sway,run,slack,pelvis,wide }) {
     const { y,z,hipY,hipZ,kneeY,kneeZ,pitch,swing,lift,curl = 0,open = 0 } = bare ? barefoot(step,ball) : step, x = side*hipX;
     // Walkers put their feet nearly in line.
@@ -296,32 +308,36 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     let yaw = -side*(0.065+open);
     // Whoever waits has each foot somewhere else.
     if (step.foot) { const { foot } = step, { part } = foot; ankle.x += (foot.x-ankle.x)*part; knee.x += (foot.knee-knee.x)*part; hip.x += (sway+side*hipX*Math.cos(pelvis)-hip.x)*part; yaw += (foot.yaw-yaw)*part; }
+    const { over } = step; if (over) layOver(over,sway,hipY,hipZ,across);
     aim(leg[0],hip,knee,across); aim(leg[1],knee,ankle,across);
     if (shade) {
       shade.position.set(ankle.x*size,0.012,(ankle.z-0.055)*size);
-      shade.material.opacity = (bare ? 0.8 : 1)*(1-THREE.MathUtils.smoothstep(y-ANKLE,0,0.16));
+      shade.material.opacity = (bare ? 0.8 : 1)*(1-THREE.MathUtils.smoothstep(ankle.y-ANKLE,0,0.16));
       shade.visible = shade.material.opacity>0;
     }
-    shoe.position.copy(ankle); shoe.rotation.set(pitch,yaw,0,'YXZ');
+    shoe.position.copy(ankle); shoe.rotation.set(pitch,yaw,0,'YXZ'); if (over) shoe.quaternion.slerp(lying.setFromEuler(turn.set(...over.turn,'YXZ')),over.part);
     leg[2].position.copy(ankle); leg[2].quaternion.copy(shoe.quaternion).multiply(flat);
     toes.position.copy(ball).applyQuaternion(shoe.quaternion).add(ankle);
-    toes.quaternion.setFromEuler(turn.set(pitch+curl,yaw,0,'YXZ')).multiply(flat);
+    if (over) toes.quaternion.copy(shoe.quaternion).multiply(flat); else toes.quaternion.setFromEuler(turn.set(pitch+curl,yaw,0,'YXZ')).multiply(flat);
     // A walker's fingers hang half curled.
-    const own = blend*(0.73+0.18*sprint-0.045*swing+0.7*(1-run)), part = step.part ?? 0, mix = (a,b) => part ? a+(b-a)*part : a, grip = mix(own,step.grip);
+    const own = blend*(0.73+0.18*sprint-0.045*swing+0.7*(1-run)), part = step.part ?? 0, mix = (a,b) => part ? a+(b-a)*part : a, grip = mix(own,step.grip), level = part*(step.flat ?? 0);
+    if (level && broad) { const by = REACH.map(v=>v*broad*level); step.arm += by[0]; step.armYaw += side*by[1]; step.armSpread += side*by[2]; step.elbow += by[3]; step.hand = [step.hand[0]+by[4],step.hand[1]+side*by[5],step.hand[2]+side*by[6]]; }
     chain.hand.rotation.set(...[0.065*blend*swing,side*(0.19+0.21*blend),-side*(0.055+0.074*own)].map((v,i)=>mix(v,step.hand?.[i])));
     for (const [i,bone] of digits.entries()) {
       const f = Math.floor(i/3), k = i%3;
       bone.rotation.z = -side*(f ? [0.2+0.05*f+0.95*grip,0.46+1.04*grip,0.3+0.5*grip][k] : [0.02-0.22*grip,0.16+0.04*grip,0.24+0.21*grip][k]);
       // Lay the thumb along the closed fingers.
       if (!f) bone.rotation.x = -[0.52+0.48*grip,0.26+0.29*grip,0.12+0.33*grip][k];
+      // A flat hand: the fingers straight and the thumb beside them.
+      if (level) { const [z,x = 0] = FLAT[f][k]; bone.rotation.z += (-side*z-bone.rotation.z)*level; if (!f) bone.rotation.x += (x-bone.rotation.x)*level; }
     }
     rig.swingArm(chain,{ morphTargetInfluences:[] },step,grip,blend);
   }
 
-  let definition;
+  let definition, broad = 0;
   function setShape(fit) {
     const to = shapeJoints(J,fit);
-    hipX = to['r-upper-leg'][0];
+    hipX = to['r-upper-leg'][0]; broad = Math.max(0,to['r-shoulder'][0]-SLIM);
     rig.refit({ shoulderX:to['r-shoulder'][0],spread:0.02+0.12*Math.max(0,fit.hips+0.3*fit.arms),thighs:fit.thighs });
     // Limbs move sideways as a whole, so their bind poses only need the same shift.
     for (const [i,name] of pack.bones.entries()) {
@@ -339,7 +355,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   const gazing = new THREE.Euler(), glance = new THREE.Quaternion(), level = new THREE.Quaternion(), share = new THREE.Quaternion();
   const tread = createTread();
   function pose(phase,speed,worn,seconds = 0,moisture,smile = 0,focus,act,heed,jaw,heading = 0,quick,sneak) {
-    const feet = act ? tread(seconds,heading,homes(seconds)) : undefined;
+    const feet = act ? tread(seconds,heading,homes(act.since ?? seconds)) : undefined;
     const { gait,lift,turn,look,...move } = carriage({ phase,speed,worn,seconds,moisture,smile,focus,act,heed,sex,skirt:long,age:elderly(L.face.age),quick,sneak,feet },root.scale.y*size,hipX/0.09);
     sweat.value = move.sweat;
     rig.posture(gait,head,move.lean,turn,move.roll,lift);
@@ -347,7 +363,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     glance.setFromEuler(gazing.set(look[1],look[0],0,'YXZ'));
     rig.neck.quaternion.multiply(share.copy(level).slerp(glance,0.4)); head.quaternion.multiply(share.copy(level).slerp(glance,0.6));
     expression(move.blink,move.effort,move.gaze,smile,move.tension,jaw);
-    for (const { morphTargetInfluences:sat } of skirts) sat[0] = gait.left.open===undefined ? 0 : 1;
+    for (const { morphTargetInfluences:sat } of skirts) sat[0] = gait.sat ?? (gait.left.open===undefined ? 0 : 1);
     if (tail) tail.rotation.x = -0.1-move.tail;
     if (loose) loose.morphTargetInfluences.splice(0,2,...move.loose);
     poseLimb(limbs[0],gait.left,gait); poseLimb(limbs[1],gait.right,gait);
