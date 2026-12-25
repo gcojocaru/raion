@@ -11,7 +11,7 @@ import { createLight, flow } from './world/light.js';
 import { HOURS, hourOf } from './world/hours.js';
 import { WEATHERS } from './world/weather.js';
 import { photosReady } from './world/stock.js';
-import { powerAt, STAIRS, STREET, FAILING } from './world/power.js';
+import { powerAt, STAIRS, STREET, SHOP, FAILING } from './world/power.js';
 import { createBreath } from './world/breath.js';
 import { createSound, footing, STATIONS } from './world/sound.js';
 import { flowUniforms } from './world/world-kit.js';
@@ -548,7 +548,7 @@ function lightLamps(delta,stairs,spot) {
   const out = flow.power.value[STREET]<=0; if (out!==dark) { dark = out; if (evening) { sound.crowd(!out); if (out) find(BLACKOUT); else say(BLACKOUT.back); } }
   const near = district.lamps.map(p=>({ p,d:Math.hypot(p[0]-spot.x,p[2]-spot.z) })).sort((x,y)=>x.d-y.d), weigh = rankFade(near.map(n=>n.d),bulbs.length);
   bulbs.forEach((bulb,i)=>{ bulb.position.set(...near[i].p); bulb.intensity = (stairs.home ? 0 : 34)*flow.dusk.value*weigh[i]*lit(near[i].p[3])*(near[i].p[1]<4 ? 0.35 : 1); });
-  if (stairs.shop) [[[BULB[0],BULB[1]-0.45,BULB[2]],14,'#ffc486'],...DAYLIGHT.map(at=>[at,5,'#b4cadb'])].forEach(([at,much,tone],i)=>{ bulbs[i].position.set(...at); bulbs[i].intensity = much; bulbs[i].color.set(tone); }); else for (const bulb of bulbs) bulb.color.set('#ffb468');
+  if (stairs.shop) [[[BULB[0],BULB[1]-0.45,BULB[2]],14,'#ffc486'],...DAYLIGHT.map(at=>[at,5,'#b4cadb'])].forEach(([at,much,tone],i)=>{ bulbs[i].position.set(...at); bulbs[i].intensity = much*(i ? 1-flow.dusk.value : lit(SHOP)); bulbs[i].color.set(tone); }); else for (const bulb of bulbs) bulb.color.set('#ffb468');
   district.lamp.intensity = 4.2*lit(ENTRY.line);
   portrait.position.set(walker.x-1.5,stairs.height+2.1,walker.z+1.9); portrait.intensity = mode==='build' || mode==='start' ? 0 : (stairs.home ? 10 : 4.2)*flow.dusk.value*(1-k);
   // While walking, the light of a lamp somewhere to the left draws an edge around the hero.
@@ -620,8 +620,8 @@ function frame(delta) {
   if (mode==='walk' && !talk.person && !shopping.way.on && !crossing && dozing===null) lookAround(unpacking.on ? null : busy ? busy.riding && 'ride' : stairs.shop ? 'shop' : stairs.height>0 ? stairs.home && flat ? 'flat' : 'stairs' : !race.on && !line.staged && 'yard');
   hero.root.position.set(walker.x,Math.max(stairs.height,sill(walker.x,walker.z)),walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   // His face goes with what he says, and beside tanti Liuba he looks at her.
-  const says = sound.speaking==='me', face = says || shopping.way.on ? express(mine,delta,says ? { tone:answered,lips:sound.mouth(true) } : shopping.way.ending && { tone:'warm' }) : { smile:0,focus:undefined,jaw:0 };
-  if (!queue.sneak(delta)) hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:busy?.act ?? shopping.does(delta) ?? null,heed:shopping.way.heed ?? [0,0,0],sneak:0,...face });
+  const says = sound.speaking==='me', mien = says || shopping.way.on ? express(mine,delta,says ? { tone:answered,lips:sound.mouth(true) } : shopping.way.ending && { tone:'warm' }) : { smile:0,focus:undefined,jaw:0 };
+  if (!queue.sneak(delta)) hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:busy?.act ?? shopping.does(delta) ?? null,heed:shopping.way.heed ?? [0,0,0],sneak:0,...mien });
   sprint.step(delta); line.rest(!!chapter.mud && !race.on && (!story.has('inside') || story.has('served') && !stairs.shop && !story.has('sugar')),story.has('served') ? { x:34.55,z:18.95 } : undefined); queue.after();
   follow(delta); pillowcase(story.has('pillowcase_told'),walker);
   // Two steps in every stride.

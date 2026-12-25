@@ -11,6 +11,8 @@ export const leftAt = place => GOODS.filter(g=>place<=g.until);
 // The flags eight o’clock may set, and those it does set for a place. `tin` is for whoever is first, `tin_lost` for everybody else.
 export const STOCK = [...GOODS.map(g=>g.left),'tin','tin_lost'], stockFor = place => [...leftAt(place).map(g=>g.left),place<2 ? 'tin' : 'tin_lost'];
 export const bought = has => GOODS.filter(g=>has(g.id));
+// What Iurii still sells of that. Once the chapter is over it is only what is for the flat: the sugar was paid from a handkerchief that is gone, and nobody buys the tin only to sell it back.
+export const onSale = (g,has) => has(g.left) && !has(g.id) && (!!g.home || !has('chapter_two'));
 // What has a place in flat 79: all that is `home`, and the tin while it is nobody else’s. `put` is the flag of having put it there. Whoever finished the chapter before one had to do that finds everything in its place.
 const housed = has => bought(has).filter(g=>g.home || g.id==='tin_taken' && !['tin_tamara','tin_sold','tin_liuba'].some(has));
 export const toPlace = has => has('sugar_got') && !has('chapter_two') ? housed(has).filter(g=>!has(g.put)) : [];

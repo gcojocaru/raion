@@ -1,12 +1,13 @@
 // The store behind the counter, as far as one sees into it through its open door. Nobody but Iurii goes in, so it has no floor plan of its own: only what is seen from the hall (shop-plan.js has the place).
 // Its one bulb is not a light of the scene, or it would shine through the wall: the paint in here glows by how near the bulb is.
 import { crate } from './props.js';
+import { SHOP } from './power.js';
 import { seeded } from './geom.js';
 import { paper, carton, can } from './shop-clutter.js';
 import { ROOM, STORE, BACKDOOR } from './shop-plan.js';
 
 const { left:L,right:R,far:F,near:N,bulb } = STORE, Y = ROOM.height, H = 2.7;
-export const BULBLIGHT = `{ vec3 way = vec3(${bulb.map(v=>v.toFixed(2)).join()})-vSpot; float off = length(way); glow += paint*vec3(1.0,0.7,0.4)*0.95*(0.18+0.82*max(0.0,dot(normalize(vOut),way/off)))/(0.45+off*off*0.55); }`;
+export const BULBLIGHT = `{ vec3 way = vec3(${bulb.map(v=>v.toFixed(2)).join()})-vSpot; float off = length(way); glow += paint*vec3(1.0,0.7,0.4)*0.95*max(0.0,power[${SHOP}])*(0.18+0.82*max(0.0,dot(normalize(vOut),way/off)))/(0.45+off*off*0.55); }`;
 
 export function store(to) {
   const { stock } = to, pick = seeded(33), midX = (L+R)/2, midZ = (F+N)/2, shelf = R-0.24; stock.at(0,0,0,Y);

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { placed, inShop, shopSolids, ARRIVE, ROOM, COUNTER, SOAKED } from '../world/shop-plan.js';
 import { pushOut } from '../world/solid.js';
 import { stairAt } from '../world/stair-plan.js';
@@ -7,10 +9,14 @@ import places from '../world/places.js';
 import { holds } from '../talk.js';
 import { LINE, KEEPER, PLACES, STRANGERS, standing, spotOf } from '../world/queue-plan.js';
 
+const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
+const { Scene } = await import('three'), { createShopping } = await import('../shopping.js');
+
 const cast = places.people.filter(p=>p.chapter===2);
 // Everybody who is there, once these flags are set, one after another.
 const stage = flags => { const has = new Set(['sugar_wanted','in_line','ira_behind','eight','tin','inside',...flags]); return cast.map(p=>[p,placed(p,has)]).filter(([p,one])=>one!==p).map(([,one])=>one); };
-const STEPS = [[],['written'],['served'],['sugar'],['potatoes'],['home']];
+const STEPS = [[],['written'],['served'],['sugar'],['potatoes'],['home'],['sugar_got','chapter_two']];
 
 test('in every part of the chapter each one has a place of their own, on free ground',()=>{
   const flags = [];
@@ -44,4 +50,13 @@ test('from the door one gets to everybody in the hall, and never behind the coun
   while (todo.length) { const [i,j] = todo.pop(); for (const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]) if (!been.has([a,b].join()) && free(a,b)) { been.add([a,b].join()); todo.push([a,b]); } }
   const reached = [...been].map(at=>at.split(',').map(v=>v*step)); assert.ok(reached.length>1000); assert.ok(reached.every(([x])=>x<COUNTER.x),'behind the counter');
   for (const one of stage([]).filter(p=>inShop(p) && p.name!=='Iurii')) assert.ok(reached.some(([x,z])=>Math.hypot(x-one.x,z-one.z)<0.6),one.name);
+});
+test('the door opens for whoever comes to be served, and for good once the chapter is over',()=>{
+  const at = (x,z,...flags) => createShopping({ scene:new Scene(),folk:{ all:new Map() },walker:{ x,z,height:0 },story:{ has:id=>flags.includes(id) },turns:new Set(),gathering:false }).door.find(), served = ['tin','inside','served','sugar_got'];
+  assert.equal(at(38.3,20.1),false); assert.equal(at(38.3,20.1,'tin_lost').does,'intră în magazin'); assert.equal(at(38.3,20.1,...served),false);
+  assert.equal(at(38.3,20.1,...served,'chapter_two').does,'intră în magazin'); assert.equal(at(35,20.1,...served,'chapter_two'),false); assert.equal(at(ARRIVE.door.x,ARRIVE.door.z,...served,'chapter_two').does,'ieși din magazin');
+});
+test('Iurii is behind the counter when one comes back after the chapter, where one can talk to him',()=>{
+  const all = stage(['written','served','sugar','potatoes','home','sugar_got','chapter_two']), iurii = all.find(p=>p.name==='Iurii'); assert.ok(inShop(iurii) && iurii.x>COUNTER.x);
+  const [x,z] = pushOut(shopSolids,COUNTER.x-COUNTER.w/2-0.05,iurii.z,0.2); assert.ok(Math.hypot(x-iurii.x,z-iurii.z)<2);
 });
