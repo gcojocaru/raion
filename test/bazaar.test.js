@@ -6,6 +6,8 @@ import { ARRIVE, BOUNDS, CUSTOMERS, FENCE, PAVEMENT, SELLERS, STALLS, STREET, TH
 import { pushOut } from '../world/solid.js';
 import { STROLL, stroll } from '../walk.js';
 import { lineAt, offered, opening } from '../talk.js';
+import { STALL_WARES } from '../world/stall-goods.js';
+import { createFitting } from '../fitting.js';
 import { TALKS } from '../world/bazaar-talk.js';
 import { textsOf } from '../tools/sound-sheet.js';
 
@@ -19,6 +21,21 @@ const free = ({ x,z }) => { const [px,pz] = pushOut(solids,x,z,0.26); return Mat
 test('the page of the bazaar loads the same three.js as the game',()=>assert.deepEqual(mapOf('bazaar.html'),mapOf('index.html')));
 
 test('everything a stall sells can be drawn',()=>{ for (const { goods,kind } of STALLS) if (kind==='kiosk') assert.ok(SHELVES[goods],goods); else assert.equal(typeof GOODS[goods],'function',goods); });
+
+test('each kind of jeans lies on the counter once, beside the others, in the order of the list',()=>{
+  const { w } = STALLS.find(s=>s.goods==='jeans'), kit = new Proxy({},{ get:()=>()=>{} }), wares = GOODS.jeans(kit,{ w,d:0.9,y:0.846,back:-1.58 },()=>0.5);
+  assert.deepEqual(wares.map(s=>s.id),STALL_WARES.map(s=>s.id)); wares.reduce((a,b)=>{ assert.ok(b.x-b.w/2>=a.x+a.w/2,b.id); return b; }); for (const s of wares) assert.ok(Math.abs(s.x)+s.w/2<=w/2,s.id);
+});
+
+test('from the jeans one gets behind the sheet and out again in the new pair, also when something ends it',()=>{
+  const { x,z,turn } = THINGS.find(t=>t.kind==='fitting'), stall = STALLS.find(s=>s.goods==='jeans'), drawn = [], piece = ['bottom','jeans','#22314f'], old = ['bottom','track pants','#1c2b45'];
+  const set = () => { const worn = [], walker = { ...at(stall,-1,1.2),height:0,heading:0,speed:0 }, game = { walker,solids,edges:BOUNDS,mode:'walk',calm:{ matches:false },sound:{ rustle() {} },held:new Set(),place:{ fitting:{ x,z,turn,draw:shut=>drawn.push(shut) } },face() {},cheer() {},wear:what=>worn.push(what),wearing:what=>(worn.at(-1) ?? old)===what }; return { worn,walker,fitting:createFitting(game,()=>[old,piece]) }; };
+  const { worn,walker,fitting } = set(), outside = () => Math.hypot(walker.x-x,walker.z-z); assert.ok(fitting.start(piece)); assert.ok(!fitting.start(piece)); let seconds = 0,near = 9; for (;fitting.on && seconds<30;seconds+=0.02) { fitting.step(0.02); near = Math.min(near,outside()); if (worn.length && worn.length<2 && drawn.at(-1)<1) assert.ok(near<0.1); }
+  assert.ok(seconds<16,String(seconds)); assert.ok(near<0.1); assert.deepEqual(worn,[piece]); assert.equal(Math.max(...drawn),1); assert.equal(drawn.at(-1),0); assert.ok(free(walker)); assert.ok(Math.abs(walker.z-z-1.05)<0.25);
+  // There he can change back into what he had.
+  assert.ok(fitting.offer.find()); fitting.offer.act(); fitting.step(0.02); fitting.stop(); assert.deepEqual(worn,[piece]); assert.ok(!fitting.on);
+  const other = set(); other.fitting.start(piece); while (drawn.at(-1)!==1) other.fitting.step(0.02); other.fitting.stop(); assert.deepEqual(other.worn,[piece]); assert.equal(drawn.at(-1),0); assert.ok(free(other.walker));
+});
 
 test('no stall stands in another',()=>{
   for (const side of [-1,1]) STALLS.filter(s=>s.side===side).reduce((a,b)=>{ assert.ok(b.x-b.w/2>a.x+a.w/2,`${a.goods} and ${b.goods}`); return b; });

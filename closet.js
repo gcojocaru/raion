@@ -1,12 +1,14 @@
 // The hero's own clothes. They begin the story in a tee, track pants and old sneakers, and all the rest somebody has to give them.
 import { readCharacter } from './character/character.js';
 import { SLOTS } from './character/character-editor.js';
+import { STALL_WARES } from './world/stall-goods.js';
+import { boughtAs } from './world/kiosk-goods.js';
 
 // What one starts in, and the colours there are to choose from.
 export const BASIC = { jacket:'none',jacketColour:'#42648c',top:'tee',shirt:'#8b8a84',bottom:'track pants',trousers:'#1c2b45',footwear:'sneakers',shoes:'#cfc9ba',hat:'none',hatColour:'#33343c' };
 const COLOURS = { top:['#8b8a84','#4e5a66','#7a3b30','#46503a'],bottom:['#1c2b45','#22252a','#5a1f26','#2f4236'],footwear:['#cfc9ba','#3d4148','#6b5f4c','#5a2230'] };
-// What comes with a flag of world/places.js: the slot, the piece and its colour.
-export const GIFTS = { clothes:[['jacket','denim','#5b7391'],['top','cable sweater','#a89a7c']] };
+// What comes with a flag of world/places.js, or was bought at a stall: the slot, the piece and its colour.
+export const GIFTS = { clothes:[['jacket','denim','#5b7391'],['top','cable sweater','#a89a7c']],...Object.fromEntries(STALL_WARES.map(w=>[boughtAs(w)[0],[w.wears]])) };
 // Additional choices in the wardrobe after the story begins, independent of gifts.
 export const WARDROBE = [['jacket','anorak','#657987'],['jacket','cardigan','#69634b']];
 
@@ -33,5 +35,10 @@ export function owned(own,set) {
   }).filter(([key,all])=>all.some(([piece])=>piece!=='none'));
 }
 export const choosy = slots => slots.some(([,all])=>all.length>1);
+// One piece, as [slot, piece, colour]: whether somebody wears it, and what putting it on changes of the look.
+const dyeOf = slot => SLOTS.find(s=>s[1]===slot)[3];
+export const isOn = (look,[key,piece,colour]) => look[key]===piece && look[dyeOf(key)]===colour, putOn = ([key,piece,colour]) => ({ [key]:piece,[dyeOf(key)]:colour });
 // Whether somebody wears anything that came with a flag.
-export const wears = (look,id) => GIFTS[id].some(([key,piece,colour])=>look[key]===piece && look[SLOTS.find(s=>s[1]===key)[3]]===colour);
+export const wears = (look,id) => GIFTS[id].some(piece=>isOn(look,piece));
+// The look without what is not there any more, because the chapter in which one got it began again: in its place comes what the story began in.
+export const undone = (look,own,set) => Object.keys(GIFTS).filter(id=>!set.has(id)).flatMap(id=>GIFTS[id]).reduce((now,piece)=>isOn(now,piece) && !isOn(own,piece) ? { ...now,...putOn([piece[0],own[piece[0]],own[dyeOf(piece[0])]]) } : now,look);

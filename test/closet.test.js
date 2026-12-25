@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
-import { readCharacter, JACKETS, TOPS } from '../character/character.js';
+import { readCharacter, BOTTOMS, JACKETS, TOPS } from '../character/character.js';
 import { FIRST } from '../people.js';
-import { BASIC, GIFTS, asMan, comeBack, clothesOf, basics, owned, choosy, wears } from '../closet.js';
+import { BASIC, GIFTS, asMan, comeBack, clothesOf, basics, owned, choosy, wears, isOn, putOn, undone } from '../closet.js';
+import { withKiosks } from '../world/kiosk-goods.js';
+import { STALL_WARES } from '../world/stall-goods.js';
 import { opening, offered, lineAt } from '../talk.js';
 import { closetAt, WARDROBE, place, THINGS, flatSolids } from '../world/flat-plan.js';
 import { pushOut } from '../world/solid.js';
@@ -41,8 +43,16 @@ test('the wardrobe adds two pieces without replacing owned clothes or gifts',()=
     assert.equal(Object.fromEntries(owned({ ...BASIC,jacket:piece,jacketColour:colour },new Set())).jacket.filter(([p,c])=>p===piece && c===colour).length,1);
   }
 
-   for (const [id,list] of Object.entries(GIFTS)) { assert.ok(places.flags.some(f=>f.id===id)); for (const [key,piece] of list) assert.ok({ jacket:JACKETS,top:TOPS }[key].includes(piece)); }
+   for (const [id,list] of Object.entries(GIFTS)) { assert.ok(withKiosks(places.flags).some(f=>f.id===id),id); for (const [key,piece] of list) assert.ok({ jacket:JACKETS,top:TOPS,bottom:BOTTOMS }[key].includes(piece)); }
   const [[,jacket,colour]] = GIFTS.clothes; assert.deepEqual([wears(BASIC,'clothes'),wears({ ...BASIC,jacket,jacketColour:colour },'clothes'),wears({ ...BASIC,jacket },'clothes')],[false,true,false]);
+});
+
+test('jeans from the bazaar hang in the wardrobe, and are gone when the chapter starts again',()=>{
+  const [ware] = STALL_WARES, id = 'stall_'+ware.id, look = readCharacter({ ...FIRST,...putOn(ware.wears) }), bottoms = (...set) => Object.fromEntries(owned(BASIC,new Set(set))).bottom ?? [];
+  assert.ok(isOn(look,ware.wears)); assert.ok(!isOn(FIRST,ware.wears)); assert.ok(bottoms(id).some(([piece,colour])=>piece===ware.wears[1] && colour===ware.wears[2])); assert.ok(!bottoms().some(([,colour])=>colour===ware.wears[2]));
+  assert.equal(undone(look,BASIC,new Set([id])),look); assert.deepEqual(clothesOf(undone(look,BASIC,new Set())),BASIC); const other = { ...look,trousers:'#123456' }; assert.equal(undone(other,BASIC,new Set()),other);
+  // Whoever began the story in the very same pair keeps it.
+  const same = clothesOf(look); assert.equal(undone(look,same,new Set()),look);
 });
 
 test('tanti Liuba gives the clothes after the good news, whatever one answers, and looks at them later',()=>{
