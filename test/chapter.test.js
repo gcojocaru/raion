@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
-import { CHAPTERS, PLAYABLE, chapterAt, flagsOf, letterOf, rewind } from '../chapter.js';
+import { CHAPTERS, PLAYABLE, chapterAt, faded, flagsOf, letterOf, rewind } from '../chapter.js';
 import { WEATHERS } from '../world/weather.js';
 import { fresh, turnPage } from '../report.js';
 import { waking, YAWN, UP } from '../wake.js';
@@ -55,4 +55,11 @@ test('whoever wakes up opens their eyes, shuts them for the yawn, and only then 
 
 test('the calendar in the hall can read the day of every chapter, and the clock its hour',()=>{
   for (const c of CHAPTERS) assert.match(c.day,/^[^ ,]+, \d+ [^ ]+$/); for (const c of PLAYABLE) assert.ok(c.clock>=0 && c.clock<24);
+});
+
+test('it gets dark while the first chapter is played, after three and before four as its people say, and the power holds until it is over',()=>{
+  const [one,two] = CHAPTERS; assert.ok(one.clock>15 && one.clock<16); assert.equal(one.fades.to,'evening');
+  assert.equal(faded(one,0),0); assert.equal(faded(one,30*one.fades.minutes),0.5); assert.equal(faded(one,1e5),1); assert.equal(faded(two,1e5),0);
+  // Only its `hour` being the evening lets the power go (lightLamps in main.js).
+  assert.notEqual(one.hour,'evening');
 });

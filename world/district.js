@@ -33,12 +33,12 @@ export const YARD_SIDE = 2;
 const NOTICES = [[1.05,1.72,'SCHIMB','pianină „Octombrie Roșu”','pe sobă. Urgent.'],[1.55,1.6,'DUC COLETE','la Moscova. Plec LUNI.','Vitalik, la garaje'],[1.12,1.36,'CUMPĂR PĂR','de la 30 cm.','Plătesc pe loc.']];
 
 export function buildDistrict(scene) {
-  const stock = new Stock(makeMaterials(),DOORWAY), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene };
+  const stock = new Stock(makeMaterials(),DOORWAY), solids = [], doors = [], lamps = [], roofs = [], kit = { stock,solids,doors,lamps,roofs,scene };
   block(kit,{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
   block(kit,{ x:-58,z:12,turn:Math.PI/2,sections:4,floors:5,tone:'#cbb98f',seed:31,line:STAIRS+4,brick:true });
   block(kit,{ x:70,z:4,turn:-Math.PI/2,sections:4,floors:9,tone:'#a9a396',seed:203,line:STAIRS+8 });
   const { lamp,door } = stairwell(kit);
-  shop(kit); garages(stock.at(-31,40.6,Math.PI),8,8); solids.push({ x:-31,z:40.6,w:25,d:5.6,turn:0,tall:true }); yard(kit); const props = createProps(scene,stock.materials,solids); props.show(places.props); const trolley = trolleyLine(kit); vines(kit);
+  shop(kit); for (const [x,h,f] of garages(stock.at(-31,40.6,Math.PI),8,8)) roofs.push([-31-x,h,40.6-f]); solids.push({ x:-31,z:40.6,w:25,d:5.6,turn:0,tall:true }); yard(kit); const props = createProps(scene,stock.materials,solids); props.show(places.props); const trolley = trolleyLine(kit); vines(kit);
   const ways = plan(doors,solids), trees = plant(scene,solids);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE));
   ground.name = 'ground'; ground.receiveShadow = true;
@@ -48,10 +48,10 @@ export function buildDistrict(scene) {
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene);
   scene.traverse(mesh=>{ if (mesh.isMesh && mesh.frustumCulled && new THREE.Box3().setFromObject(mesh).min.z>HOME.far) mesh.layers.set(YARD_SIDE); });
   distance(scene,stock.materials,YARD_SIDE); behind(scene,stock.materials);
-  // `trolley` is where the trolleybus is and how fast it goes.
+  // `trolley` is where the trolleybus is and how fast it goes, and `roofs` where a crow can sit on a garage.
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
-  return { solids,doors,lamps,lamp,door,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,step(delta,camera) {
+  return { solids,doors,lamps,roofs,lamp,door,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
     trees.forEach(update=>update(camera.position.x,camera.position.z)); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22);
   } };
