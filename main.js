@@ -639,7 +639,7 @@ function follow(delta) {
 }
 for (const type of ['pointermove','pointerdown','focusin']) addEventListener(type,()=>{ quiet = Math.min(quiet,0); });
 const liveIn = delta => flat.step(delta,{ dusk:flow.dusk.value,power:flow.power.value,walker,camera,calm:calm.matches,yaw,pitch,tuned:+tuned,dial:STATIONS[station].at,
-  asleep:!!chapter.asleep && mode==='walk',day:chapter.asleep && !stats.found.calendar ? CHAPTERS[CHAPTERS.indexOf(chapter)-1].day : chapter.day,time:timeNow() });
+  day:chapter.asleep && !stats.found.calendar ? CHAPTERS[CHAPTERS.indexOf(chapter)-1].day : chapter.day,time:timeNow() });
 function frame(delta) {
   if (flight && delta) {
     flight.t += delta;
