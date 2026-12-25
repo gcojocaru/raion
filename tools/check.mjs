@@ -1,6 +1,7 @@
 // Plays a little of each chapter in a Chrome of its own that nobody sees, and fails on any error. Pictures go to local/, which git ignores.
-//   npm run check                              every chapter
+//   npm run check                              every chapter, and the bazaar that stands by itself
 //   npm run check -- 2 "raion.view({ yaw:1 })"   only chapter 2, with some code to run before its picture; what the code returns is printed
+//   npm run check -- bazaar                    only the bazaar, with code too if one likes
 // It serves the files itself on a free port. CHROME names the program if it is not in its usual place.
 import { spawn } from 'node:child_process';
 import { mkdir,mkdtemp,rm,writeFile } from 'node:fs/promises';
@@ -10,7 +11,7 @@ import { PLAYABLE } from '../chapter.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', [only,code] = process.argv.slice(2);
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const MOST = { 'the yard':2,'the queue':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
+const MOST = { 'the yard':2,'the queue':2.3,'the bazaar':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
 const sleep = seconds => new Promise(done=>setTimeout(done,1000*seconds));
 // The first thing a program prints that fits.
 const says = (child,stream,wanted) => new Promise((done,fail)=>{
@@ -19,7 +20,7 @@ const says = (child,stream,wanted) => new Promise((done,fail)=>{
 });
 
 async function play(site,number) {
-  const profile = await mkdtemp(tmpdir()+'/raion-check-'), wrong = [], answers = new Map(); let id = 0;
+  const profile = await mkdtemp(tmpdir()+'/raion-check-'), wrong = [], answers = new Map(), name = number==='bazaar' ? number : 'chapter '+number; let id = 0;
   const chrome = spawn(program,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run','--mute-audio','--autoplay-policy=no-user-gesture-required','--window-size=1280,800',...(mac ? ['--use-angle=metal'] : []),'about:blank'],{ stdio:['ignore','ignore','pipe'] });
   try {
     const port = await says(chrome,'stderr',/ws:\/\/127\.0\.0\.1:(\d+)/), page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t=>t.type==='page');
@@ -42,9 +43,14 @@ async function play(site,number) {
     for (const part of ['Runtime','Page','Network']) await send(part+'.enable');
     // Chapter 2 is played as if the flat could not be loaded: what happens in the yard does not need it.
     if (number===2 && !code) await send('Network.setBlockedURLs',{ urls:['*/world/flat.js'] });
-    await send('Page.navigate',{ url:`${site}?capitol=${number}` }); await until(`!!window.raion && document.body?.classList.contains('ready')`,40);
-    await run(`raion.setMode('walk'); Object.assign(raion.walker,{ x:13.5,z:7,height:0 });`); await sleep(2.5);
+    await send('Page.navigate',{ url:number==='bazaar' ? site+'bazaar.html' : `${site}?capitol=${number}` }); await until(`!!window.raion && document.body?.classList.contains('ready')`,number==='bazaar' ? 90 : 40);
+    if (number!=='bazaar') await run(`raion.setMode('walk'); Object.assign(raion.walker,{ x:13.5,z:7,height:0 });`); await sleep(2.5);
     if (code) { const said = await run(code); if (said!==undefined) console.log(JSON.stringify(said)); await sleep(1); }
+    else if (number==='bazaar') {
+      // From the gate, where the whole street is in view, and then on foot between the stalls.
+      for (const x of [-33,-24,-12,4]) await count('the bazaar',x,66.5,-1.57);
+      await run(`Object.assign(raion.walker,{ x:-26,z:66.5 });`); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyW',key:'w',windowsVirtualKeyCode:87 }); await until('raion.walker.x>-22',20); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyW',key:'w',windowsVirtualKeyCode:87 });
+    }
     else {
       // A key that is held down acts once: at the birch.
       await until(`document.getElementById('near').textContent.startsWith('F')`,5);
@@ -69,13 +75,13 @@ async function play(site,number) {
       }
     }
     const { data } = await send('Page.captureScreenshot',{ format:'jpeg',quality:80 }), picture = `local/check-${number}.jpg`; await writeFile(root+picture,Buffer.from(data,'base64'));
-    console.log(`chapter ${number}: ${wrong.length ? 'WRONG' : 'fine'}, ${picture}`);
-  } catch (error) { wrong.push(error.message); console.log(`chapter ${number}: WRONG`); }
+    console.log(`${name}: ${wrong.length ? 'WRONG' : 'fine'}, ${picture}`);
+  } catch (error) { wrong.push(error.message); console.log(`${name}: WRONG`); }
   finally { if (chrome.exitCode===null && chrome.pid) { const gone = new Promise(done=>chrome.once('exit',done)); chrome.kill(); await gone; } await rm(profile,{ recursive:true,force:true,maxRetries:5 }); }
   for (const one of new Set(wrong)) console.log('  '+one); return !wrong.length;
 }
 
-const numbers = PLAYABLE.map((_,i)=>i+1).filter(n=>!only || n===Number(only)); if (!numbers.length) throw new Error('there is no chapter '+only);
+const numbers = [...PLAYABLE.map((_,i)=>i+1),'bazaar'].filter(n=>!only || String(n)===only); if (!numbers.length) throw new Error('there is no chapter '+only);
 await mkdir(root+'local',{ recursive:true });
 const server = spawn(process.execPath,[root+'tools/dev.mjs'],{ env:{ ...process.env,PORT:'0' },stdio:['ignore','pipe','inherit'] });
 try { const site = await says(server,'stdout',/(http:\S+)/); process.exitCode = (await Promise.all(numbers.map(n=>play(site,n)))).every(Boolean) ? 0 : 1; } finally { server.kill(); }

@@ -1,6 +1,6 @@
 {
   "name": "raion",
-  "version": "2.22.0",
+  "version": "2.24.0",
   "private": true,
   "type": "module",
   "description": "A small post-Soviet neighbourhood in the autumn of the nineties",
@@ -9,6 +9,7 @@
     "voices": "node --env-file-if-exists=.env tools/voice-finds.mjs",
     "wiki": "node tools/wiki.mjs",
     "check": "node tools/check.mjs",
+    "trailer": "node tools/trailer.mjs",
     "test": "node --test"
   }
 }
