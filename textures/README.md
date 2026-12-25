@@ -33,8 +33,12 @@ the hero's flat, where one stands close to them. `_nor` files are the matching n
 | `wallpaper001a.jpg`, `wallpaper001a_nor.jpg` | ambientCG [Wallpaper001A](https://ambientcg.com/view?id=Wallpaper001A) |
 | `walnut_veneer.jpg`, `walnut_veneer_nor.jpg` | [walnut_veneer](https://polyhaven.com/a/walnut_veneer) |
 | `wool_boucle.jpg`, `wool_boucle_nor.jpg` | [wool_boucle](https://polyhaven.com/a/wool_boucle) |
+| `blue_metal_plate.jpg`, `blue_metal_plate_nor.jpg` | [blue_metal_plate](https://polyhaven.com/a/blue_metal_plate), the walls of the kiosks |
+| `painted_metal_shutter.jpg`, `painted_metal_shutter_nor.jpg` | [painted_metal_shutter](https://polyhaven.com/a/painted_metal_shutter), the shutter over their windows |
 | `posters.jpg` | the posters in the bedroom of flat 79: Bruce Lee, Nirvana, Backstreet Boys. **Not CC0**: scans of printed posters that belong to their owners, no licence cleared |
 | `paper-folded.jpg` | made for this game: a sheet drawn by a program, with its folds and creases |
 | `pockets/` | made for this game: the ground and the emblem of the hero's buletin, and the things in the inventory, as vector drawings |
 | `broadleaf-bough.webp`, `broadleaf-distant.webp`, `tree-bark.jpg` | cropped or rendered from [Tree Small 02](https://polyhaven.com/a/tree_small_02) |
 | `fir-bough.webp`, `fir-distant.webp` | cropped or rendered from [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) |
+
+The labels of what the kiosks sell are no files: `world/kiosk-labels.js` draws them. They are no scans, but the names and marks on them (Marlboro, Coca-Cola, Snickers, Turbo, the newspapers and so on) belong to their owners, and no licence is cleared. The lettering of Coca-Cola is the path from [simple-icons](https://github.com/simple-icons/simple-icons) (CC0, which does not cover the trademark).

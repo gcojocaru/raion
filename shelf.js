@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import places from './world/places.js';
 import { GOODS, onSale } from './world/goods.js';
+import { withKiosks } from './world/kiosk-goods.js';
 import { ROOM, SHELF } from './world/shop-plan.js';
 import { createEdge, outline } from './world/outline.js';
 import { lineAt } from './talk.js';
@@ -23,10 +24,10 @@ export function createShelf(game,root) {
   function pick(w) { if (chosen===w) return; chosen = w; sound.click(false); }
   function take() { const n = chosen ? answer(chosen) : -1; if (n<0) return game.cheer('Nu-ți ajung banii!',true); game.talk.choose(n); }
   function draw(list) {
-    const w = list.includes(chosen) ? chosen : null, state = w ? [w.id,answer(w)>=0,purse(places.flags,story)].join() : ''; root.hidden = !w; if (state===drawn) return; drawn = state; if (!w) return;
+    const w = list.includes(chosen) ? chosen : null, state = w ? [w.id,answer(w)>=0,purse(withKiosks(places.flags),story)].join() : ''; root.hidden = !w; if (state===drawn) return; drawn = state; if (!w) return;
     const { gives,lei:cost = 0 } = flagOf(w.id), [name,more = ''] = nameOf(gives), can = answer(w)>=0; root.classList.toggle('dear',!can);
     root.replaceChildren(el('h3',{ textContent:name }),el('strong',{ textContent:cost ? lei(-cost) : 'Din batistă' }),el('p',{ textContent:more }),
-      el('footer',{},...(list.length>1 ? [key('A'),key('D'),'alege'] : []),...(can ? [key('F'),'ia'] : [el('em',{ textContent:'Nu-ți ajung banii' })]),el('i',{ textContent:`Ai ${lei(purse(places.flags,story)).toLowerCase()}` })));
+      el('footer',{},...(list.length>1 ? [key('A'),key('D'),'alege'] : []),...(can ? [key('F'),'ia'] : [el('em',{ textContent:'Nu-ți ajung banii' })]),el('i',{ textContent:`Ai ${lei(purse(withKiosks(places.flags),story)).toLowerCase()}` })));
   }
   function key_(e) {
     const list = onOffer(); if (!list.length) return false; const by = { KeyA:-1,ArrowLeft:-1,KeyD:1,ArrowRight:1 }[e.code];

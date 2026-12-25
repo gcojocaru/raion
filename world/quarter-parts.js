@@ -1,6 +1,8 @@
 // What stands only in the other quarter (quarter.js): the building that was never finished and its crane, the boiler house and its pipes, the kiosks, the pitch, the pigeon loft, the rocket, the table for dominoes and the storks on a gable.
 // `kit` is as in district.js. Whatever blocks the way goes into `solids`.
 import { board, font } from './board.js';
+import { kiosk } from './kiosk.js';
+import { FRONT } from './kiosk-goods.js';
 import { crate } from './props.js';
 import { scrawl } from './quarter-life.js';
 import { seeded } from './geom.js';
@@ -112,18 +114,16 @@ export function main({ stock,solids },x,z,to,arches) {
   run(at,to);
 }
 
-// Kiosks beside the stop, each a box of iron with everything it has in its window. [name of the goods in both languages, colour]
-export const KIOSKS = [['ȚIGĂRI · СИГАРЕТЫ','#2f5f86'],['PRESA · ПРЕССА','#7c3a2c'],['GUMĂ · SUCURI · BERE','#4c6b50']];
-export function kiosk(kit,x,z,[name,tone],seed) {
-  const { stock,solids,lamps } = kit, pick = seeded(seed), W = 2.9, D = 2.2, H = 2.5, f = D/2; stock.at(x,z); solids.push({ x,z,w:W,d:D,turn:0,tall:true });
-  stock.box('sheet',[0,H/2,-0.2],[W,H,D-0.4],tone); stock.box('sheet',[0,0.5,f-0.2],[W,1,0.4],tone); stock.box('sheet',[0,H-0.15,f-0.2],[W,0.3,0.4],tone); for (const s of [-1,1]) stock.box('sheet',[s*(W/2-0.06),H/2,f-0.2],[0.12,H,0.4],tone);
-  stock.box('metal',[0,H+0.05,0.15],[W+0.3,0.08,D+0.7],'#5a564d'); stock.box('metal',[0,1.02,f+0.1],[W-0.2,0.04,0.4],'#8c8a84');
-  // Rows of small things behind the glass, bars before it, and a hatch so low that one has to bow to it.
-  stock.box('pane',[0,1.6,f-0.36],[W-0.24,1.2,0.02],'#ffffff',undefined,[pick(),4+10*SHOP,W-0.24,1.2]);
-  for (let r=0;r<3;r++) { stock.box('wood',[0,1.2+0.36*r,f-0.24],[W-0.26,0.02,0.16],'#a78358'); for (let b=-W/2+0.22;b<W/2-0.2;b+=0.1+0.05*pick()) if ((r || Math.abs(b-0.6)>0.26) && pick()<0.92) { const h = 0.1+0.15*pick(); stock.box('paint',[b,1.21+0.36*r+h/2,f-0.24],[0.075,h,0.05],['#a3271c','#d8d2c2','#23466b','#c79a2e','#2f6b4a','#151413'][Math.floor(6*pick())]); } }
-  for (let b=-W/2+0.2;b<W/2-0.1;b+=0.17) if (Math.abs(b-0.6)>0.2) stock.bar('oldpaint',[b,1.02,f-0.02],[b,2.2,f-0.02],0.016,'#d8d4c8'); stock.box('oldpaint',[0.6,1.38,f-0.02],[0.44,0.03,0.03],'#d8d4c8');
-  board(kit,[0,H+0.34,f+0.3],[W-0.1,0.46],(c,w,h)=>{ plain(c,w,h,'#d9d3c4',tone); c.font = font(h*0.56); c.fillText(name,w/2,h*0.55,w*0.92); },{ lit:0.5,line:SHOP }); stock.box('metal',[0,H+0.34,f+0.26],[W,0.54,0.05],'#77746c');
-  crate(stock,-W/2-0.35,0,0.3,0.2); if (pick()<0.6) crate(stock,-W/2-0.33,0.33,0.3,-0.1); lamps.push([x,2.4,z+f+0.7,SHOP]); solids.push({ x:x-W/2-0.35,z:z+0.3,w:0.56,d:0.42,turn:0 });
+// Kiosks beside the stop, drawn by kiosk.js: what is on the shelves (`SHELVES` in kiosk-goods.js), the name of the goods in both languages, and the paint.
+export const KIOSKS = [
+  { goods:'smokes',sign:'ȚIGĂRI · СИГАРЕТЫ',tone:'#2f5f86',ads:['marlboro','camel'],notes:['debt','glass'],barred:true },
+  { goods:'press',sign:'PRESA · ПРЕССА',tone:'#8a4030',ads:['makler','novosti'],notes:[] },
+  { goods:'sweets',sign:'GUMĂ · SUCURI · BERE',tone:'#4c6b50',ads:['cola','snickers'],notes:['bottles','glass'] }
+];
+// `x`, `z` is the middle of it.
+export function stand(kit,x,z,more,seed) {
+  const { stock,solids,lamps } = kit, W = 2.9, D = 2.2, f = D/2, pick = seeded(seed); solids.push({ x,z,w:W,d:D,turn:0,tall:true }); kiosk(kit,{ ...more,x,z:z+f-FRONT,w:W,seed });
+  stock.at(x,z); crate(stock,-W/2-0.35,0,0.3,0.2); if (pick()<0.6) crate(stock,-W/2-0.33,0.33,0.3,-0.1); lamps.push([x,2.5,z+f+1.5,SHOP]); solids.push({ x:x-W/2-0.35,z:z+0.3,w:0.56,d:0.42,turn:0 });
 }
 
 // A pitch of asphalt inside boards, for football now and for hockey if it ever freezes. A board is missing here and there, and at two corners one goes in.

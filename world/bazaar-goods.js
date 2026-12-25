@@ -1,4 +1,4 @@
-// What is for sale at the bazaar, by the `goods` of a stall in bazaar-plan.js. Each is laid out on a top of `w` by `d` metres at the height `y`, around its middle. Customers stand along +z, and `back` is where the sheet behind the seller hangs, if there is one.
+// What is for sale at the bazaar, by the `goods` of a stall in bazaar-plan.js. What is in the kiosks is in kiosk-goods.js. Each is laid out on a top of `w` by `d` metres at the height `y`, around its middle. Customers stand along +z, and `back` is where the sheet behind the seller hangs, if there is one.
 import * as THREE from 'three';
 import { crate } from './props.js';
 import { thermos, glasses, roll } from './wares.js';
@@ -146,19 +146,6 @@ export const GOODS = {
   oilcloth(stock,{ w,d,y,back },pick) {
     const tones = ['#a3271c','#2f6b4a','#26407c','#c79a2e','#8a4a86','#d8d2bd']; for (let i=0;i<6;i++) { const z = -0.32+0.13*i; stock.bar('plaid',[-1.2,y+0.07,z],[1.05-0.15*(i%2),y+0.07,z],0.125,tones[i],'tube'); stock.bar('cardboard',[-1.24,y+0.07,z],[1.12,y+0.07,z],0.04,'#a98a5c','tube'); }
     for (let i=0;i<4;i++) stock.box('plaid',[-1.08+0.72*i,1.36,back],[0.66,1.3,0.012],tones[(i*2+1)%6]);
-  },
-  // Behind the bars of the kiosk: cigarettes, gum, chocolate and what stands beside it in bottles. All the names are left to the imagination.
-  packets(stock,{ w },pick) {
-    for (let r=0;r<4;r++) { const y = 1.02+0.3*r; stock.box('wood',[0,y-0.012,0.18],[w-0.2,0.02,0.24],'#a5825a'); for (let x=-w/2+0.16;x<w/2-0.14;) { const kind = pick(), tone = any(['#a3271c','#d8d3c6','#26407c','#c79a2e','#2f7a4a','#d97a9a','#1c1b1a'],pick);
-      if (kind<0.5) { const n = 2+Math.floor(3*pick()); for (let k=0;k<n;k++) { stock.box('enamel',[x+0.03,y+0.045+0.09*k*(k<2),0.2-0.03*k],[0.056,0.088,0.024],tone); stock.box('enamel',[x+0.03,y+0.055+0.09*k*(k<2),0.214-0.03*k],[0.05,0.026,0.004],'#e4dfd0'); } x += 0.068; }
-      else if (kind<0.78) { stock.box('enamel',[x+0.08,y+0.03,0.2],[0.15,0.06,0.1],tone); stock.box('enamel',[x+0.08,y+0.062,0.2],[0.12,0.006,0.07],'#e4dfd0'); x += 0.17; }
-      else { stock.add('tube','glassware',[x+0.04,y+0.1,0.2],[0.07,0.2,0.07],any(['#2f4a24','#5a3310','#c9702a','#c9d2cc'],pick)); stock.add('thin','glassware',[x+0.04,y+0.23,0.2],[0.026,0.07,0.026],'#2f4a24'); x += 0.09; } } }
-  },
-  money() {},
-  // Newspapers one over the other behind the glass, magazines on the ledge, and the day before yesterday's at the side.
-  press(stock,{ w },pick) {
-    for (let r=0;r<3;r++) for (let i=0;i<9;i++) { const x = -w/2+0.28+(w-0.56)*i/8, y = 1.14+0.4*r, wide = 0.27+0.06*pick(); stock.box('newsprint',[x,y,0.12+0.012*(i%2)],[wide,0.36,0.006],any(['#d6cfba','#c9c2ac','#dcd7c8'],pick),[-0.08,0,0.04*(pick()-0.5)]); stock.box('enamel',[x,y+0.135,0.128+0.012*(i%2)],[wide*0.86,0.055,0.006],any(['#1c1b1a','#a3271c','#1c1b1a','#26407c'],pick),[-0.08,0,0]); if (pick()<0.6) stock.box('linen',[x+0.04*(pick()-0.5),y-0.03,0.128+0.012*(i%2)],[0.12,0.13,0.006],'#7d7a72',[-0.08,0,0]); }
-    for (let i=0;i<8;i++) stock.box('enamel',[-w/2+0.34+(w-0.68)*i/7,0.965+0.01*(i%3),0.5],[0.2,0.012+0.02*(i%3),0.16],any(['#a3271c','#2c5fa0','#c79a2e','#d97a9a','#2f7a4a','#d8d3c6'],pick),[0,0.2*(pick()-0.5),0]); for (const s of [-1,1]) for (let k=0;k<3;k++) stock.box('newsprint',[s*(w/2+0.012),1.75-0.42*k,-0.35-0.5*(k%2)],[0.42,0.34,0.008],'#cfc8b2',[0,Math.PI/2,0]);
   },
   boxes(stock,{ w },pick) { for (let i=0;i<4;i++) for (let k=0;k<4;k++) { const deep = -0.35-0.35*pick(); if (k<3 || pick()<0.6) box(stock,-0.84+0.56*i,0.16+0.46*k,deep,[0.54,0.44,0.46],0.08*(pick()-0.5)); } for (const [x,z,n] of [[-0.95,0.7,2],[-0.4,0.78,1]]) for (let k=0;k<n;k++) box(stock,x,0.42*k,z,[0.5,0.42,0.44],0.12*k); for (let k=0;k<3;k++) stock.box('linen',[0.45,0.1+0.17*k,0.75],[0.72,0.18,0.42],'#cfc8b6',[0.03,0.08*k,0]); }
 };

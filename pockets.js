@@ -3,6 +3,7 @@
 // shortcut: a flag pays only once, so work that can be done again (the bottles) will need a sum of its own in the save.
 import { el, button } from './tools/dom.js';
 import { many } from './report.js';
+import { portrait } from './world/kiosk-labels.js';
 
 // The flags whose things are still there.
 export const pockets = (flags,set) => flags.filter(f=>f.gives && set.has(f.id) && !flags.some(o=>o.takes===f.id && set.has(o.id)));
@@ -15,17 +16,17 @@ export const lei = n => many(n,'Un leu','lei');
 // The name of a thing ends at the first full stop, and the rest says what it is.
 export const nameOf = says => says.split(/\. (.*)/s,2);
 
-// The pictures in textures/pockets, by the id of the flag. A thing without one is a parcel.
+// The pictures in textures/pockets, by the id of the flag. What was bought at a kiosk (`ware`) shows its label, and a thing without either is a parcel.
 export const DRAWN = { key_found:'spanner',seeds:'husks',radio:'radio',clothes:'jacket',sugar_wanted:'hanky',carpet:'carpet',kilo:'sugar',thermos:'thermos',blanket:'tiger',cloth:'oilcloth',runner:'runner',glasses:'glasses',cabbage:'seaweed',tin_taken:'condensed',sugar_got:'sugar',rap:'cassette',rock:'cassette' };
 const WIDE = 5, LEAST = 20;
-const picture = name => el('img',{ src:`textures/pockets/${name}.svg`,alt:'' }), pictureOf = flag => DRAWN[flag.id] ?? 'parcel';
+const picture = name => el('img',{ src:name.startsWith('data:') ? name : `textures/pockets/${name}.svg`,alt:'' }), pictureOf = flag => flag.ware ? portrait(flag.ware) : DRAWN[flag.id] ?? 'parcel';
 // The slip that says what a flag has just put in the pockets.
 export const drawGift = flag => [picture(pictureOf(flag)),el('p',{},el('small',{ textContent:'În inventar' }),el('b',{ textContent:nameOf(flag.gives)[0] }))];
 
 export function drawPockets(flags,set) {
   const things = [['key','Cheia de la 79. Ușa albastră, cu potcoavă.'],...pockets(flags,set).map(f=>[pictureOf(f),f.gives])], about = el('p',{ className:'about' });
   const slots = things.map(([drawn,says])=>{
-    const [name,more = ''] = nameOf(says), slot = button('',()=>pick(),{ className:'slot '+drawn,ariaLabel:name }), pick = () => {
+    const [name,more = ''] = nameOf(says), slot = button('',()=>pick(),{ className:'slot '+(drawn.startsWith('data:') ? 'ware' : drawn),ariaLabel:name }), pick = () => {
       for (const s of slots) s.ariaPressed = s===slot; about.replaceChildren(el('b',{ textContent:name }),more);
     };
     slot.append(picture(drawn)); slot.onpointerenter = slot.onfocus = pick; return slot;

@@ -1,0 +1,79 @@
+// Looking into the window of a kiosk (world/kiosk.js), wherever a place has some (`kiosks`): F leans in, A D W S go from one thing to the next, a card says what it is and what it costs, and F buys it. Esc ends it.
+// What one buys is a flag, and so it is paid, saved and carried like everything else (world/kiosk-goods.js). Nobody speaks here: whoever sits inside only puts it on the ledge.
+import * as THREE from 'three';
+import places from './world/places.js';
+import { Stock } from './world/stock.js';
+import { FRONT, before, boughtAs, fromKiosk, nextOf, step, wareOf, withKiosks } from './world/kiosk-goods.js';
+import { draw as drawWare } from './world/kiosk.js';
+import { lei, nameOf, purse } from './pockets.js';
+import { el } from './tools/dom.js';
+
+const CAN = '#7dea8d', CANNOT = '#ff3b22', HAD = '#c79a2e', EDGE = 0.007;
+const STEPS = { KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0],KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1] }, glide = t => t*t*(3-2*t);
+const NOTE = { name:'Schimb valutar',says:'„Vin peste 10 minute.” De la care oră, nu scrie.' };
+
+export function createKiosks(game,root) {
+  const { story,sound,camera,calm,walker,scene } = game, a = new THREE.Vector3(), key = textContent => el('kbd',{ textContent }), money = () => purse(withKiosks(places.flags),story), LOOK = { does:'uită-te la geam' };
+  let at = null, chosen = 0, open = false, share = 0, beside = 0, along = null, drawn = '', given = null;
+  // The frame around what one has chosen: four thin strips, a little before it.
+  const paint = new THREE.MeshBasicMaterial({ toneMapped:false }), frame = new THREE.Group(), bars = Array.from({ length:4 },()=>{ const bar = new THREE.Mesh(new THREE.BoxGeometry(1,1,1),paint); frame.add(bar); return bar; }); frame.name = 'chosen'; frame.visible = false;
+  const here = () => game.place.kiosks?.find(k=>before(k,walker)), spot = () => at.wares[chosen];
+  // What can be done with a thing: `next` is the flag that buying it sets.
+  function state(s) { const ware = s.id && wareOf(s.id), next = ware && nextOf(ware,story.has); return { ware,next,can:!!next && story.affords(next),had:!!ware && !next }; }
+
+  function lean(kiosk) {
+    if (at!==kiosk) { at = kiosk; along = null; chosen = Math.max(0,at.wares.findIndex(w=>w.row===Math.min(1,at.wares.at(-1).row))); (game.place.root ?? scene).add(frame); } open = true; drawn = ''; game.held.clear(); sound.click(false);
+  }
+  function close() { open = false; root.hidden = true; }
+  // At once, and without holding on to the place, which goes out of memory when one leaves it.
+  function leave() { close(); share = beside = 0; clear(); frame.removeFromParent(); at = null; }
+  function pick(n) { if (n===chosen) return; chosen = n; sound.click(false); }
+  function buy() {
+    const { ware,next,can,had } = state(spot()); if (!ware) return sound.knock(); if (!can) return game.cheer(had ? 'Ai deja!' : 'Nu-ți ajung banii!',true);
+    story.set(next); put(ware);
+  }
+  // It lands on the ledge before the hatch, and lies there until the next thing or until one goes.
+  function put(ware) { clear(); const { materials,shapes } = at.stock, stock = new Stock(materials,shapes); given = new THREE.Group(); drawWare(stock.at(at.x,at.z,at.turn),ware,0.02,1.002,FRONT+0.14,()=>0.5); stock.build(given); (game.place.root ?? scene).add(given); }
+  function clear() { if (!given) return; given.traverse(o=>{ if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } }); given.removeFromParent(); given = null; }
+
+  function draw() {
+    const s = spot(), { ware,next,can,had } = state(s), now = [s.id,next,can,money()].join(); root.hidden = !open; if (!open || now===drawn) return; drawn = now;
+    root.classList.toggle('dear',!!ware && !can && !had); root.classList.toggle('had',had || !ware); paint.color.set(!ware || had ? HAD : can ? CAN : CANNOT);
+    // Of a series the card says how many one has.
+    const { series } = ware ?? {}, many = series && `Surprize: ${boughtAs(ware).filter(story.has).length} din ${series.length}`;
+    root.replaceChildren(el('h3',{ textContent:(ware ?? NOTE).name }),...(ware ? [el('strong',{ textContent:lei(ware.lei) })] : []),el('p',{ textContent:(ware ?? NOTE).says }),...(series ? [el('p',{ textContent:many })] : []),
+      el('footer',{},...(at.wares.length>1 ? [key('A'),key('D'),key('W'),key('S'),'alege'] : []),...(can ? [key('F'),'cumpără'] : ware ? [el('em',{ textContent:had ? 'Ai deja' : 'Nu-ți ajung banii' })] : [key('F'),'bate la geam']),key('Esc'),'pleacă',el('i',{ textContent:`Ai ${lei(money()).toLowerCase()}` })));
+  }
+  function mark() {
+    const { x,y,z,w,h } = spot(), W = w+0.03, H = h+0.03, [X,Y,Z] = fromKiosk(at,[x,y,z+0.03]); frame.position.set(X,Y,Z); frame.rotation.y = at.turn;
+    bars.forEach((bar,i)=>{ const s = i%2 ? 1 : -1; if (i<2) { bar.position.set(0,s*H/2,0); bar.scale.set(W+EDGE,EDGE,EDGE); } else { bar.position.set(s*W/2,0,0); bar.scale.set(EDGE,H+EDGE,EDGE); } });
+  }
+
+  // The mouse points at a thing, and a click takes it.
+  const nearest = e => {
+    if (!open || share<0.9 || e.target.tagName!=='CANVAS') return -1; let best = -1, least = 0.09*innerHeight;
+    at.wares.forEach((s,i)=>{ a.set(...fromKiosk(at,[s.x,s.y,s.z])).project(camera); const d = Math.hypot((0.5+a.x/2)*innerWidth-e.clientX,(0.5-a.y/2)*innerHeight-e.clientY); if (d<least) { least = d; best = i; } }); return best;
+  };
+  addEventListener('pointermove',e=>{ const n = nearest(e); if (n>=0 && !e.buttons) pick(n); }); addEventListener('click',e=>{ const n = nearest(e); if (n>=0) { pick(n); buy(); } });
+
+  return {
+    // `near`: how much whoever stands there is at the window, 0 to 1.
+    get on() { return open; },get near() { return Math.max(share,0.8*beside); },leave,
+    offer:{ where:['quarter'],find:()=>here() && LOOK,act:()=>lean(here()) },
+    // Says whether the key was meant for the window. The inventory, the menu keys and the sound go on as always.
+    key(e) {
+      if (!open) return false; const way = STEPS[e.code];
+      if (way) { if (!e.repeat) pick(step(at.wares,chosen,...way)); return true; }
+      if (e.code==='KeyF' || e.code==='Enter' || e.code==='Space') { if (!e.repeat) buy(); return true; }
+      if (e.key==='Escape' && !document.querySelector('#pockets:not([hidden]),#journal:not([hidden]),#buletin:not([hidden])')) { close(); return true; } return e.key==='Shift' || e.code==='KeyB';
+    },
+    // Where the camera stands, or null while nobody looks in. The things are on the left, and the card is on the right.
+    view(delta) {
+      const goal = +!!(game.mode==='walk' && here()); beside = Math.abs(goal-beside)<0.01 ? goal : beside+(goal-beside)*(1-Math.exp(-4*delta)); if (!at) return null; if (open && (game.mode!=='walk' || !game.place.kiosks?.includes(at))) open = false;
+      share = calm.matches ? +open : Math.max(0,Math.min(1,share+(open ? 1.5 : -1.8)*delta)); frame.visible = open; root.hidden = !open; if (!share) { clear(); frame.removeFromParent(); at = null; return null; }
+      draw(); mark(); const s = spot(), to = [s.x,s.y]; along = along ? along.map((v,i)=>v+(to[i]-v)*(1-Math.exp(-6*delta))) : to; const [x,y] = along;
+      if (share>0.55) game.hero.root.visible = false;
+      return { eye:fromKiosk(at,[0.88*x+0.3,1.25+0.25*y,FRONT+1.2]),aim:fromKiosk(at,[x+0.26,0.42+0.72*y,FRONT-0.1]),fov:46,share:glide(share) };
+    }
+  };
+}
