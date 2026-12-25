@@ -1,4 +1,4 @@
-// What people have brought to the other quarter (quarter.js) and left there: the telephone, the barrel of kvass, tables for ping-pong, swans made of tyres, a vegetable patch, cellars, what waits beside the bins, and what is written on the walls.
+// What people have brought to the other quarter (quarter.js) and left there: the telephone, the barrel of kvass, swans made of tyres, a vegetable patch, cellars, what waits beside the bins, and what is written on the walls.
 // `kit` is as in district.js, and everything stands at `x`, `z` with its front where `turn` points. Whatever blocks the way goes into `solids`.
 import * as THREE from 'three';
 import { board, font } from './board.js';
@@ -53,13 +53,6 @@ export function kvass(kit,x,z,turn) {
   around(solids,x,z,turn,[{ x:0,z:0,w:3.6,d:1.5 },{ x:-2,z:0,w:0.8,d:0.4 }]);
 }
 
-// A table for ping-pong cast in concrete, with a net that nobody can take home.
-export function pingpong({ stock,solids },x,z,turn) {
-  stock.at(x,z,turn); stock.box('concrete',[0,0.74,0],[2.74,0.09,1.52],'#8f9a8c'); for (const s of [-0.85,0.85]) stock.box('concrete',[s,0.35,0],[0.22,0.7,1.1],'#8a857a');
-  for (const s of [-0.74,0.74]) stock.box('paint',[0,0.787,s],[2.7,0.003,0.03],'#cfcabb'); stock.box('paint',[0,0.787,0],[2.7,0.003,0.02],'#cfcabb'); stock.box('sheet',[0,0.86,0],[0.03,0.15,1.6],'#5f6e74');
-  solids.push({ x,z,w:2.8,d:1.6,turn });
-}
-
 // A swan cut from a tyre, white once, and around it what is left of the marigolds.
 export function swan({ stock,solids },x,z,turn,seed) {
   const pick = seeded(seed), W = '#d8d4c8'; stock.at(x,z,turn); stock.add('ball','roof',[0,0.1,0],[0.95,0.3,0.95],'#33271c'); stock.add('ring','rubber',[0,0.2,0],[0.98,0.98,1.1],W,[Math.PI/2,0,0]);
@@ -72,10 +65,10 @@ export function swan({ stock,solids },x,z,turn,seed) {
 
 // Cabbages and what is left of the tomatoes under somebody's window, `w` along the wall and `d` deep, behind whatever could be found for a fence.
 export function patch({ stock,solids },x,z,w,d) {
-  const pick = seeded(1994), tones = ['#4d6a6b','#6b5a42','#7a6a50','#5d6b52','#8a7a5c']; stock.at(x,z); stock.box('roof',[0,0.03,0],[w,0.1,d],'#33271c');
+  const pick = seeded(1994), tones = ['#4d6a6b','#6b5a42','#7a6a50','#5d6b52','#8a7a5c']; stock.at(x,z); stock.box('earth',[0,0.03,0],[w,0.1,d],'#4a3a2a');
   const edge = (ax,az,bx,bz) => { const long = Math.hypot(bx-ax,bz-az), n = Math.round(long/0.17), turn = Math.abs(bz-az)>Math.abs(bx-ax) ? Math.PI/2 : 0; for (let i=0;i<=n;i++) if (pick()<0.93) { const h = 0.62+0.2*pick(); stock.box('wood',[ax+(bx-ax)*i/n,h/2,az+(bz-az)*i/n],[0.09,h,0.02],tones[Math.floor(5*pick()**1.5)],[0.08*(pick()-0.5),turn,0.1*(pick()-0.5)]); } for (const y of [0.2,0.5]) stock.bar('wood',[ax,y,az],[bx,y,bz],0.035,'#5b4a34'); };
   edge(-w/2,d/2,w/2,d/2); edge(-w/2,-d/2,-w/2,d/2); edge(w/2,-d/2,w/2,d/2);
-  for (let r=0;r<3;r++) { const at = -d/2+0.7+r*(d-1.4)/2; stock.add('ball','roof',[0,0.06,at],[w-0.5,0.2,0.5],'#3b2d20');
+  for (let r=0;r<3;r++) { const at = -d/2+0.7+r*(d-1.4)/2; stock.add('ball','earth',[0,0.06,at],[w-0.5,0.2,0.5],'#4a3a2a');
     for (let k=0.5;k<w-0.4;k+=0.62) { const px = k-w/2; if (r===0) { stock.bar('wood',[px,0,at],[px+0.06*(pick()-0.5),1.25+0.2*pick(),at],0.025,'#8a7a5c'); for (let i=0;i<5;i++) stock.bar('wood',[px,0.2+0.18*i,at],[px+0.24*(pick()-0.5),0.12+0.2*i,at+0.2*(pick()-0.5)],0.012,'#4a3a22'); continue; }
       // Some have been cut already, and a stump is left.
       if (pick()<0.3) { stock.bar('wood',[px,0.1,at],[px,0.22,at],0.05,'#7f8a5a'); continue; } const s = 0.2+0.08*pick(); stock.add('ball','roof',[px,0.2,at],[s,s*0.9,s],'#7f9468');
@@ -88,7 +81,7 @@ export function cellar({ stock,solids },x,z,turn,tone) {
   const pick = seeded(Math.round(97*x+z+9000)); stock.at(x,z,turn);
   // Earth in lumps, with the dry grass that has grown over it.
   const lumps = [[0,0,-0.9,2.7,2.5,2.9]]; for (let k=0;k<11;k++) { const a = -0.35+3.84*k/10, r = 0.95+0.25*pick(); lumps.push([r*1.05*Math.cos(a),0,-0.9-r*1.15*Math.sin(a),1.1+0.6*pick(),0.7+0.8*pick(),1.1+0.6*pick()]); }
-  for (const [a,b,c,w,h,d] of lumps) stock.add('ball','roof',[a,b,c],[w,h,d],['#585038','#4f4733','#5f5639'][Math.floor(3*pick())],[0,3*pick(),0]);
+  for (const [a,b,c,w,h,d] of lumps) stock.add('ball','earth',[a,b,c],[w,h,d],['#5a4f3a','#52462f','#61563c'][Math.floor(3*pick())],[0,3*pick(),0]);
   for (let k=0;k<170;k++) { const [a,,c,w,h,d] = lumps[k%3 ? 0 : 1+Math.floor(11*pick())], v = 6.283*pick(), r = 0.96*Math.sqrt(pick()), p = [a+w/2*r*Math.cos(v),h/2*Math.sqrt(1-r*r),c+d/2*r*Math.sin(v)]; if (p[2]>-0.1) continue; stock.bar('wood',p,[p[0]+0.16*(pick()-0.5),p[1]+0.1+0.16*pick(),p[2]+0.16*(pick()-0.5)],0.012,['#7d7348','#6a653c','#8a7a4c'][k%3]); }
   for (const s of [-0.72,0.72]) stock.box('plaster',[s,0.65,0.45],[0.2,1.3,1.1],'#9d978a'); stock.box('concrete',[0,1.38,0.4],[1.8,0.14,1.3],'#8d887c');
   stock.box('plaster',[0,0.65,0.1],[1.3,1.3,0.1],'#77716a'); stock.box('sheet',[0,0.62,0.78],[1.2,1.2,0.05],tone,[-0.12,0,0]); stock.box('metal',[0.35,0.7,0.82],[0.3,0.05,0.02],'#3a3733'); stock.box('metal',[0.42,0.62,0.84],[0.08,0.09,0.04],'#6a5d3c');

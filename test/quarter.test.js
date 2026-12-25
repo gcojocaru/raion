@@ -10,9 +10,9 @@ const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
 // A page on which everything can be drawn and nothing shows.
 const nothing = new Proxy(function() {},{ get:(_,key)=>key===Symbol.toPrimitive ? () => 0 : nothing,set:()=>true,apply:()=>nothing }); globalThis.document = { createElement:()=>nothing,createElementNS:()=>nothing };
-const THREE = await import('three'), { Stock } = await import('../world/stock.js'), { makeMaterials } = await import('../world/materials.js'), { DOORWAY } = await import('../world/doors.js'), { PROPS, footprint } = await import('../world/props.js');
+const THREE = await import('three'), { Stock } = await import('../world/stock.js'), { quarterMaterials } = await import('../world/quarter-materials.js'), { DOORWAY } = await import('../world/doors.js'), { PROPS, footprint } = await import('../world/props.js');
 const { BLOCKS, FLOCKS, NAME, PROPS_HERE, START, YARD, raise } = await import('../world/quarter.js'), { SHELL } = await import('../world/quarter-parts.js');
-const kit = { stock:new Stock(makeMaterials(),DOORWAY),solids:[],doors:[],lamps:[],scene:new THREE.Group() }; raise(kit); const { doors } = kit, solids = [...kit.solids,...PROPS_HERE.flatMap(footprint)];
+const kit = { stock:new Stock(quarterMaterials(),DOORWAY),solids:[],doors:[],lamps:[],scene:new THREE.Group() }; raise(kit); const { doors } = kit, solids = [...kit.solids,...PROPS_HERE.flatMap(footprint)];
 
 test('the page of the other quarter loads three.js as the game does',()=>assert.deepEqual(mapOf('quarter.html'),mapOf('index.html')));
 

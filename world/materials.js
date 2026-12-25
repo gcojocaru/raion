@@ -4,11 +4,11 @@ import { photo, surface } from './stock.js';
 import { flow } from './light.js';
 import { SHOP, CITY } from './power.js';
 
-const STREAKS = `
+export const STREAKS = `
   float run = grain(vec2(at.x*5.0,at.y*0.35))*grain(vec2(at.x*1.3,at.y*0.12)), blot = cloud(at*0.45);
   float foot = smoothstep(1.6,0.0,vSpot.y+0.7*blot);`;
 // Paint chips to `under` where the noise says so, with rust running down from the chips.
-const CHIPPED = (amount,under) => `
+export const CHIPPED = (amount,under) => `
   float flake = 0.62*cloud(at*vec2(5.0,3.4)+dot(floor(vSpot*0.31),vec3(1.7,3.1,2.3)))+0.38*cloud(at*vec2(23.0,16.0)), chip = smoothstep(${(0.63-amount).toFixed(2)},${(0.655-amount).toFixed(2)},flake);
   float stain = smoothstep(${(0.55-amount).toFixed(2)},${(0.64-amount).toFixed(2)},cloud(vec2(at.x*7.0,at.y*0.9)+3.0))*0.4; paint = mix(paint,paint*vec3(0.62,0.42,0.28),stain);
   paint *= 0.78+0.4*cloud(at*2.3); paint = mix(paint,${under},chip); rough = mix(rough,0.95,chip);`;
@@ -194,20 +194,22 @@ const SKYLINE = `
   else { float far2 = grain(vec2(u/3.0,y/2.2)); paint = mix(vec3(0.085,0.075,0.062),vec3(0.15,0.135,0.1),far2)*(0.75+0.4*grain(vec2(u/37.0,y/9.0))); if (y<hill-2.0) paint = mix(paint,vec3(0.14,0.13,0.085),step(0.55,grain(vec2(u/29.0,y/4.0)))); }
 `;
 
-// The ground of the yard is one sheet. A painted plan says what lies where: asphalt, trodden earth or slabs. The rest is grass.
-export function groundMaterial(plan,size) {
-  const asphalt = photo('asphalt_02.jpg'), slabs = photo('concrete_pavement_02.jpg');
+// The ground of the yard is one sheet. A painted plan says what lies where: asphalt, trodden earth or slabs. The rest is grass. With `mud` the trodden earth has a photo and a relief of its own, and dead leaves and twigs lie in the grass.
+export function groundMaterial(plan,size,mud = false) {
+  const asphalt = photo('asphalt_02.jpg'), slabs = photo('concrete_pavement_02.jpg'), soil = mud && photo('brown_mud_03.jpg'), clods = mud && photo('brown_mud_03_nor.jpg',false), leaves = mud && photo('forest_leaves_02.jpg');
   return surface({ map:'grass_ground.jpg',normal:'grass_ground_nor.jpg',size:2.5,strength:0.95,rough:0.96,depth:0.9,
-    uniforms:{ plan:{ value:plan },rain:flow.rain,asphaltMap:{ value:asphalt.map },asphaltMean:asphalt.mean,slabMap:{ value:slabs.map },slabMean:slabs.mean },
-    declare:'uniform float rain; uniform sampler2D plan, asphaltMap, slabMap; uniform vec3 asphaltMean, slabMean;',
+    uniforms:{ plan:{ value:plan },rain:flow.rain,asphaltMap:{ value:asphalt.map },asphaltMean:asphalt.mean,slabMap:{ value:slabs.map },slabMean:slabs.mean,...(mud && { soilMap:{ value:soil.map },soilMean:soil.mean,soilBump:{ value:clods.map },leafMap:{ value:leaves.map } }) },
+    declare:'uniform float rain; uniform sampler2D plan, asphaltMap, slabMap; uniform vec3 asphaltMean, slabMean;'+(mud ? ' uniform sampler2D soilMap, soilBump, leafMap; uniform vec3 soilMean;' : ''),
     age:`
     float broad = cloud(at*0.13), mid2 = cloud(at*0.7+5.0), far2 = smoothstep(45.0,110.0,vViewPosition.z), small = mix(cloud(at*4.0),0.5,far2);
     vec2 bent = at+0.5*(vec2(grain(at*1.7),grain(at*1.7+9.0))-0.5)+0.12*(vec2(grain(at*9.0),grain(at*9.0+4.0))-0.5);
     vec4 what = texture2D(plan,bent/${size.toFixed(1)}+0.5);
     // Dead November grass, with bare patches where people cut across.
-    paint *= mix(vec3(0.165,0.142,0.093),vec3(0.098,0.1,0.064),smoothstep(0.35,0.65,broad)); paint *= 0.7+0.5*mid2;
+    paint *= mix(vec3(0.165,0.142,0.093),vec3(0.098,0.1,0.064),smoothstep(0.35,0.65,broad)); paint *= 0.7+0.5*mid2;${mud ? `
+    vec3 dead = texture2D(leafMap,at/2.6).rgb; dead = mix(vec3(dot(dead,vec3(0.33))),dead,0.6)*0.62; paint = mix(paint,dead,0.8*smoothstep(0.4,0.6,0.7*cloud(at*0.17+60.0)+0.3*small)+0.12);` : ''}
     float earth = max(smoothstep(0.28,0.72,what.g+0.5*(small-0.5)),0.85*smoothstep(0.5,0.64,mid2*0.6+0.4*broad));
-    vec3 soil = vec3(0.118,0.09,0.066)*(0.62+0.75*small)*(0.8+0.35*mix(grain(at*38.0),0.5,far2));
+    vec3 soil = vec3(0.118,0.09,0.066)*(0.62+0.75*small)*(0.8+0.35*mix(grain(at*38.0),0.5,far2));${mud ? `
+    soil *= mix(texture2D(soilMap,at/1.7).rgb,texture2D(soilMap,at/5.3+0.4).rgb,0.4)/max(soilMean,vec3(0.02));` : ''}
     float damp = smoothstep(0.36,0.6,cloud(at*0.32+21.0));
     paint = mix(paint,soil*(1.0-0.45*damp),earth); rough = mix(rough,mix(0.92,0.55,damp*wet),earth);
     float hard = smoothstep(0.42,0.58,what.r+0.28*(small-0.5)), flag = smoothstep(0.45,0.55,what.b+0.16*(small-0.5));
@@ -224,13 +226,15 @@ export function groundMaterial(plan,size) {
     float dip = cloud(at*0.42+33.0)+0.09*(small-0.5), full = 0.03+0.07*clamp(wet*2.0-1.0,0.0,1.0), pool = smoothstep(0.585-full,0.6-full,dip)*wet*max(hard,0.8*earth*(1.0-flag)), rim = smoothstep(0.52-full,0.585-full,dip)*wet*max(hard,earth);
     paint *= 1.0-0.42*rim; rough = mix(rough,0.5,rim*0.7);
     paint = mix(paint,vec3(0.028,0.026,0.022),pool*0.9); rough = mix(rough,0.035,pool); still = max(pool,0.55*hard); tread = max(hard,max(0.55*flag,0.8*smoothstep(0.35,0.7,what.g)));
+    ${mud ? 'ripple += (texture2D(soilBump,at/1.7).xy*2.0-1.0)*1.3*earth*(1.0-max(hard,flag))*(1.0-pool)*smoothstep(40.0,8.0,vViewPosition.z);' : ''}
     // Every drop that falls into a puddle draws a ring. Close by only, because from afar they are finer than a pixel.
+    vec2 relief = ripple;
     if (rain>0.0 && pool>0.1 && vViewPosition.z<18.0) {
       for (float i=0.0;i<3.0;i++) {
         vec2 p = (at+7.3*i)*(2.3+0.5*i), id = floor(p); float beat = now*(1.25+0.2*i)+hash2(id+i), nth = floor(beat), t = beat-nth;
         vec2 key = id+0.37*mod(nth,97.0), way = p-id-0.32-0.36*vec2(hash2(key+3.0),hash2(key+8.0)); float r = length(way), w = (r-0.3*sqrt(t))/0.05;
         ripple += step(hash2(key),1.2*rain)*way/max(r,0.01)*w*exp(-w*w)*(1.0-t)*(1.0-t);
       }
-      ripple *= 0.5*pool*smoothstep(18.0,9.0,vViewPosition.z);
+      ripple = relief+(ripple-relief)*0.5*pool*smoothstep(18.0,9.0,vViewPosition.z);
     }` });
 }

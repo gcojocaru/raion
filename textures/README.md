@@ -1,7 +1,7 @@
 # Textures
 
 All photos but the posters and the cat are from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) and released under
-[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain), shrunk to 512 × 512 px, or up to 2048 px for
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain), shrunk to 512 × 512 px (the leaves 1024), or up to 2048 px for
 the hero's flat, where one stands close to them. `_nor` files are the matching normal maps.
 
 `cat.webp` is the coat of the cat in the shop, and its body is in `world/cat-data.js`. Both come from [Sleeping Cat Scan 3d](https://sketchfab.com/3d-models/sleeping-cat-scan-3d-fde417a3962547d9a15e71f55c1b90d8) by
@@ -11,7 +11,12 @@ the hero's flat, where one stands close to them. `_nor` files are the matching n
 |---|---|
 | `asphalt_02.jpg` | [asphalt_02](https://polyhaven.com/a/asphalt_02) |
 | `concrete_pavement_02.jpg`, `concrete_pavement_02_nor.jpg` | [concrete_pavement_02](https://polyhaven.com/a/concrete_pavement_02) |
-| `concrete_wall_008.jpg` | [concrete_wall_008](https://polyhaven.com/a/concrete_wall_008) |
+| `concrete_wall_008.jpg`, `concrete_wall_008_nor.jpg` | [concrete_wall_008](https://polyhaven.com/a/concrete_wall_008) |
+| `brown_mud_03.jpg`, `brown_mud_03_nor.jpg` | [brown_mud_03](https://polyhaven.com/a/brown_mud_03), the earth of La Macara |
+| `forest_leaves_02.jpg` | [forest_leaves_02](https://polyhaven.com/a/forest_leaves_02), what lies in its grass |
+| `concrete_layers_02.jpg`, `concrete_layers_02_nor.jpg` | [concrete_layers_02](https://polyhaven.com/a/concrete_layers_02), its building site and fence |
+| `rust_coarse_01.jpg` | [rust_coarse_01](https://polyhaven.com/a/rust_coarse_01), under its old paint |
+| `wood_peeling_paint_weathered.jpg` | [wood_peeling_paint_weathered](https://polyhaven.com/a/wood_peeling_paint_weathered), its boards |
 | `corrugated_iron_02.jpg` | [corrugated_iron_02](https://polyhaven.com/a/corrugated_iron_02) |
 | `grass_ground.jpg`, `grass_ground_nor.jpg` | [grass_ground](https://polyhaven.com/a/grass_ground) |
 | `green_metal_rust.jpg`, `green_metal_rust_nor.jpg` | [green_metal_rust](https://polyhaven.com/a/green_metal_rust), as old paint of any colour on the machines and tin signs of the shop |

@@ -16,23 +16,23 @@ export function shell({ stock,solids },{ x,z,bays,bay,rows,storey,floors } = SHE
   const pick = seeded(1991), long = bays*bay, half = long/2, deep = rows.at(-1)-rows[0]+0.6, grey = () => ['#9d988c','#a5a094','#938e82'][Math.floor(3*pick())]; stock.at(x,z);
   // The upper floors were begun at the left, and got no further.
   const wide = f => f<3 ? long : f===3 ? 4*bay : 2*bay;
-  stock.box('concrete',[0,0.03,0],[long+1,0.06,deep+1],'#8a857a');
+  stock.box('cast',[0,0.03,0],[long+1,0.06,deep+1],'#8a857a');
   for (let f=0;f<floors;f++) {
     const y = f*storey, w = wide(f+1), on = wide(f);
-    for (let i=0;i*bay<=on;i++) for (const r of rows) stock.box('concrete',[i*bay-half,y+storey/2-0.1,r],[0.4,storey-0.2,0.4],grey());
-    for (let i=0;i*bay<w;i++) { stock.box('concrete',[(i+0.5)*bay-half,y+storey-0.1,0],[bay-0.03,0.22,deep],grey()); for (const r of rows) stock.box('concrete',[(i+0.5)*bay-half,y+storey-0.34,r],[bay-0.4,0.28,0.3],grey()); }
+    for (let i=0;i*bay<=on;i++) for (const r of rows) stock.box('cast',[i*bay-half,y+storey/2-0.1,r],[0.4,storey-0.2,0.4],grey());
+    for (let i=0;i*bay<w;i++) { stock.box('cast',[(i+0.5)*bay-half,y+storey-0.1,0],[bay-0.03,0.22,deep],grey()); for (const r of rows) stock.box('cast',[(i+0.5)*bay-half,y+storey-0.34,r],[bay-0.4,0.28,0.3],grey()); }
     // Rusty rods stick out of whatever still waited for the next floor.
     if (f===floors-1 || wide(f+2)<w) for (let i=0;i*bay<=w;i++) if (f===floors-1 || i*bay>wide(f+2)) for (const r of rows) for (const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]) stock.bar('metal',[i*bay-half+0.13*a,y+storey,r+0.13*b],[i*bay-half+0.13*a+0.12*(pick()-0.5),y+storey+0.7+0.4*pick(),r+0.13*b+0.12*(pick()-0.5)],0.022,'#6a3f28');
   }
   for (let i=0;i<=bays;i++) for (const r of rows) solids.push({ x:x+i*bay-half,z:z+r,w:0.4,d:0.4,turn:0 });
   // Panels with holes for windows, as on every other block here. Some were already craned into place.
   const panel = (cx,y,hole) => {
-    const f = rows.at(-1)+0.33, tone = grey(), H = storey-0.04, put = (dx,dy,w,h) => stock.box('panel',[cx+dx,y+dy,f],[w,h,0.24],tone); if (!hole) return put(0,H/2,bay-0.05,H);
+    const f = rows.at(-1)+0.33, tone = grey(), H = storey-0.04, put = (dx,dy,w,h) => stock.box('cast',[cx+dx,y+dy,f],[w,h,0.24],tone); if (!hole) return put(0,H/2,bay-0.05,H);
     put(0,0.42,bay-0.05,0.84); put(0,(2.3+H)/2,bay-0.05,H-2.3); for (const [dx,w] of [[-2.58,0.8],[0,1.2],[2.58,0.8]]) put(dx,1.57,w,1.46);
   };
   for (const [f,list] of [[0,[0,1,4]],[1,[0,1,2,4]],[2,[0,1]],[3,[0]]]) for (const i of list) panel((i+0.5)*bay-half,f*storey+0.02,f+i>0);
   for (const i of [0,1,4]) solids.push({ x:x+(i+0.5)*bay-half,z:z+rows.at(-1)+0.33,w:bay,d:0.24,turn:0,tall:true });
-  for (let f=0;f<3;f++) for (const s of [-1,1]) stock.box('panel',[-half-0.33,f*storey+storey/2,s*deep/4],[0.24,storey-0.04,deep/2-0.05],grey());
+  for (let f=0;f<3;f++) for (const s of [-1,1]) stock.box('cast',[-half-0.33,f*storey+storey/2,s*deep/4],[0.24,storey-0.04,deep/2-0.05],grey());
   solids.push({ x:x-half-0.33,z,w:0.24,d:deep,turn:0,tall:true });
 }
 
@@ -56,10 +56,10 @@ export function crane({ stock,solids },x,z,turn,high = 29) {
 export function site(kit) {
   const { stock,solids } = kit, pick = seeded(93);
   // Wall panels in a rack, slabs in a pile, bricks on their pallets, sand.
-  stock.at(34,-27.6,0.08); for (let k=0;k<4;k++) stock.box('panel',[0,1.36,-0.5+0.42*k],[5.6,2.66,0.24],['#9d988c','#a5a094'][k%2],[0.1,0,0]); for (const s of [-2,2]) stock.box('wood',[s,0.06,0],[0.2,0.12,2.4],'#6b5a42'); solids.push({ x:34,z:-27.6,w:5.7,d:2.4,turn:0.08,tall:true });
-  stock.at(14.6,-27.4,-0.1); for (let k=0;k<4;k++) { stock.box('concrete',[0.1*(pick()-0.5),0.22+0.3*k,0.1*(pick()-0.5)],[5.4,0.22,1.7],'#98938a'); for (const s of [-1.8,1.8]) stock.box('wood',[s,0.07+0.3*k,0],[0.14,0.08,1.7],'#6b5a42'); } solids.push({ x:14.6,z:-27.4,w:5.5,d:1.8,turn:-0.1 });
+  stock.at(34,-27.6,0.08); for (let k=0;k<4;k++) stock.box('cast',[0,1.36,-0.5+0.42*k],[5.6,2.66,0.24],['#9d988c','#a5a094'][k%2],[0.1,0,0]); for (const s of [-2,2]) stock.box('wood',[s,0.06,0],[0.2,0.12,2.4],'#6b5a42'); solids.push({ x:34,z:-27.6,w:5.7,d:2.4,turn:0.08,tall:true });
+  stock.at(14.6,-27.4,-0.1); for (let k=0;k<4;k++) { stock.box('cast',[0.1*(pick()-0.5),0.22+0.3*k,0.1*(pick()-0.5)],[5.4,0.22,1.7],'#98938a'); for (const s of [-1.8,1.8]) stock.box('wood',[s,0.07+0.3*k,0],[0.14,0.08,1.7],'#6b5a42'); } solids.push({ x:14.6,z:-27.4,w:5.5,d:1.8,turn:-0.1 });
   for (const [x,z,n] of [[39.4,-27.4,5],[40.9,-27.1,3]]) { stock.at(x,z,0.15*pick()); for (let k=0;k<n;k++) stock.box('brick',[0.03*(pick()-0.5),0.22+0.2*k,0],[1,0.19,1],'#a8674a'); stock.box('wood',[0,0.06,0],[1.1,0.12,1.1],'#6b5a42'); solids.push({ x,z,w:1.1,d:1.1,turn:0 }); }
-  stock.at(24.4,-26.9).add('ball','roof',[0,0,0],[4.2,1.9,3],'#a08a60'); solids.push({ x:24.4,z:-26.9,w:3,d:2,turn:0 });
+  stock.at(24.4,-26.9).add('ball','earth',[0,0,0],[4.2,1.9,3],'#a08a60'); solids.push({ x:24.4,z:-26.9,w:3,d:2,turn:0 });
   // The hut of the watchman, on wheels. Nobody has seen him for a while either.
   stock.at(7.5,-27.8); stock.box('sheet',[0,1.65,0],[2.6,2.3,5.4],'#6f7d63'); stock.box('sheet',[0,2.86,0],[2.8,0.1,5.6],'#55524a'); for (const s of [-1,1]) for (const d of [-1.9,1.9]) stock.add('tube','rubber',[s*1.1,0.36,d],[0.72,0.24,0.72],'#1b1a19',[0,0,Math.PI/2]);
   stock.box('oldpaint',[1.32,1.55,1.6],[0.05,1.95,0.85],'#54614c'); stock.box('pane',[1.32,1.85,-1],[0.04,0.8,1.1],'#ffffff',undefined,[0.7,0,1.1,0.8]); stock.box('metal',[1.5,0.3,1.6],[0.5,0.06,0.9],'#55524a'); solids.push({ x:7.5,z:-27.8,w:2.7,d:5.5,turn:0,tall:true });
@@ -76,8 +76,8 @@ export function site(kit) {
 // A fence of concrete panels with a pattern of bosses, from [x, z] to [x, z]. `gaps` are the numbers of those that are gone, and one of them `lies` in the grass.
 export function fence({ stock,solids },[x0,z0],[x1,z1],gaps = [],lies = false) {
   const pick = seeded(Math.round(x0*7+z1*13+900)), long = Math.hypot(x1-x0,z1-z0), turn = Math.atan2(z0-z1,x1-x0), n = Math.max(1,Math.round(long/2.5)), w = long/n; stock.at(x0,z0,turn);
-  const panel = (at,y,tilt) => { stock.box('concrete',at(0,0,0),[w-0.1,2,0.1],'#a09b8f',tilt); for (let r=0;r<2;r++) for (let k=0;k<4;k++) stock.box('concrete',at((k-1.5)*w/4.3,(r-0.5)*0.86,0.06),[0.36,0.36,0.05],'#a8a397',[tilt[0],tilt[1],tilt[2]+Math.PI/4]); };
-  for (let i=0;i<=n;i++) stock.box('concrete',[i*w,1.12,0],[0.16,2.24,0.2],'#948f84');
+  const panel = (at,y,tilt) => { stock.box('cast',at(0,0,0),[w-0.1,2,0.1],'#a09b8f',tilt); for (let r=0;r<2;r++) for (let k=0;k<4;k++) stock.box('cast',at((k-1.5)*w/4.3,(r-0.5)*0.86,0.06),[0.36,0.36,0.05],'#a8a397',[tilt[0],tilt[1],tilt[2]+Math.PI/4]); };
+  for (let i=0;i<=n;i++) stock.box('cast',[i*w,1.12,0],[0.16,2.24,0.2],'#948f84');
   for (let i=0;i<n;i++) if (!gaps.includes(i)) { const lean = 0.05*(pick()-0.5); panel((x,y,z)=>[(i+0.5)*w+x,1.14+y,z],1.14,[lean,0,0.012*(pick()-0.5)]); }
   if (lies) panel((x,y,z)=>[(gaps[0]+0.5)*w+x,0.1+z,1.7-y],0.1,[-Math.PI/2,0,0]);
   let from = 0; const c = Math.cos(turn), s = Math.sin(turn), wall = (a,b) => { if (b>a) { const m = (a+b)/2*w; solids.push({ x:x0+c*m,z:z0-s*m,w:(b-a)*w,d:0.2,turn,tall:true }); } };
@@ -94,7 +94,7 @@ export function boiler(kit) {
   for (const s of [-1,1]) stock.box('sheet',[w/2+0.04,1.25,s*0.72-1.2],[0.07,2.5,1.4],'#4f6468'); stock.box('concrete',[w/2+0.7,2.75,-1.2],[1.5,0.12,3.4],'#8d887c');
   stock.at(x,z,Math.PI/2); board(kit,[1.2,3.6,w/2+0.03],[3.2,0.62],(c,w,h)=>{ plain(c,w,h,'#2d4a6d','#e4dfd0'); c.font = font(h*0.5); c.fillText('CENTRALA TERMICĂ nr. 9',w/2,h*0.54,w*0.92); }); stock.at(x,z);
   stock.box('metal',[w/2+0.3,2.95,-1.2],[0.36,0.1,0.2],'#77746c'); stock.add('ball','bulb',[w/2+0.36,2.86,-1.2],[0.2,0.13,0.2],'#fff0d2',undefined,[STREET,0,0,0]); lamps.push([x+w/2+0.8,2.7,z-1.2,STREET]);
-  stock.add('ball','roof',[2.9,0,-f-1.2],[4,1.1,2.1],'#1d1c1b'); const pick = seeded(66); for (let k=0;k<130;k++) { const a = 6.283*pick(), r = Math.sqrt(pick()), s = 0.12+0.2*pick(); stock.box('roof',[2.9+2.15*r*Math.cos(a),0.56*Math.sqrt(1-r*r*0.98),-f-1.2+1.15*r*Math.sin(a)],[s,0.8*s,s],['#1d1c1b','#262422','#141312'][k%3],[3*pick(),3*pick(),3*pick()]); } solids.push({ x:x+2.9,z:z-f-1.1,w:3.2,d:1.6,turn:0 });
+  stock.add('ball','earth',[2.9,0,-f-1.2],[4,1.1,2.1],'#262422'); const pick = seeded(66); for (let k=0;k<130;k++) { const a = 6.283*pick(), r = Math.sqrt(pick()), s = 0.12+0.2*pick(); stock.box('roof',[2.9+2.15*r*Math.cos(a),0.56*Math.sqrt(1-r*r*0.98),-f-1.2+1.15*r*Math.sin(a)],[s,0.8*s,s],['#1d1c1b','#262422','#141312'][k%3],[3*pick(),3*pick(),3*pick()]); } solids.push({ x:x+2.9,z:z-f-1.1,w:3.2,d:1.6,turn:0 });
   // The chimney, of sheet iron, held by ropes.
   stock.add('cone','concrete',[-3.4,0.8,-f-1.6],[2.2,1.6,2.2],'#8a857a'); stock.bar('sheet',[-3.4,1.4,-f-1.6],[-3.4,24,-f-1.6],1,'#7b6a5c','tube'); for (const y of [8,16,23.8]) stock.bar('metal',[-3.4,y,-f-1.6],[-3.4,y+0.25,-f-1.6],1.14,'#4b4841','tube');
   for (const [a,b] of [[-6,-10],[4,-9.5],[-3.4,3]]) stock.bar('metal',[-3.4,16.1,-f-1.6],[a,b>0 ? H : 0,b],0.025,'#3d3a35'); solids.push({ x:x-3.4,z:z-f-1.6,r:1.05,tall:true });

@@ -3,7 +3,8 @@
 // `buildQuarter` answers with what `buildDistrict` does (district.js), except for the stairs, so that the game can take one for the other. x runs to the right, z towards the road.
 import * as THREE from 'three';
 import { Stock, snowy } from './stock.js';
-import { makeMaterials, groundMaterial, SKYLINE_AT } from './materials.js';
+import { groundMaterial, SKYLINE_AT } from './materials.js';
+import { quarterMaterials } from './quarter-materials.js';
 import { DOORWAY } from './doors.js';
 import { block, painted } from './blocks.js';
 import { SIZE, WIDE, apron, chart, fallen, grass, kerbs, lampPosts, plumes, turf, vines } from './district.js';
@@ -14,7 +15,7 @@ import { STREET, STAIRS, DEAD, FAILING } from './power.js';
 import { trolleyLine, traffic } from './street.js';
 import { cat } from './cat.js';
 import { createBirds } from './birds.js';
-import { cellar, dump, kvass, patch, phone, pingpong, plate, scrawl, swan } from './quarter-life.js';
+import { cellar, dump, kvass, patch, phone, plate, scrawl, swan } from './quarter-life.js';
 import { bin, createProps, footprint, garages, PROPS } from './props.js';
 import { BOILER, KIOSKS, PITCH, SHELL, arbour, boiler, crane, fence, kiosk, loft, main, pitch, rocket, shell, site, storks } from './quarter-parts.js';
 
@@ -59,7 +60,7 @@ export function raise(kit) {
 }
 // What people have made of it.
 function life(kit) {
-  phone(kit,8.4,43.1,0); kvass(kit,2.6,40.9,0.06); pingpong(kit,-14.6,28.6,0.25); pingpong(kit,-18.4,29.9,0.32); dump(kit,40.4,-18.4,-Math.PI/2); patch(kit,-6.6,-31.2,4.6,4.6);
+  phone(kit,8.4,43.1,0); kvass(kit,2.6,40.9,0.06); dump(kit,40.4,-18.4,-Math.PI/2); patch(kit,-6.6,-31.2,4.6,4.6);
   cellar(kit,-15.6,38.4,2.9,'#4f6468'); cellar(kit,-19.4,38.9,3.2,'#7a4a33'); for (const [i,[x,z,turn]] of [[25.4,7.6,2.2],[26.6,9.6,1.9],[25.2,11.4,1.2]].entries()) swan(kit,x,z,turn,40+i);
   vines(kit,[[38.95,2,-Math.PI/2,5.2],[38.95,16.6,-Math.PI/2,5.4]]);
   for (const [at,turn,n] of [[[-24.97,3.5,-28.2],Math.PI/2,2],[[-2.97,3.5,-35.2],Math.PI/2,4],[[-52.4,3.5,35.03],0,6],[[41.2,3.5,32.03],0,3]]) { kit.stock.at(); plate(kit,at,turn,'str. Constructorilor',n); }
@@ -95,12 +96,12 @@ const TREES = [...[[-36,-14.6,2],[-22,-14.4,2.2],[-9,-14.6,1.9],[7,-14.8,2.1],[2
   ...[[-60,-54,1.8],[-44,-56,1.6],[-26,-55,1.9],[4,-55,1.7],[22,-57,1.8],[40,-54,1.6],[58,-40,1.7],[60,-20,1.6],[62,44,1.7],[-66,52,1.6],[-34,57,1.7],[-4,57,1.6],[30,57,1.8],[60,58,1.6]].map(([x,z,s])=>[x,z,s,2,0.9])];
 
 export function buildQuarter(scene) {
-  const stock = new Stock(makeMaterials(),DOORWAY), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene }, trolley = raise(kit), road = traffic(scene), props = createProps(scene,stock.materials,solids); props.show(PROPS_HERE);
+  const stock = new Stock(quarterMaterials(),DOORWAY), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene }, trolley = raise(kit), road = traffic(scene), props = createProps(scene,stock.materials,solids); props.show(PROPS_HERE);
   for (const [x,z,s] of TREES) solids.push({ x,z,r:0.2*s });
   const ways = plan(doors,solids,1536,SIZE), trees = renderRoadsideTrees(scene,TREES,()=>0,(m,kind)=>snowy(m,kind==='far' ? 0.18 : 0.5),60);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE)); ground.name = 'ground'; ground.receiveShadow = true;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE,true)); ground.name = 'ground'; ground.receiveShadow = true;
   // Drawn after the ground of the yard, so that what lies under that costs nothing.
-  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200).rotateX(-Math.PI/2),groundMaterial(plan(doors,solids,1024,WIDE).texture,WIDE)); beyond.name = 'beyond'; beyond.position.y = -0.06; beyond.renderOrder = 1; scene.add(ground,beyond);
+  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200).rotateX(-Math.PI/2),groundMaterial(plan(doors,solids,1024,WIDE).texture,WIDE,true)); beyond.name = 'beyond'; beyond.position.y = -0.06; beyond.renderOrder = 1; scene.add(ground,beyond);
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene,CHIMNEYS.map(([x,z])=>[x,80,z]));
   // The city all around. It throws no shadows here.
   const far = new Stock(stock.materials), all = new THREE.Group(); painted(far,FAR,616); for (const [x,z,r] of CHIMNEYS) far.at().add('cone','chimney',[x,40,z],[2*r,80,2*r]); far.build(all);
