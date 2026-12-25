@@ -33,7 +33,7 @@ test('everybody stands on free ground, and nobody in anybody else',()=>{
 test('one can walk from the gate to every stall, close enough to talk, and to the hall',()=>{
   const step = 0.25, key = (i,j) => i+' '+j, seen = new Set([key(0,0)]), queue = [[0,0]], reached = [];
   while (queue.length) { const [i,j] = queue.pop(); reached.push({ x:ARRIVE.x+i*step,z:ARRIVE.z+j*step }); for (const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const n = [i+a,j+b], k = key(...n); if (!seen.has(k) && free({ x:ARRIVE.x+n[0]*step,z:ARRIVE.z+n[1]*step })) { seen.add(k); queue.push(n); } } }
-  const reach = Number(readFileSync('bazaar-page.js','utf8').match(/REACH = ([\d.]+)/)[1]), nearest = p => SELLERS.reduce((a,b)=>far(b,p)<far(a,p) ? b : a);
+  const reach = Number(readFileSync('bazaar-place.js','utf8').match(/reach:([\d.]+)/)[1]), nearest = p => SELLERS.reduce((a,b)=>far(b,p)<far(a,p) ? b : a);
   for (const s of SELLERS) assert.ok(reached.some(p=>far(p,s)<reach-0.2 && nearest(p)===s),s.name);
   for (const s of STALLS) assert.ok(reached.some(p=>far(p,at(s,0,1.3))<0.4),s.goods); assert.ok(reached.some(p=>p.x>STREET.right-0.6 && Math.abs(p.z-STREET.z)<0.5));
 });

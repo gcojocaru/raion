@@ -2,8 +2,11 @@
 export const STOP = 14, REACH = 200, LANE = 49.4;
 const FAST = 9, SLOW = 24, WAIT = 9, PAUSE = 26, RUN = REACH-STOP-SLOW, OUT = REACH+STOP-SLOW, EASE = 2*SLOW/FAST;
 export const ROUND = RUN/FAST+EASE+WAIT+EASE+OUT/FAST+PAUSE;
-// How much later a timetable must be for a trolleybus that came two seconds ago to stand at the stop after so many seconds.
-export const lateness = seconds => (((RUN/FAST+EASE+2-seconds)%ROUND)+ROUND)%ROUND;
+// How much later a timetable must be so that after so many seconds the trolleybus has `stood` at the stop for some. Below nought it is still coming.
+export const lateness = (seconds,stood = 2) => (((RUN/FAST+EASE+stood-seconds)%ROUND)+ROUND)%ROUND;
+// How far its doors are open, 0 to 1. They open once it stands and close before it leaves: `CLOSING` is how long it has stood when they begin to, and `SLOWS` how long it takes to stop.
+const LEAF = 1.1; export const CLOSING = WAIT-LEAF-0.6, SLOWS = EASE, OPENED = 0.4+LEAF;
+export function doorsAt(seconds) { const stood = seconds%ROUND-RUN/FAST-EASE, t = Math.max(0,Math.min(1,(stood-0.4)/LEAF,(WAIT-0.6-stood)/LEAF)); return t*t*(3-2*t); }
 // Where it is after so many seconds and its speed, or null between two of them.
 export function trolleyAt(seconds) {
   let t = seconds%ROUND; const legs = [[RUN/FAST,t=>[REACH-FAST*t,FAST]],[EASE,t=>[STOP+SLOW-FAST*t+FAST*t*t/(2*EASE),FAST*(1-t/EASE)]],[WAIT,()=>[STOP,0]],[EASE,t=>[STOP-FAST*t*t/(2*EASE),FAST*t/EASE]],[OUT/FAST,t=>[STOP-SLOW-FAST*t,FAST]]];
@@ -11,7 +14,7 @@ export function trolleyAt(seconds) {
   return null;
 }
 // Whether somebody at this spot can get on it, given where it is and its speed.
-export const boards = ({ x,z },trolley) => trolley?.[1]===0 && Math.hypot(x-STOP+0.4,z-44.6)<2.2;
+export const boards = ({ x,z },trolley) => trolley?.[1]===0 && Math.hypot(x-trolley[0]+0.4,z-44.6)<2.2;
 // Petrol is dear, so there are few cars, and they pass in the pause between two trolleybuses, where none has to overtake: at most one each way.
 // Where each comes from, its lane, metres a second, how often, from which second of a round on and within how many.
 const WAYS = [{ from:-1,z:51.5,fast:15,often:0.55,after:ROUND-PAUSE+1,within:5 },{ from:1,z:46.7,fast:13.5,often:0.7,after:ROUND-PAUSE+3,within:17 }];

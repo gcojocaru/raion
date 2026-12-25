@@ -1,5 +1,5 @@
 // The House of Culture on a Friday night in numbers: the square, the steps, the foyer and the hall, and who is where. No page or renderer here.
-// It is a place of its own that nothing in the game leads to yet (discoteca.html). It lies beyond the road of the trolleybus and east of the bazaar, where nothing else is, so all of them can be in one world.
+// It is a place of its own, where the trolleybus goes (../ride.js) and which has a page (../discoteca.html). It lies beyond the road of the trolleybus and east of the bazaar, where nothing else is, so all of them can be in one world.
 import { stranger } from '../people.js';
 
 // Everything below is in metres as one sees the house from the square: x goes along its front, z comes out of it towards the square, and the front wall is at z = 0. `PLACE` puts that into the world.

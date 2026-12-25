@@ -20,10 +20,10 @@ import { bin, createProps, footprint, garages, PROPS } from './props.js';
 import { BOILER, KIOSKS, PITCH, SHELL, arbour, boiler, crane, fence, kiosk, loft, main, pitch, rocket, shell, site, storks } from './quarter-parts.js';
 
 export const YARD = { left:-49.4,right:43,far:-47,near:45 };
-// Where one gets off the trolleybus, and which way one looks then.
+// Where one begins on its own page, and where one stands after getting off the trolleybus, and which way one looks then.
 // Nobody uses the number that the quarter has on paper. Everybody gets off at the crane that has not moved since 1991.
 export const NAME = 'La Macara';
-export const START = { x:18.5,z:36,heading:0.13 };
+export const START = { x:18.5,z:36,heading:0.13 }, OFF = { x:19.4,z:43.6,heading:0.1 };
 
 // Turned as they are, no block may stand at turn 0 with its front at the z of entrance 3 (ENTRY in stair-plan.js), or it would get a hole for the stairs. Where the shop and the flat of the first yard are no rain falls (SHELTER in fall.js): here the limestone block, the shell and the hut on the site cover those places.
 export const BLOCKS = [
@@ -110,7 +110,7 @@ export function buildQuarter(scene) {
   const puss = cat([-40.98,0.94,9.4]); puss.rotation.y = 1.3; scene.add(puss); const birds = createBirds(scene,FLOCKS);
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
-  return { solids,doors,lamps,props,birds,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,cars:[],late:0,step(delta,camera) {
+  return { solids,doors,lamps,props,birds,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,cars:[],late:0,line:trolley,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
     trees(camera.position.x,camera.position.z); leaves(camera); smoke(camera); meadow(camera); const now = flow.now.value+22+this.late; this.trolley = trolley(now); this.cars = road(now);
   } };
