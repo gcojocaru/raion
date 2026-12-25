@@ -6676,7 +6676,8 @@ export default {
               "sound": "player-mersi.mp3"
             }
           ],
-          "tone": "matter-of-fact"
+          "tone": "matter-of-fact",
+          "sound": "iurii-banii-pune-i-linga-mita-ea-numara.mp3"
         },
         {
           "id": "W7",
@@ -6690,7 +6691,8 @@ export default {
               "sound": "player-logic.mp3"
             }
           ],
-          "tone": "tired"
+          "tone": "tired",
+          "sound": "iurii-polita-mai-am-marfa-nu.mp3"
         },
         {
           "id": "W8",
@@ -6704,7 +6706,8 @@ export default {
               "sound": "player-nu.mp3"
             }
           ],
-          "tone": "surprised, moved"
+          "tone": "surprised, moved",
+          "sound": "iurii-ai-venit-dupa-a-doua-asa-cerere-n-am-av.mp3"
         },
         {
           "id": "W1",
@@ -6763,10 +6766,12 @@ export default {
             {
               "says": "Numai mă uit.",
               "to": "W6",
-              "tone": "casual"
+              "tone": "casual",
+              "sound": "player-numai-ma-uit.mp3"
             }
           ],
-          "tone": "dry"
+          "tone": "dry",
+          "sound": "iurii-la-opt-ai-ales-c-un-ochi-amu-ai-timp-de.mp3"
         },
         {
           "id": "W2",
@@ -6823,10 +6828,12 @@ export default {
             },
             {
               "says": "Numai mă uit.",
-              "tone": "casual"
+              "tone": "casual",
+              "sound": "player-numai-ma-uit.mp3"
             }
           ],
-          "tone": "deadpan"
+          "tone": "deadpan",
+          "sound": "iurii-jumate-is-la-cartoafe-cealalta-jumate-a.mp3"
         },
         {
           "id": "W3",
@@ -6877,10 +6884,12 @@ export default {
             },
             {
               "says": "Numai mă uit.",
-              "tone": "casual"
+              "tone": "casual",
+              "sound": "player-numai-ma-uit.mp3"
             }
           ],
-          "tone": "gruff, amused"
+          "tone": "gruff, amused",
+          "sound": "iurii-iar-tu-pe-vremuri-atita-venea-numai-rev.mp3"
         },
         {
           "id": "W5",
@@ -6892,13 +6901,15 @@ export default {
               "sound": "player-logic.mp3"
             }
           ],
-          "tone": "whispering, conspiratorial"
+          "tone": "whispering, conspiratorial",
+          "sound": "iurii-joi-da-care-joi-nu-ti-am-zis-nica-atu.mp3"
         },
         {
           "id": "W6",
           "says": "Uită-te. Pentru uitat încă nu-i rînd.",
           "replies": [],
-          "tone": "bored"
+          "tone": "bored",
+          "sound": "iurii-uita-te-pentru-uitat-inca-nu-i-rind.mp3"
         },
         {
           "id": "U4",
