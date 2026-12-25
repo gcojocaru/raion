@@ -15,6 +15,9 @@ function rings(w,h,rows,hoop,x = 0,y = h/2) {
 const board = (w,h,d,x,y,z = 0) => new THREE.BoxGeometry(w,h,d).translate(x,y,z), round = (r,long,x,y,z,flat) => { const g = new THREE.CylinderGeometry(r,r,long,14); if (flat) g.rotateX(Math.PI/2); return g.translate(x,y,z); };
 const ball = (r,x,y,z) => new THREE.SphereGeometry(r,12,8).translate(x,y,z), bent = (thick,...points) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),14,thick/2,8);
 
+// Behind what is too small to be seen well from afar comes a plain board of the same size, which is drawn there instead (squares.js).
+const small = ([w,h,d],[x,y,z],whole) => { const g = join(whole,board(w,h,d,x,y,z)), n = whole.attributes.position.count; g.userData.plain = [n,g.attributes.position.count-n]; g.setDrawRange(0,n); return g; };
+
 // A leaf: stiles `side` wide, rails between the `rows` [from, to, glass], a sunken panel or a hole for the glass in each, with beading around it. The same on both sides.
 const panelled = (w,h,t,side,rows) => () => {
   const open = w-2*side, half = t/2, parts = [rings(w,h,[[-side,-half],[-0.003,-half],[0,0.003-half],[0,half-0.003],[-0.003,half],[-side,half]],true)]; let from = side;
@@ -41,13 +44,14 @@ function quilt() {
   for (let j=0;j<m;j++) for (let i=0;i<n;i++) { const a = j*(n+1)+i, b = a+1, c = a+n+1, d = c+1; index.push(...((i+j+1)%fine===0 ? [a,b,c,b,d,c] : [a,b,d,a,d,c])); }
   const g = new THREE.BufferGeometry(); g.setIndex(index); g.setAttribute('position',new THREE.Float32BufferAttribute(at,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.computeVertexNormals(); g.userData.stitched = true;
   const cut = g.toNonIndexed(); cut.userData.stitched = true;
-  return join(cut,rings(w+0.03,h+0.03,[[0,0],[0,0.012],[-0.005,0.018],[-0.014,0.018],[-0.02,0.012],[-0.02,0]],true,0,h/2));
+  const whole = join(cut,rings(w+0.03,h+0.03,[[0,0],[0,0.012],[-0.005,0.018],[-0.014,0.018],[-0.02,0.012],[-0.02,0]],true,0,h/2)); whole.userData.stitched = true;
+  return small([w+0.03,h+0.03,rise/2],[0,h/2,rise/4],whole);
 }
 
 // A handle on its long plate, which points to the side of `way`, around the spindle. A pull for a street door, and the barrel of a hinge.
 const lever = way => () => join(rings(0.04,0.2,[[0,0],[0,0.003],[-0.003,0.006]],false,0,-0.045),round(0.012,0.012,0,0,0.01,true),bent(0.016,[0,0,0.006],[0,0,0.034],[way*0.014,0,0.045],[way*0.05,0.001,0.047],[way*0.11,-0.003,0.045]),ball(0.0085,way*0.11,-0.003,0.045));
-const pull = () => join(...[-0.14,0.14].flatMap(y=>[round(0.02,0.006,0,y,0.003,true),round(0.008,0.05,0,y,0.028,true)]),round(0.013,0.38,0,0,0.052),ball(0.014,0,0.19,0.052),ball(0.014,0,-0.19,0.052));
-const barrel = () => join(round(0.008,0.052,0,0.027,0),round(0.008,0.052,0,-0.027,0),ball(0.0085,0,0.056,0),ball(0.0085,0,-0.056,0));
+const pull = () => small([0.024,0.4,0.02],[0,0,0.05],join(...[-0.14,0.14].flatMap(y=>[round(0.02,0.006,0,y,0.003,true),round(0.008,0.05,0,y,0.028,true)]),round(0.013,0.38,0,0,0.052),ball(0.014,0,0.19,0.052),ball(0.014,0,-0.19,0.052)));
+const barrel = () => small([0.015,0.12,0.015],[0,0,0],join(round(0.008,0.052,0,0.027,0),round(0.008,0.052,0,-0.027,0),ball(0.0085,0,0.056,0),ball(0.0085,0,-0.056,0)));
 
 // The leaves by where they hang: width, height, thickness.
 export const LEAF = { street:[0.73,2.16,0.045],shop:[0.96,2.28,0.05],landing:[1,2.046,0.045],bath:[0.7,2,0.036],living:[0.8,2,0.036],plain:[0.75,2,0.036],glazed:[0.75,2,0.036] };
