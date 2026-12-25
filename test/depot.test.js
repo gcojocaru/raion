@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEPOT, GATE, ROW, BAYS, PASS, CRACKS, STACKS, SHELVES, TYRES, BUCKET, atGate, depotSolids, doorAt, inDepot, posted } from '../world/depot-plan.js';
-import { stairAt, roomAt, ENTRY } from '../world/stair-plan.js';
+import { stairAt, stairWalls, roomAt, ENTRY, FLIGHT } from '../world/stair-plan.js';
 import { inShop } from '../world/shop-plan.js';
 import { pushOut } from '../world/solid.js';
 import { shelter } from '../world/sound.js';
@@ -53,13 +53,15 @@ test('while the depot is being built there is a card with the garages behind it,
   const first = await pass(); assert.equal(first.says.length,2); assert.equal(first.work,'building'); assert.ok([...first.view.eye,...first.view.aim,first.view.fov].every(Number.isFinite)); assert.ok(inDepot(game.walker));
   game.depot = {}; for (const inside of [false,true]) { const { says,view,work } = await pass(); assert.deepEqual([says,view,work],['',undefined,undefined]); assert.equal(inDepot(game.walker),inside); }
 });
-test('everybody of chapter 3 stands on free ground: the two on the stairs leave the way free, and later wait beside the door',()=>{
+test('everybody of chapter 3 stands on free ground: the two on the stairs can be got past, and later wait beside the door',()=>{
   const cast = peopleOf(CHAPTERS[2],places.people), none = new Set(), by = (name,set) => posted(cast.find(p=>p.name===name),set), plan = new Set(['depot_plan']);
-  assert.deepEqual(cast.map(p=>p.name),['Sandu','Vitalik','Marcel','Bădia Vasile']); assert.deepEqual(flagsOf(CHAPTERS[2],places.flags).map(f=>f.id),['depot_plan','depot_go','chapter_three']);
+  assert.deepEqual(cast.map(p=>p.name),['Vadic','Jora','Marcel','Bădia Vasile']); assert.deepEqual(flagsOf(CHAPTERS[2],places.flags).map(f=>f.id),['rap','rock','boys_said','depot_plan','depot_go','chapter_three']);
   for (const p of cast) if (p.height) assert.ok(Math.abs(stairAt(p.x,p.z,p.height).height-p.height)<0.01,`${p.name} floats`);
   // Between the flight from flat 79 and the one down to the yard.
-  for (const name of ['Sandu','Vitalik']) { const p = by(name,none); assert.ok(p.z>ENTRY.z-1.6 && p.height===3.7); }
-  for (const name of ['Sandu','Vitalik']) { const p = by(name,plan); assert.ok(free([row],p) && Math.hypot(p.x-GATE.x,p.z-GATE.z)<3 && Math.hypot(p.x-PASS.out.x,p.z-PASS.out.z)>1 && p.height===undefined,name); }
+  for (const name of ['Vadic','Jora']) { const p = by(name,none); assert.ok(p.z>ENTRY.z+FLIGHT.start && p.height===3.7); }
+  const walls = [...stairWalls(-20,40,-36),...cast.filter(p=>p.height).map(p=>({ x:p.x,z:p.z,r:0.26 }))], past = [[6.6,-28.6],[6.85,-28.1],[7.6,-27.85],[8,-27.85],[8.6,-28.2],[8.75,-28.8]];
+  for (const [i,[x1,z1]] of past.slice(1).entries()) for (let t=0;t<=1;t+=0.1) { const [x0,z0] = past[i], x = x0+(x1-x0)*t, z = z0+(z1-z0)*t, [a,b] = pushOut(walls,x,z,0.28,stairAt(x,z,3.7).height); assert.ok(Math.hypot(a-x,b-z)<1e-6,`no way past at ${x.toFixed(2)}, ${z.toFixed(2)}`); }
+  for (const name of ['Vadic','Jora']) { const p = by(name,plan); assert.ok(free([row],p) && Math.hypot(p.x-GATE.x,p.z-GATE.z)<3 && Math.hypot(p.x-PASS.out.x,p.z-PASS.out.z)>1 && p.height===undefined,name); }
   // The same names in the other chapters are left where they are.
   for (const p of places.people.filter(p=>p.chapter!==3)) assert.equal(posted(p,plan),p);
 });

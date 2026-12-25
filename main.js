@@ -49,6 +49,7 @@ import { createRide } from './ride.js';
 import { createQueueGame, TAIL, ASIDE } from './queue-game.js';
 import { createShopping } from './shopping.js';
 import { createBreakIn } from './break-in.js';
+import { createAmbush } from './ambush.js';
 import { createUnpacking } from './unpacking.js';
 import { createBench } from './bench.js';
 import { LEGS } from './tap.js';
@@ -122,11 +123,13 @@ const breath = createBreath(scene), cold = createCold(), birds = createBirds(sce
   (line,reply)=>{
     if (line && mode==='walk') { said.add(talk.person.id+':'+line.id); store.set(HEARD,JSON.stringify([...said])); }
     if (reply && counting()) { stats.replies++; did.replies++; } answered = reply?.tone;
-    const at = line && folk.where(speaker(line)); return sound.say([[reply?.sound,null,false,false,true],[line?.sound,line && mode==='walk' && [at.x,at.height+1.6,at.z]]].filter(([name])=>name));
+    const at = line && (offstage(line) ?? folk.where(speaker(line))); return sound.say([[reply?.sound,null,false,false,true],[line?.sound,line && mode==='walk' && [at.x,at.height+1.6,at.z]]].filter(([name])=>name));
   },() => stopped() && new Promise(done=>menu.addEventListener('close',done,{ once:true })));
 stays.add(scene.getObjectByName('breath'));
 // Whoever says this line: the one whom the talk is with, or somebody else who is there.
 function speaker(line = talk.line) { return line?.by && [...folk.all.values()].find(o=>o.here && o.person.name===line.by)?.person || talk.person; }
+// Whoever says it without being there to be seen, like a mother from the floor above. The picture stays with the one she means.
+const offstage = line => line.by && places.people.find(p=>p.unseen && p.name===line.by) || undefined;
 // The editor saves through `npm run dev`, so the published page does not offer it.
 const local = ['localhost','127.0.0.1'].includes(location.hostname); $('edit').parentElement.hidden = !local;
 let builder = null, near = null, cues = []; tell();
@@ -164,7 +167,7 @@ const game = { scene,camera,look,ruled,folk,sound,hero,walker,story,district,yar
   get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering; },get chapter() { return chapter; },get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },get talking() { return !!talk.person; },get homeward() { return shopping.way.on; },get talk() { return talk; },get shop() { return shop; },get depot() { return depot; },get flat() { return flat; },get yaw() { return yaw; },get pitch() { return pitch; },get dragging() { return !!drag; },get partner() { return speaker(); },
   get cues() { return cues; },set cues(list) { cues = list; },
   say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; cut = 0; },turn(yaw,pitch) { glance = { yaw,pitch }; },quit() { show(); talk.end(); play.stop(); bench.stop(); },clear() { race.stop(); queue.stop(); bench.stop(); ride.home(); },opens:place=>shopping.opens(place),lineUp:()=>queue.start(),visit:inside=>shopping.visit(inside),stockShop:()=>stockShop(),stockDepot:()=>stockDepot() };
-const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), shelf = createShelf(game,$('shelf')), unpacking = createUnpacking(game), bench = createBench(game,()=>shopping.loaded), { race,taps } = sprint, { line } = queue;
+const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), ambush = createAmbush(game), shelf = createShelf(game,$('shelf')), unpacking = createUnpacking(game), bench = createBench(game,()=>shopping.loaded), { race,taps } = sprint, { line } = queue;
 // A word or two flies up in the middle, and is gone.
 function cheer(text,bad = false) {
   const word = $('cheer'); word.textContent = text; word.classList.toggle('bad',bad); word.getAnimations().forEach(a=>a.cancel());
@@ -592,8 +595,8 @@ function lightLamps(delta,stairs,spot) {
   portrait.position.set(walker.x-1.5,stairs.height+2.1,walker.z+1.9); portrait.intensity = mode==='build' || mode==='start' ? 0 : (stairs.home ? 10 : 4.2)*flow.dusk.value*(1-k);
   // While walking, the light of a lamp somewhere to the left draws an edge around the hero.
   rim.position.set(walker.x-0.35*Math.sin(yaw)-1.6*Math.cos(yaw),2.5,walker.z-0.35*Math.cos(yaw)+1.6*Math.sin(yaw)); rim.intensity = 11*flow.dusk.value*k*lit(STREET)*(1-stairs.close);
-  // The bulbs on the stairs shine only on the walls (world/stairwell.js), so whoever stands under one there gets its light from here.
-  const guest = stairs.height>1 && !stairs.home && [...folk.all.values()].find(o=>o.here && o.at.height>1); if (guest) { rim.position.set(ENTRY.x,guest.at.height+2.1,ENTRY.z-8.14); rim.intensity = 7*lit(ENTRY.line); }
+  // The bulbs on the stairs shine only on the walls (world/stairwell.js), so whoever stands under one there gets its light from here: at a door from the bulb itself, and by the window from a little nearer to the flights, where their faces look.
+  const guest = stairs.height>1 && !stairs.home && [...folk.all.values()].find(o=>o.here && o.at.height>1); if (guest) { const door = guest.at.z<ENTRY.z-5; rim.position.set(ENTRY.x,guest.at.height+2.1,ENTRY.z-(door ? 8.14 : 4.2)); rim.intensity = (door ? 7 : 4.5)*lit(ENTRY.line); }
 }
 
 // A new note is a line and a pencil. A finished errand is a slip of paper that gets its stamp.
@@ -704,7 +707,7 @@ function frame(delta) {
     ball.center.copy(c.root.position); ball.center.y += 0.9; const inView = sight.intersectsSphere(ball) && !(!stairs.room && behindShop(eye,ball.center)) && !behindWall(eye,ball.center);
     // People come and go behind the walker's back, never before their eyes. Whoever goes to another place walks there.
     if (mode==='create' || starting || mode==='walk' && !inView && !speaks && !folk.next(one)) folk.settle(one);
-    if (c.root.visible = one.here && inView && !ride.there && !stairs.home && roomAt(one.at)===stairs.room) folk.live(one,delta,mode==='walk' && hero,talk.person ? speaker()===person && { tone:talk.line.tone,lips:sound.mouth() } : chatter.tone(person.id) && { tone:chatter.tone(person.id),lips:sound.mouth() },talk.person && folk.all.get(speaker().id));
+    if (c.root.visible = one.here && inView && !ride.there && !stairs.home && roomAt(one.at)===stairs.room) folk.live(one,delta,mode==='walk' && hero,talk.person ? speaker()===person && !offstage(talk.line) && { tone:talk.line.tone,lips:sound.mouth() } : chatter.tone(person.id) && { tone:chatter.tone(person.id),lips:sound.mouth() },talk.person && folk.all.get(speaker().id));
     if (c.root.visible) detail(c.root,eye.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
   }
   if (chapter.fades && hour===chapter.hour && (ended || ruled()) && (posed || !starting)) light.between(hour,chapter.fades.to,faded(chapter,stats.seconds));
@@ -716,7 +719,7 @@ function frame(delta) {
   sound.traffic(delta,{ cars:ride.place.cars,ear:eye,rain:light.air.rain });
   if (sound.lost && !waltz) say(RADIO.on.lost,{ wait:1.5 }); waltz = sound.lost;
   camera.layers[stairs.home || stairs.room ? 'disable' : 'enable'](YARD_SIDE); camera.layers[stairs.home ? 'enable' : 'disable'](HOME_SIDE);
-  shopping.step(); unpacking.step(delta);
+  shopping.step(); ambush.step(); unpacking.step(delta);
   // While walking and on the start screen, the shadows are drawn on every second frame.
   renderer.shadowMap.autoUpdate = !starting && k<1 || (odd = !odd); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(cut),soft),rain:0.16*light.air.rain*glide(k)*(1-stairs.close),flash:light.flash,now:flow.now.value,
     // The static swells where the flight goes through the window, and is gone inside.

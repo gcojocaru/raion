@@ -24,9 +24,11 @@ export const atGate = ({ x,z }) => Math.abs(x-GATE.x)<1.1 && z>GATE.z-1.6 && z<D
 export const CRACKS = [{ at:[GATE.x,0.8,F+0.45],day:4,dark:4,tones:['#c9d3d8','#ffb468'],street:true },...BAYS.map(x=>({ at:[x,DEPOT.tall-0.25,N-0.35],day:2.2,dark:0.9,tones:['#c9d3d8','#8fa9c4'] }))];
 
 // [name, when, x, z, heading, what they do]. The last one that holds counts, and whoever has none stands where the editor put them, like in the shop (shop-plan.js).
-const SEATS = [['Sandu','depot_plan',-24.1,36.9,0.5,'squat'],['Vitalik','depot_plan',-28.35,36.7,-0.35,'pockets']];
-// The person as they are at this point of chapter 3: a copy with another place, or the same.
+const SEATS = [['Vadic','depot_plan',-24.1,36.9,0.5,'squat'],['Jora','depot_plan',-28.35,36.7,-0.35,'behind']];
+// Down from the landing below flat 79 and out by the door, then across the yard, clear of the climbing frame and the benches.
+const DOWN = [[8.8,-28.2],[8.8,-31.9],[6.45,-32.1],[6.45,-27.6],[7.5,-25.4],[7.5,-20.6],[2,-4],[-3,15],[-4.5,22],[-17,30]].map(([x,z])=>({ x,z }));
+// The person as they are at this point of chapter 3: a copy with another place, or the same. From the stairs they run there (ambush.js).
 export function posted(person,story) {
   const seat = person.chapter===3 && SEATS.findLast(([name,when])=>name===person.name && holds(when,story)); if (!seat) return person;
-  const [,,x,z,turn,act] = seat; return { ...person,x,z,turn,act,height:undefined };
+  const [,,x,z,turn,act] = seat; return { ...person,x,z,turn,act,height:undefined,...(person.height ? { way:DOWN } : {}) };
 }
