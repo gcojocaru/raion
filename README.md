@@ -9,7 +9,8 @@ Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
 ```
 npm run dev     # then open http://localhost:5190
 npm test
-npm run check   # plays a little of each chapter, and of the bazaar, in a hidden Chrome, and leaves pictures in local/
+npm run check   # plays a little of each chapter in a hidden Chrome, and leaves pictures in local/
+npm run trailer # makes the trailer for Instagram, local/trailer.mp4
 ```
 
 WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal,
@@ -113,6 +114,19 @@ lines, and names what the wiki does not know yet. Run it after a merge.
 Save writes `world/places.js`, which the game reads, so commit it like any other file. The published page has no editor.
 A new kind of prop is one more entry in `world/props.js`.
 
+## The trailer
+
+`npm run trailer` makes the film for Instagram out of the game itself: 15 seconds, 1080×1920, with sound, and a picture for its cover. It needs Chrome and [ffmpeg](https://ffmpeg.org).
+It opens each chapter in a hidden Chrome, stops the clock of the game and draws one frame after another, so a slow computer makes the same film, only later: without a graphics card it takes about twenty minutes.
+All of it lands in `local/`, which git ignores: `trailer.mp4`, `trailer.jpg`, and in `trailer/` the frames of each shot.
+
+- `tools/trailer/cut.js` is the list of what one sees, hears and reads, and when. The music has a beat every 15 frames, and every cut is on one. The plate lands with its last chord.
+- `tools/trailer/shots.js` has a camera for each shot, and what stands before it.
+- `tools/trailer/sound.mjs` puts the voices, the music and the sounds of the yard together. The voices are lines the game already has, so nothing is recorded for it.
+- `tools/trailer/titles.html` draws the titles. The plate comes from `index.html`, the names, days and hours of the chapters from `chapter.js`.
+
+`npm run trailer -- iurii yard` makes only these shots again and keeps the others, `npm run trailer -- titles` none, only what is written and heard. A line that is recorded again may get a new file: change its name in `cut.js`, and where it starts and ends.
+Who publishes the film without a paid plan of ElevenLabs has to name them beside it, for the voices and the music.
 ## The bazaar
 
 An open-air market of the nineties, on a page of its own: `bazaar.html`, so http://localhost:5190/bazaar.html while `npm run dev` runs. One can walk through it, and that is all: nobody there speaks, nothing can be bought, and nothing in the game leads there yet.
@@ -147,7 +161,7 @@ GitHub Pages lets browsers keep files for ten minutes. `sw.js` asks each time wh
   times of day and how one becomes another, `light.js` what they do to the sky and the light, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive), `squares.js` draws the grass, the leaves and the door fittings a square at a time and with less from afar,
   `sound.js` what one hears.
 - `look.js` is the film look, `wake.js` waking up in the dark, `tap.js` running with a key for each leg, `walk.js` the walking, the sliding in mud, the rounds of the neighbours and the camera, `people.js` ready-made looks, `folk.js` the
-  residents and whom they look at, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `closet.js` the hero's own clothes, `cold.js` how they rub their hands while they stand outside without a jacket, `chatter.js` what the neighbours say to each other while one passes, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `queue-game.js`, `race-game.js`, `shopping.js`, `shelf.js`, `way-home.js` and `unpacking.js` chapter 2 as it is played, `bench.js` sitting on a bench, `main.js` the page and the list `offers` of everything F can do. `tools/` has the dev server, the editor and the check.
+  residents and whom they look at, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `closet.js` the hero's own clothes, `cold.js` how they rub their hands while they stand outside without a jacket, `chatter.js` what the neighbours say to each other while one passes, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `queue-game.js`, `race-game.js`, `shopping.js`, `shelf.js`, `way-home.js` and `unpacking.js` chapter 2 as it is played, `bench.js` sitting on a bench, `main.js` the page and the list `offers` of everything F can do. `tools/` has the dev server, the editor, the check and the trailer.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, except the cat of the shop, a scan by mustafasahinfb under CC BY 4.0, all credited in
 `textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, the hero's doors and the music, which were made with [ElevenLabs](https://elevenlabs.io). How people walk, run, sneak, wait in a queue, step round, shuffle in old age, use their hands, sit down, get up and lay one leg over the other was measured from recordings 07_01, 09_01, 139_31, 40_10, 40_11, 137_28, 69_16, 69_18, 137_33, 19_08, 18_10, 143_18 and 14_30 of the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel
