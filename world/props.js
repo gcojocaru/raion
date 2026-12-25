@@ -99,7 +99,7 @@ function washing(stock) {
   const pick = seeded(19);
   for (const s of [-4,4]) { stock.bar('oldpaint',[s,0,0],[s,2.15,0],0.09,'#6b6f63','tube'); stock.bar('oldpaint',[s,2.1,-0.75],[s,2.1,0.75],0.06,'#6b6f63','tube'); }
   for (const d of [-0.65,0.65]) { stock.bar('metal',[-4,2.12,d],[0,2.03,d],0.01,'#8b887f'); stock.bar('metal',[0,2.03,d],[4,2.12,d],0.01,'#8b887f'); }
-  for (let at=-3.5;at<3;) { const w = 0.5+1.2*pick(), h = 0.6+0.85*pick(), d = pick()<0.5 ? -0.65 : 0.65; stock.box('linen',[at+w/2,2.05-h/2,d],[w,h,0.02],['#d8d5ca','#b9c4cb','#d6cdb4','#b98f88','#cfd2cf'][Math.floor(pick()*5)],[0.06*(pick()-0.5),0,0.01],[pick(),0,0,0]); at += w+0.15+0.6*pick(); }
+  for (let at=-3.5;at<3;) { const w = 0.5+1.2*pick(), h = 0.6+0.85*pick(), d = pick()<0.5 ? -0.65 : 0.65; stock.add('cloth','linen',[at+w/2,2.05-h/2,d],[w,h,0.02],['#d8d5ca','#b9c4cb','#d6cdb4','#b98f88','#cfd2cf'][Math.floor(pick()*5)],[0.06*(pick()-0.5),0,0.01],[pick(),1,0,0]); at += w+0.15+0.6*pick(); }
 }
 
 // A motor out of its car, on a crate, in the oil it has lost.
