@@ -16,7 +16,7 @@ npm run trailer # makes the trailer for Instagram, local/trailer.mp4
 
 WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal,
 I the inventory with their money, U the hero's identity card (buletin), with a photo taken before the wardrobe. What somebody hands over shows in the corner with its picture. Nothing in chapter 1 pays yet.
-F before a bench in the yard sits him down, in any chapter (`bench.js`): he takes the nearest free place, beside whoever sits there already, lays an ankle on his other knee after a while and looks about, and the camera comes round to his face. One can talk from there. F or a step gets him up; with tanti Liuba’s bag in his hand he stays on his feet.
+F before anything one can sit on sits him down, in any chapter (`bench.js`): the benches of the yard and of the quarter, those at the domino tables and at the stops, the plinth and the folding seats at the House of Culture, and at home the sofa, the stool and the bed. He takes the nearest free place, beside whoever sits there already, lays an ankle on his other knee after a while and looks about, and the camera comes round to his face. At home, where one looks out of his own eyes, they go down with him instead. One can talk from there. F or a step gets him up; with tanti Liuba’s bag in his hand he stays on his feet. `world/seats.js` says how high each seat is and where on it one sits: whatever has a `seat` among its solids can be sat on, and `test/seats.test.js` tries them all.
 At home F also works the light switch one looks at, and the radio once somebody has given it: it goes on the table in the living room, and plays without electricity too.
 R turns it to the next station, with static in between. The stations are real ones from Chișinău, live, so they need the internet; when one cannot be reached, the radio plays the old waltz.
 They are listed in `STATIONS` in `world/sound.js`. A new one needs an `https` address that lets other pages use its sound (an `Access-Control-Allow-Origin` header), or it stays silent.
@@ -178,7 +178,7 @@ GitHub Pages lets browsers keep files for ten minutes. `sw.js` asks each time wh
 
 Some stops of trolleybus 7 further on there is a second quarter, La Macara. Everybody calls it by the crane that has not moved since 1991; its houses are in strada Constructorilor. The name is `NAME` in `world/quarter.js`, from where the stop and the fence of the building site have it, and once more on the board in `world/stops.js`. `/quarter.html` shows it without the game. The blocks are the same, put together the other way round, and between them stand a block that was never finished with its crane, a boiler house, kiosks, a pitch and a pigeon loft.
 Nobody lives there so far, and no door opens. Whoever goes to the start screen, changes the hero or begins a chapter there is back in the yard. On its own page one walks as the hero this browser has, T, E and M change the hour, the weather and the sound, and nothing is saved.
-`buildQuarter` answers with what `buildDistrict` does, except for the stairs, and with birds of its own (`FLOCKS`). One can sit on the benches there too.
+`buildQuarter` answers with what `buildDistrict` does, except for the stairs, and with birds of its own (`FLOCKS`). One can sit there too, on the benches at the doors and in the arbour.
 
 ## The code
 

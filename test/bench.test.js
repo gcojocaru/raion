@@ -7,13 +7,13 @@ import { down, up } from '../character/recorded-sit.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
-const { placeOn,before,createBench,SIT,RISE } = await import('../bench.js'), { footprint } = await import('../world/props.js');
+const { createBench,RISE } = await import('../bench.js'), { footprint } = await import('../world/props.js'), { BENCH,before,placeOn } = await import('../world/seats.js');
 
 const bench = turn => footprint({ kind:'bench',x:0,z:0,turn })[0], yard = { left:-9,right:9,far:-9,near:9 };
-// The page around a bench, for whoever stands at { x,z }.
-function page(at,people = [],solids = [bench(0)]) {
+// The page around a bench, for whoever stands at { x,z }. `home` is whether it stands in the flat, where one sees out of his own eyes.
+function page(at,people = [],solids = [bench(0)],home = false) {
   const walker = { heading:0,speed:0,height:0,...at }, held = new Set(), folk = { all:new Map(people.map((p,i)=>[i,{ here:true,person:{ act:p.act },at:p }])),where:p=>p.at }; let yaw = 0, seconds = 0;
-  const district = { solids }, game = { walker,held,folk,edges:yard,district,place:district,sound:{ sit() { game.thuds++; },rustle() {} },calm:{ matches:false },thuds:0,mode:'walk',talking:false,hero:{ motion:{ get seconds() { return seconds; } },value:{ height:176 } },get yaw() { return yaw; },pitch:0.1,face(y) { yaw = y; } };
+  const game = { walker,held,people:folk,edges:yard,solids,home,sound:{ sit() { game.thuds++; },rustle() {} },calm:{ matches:false },thuds:0,mode:'walk',talking:false,hero:{ motion:{ get seconds() { return seconds; } },value:{ height:176 } },down:0,get yaw() { return yaw; },get pitch() { return this.down; },face(y,p) { yaw = y; this.down = p; } };
   const it = createBench(game,()=>false); return { game,walker,held,bench:it,go(s,each) { for (let i=0;i<s*60;i++) { seconds += 1/60; const now = it.step(1/60); it.view(1/60); each?.(now); } } };
 }
 
@@ -24,7 +24,7 @@ test('one sits down in front of a bench, where nobody sits yet',()=>{
     assert.ok(Math.abs(at(0.2,0.8,[spot(0.3,-0.07)])+0.4)<1e-9,'beside whoever sits there'); assert.equal(at(0,0.8,[spot(0,-0.07)]),null); assert.equal(at(0,0.8,[spot(-0.6,-0.07),spot(0.6,-0.07)]),null);
     const seat = placeOn(solids,spot(0,0.8),[]), stand = before(seat,0.5), away = n*stand.x+c*stand.z; assert.ok(Math.abs(away-0.43)<1e-9,'one stands before the bench, not behind it');
   }
-  const here = page({ x:0,z:0.9 }); assert.equal(here.bench.offer.find(),SIT); assert.equal(page({ x:0,z:0.9 },[],[bench(0),{ x:0,z:0.45,r:0.26 }]).bench.offer.find(),null,'not through somebody');
+  const here = page({ x:0,z:0.9 }); assert.equal(here.bench.offer.find().does,BENCH.does); assert.equal(page({ x:0,z:0.9 },[],[bench(0),{ x:0,z:0.45,r:0.26 }]).bench.offer.find(),null,'not through somebody');
 });
 
 test('he comes, sits, stays, and is let go in front of the bench',()=>{

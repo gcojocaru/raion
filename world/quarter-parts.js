@@ -5,6 +5,7 @@ import { crate } from './props.js';
 import { scrawl } from './quarter-life.js';
 import { seeded } from './geom.js';
 import { SHOP, STREET } from './power.js';
+import { TOP, plank } from './seats.js';
 
 const plain = (c,w,h,ground,ink) => { c.fillStyle = ground; c.fillRect(0,0,w,h); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; };
 // Puts what blocks the way at `x`, `z` around the middle of something that is turned.
@@ -167,9 +168,9 @@ export function rocket({ stock,solids },x,z,turn) {
 export function arbour({ stock,solids },x,z,turn) {
   const pick = seeded(28); stock.at(x,z,turn); for (const a of [-1.7,1.7]) for (const b of [-1.4,1.4]) stock.bar('oldpaint',[a,0,b],[a,2.3,b],0.1,'#4d7156','tube');
   for (const s of [-1,1]) stock.box('sheet',[0,2.55,s*0.9],[4.2,0.05,2],'#6d7276',[s*0.27,0,0]);
-  stock.box('wood',[0,0.74,0],[1.7,0.05,0.85],'#7d6a4a'); for (const s of [-0.65,0.65]) stock.box('wood',[s,0.36,0],[0.1,0.72,0.6],'#5b4a34'); for (const s of [-1,1]) { stock.box('wood',[0,0.44,s*0.85],[1.8,0.05,0.28],'#4b6b55'); for (const a of [-0.7,0.7]) stock.box('wood',[a,0.21,s*0.85],[0.09,0.42,0.24],'#5b4a34'); }
+  stock.box('wood',[0,0.74,0],[1.7,0.05,0.85],'#7d6a4a'); for (const s of [-0.65,0.65]) stock.box('wood',[s,0.36,0],[0.1,0.72,0.6],'#5b4a34'); for (const s of [-1,1]) { stock.box('wood',[0,TOP-0.025,s*0.85],[1.8,0.05,0.28],'#4b6b55'); for (const a of [-0.7,0.7]) stock.box('wood',[a,0.21,s*0.85],[0.09,0.42,0.24],'#5b4a34'); }
   for (let k=0;k<11;k++) stock.box('paint',[-0.42+0.088*k,0.772,k>7 ? 0.06 : 0],[k%4===3 ? 0.04 : 0.078,0.012,k%4===3 ? 0.078 : 0.04],'#ded8c6'); for (let k=0;k<5;k++) stock.box('paint',[0.35+0.05*k,0.772,-0.32+0.05*pick()],[0.04,0.012,0.078],'#26241f',[0,0.3*pick(),0]);
-  blocks(solids,x,z,turn,[{ x:0,z:0,w:1.9,d:2 },...[-1.7,1.7].flatMap(a=>[-1.4,1.4].map(b=>({ x:a,z:b,r:0.07 })))]);
+  blocks(solids,x,z,turn,[{ x:0,z:0,w:1.7,d:0.85 },...[-1,1].map(s=>({ x:0,z:0.85*s,w:1.8,d:0.28,turn:s>0 ? turn : turn+Math.PI,seat:plank(0.6) })),...[-1.7,1.7].flatMap(a=>[-1.4,1.4].map(b=>({ x:a,z:b,r:0.07 })))]);
 }
 
 // Two storks with a bunch of grapes over the whole gable, set in small squares: [x, z, turn] of the wall and how large.

@@ -18,8 +18,8 @@ export function changing(one,act,delta) {
   one.since += delta/0.7; return one.did && one.since<1 ? { from:one.did,to:act,t:one.since } : act;
 }
 
-// How high the hips are on a bench.
-const SEAT = 0.565;
+// How high the hips are on a bench, and how much of that is over the bench itself (TOP in world/seats.js).
+const SEAT = 0.565, HIPS = SEAT-0.4725;
 const eased = (x,a,b) => { const t = Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
 const chance = k => { const v = Math.sin(k*127.1+311.7)*43758.5453; return v-Math.floor(v); };
 // Holds a value for a while, then eases over to the next one.
@@ -82,7 +82,7 @@ const passing = (a,b,t) => a && b ? mix([...a.slice(0,8),a[8] ?? 1,a[9] ?? 0],[.
 
 // The arms as in a recording, with the hands of a pose.
 const armOf = (clip,side,t,hand) => [...['arm','armYaw','armSpread','elbow'].map(key=>clip.at(`${side} ${key}`,t)),...hand.slice(4)];
-function seated({ sit,rises,bag,over:laid = 0,off = 0,looks = 0 },pose,seconds,play) {
+function seated({ sit,rises,bag,over:laid = 0,off = 0,looks = 0,high = SEAT-HIPS },pose,seconds,play) {
   const clip = rises ? up : down, t = rises ? 1-sit : sit, rest = pose('rest'), lap = pose('lap');
   // From where the hands hang into the recording, and out of it onto the knees, or the other way round.
   const [into,out] = rises ? [eased(t,0,0.3),eased(t,0.65,1)] : [eased(t,0,0.25),eased(t,0.5,0.85)], [first,last] = rises ? [lap,rest] : [rest,lap];
@@ -90,7 +90,7 @@ function seated({ sit,rises,bag,over:laid = 0,off = 0,looks = 0 },pose,seconds,p
   if (bag) play.right = mix(pose('carry'),lap,eased(sit,0.45,1));
   // The trunk too, and between the two recordings it stays as it was.
   for (const [key,row] of [['lean','lean'],['turn','turn'],['roll','roll'],['pitch','nod']]) play[key] = rises ? (up.at(row,t)+(down.at(row,1)-up.at(row,0))*(1-eased(t,0,0.4)))*(1-eased(t,0.6,1)) : down.at(row,t)*eased(t,0,0.25);
-  play.low = { seat:SEAT,part:eased(sit,0,0.3),sink:clip.at('sink',t),moved:down.at('hips',0)-clip.at('hips',t),still:true };
+  play.low = { seat:high+HIPS,part:eased(sit,0,0.3),sink:clip.at('sink',t),moved:down.at('hips',0)-clip.at('hips',t),still:true };
   if (laid) {
     // The thigh here is thinner than that of the one who was recorded: the ankle lies a little lower.
     const rests = eased(laid,0.55,0.9)*(1-eased(off,0,0.3)), of = (...keys) => keys.map(key=>{ const lies = over.at(key,laid); return lies+(back.at(key,off)-lies)*eased(off,0,0.3); });

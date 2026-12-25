@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import places from '../world/places.js';
 import { FINDS } from '../eggs.js';
 import { pushOut } from '../world/solid.js';
+import { BENCH } from '../world/seats.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
@@ -15,7 +16,7 @@ const { footprint,garages } = await import('../world/props.js'), { squares } = a
 const notes = () => { const all = [], put = kind => (...what) => all.push([kind,...what]); return { all,at() {},box:put('box'),bar:put('bar'),add:put('add') }; };
 // The garages stand as in district.js.
 const roofs = garages(notes(),8,8).map(([x,h,f])=>[-31-x,h,40.6-f]), left = []; leftBehind({ stock:notes(),solids:left,roofs });
-const solids = [...places.props.flatMap(footprint),...left], benches = solids.filter(s=>s.seat), crowns = [{ x:-23,z:-9.4,r:0.38 },{ x:13.5,z:8,r:0.23 }], where = { solids,benches,crowns,bins:[{ x:38,z:36.6 }],doors:[[-19.5,-23],[4.5,-23]] };
+const solids = [...places.props.flatMap(footprint),...left], benches = solids.filter(s=>s.seat===BENCH), crowns = [{ x:-23,z:-9.4,r:0.38 },{ x:13.5,z:8,r:0.23 }], where = { solids,benches,crowns,bins:[{ x:38,z:36.6 }],doors:[[-19.5,-23],[4.5,-23]] };
 
 test('every mark on the ground keeps to its own drawing, and all of them are cheap',()=>{
   const { pos,uv,tone,slick } = lay(where), boxes = Object.values(CELLS), n = pos.length/3;

@@ -12,7 +12,7 @@ import { stroll, headFor, JOG, STROLL } from '../walk.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
-const { PROPS, footprint, seatNear } = await import('../world/props.js');
+const { PROPS, footprint } = await import('../world/props.js'), { seatNear } = await import('../world/seats.js');
 const { carriage, homes } = await import('../character/posture.js'), { createTread } = await import('../character/tread.js'), { ACTS, low } = await import('../character/acts.js');
 
 test('the saved yard is what the editor would write, and only holds props that exist',()=>{
