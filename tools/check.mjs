@@ -50,6 +50,9 @@ async function play(site,number) {
       // From the gate, where the whole street is in view, and then on foot between the stalls.
       for (const x of [-33,-24,-12,4]) await count('the bazaar',x,66.5,-1.57);
       await run(`Object.assign(raion.walker,{ x:-26,z:66.5 });`); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyW',key:'w',windowsVirtualKeyCode:87 }); await until('raion.walker.x>-22',20); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyW',key:'w',windowsVirtualKeyCode:87 });
+      // At the counter with the apples F begins a talk, which stays open for the picture.
+      await run(`Object.assign(raion.walker,{ x:0.4,z:64.9,speed:0 });`); await until(`document.getElementById('near').textContent.startsWith('F')`,5); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyF',key:'f',windowsVirtualKeyCode:70 }); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyF',key:'f',windowsVirtualKeyCode:70 });
+      if (await run(`const { talk,camera,frame } = raion; for (let i=0;i<30;i++) frame(0.05); return !talk.person || !camera.position.toArray().every(Number.isFinite);`)) wrong.push('nobody answers at the counter with the apples'); await sleep(1);
     }
     else {
       // A key that is held down acts once: at the birch.

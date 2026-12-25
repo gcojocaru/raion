@@ -129,8 +129,8 @@ All of it lands in `local/`, which git ignores: `trailer.mp4`, `trailer.jpg`, an
 Who publishes the film without a paid plan of ElevenLabs has to name them beside it, for the voices and the music.
 ## The bazaar
 
-An open-air market of the nineties, on a page of its own: `bazaar.html`, so http://localhost:5190/bazaar.html while `npm run dev` runs. One can walk through it, and that is all: nobody there speaks, nothing can be bought, and nothing in the game leads there yet.
-`world/bazaar-plan.js` says where the stalls and the people stand and what each sells, `world/bazaar-goods.js` draws the goods, `world/bazaar.js` builds the place, and `bazaar-page.js` is the page. It lies south of the road, on ground that the yard does not use, so it can join the game without moving. The top of `bazaar-page.js` says how.
+An open-air market of the nineties, on a page of its own: `bazaar.html`, so http://localhost:5190/bazaar.html while `npm run dev` runs. One can walk through it and talk with those who sell there (F), but nothing can be bought, and nothing in the game leads there yet. What was said is forgotten when the page is loaded again.
+`world/bazaar-plan.js` says where the stalls and the people stand and what each sells, `world/bazaar-talk.js` what the sellers say (silently, so `npm test` fails until it is recorded), `world/bazaar-goods.js` draws the goods, `world/bazaar.js` builds the place, and `bazaar-page.js` is the page. It lies south of the road, on ground that the yard does not use, so it can join the game without moving. The top of `bazaar-page.js` says how.
 The signs have no prices, because those are not decided.
 
 ## Versions
