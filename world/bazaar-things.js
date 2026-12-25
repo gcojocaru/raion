@@ -3,9 +3,16 @@ import * as THREE from 'three';
 import { board, font } from './board.js';
 import { bin, crate } from './props.js';
 import { box, bucket, sack } from './bazaar-goods.js';
+import { Stock } from './stock.js';
+import { hang } from './jeans.js';
+import { STALL_WARES } from './stall-goods.js';
 
 // Wheels: a tyre as thin as that of a bicycle, and one of wood.
 export const THINGS_SHAPES = { hoop:() => new THREE.TorusGeometry(0.48,0.02,5,26),wheel:() => new THREE.TorusGeometry(0.45,0.05,5,20) };
+// A sheet on a string: folds that are deeper at the hem than where it is tied.
+function pleats() {
+  const g = new THREE.PlaneGeometry(1,1,72,6), p = g.attributes.position; for (let i=0;i<p.count;i++) { const u = p.getX(i)+0.5, v = 0.5-p.getY(i); p.setZ(i,(0.32+0.2*v)*Math.sin(2*Math.PI*8*u+0.7*Math.sin(5*u)+0.5*v)); } g.computeVertexNormals(); return g;
+}
 const any = (list,pick) => list[Math.floor(pick()*list.length)], PLAID = ['#26407c','#a3271c','#2f6b4a'], SACK = ['#a8926a','#b39c74','#97835c'];
 
 // What somebody has written on a piece of cardboard with a brush, or had painted.
@@ -89,10 +96,16 @@ export const DRAW = {
   // For the grill at the front and the drum across the street.
   wood({ stock },_,pick) { for (let k=0;k<5;k++) for (let i=0;i<9-(k%2);i++) { const thick = 0.11+0.04*pick(); stock.bar('wood',[-0.6+0.15*i+0.075*(k%2),0.07+0.12*k,-0.22+0.05*pick()],[-0.6+0.15*i+0.075*(k%2),0.07+0.12*k,0.2+0.05*pick()],thick,any(['#6a5236','#7d6446','#8f7a58'],pick)); } for (const x of [-0.72,0.72]) stock.bar('wood',[x,0,0],[x,0.8,0],0.06,'#5a4630'); stock.add('tube','wood',[0.35,0.18,0.5],[0.34,0.36,0.34],'#6f5a3e'); stock.bar('wood',[0.35,0.4,0.5],[0.78,0.68,0.62],0.032,'#a5825a'); stock.box('metal',[0.33,0.4,0.49],[0.05,0.16,0.13],'#77746c',[0,0,-0.5]); },
   drum({ stock },_,pick) { stock.add('tube','metal',[0,0.45,0],[0.58,0.86,0.58],'#5a3a28'); for (const y of [0.04,0.32,0.6,0.87]) stock.add('tube','metal',[0,y,0],[0.605,0.03,0.605],'#6a4632'); stock.add('tube','ember',[0,0.885,0],[0.53,0.012,0.53],'#ffffff'); for (let k=0;k<7;k++) { const a = 0.9*k; stock.box('ember',[0.292*Math.cos(a),0.2,0.292*Math.sin(a)],[0.06,0.06,0.01],'#ffffff',[0,Math.PI/2-a,0]); } for (let k=0;k<5;k++) { const a = 1.3*k; stock.bar('wood',[0.1*Math.cos(a),0.8,0.1*Math.sin(a)],[0.24*Math.cos(a+0.6),1.08+0.12*pick(),0.24*Math.sin(a+0.6)],0.05,any(['#2c2622','#4a3a2a'],pick)); } },
-  // Four pipes and a curtain, and cardboard under one's socks. Everybody in the row knows that nobody looks.
-  fitting({ stock }) {
-    const pipe = '#8d8d86', w = 0.48, d = 0.42, h = 1.92; for (const x of [-w,w]) for (const z of [-d,d]) stock.bar('metal',[x,0,z],[x,h,z],0.03,pipe,'tube'); for (const z of [-d,d]) stock.bar('metal',[-w,h,z],[w,h,z],0.024,pipe,'tube'); for (const x of [-w,w]) stock.bar('metal',[x,h,-d],[x,h,d],0.024,pipe,'tube');
-    const tone = '#8a5a4a'; stock.box('linen',[0,1.08,-d],[2*w,1.62,0.012],tone); for (const x of [-w,w]) stock.box('linen',[x,1.08,0],[2*d,1.62,0.012],tone,[0,Math.PI/2,0]); for (let k=0;k<7;k++) stock.bar('cloth',[-w+0.05+0.085*k,0.27,d+0.02*(k%2)],[-w+0.05+0.085*k,h-0.02,d+0.02*(k%2)],0.075,k%2 ? '#7d4f40' : '#94645a','tube'); stock.box('cardboard',[0.02,0.02,0.05],[0.9,0.012,0.8],'#a98a5c',[0,0.06,0]); stock.add('trousers','cloth',[0.26,h-0.42,d+0.03],[0.4,0.9,0.05],'#37506e');
+  // Four pipes and a sheet, and cardboard under one's socks. Everybody in the row knows that nobody looks. The sheet in front hangs by itself, because it is drawn when somebody changes (../fitting.js).
+  fitting(kit,{ x,z,turn }) {
+    const { stock,scene } = kit, pipe = '#8d8d86', w = 0.48, d = 0.42, h = 1.92, tone = '#8a5a4a', hem = 0.24; for (const x of [-w,w]) for (const z of [-d,d]) stock.bar('metal',[x,0,z],[x,h,z],0.03,pipe,'tube'); for (const z of [-d,d]) stock.bar('metal',[-w,h,z],[w,h,z],0.024,pipe,'tube'); for (const x of [-w,w]) stock.bar('metal',[x,h,-d],[x,h,d],0.024,pipe,'tube');
+    stock.box('linen',[0,1.08,-d],[2*w,1.62,0.012],tone); for (const x of [-w,w]) stock.box('linen',[x,1.08,0],[2*d,1.62,0.012],tone,[0,Math.PI/2,0]); stock.box('cardboard',[0.02,0.02,0.05],[0.9,0.012,0.8],'#a98a5c',[0,0.06,0]);
+    // Somebody else's, left on the pipe.
+    hang(stock,STALL_WARES[3],[w+0.05,h+0.03,0.02],false,Math.PI/2,1);
+    const own = new Stock(stock.materials,{ pleats }), sheet = new THREE.Group(), whole = 2*w-0.02; own.add('pleats','linen',[whole/2,(h+hem)/2,0],[whole,h-hem,0.07],'#94645a'); own.build(sheet); scene.add(sheet);
+    const place = (shut,sway = 0) => { sheet.matrixAutoUpdate = false; sheet.matrix.compose(new THREE.Vector3(-w+0.01,0,d+0.02),new THREE.Quaternion().setFromEuler(new THREE.Euler(0.012*sway,0,0)),new THREE.Vector3(0.24+0.76*shut,1,1.7-0.7*shut)).premultiply(kit.sheet); sheet.matrixWorldNeedsUpdate = true; };
+    // `shut` is how far it is drawn, 0 to 1, and `sway` how whoever is behind it pushes against it, -1 to 1.
+    kit.sheet = stock.base.clone(); kit.fitting = { x,z,turn,draw:place }; place(0);
   },
   mirror({ stock }) { const lean = -0.16; stock.box('wood',[0,0.78,0],[0.56,1.5,0.03],'#6b412a',[lean,0,0]); stock.box('mirror',[0,0.783,0.018],[0.46,1.38,0.012],'#c4cccd',[lean,0,0]); stock.bar('wood',[0,1.3,-0.1],[0,0,-0.42],0.03,'#5a4630'); },
   // One eats standing, from paper, with mustard.

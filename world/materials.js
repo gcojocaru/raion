@@ -13,7 +13,7 @@ export const CHIPPED = (amount,under) => `
   float stain = smoothstep(${(0.55-amount).toFixed(2)},${(0.64-amount).toFixed(2)},cloud(vec2(at.x*7.0,at.y*0.9)+3.0))*0.4; paint = mix(paint,paint*vec3(0.62,0.42,0.28),stain);
   paint *= 0.78+0.4*cloud(at*2.3); paint = mix(paint,${under},chip); rough = mix(rough,0.95,chip);`;
 // The pegs hold its upper edge, and the gusts that bend the trees go through the rest. extra.y is how freely it hangs, 0 for a sheet of paper on a wall.
-const HUNG = `
+export const HUNG = `
   if (extra.y>0.0) {
     vec3 size = vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); float own = instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3, x = position.x*size.x, h = (0.5-position.y)*size.y, blow = extra.y*gust;
     float lean = blow*(0.24+0.2*sin(now*1.7+own)+0.08*sin(now*2.9+2.0*own)), wave = now*4.1+own+5.0*x-4.0*h, push = h*lean+0.07*h*blow*sin(wave);

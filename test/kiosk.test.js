@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import places from '../world/places.js';
+import { STALL_WARES } from '../world/stall-goods.js';
+import { BOTTOMS } from '../character/character.js';
 import { FRONT, KIOSK_FLAGS, SHELVES, WARES, before, boughtAs, fromKiosk, nextOf, step, toKiosk, wareOf, withKiosks } from '../world/kiosk-goods.js';
 import { affords, pockets, purse } from '../pockets.js';
 import { rewind } from '../chapter.js';
@@ -35,6 +37,11 @@ test('it is paid from the purse, carried in the inventory, and given back when t
   const flags = withKiosks(places.flags), paid = places.flags.find(f=>f.lei>0), story = new Set([paid.id]), before = purse(flags,story), [mars] = boughtAs(wareOf('mars'));
   assert.ok(affords(flags,story,mars)); story.add(mars); assert.equal(purse(flags,story),before-wareOf('mars').lei); assert.ok(pockets(flags,story).some(f=>f.id===mars)); assert.ok(!affords(flags,new Set(),mars));
   const kept = rewind(2,flags,story) ?? story; assert.ok(![...kept].includes(mars));
+});
+
+test('what a stall sells is paid like the rest, has a colour of its own, and its words are in our letters',()=>{
+  const flags = withKiosks(places.flags); assert.equal(new Set(STALL_WARES.map(w=>w.dye)).size,STALL_WARES.length);
+  for (const w of STALL_WARES) { const [id] = boughtAs(w), flag = flags.find(f=>f.id===id); assert.equal(flag.lei,-w.lei); assert.equal(flag.chapter,2); assert.equal(wareOf(w.id),w); assert.doesNotMatch(w.name+w.says,/[şţŞŢ]/); assert.ok(BOTTOMS.includes(w.wears[1])); }
 });
 
 test('all labels have a place in the picture, and none lies on another',()=>{

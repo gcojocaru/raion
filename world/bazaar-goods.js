@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { crate } from './props.js';
 import { thermos, glasses, roll } from './wares.js';
+import { JEANS_SHAPES, layJeans } from './jeans.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = {
+export const GOODS_SHAPES = { ...JEANS_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   shoe:() => flat([[-0.5,0],[0.46,0],[0.5,0.22],[0.4,0.42],[0.12,0.6],[-0.08,0.95],[-0.42,1],[-0.5,0.7]]),
@@ -26,16 +27,13 @@ function pair(stock,x,y,z,long,tone,sole,material = 'enamel',turn = -Math.PI/2) 
 export function box(stock,x,y,z,[w,h,d],turn = 0) { stock.box('cardboard',[x,y+h/2,z],[w,h,d],'#a98a5c',[0,turn,0]); }
 const books = ['#7a2a22','#2f4a5a','#4c5238','#8a6a2e','#3b3330','#b9b19c'], dyed = ['#a3271c','#26407c','#2f6b4a','#c79a2e','#6a3a6e','#1c1b1a','#d8d3c6'];
 
+// Whatever one can buy there answers with where it lies.
 export const GOODS = {
   socks(stock,{ w,d,y,back },pick) {
     for (let i=0;i<4;i++) { const x = (i-1.5)*w/4; box(stock,x,y,0,[w/4-0.05,0.09,d-0.14]); for (let a=0;a<4;a++) for (let b=0;b<6;b++) stock.box('cloth',[x+(a-1.5)*0.125,y+0.095,(b-2.5)*0.115],[0.1,0.07,0.09],any(['#1f2124','#3b3f45','#5a4a3a','#7d7f80','#2b3a55','#cfc8b6'],pick),[0,0.3*(pick()-0.5),0]); }
     line(stock,back,w,0.13,x=>garment(stock,'shoe','cloth',[x,2,back],[0.1,0.3],any(['#1f2124','#5a4a3a','#cfc8b6','#7a2a22','#2b3a55'],pick)));
   },
-  jeans(stock,{ w,d,y,back },pick) {
-    const blue = ['#37506e','#26364d','#566f8c','#23262d','#6f8296'];
-    for (let x=-w/2+0.27;x<w/2-0.1;x+=0.43) for (const z of [-0.2,0.19]) { const n = 3+Math.floor(5*pick()); for (let k=0;k<n;k++) stock.box('cloth',[x,y+0.022+0.043*k,z],[0.36,0.04,0.31],any(blue,pick),[0,0.14*(pick()-0.5),0]); }
-    line(stock,back,w,0.42,x=>garment(stock,'trousers','cloth',[x,2,back],[0.42,1.05],any(blue,pick),0.2*(pick()-0.5)));
-  },
+  jeans:layJeans,
   toys(stock,{ w,d,y },pick) {
     const bright = ['#c23a2a','#e0b030','#2f7a4a','#2c5fa0','#d97a9a'];
     for (let i=0;i<5;i++) stock.add('ball','enamel',[-w/2+0.16+0.17*i,y+0.08,-0.2],[0.16,0.16,0.16],bright[i]);

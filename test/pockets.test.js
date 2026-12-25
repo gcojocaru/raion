@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
 import { checkPlaces } from '../tools/places-file.mjs';
-import { existsSync } from 'node:fs';
-import { pockets, purse, affords, lei, nameOf, DRAWN } from '../pockets.js';
+import { readdirSync } from 'node:fs';
+import { withKiosks } from '../world/kiosk-goods.js';
+import { pockets, purse, affords, lei, nameOf, pictureOf, DRAWN } from '../pockets.js';
 import { offered } from '../talk.js';
 import { LOOT } from '../world/search-plan.js';
 import { fresh, rowsOf } from '../report.js';
@@ -17,7 +18,10 @@ test('a thing stays in the pockets until it is handed on, whatever came first',(
   assert.deepEqual(['Gumă','Cliuciu’ de 13. Șters. De dus.'].map(nameOf),[['Gumă'],['Cliuciu’ de 13','Șters. De dus.']]);
 });
 
-test('every thing one can carry has a picture of its own',()=>{ for (const f of places.flags.filter(f=>f.gives)) assert.ok(existsSync(new URL(`../textures/pockets/${DRAWN[f.id]}.svg`,import.meta.url)),f.id); });
+test('every thing one can carry has a picture of its own, and there is none of anything else',()=>{
+  const all = withKiosks(places.flags).filter(f=>f.gives), used = new Set(['key','parcel',...all.map(pictureOf)]); for (const f of places.flags.filter(f=>f.gives)) assert.ok(DRAWN[f.id],f.id);
+  assert.deepEqual(readdirSync(new URL('../textures/pockets/',import.meta.url)).filter(f=>f.endsWith('.webp')).sort(),[...used].map(n=>n+'.webp').sort());
+});
 
 test('money is what came in without what was spent, and nobody can spend more than that',()=>{
   assert.deepEqual([after(),after('work'),after('work','gum')].map(set=>purse(flags,set)),[0,20,5]);
