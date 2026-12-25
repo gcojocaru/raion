@@ -150,7 +150,8 @@ async function gather() {
     const body = await folk.grow(next,breather);
     // What they wear is compiled before they come into view.
     if (body) await look.prepare(body);
-    folk.show(cast().filter(p=>folk.all.has(p.id) || p===next),mode==='build');
+    // By `id`, because `restage` may have made new entries meanwhile.
+    folk.show(cast().filter(p=>folk.all.has(p.id) || p.id===next.id),mode==='build');
   }
   gathering = false;
 }
@@ -398,7 +399,7 @@ async function through(says,move,dark = 350,view = null,work = null) {
   held.clear(); meet(null); document.body.classList.toggle('titled',!!view);
   ready = false; $('loading').replaceChildren(...[says].flat()); document.body.classList.remove('ready');
   // The key that led to the card does not end it while it is held down.
-  const read = new Promise(done=>{ setTimeout(done,dark); if (view) for (const type of ['keydown','pointerdown']) addEventListener(type,function ends(e) { if (e.repeat || view.keeps?.(e)) return; removeEventListener(type,ends); done(); }); });
+  const ears = new AbortController(), read = new Promise(done=>{ setTimeout(done,dark); if (view) for (const type of ['keydown','pointerdown']) addEventListener(type,e=>{ if (!e.repeat && !view.keeps?.(e)) done(); },{ signal:ears.signal }); }).then(()=>ears.abort());
   const over = Promise.all([read,Promise.allSettled([work])]);
   if (view) {
     const was = mode; await rest(350); land(); obey(); restage(); game.shine(); mode = 'start'; posed = view; document.body.classList.add('posed');

@@ -63,7 +63,8 @@ export function createFolk(scene,solids,story,yard) {
       if (everyone || !one.at) one.at = home(person);
       one.character.setAppearance(person.look); one.held = hold(one.character,one.held,person.act); stand(one); settle(one,everyone || undefined);
     }
-    for (const [,one] of gone) one.character.dispose();
+    // What they hold is not part of their body.
+    for (const [,one] of gone) { hold(one.character,one.held); one.character.dispose(); }
   }
   const paceOf = one => STROLL*(1-0.4*elderly(one.person.look?.face?.age));
   function send(one) {
