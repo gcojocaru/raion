@@ -1,28 +1,23 @@
-// What drives and what waits: a car, the trolleybus on the road behind the garages, its wires and its stop.
+// What drives and what waits: a car, the trolleybus (trolleybus.js) on the road behind the garages, its wires and its stop.
 import * as THREE from 'three';
-import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surface } from './stock.js';
 import { board, font } from './board.js';
 import { seeded } from './geom.js';
-import { STOP, LANE, trolleyAt, doorsAt, carsAt } from './timetable.js';
+import { FAST, STOP, LANE, trolleyAt, doorsAt, carsAt } from './timetable.js';
+import { at, box, drum, part, trolleybus } from './trolleybus.js';
 import { flow } from './light.js';
+import { cab } from './fall.js';
 import { TOP } from './seats.js';
 import { shelterSolids } from './stops.js';
 import { makeTex } from './world-kit.js';
 
-const at = (g,x,y,z,ry = 0,rx = 0,rz = 0) => g.rotateZ(rz).rotateX(rx).rotateY(ry).translate(x,y,z);
-const box = (w,h,d,x,y,z,...turn) => at(new THREE.BoxGeometry(w,h,d),x,y,z,...turn);
-const drum = (r,w,x,y,z,n = 28) => at(new THREE.CylinderGeometry(r,r,w,n),x,y,z,0,Math.PI/2);
 // A side view with wheel arches cut out, given its width.
 function hull(points,wheels,r,sill,width,bevel) {
   const shape = new THREE.Shape(points.map(p=>new THREE.Vector2(...p)));
   for (const x of wheels) { const a = Math.asin(Math.min(1,(sill-r*0.93)/r)); shape.absarc(x,r*0.93,r,Math.PI-a,a,true); }
   shape.closePath();
   return new THREE.ExtrudeGeometry(shape,{ depth:width-2*bevel,bevelSize:bevel,bevelThickness:bevel,bevelSegments:4,curveSegments:10,steps:1 }).translate(0,0,bevel-width/2);
-}
-function part(group,list,material,shadow = true) {
-  const mesh = new THREE.Mesh(mergeGeometries(list.map(g=>g.index ? g.toNonIndexed() : g)),material);
-  mesh.castShadow = shadow; mesh.receiveShadow = true; group.add(mesh); return mesh;
 }
 const PAINTWORK = `float dirt = smoothstep(0.75,0.25,vSpot.y+0.3*cloud(vFace*2.0)); paint *= 0.9+0.16*cloud(vFace*3.0);
   float rot = smoothstep(0.6,0.66,cloud(vFace*vec2(5.0,7.0)+3.0))*smoothstep(0.62,0.4,vSpot.y); paint = mix(paint,vec3(0.13,0.05,0.022),rot);
@@ -62,79 +57,9 @@ export function saloon(colour,{ driven = false } = {}) {
   return car;
 }
 
-// Where the doors of the trolleybus are along it, 1.2 metres wide, and its windows on that side, [middle, width]. It drives towards its own +x and its doors are at +z.
-export const DOORS = [4.75,0.35,-4.85];
-const PANES = [[-3.3,1.2],[-1.9,1.2],[-0.98,0.5],[1.9,1.2],[3.25,1.2]], ACROSS = Array.from({ length:7 },(_,k)=>[-4.62+1.5*k,1.34]);
-// Cream above, blue below, doors on the kerb side, rust along the sills. `open` moves the doors, 0 to 1, and `inside` is for a camera that rides along: then the panes, which are dark from the street, are out of its way.
-function trolleybus() {
-  const bus = new THREE.Group(); bus.name = 'trolleybus';
-  const L = 11.6, W = 2.5, e = L/2, wheels = [3.3,-2.7];
-  const body = hull([[-e+0.02,0.42],[-e,1.3],[-e+0.06,2.7],[-e+0.3,2.98],[e-0.45,2.98],[e-0.16,2.72],[e,1.35],[e-0.02,0.42]],[],0,0,W,0.1);
-  const arch = wheels.flatMap(x=>[-1,1].map(s=>drum(0.6,0.02,x,0.5,s*(W/2+0.002))));
-  part(bus,[toCreasedNormals(body,0.6)],surface({ rough:0.42,color:'#d8d0b4',hung:true,age:`if (vRestOut.z>0.5 && abs(vRest.y-1.5)<1.05 && (${DOORS.map(x=>`abs(vRest.x-(${x.toFixed(2)}))<0.6`).join(' || ')})) discard;
-    float low2 = smoothstep(1.33,1.31,vSpot.y), stripe = smoothstep(1.31,1.33,vSpot.y)*smoothstep(1.42,1.4,vSpot.y);
-    paint = mix(paint,vec3(0.035,0.1,0.2),max(low2,stripe*0.0)); paint = mix(paint,vec3(0.5,0.47,0.4),stripe); paint *= 0.86+0.22*cloud(vFace*1.4);
-    float seam = smoothstep(0.012,0.004,abs(fract(vFace.x/1.45)-0.5)*1.45)*step(vSpot.y,1.31); paint *= 1.0-0.5*seam;
-    float rot = smoothstep(0.58,0.64,cloud(vFace*vec2(3.0,4.0)))*smoothstep(1.0,0.45,vSpot.y); paint = mix(paint,vec3(0.14,0.05,0.02),rot);
-    float dirt = smoothstep(1.3,0.4,vSpot.y+0.4*cloud(vFace*1.3)); paint = mix(paint,vec3(0.12,0.1,0.08),0.55*dirt); rough = mix(rough,0.92,max(dirt,rot));` }));
-  const pane = [], frame = [], dark = [...arch,box(L-1,0.35,W-0.5,0,0.3,0)], tyre = [], hub = [], lamp = [], red = [];
-  const z = W/2+0.006, window2 = (x,y,w,h,s) => { pane.push(box(w,h,0.012,x,y,s*z)); frame.push(box(w+0.08,0.05,0.03,x,y+h/2,s*z),box(w+0.08,0.05,0.03,x,y-h/2,s*z)); for (const k of [-1,1]) frame.push(box(0.045,h,0.03,x+k*w/2,y,s*z)); };
-  for (const [x,w] of ACROSS) window2(x,2.02,w,1.02,-1); for (const [x,w] of PANES) window2(x,2.02,w,1.02,1);
-  for (const x of DOORS) for (const k of [-1,1]) dark.push(box(0.03,2.1,0.02,x+k*0.6,1.5,z));
-  // Windscreen in two halves, and a rounded back window.
-  for (const s of [-1,1]) pane.push(box(0.02,1.12,1.06,e+0.028,1.98,0.56*s,0,0,0.13)); frame.push(box(0.04,1.2,0.05,e+0.03,1.98,0,0,0,0.13),box(0.05,0.05,2.24,e+0.11,1.4,0),box(0.05,0.05,2.24,e-0.05,2.56,0));
-  pane.push(box(0.02,0.8,1.7,-e-0.02,2.1,0,0,0,-0.03)); frame.push(box(0.13,0.2,2.42,e+0.02,0.56,0),box(0.13,0.2,2.42,-e-0.02,0.56,0));
-  for (const x of wheels) for (const s of [-1,1]) { tyre.push(drum(0.5,0.3,x,0.5,s*(W/2-0.17))); hub.push(drum(0.27,0.02,x,0.5,s*(W/2-0.015)),drum(0.1,0.08,x,0.5,s*(W/2-0.01),12)); }
-  for (const s of [-1,1]) { lamp.push(drumX(0.12,e+0.09,0.92,0.84*s)); red.push(box(0.03,0.22,0.12,-e-0.03,0.98,1.02*s)); }
-  // On the roof: the resistor box and two long poles that lean back to the wires.
-  frame.push(box(2.6,0.28,1.5,0.9,3.12,0),box(0.7,0.3,1.1,-1.2,3.13,0));
-  for (const s of [-0.3,0.3]) { const a = new THREE.Vector3(-1.2,3.3,s), b = new THREE.Vector3(-6.7,5.52,s), way = b.clone().sub(a); dark.push(new THREE.CylinderGeometry(0.025,0.045,way.length(),8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),way.clone().normalize())).translate(...a.addScaledVector(way,0.5).toArray())); }
-  const glass = surface({ rough:0.07,metal:0.2,color:'#12181b',age:'glow = vec3(1.0,0.72,0.4)*dusk*(0.3+0.5*vFace.y);' }), metal = new THREE.MeshStandardMaterial({ color:'#85837a',roughness:0.55,metalness:0.4 });
-  const panes = [part(bus,pane,glass,false)]; part(bus,frame,metal);
-  // Every door has two leaves, and each turns inwards on its own side. A leaf lies along +x from its hinge.
-  const leaves = [[[box(0.42,1.3,0.014,0.31,1.86,0)],glass],[[box(0.5,0.68,0.025,0.31,0.82,0),...[1.21,2.51].map(y=>box(0.5,0.05,0.03,0.31,y,0)),...[0.09,0.53].map(x=>box(0.045,1.3,0.03,x,1.86,0)),box(0.03,2.1,0.03,0.58,1.5,0)],metal]].map(([list,material],i)=>{
-    const mesh = new THREE.InstancedMesh(mergeGeometries(list),material,2*DOORS.length); mesh.name = 'leaves'; mesh.frustumCulled = false; mesh.receiveShadow = true; bus.add(mesh); if (!i) panes.push(mesh); return mesh;
-  });
-  part(bus,dark,new THREE.MeshStandardMaterial({ color:'#100f0e',roughness:0.95 })); part(bus,tyre,new THREE.MeshStandardMaterial({ color:'#1b1a19',roughness:0.95 })); part(bus,hub,new THREE.MeshStandardMaterial({ color:'#6d6a62',roughness:0.6,metalness:0.4 }),false);
-  part(bus,lamp,surface({ rough:0.15,color:'#d8dcd4',age:HEADLIGHT }),false); part(bus,red,surface({ rough:0.3,color:'#7a140d',age:TAIL }),false);
-  // The route number, lit from behind.
-  board({ scene:bus,stock:{ base:new THREE.Matrix4() } },[e-0.02,2.72,0],[1.7,0.3],(c,w,h)=>{ c.fillStyle = '#e6dfc6'; c.fillRect(0,0,w,h); c.fillStyle = '#1c1a17'; c.font = font(h*0.8); c.textBaseline = 'middle'; c.fillText('7',w*0.05,h*0.55); c.font = font(h*0.5); c.fillText('CENTRU · ЦЕНТР',w*0.22,h*0.55,w*0.75); },{ lit:0.8,turn:Math.PI/2 });
-  const room = cabin(); bus.add(room); let within = false, wide = -1; const turn = new THREE.Matrix4();
-  function open(k) {
-    if (k===wide) return; wide = k; room.visible = within || k>0;
-    DOORS.forEach((x,i)=>[-1,1].forEach((s,j)=>{ const a = 1.45*k; turn.makeRotationY(s<0 ? a : Math.PI-a).setPosition(x+0.6*s,0,z-0.02); for (const mesh of leaves) mesh.setMatrixAt(2*i+j,turn); })); for (const mesh of leaves) mesh.instanceMatrix.needsUpdate = true;
-  }
-  open(0); return { bus,open,inside(on) { within = on; room.visible = on || wide>0; for (const mesh of panes) mesh.visible = !on; } };
-}
-// What one sees through the open doors and from a seat: rubber on the floor, seats of brown leatherette, rails, and the driver's place behind its partition.
-export const SEAT = { x:-1.02,y:0.9,z:-0.92 }, LAMPS = [-4.2,-1.8,0.6,3];
-function cabin() {
-  const room = new THREE.Group(), pale = [], floor = [box(11.2,0.06,1.9,0,0.87,-0.25)], seat = [], tube = [], lamp = [], black = []; room.name = 'cabin'; room.visible = false;
-  // A wall with windows in it, `from` one end `to` the other.
-  const wall = (side,from,to,holes) => {
-    const long = to-from, mid = (from+to)/2; pale.push(box(long,0.62,0.04,mid,1.2,side),box(long,0.36,0.04,mid,2.7,side)); let at = from;
-    for (const [x,w] of [...holes.filter(([x])=>x>from && x<to),[to,0]]) { const end = x-w/2; if (end>at) pale.push(box(end-at,1.05,0.04,(at+end)/2,2.02,side)); at = x+w/2; }
-  };
-  wall(-1.19,-5.6,5.6,ACROSS); for (const [a,b] of [[-4.25,-0.25],[0.95,4.15]]) { wall(1.19,a,b,PANES); floor.push(box(b-a,0.06,0.5,(a+b)/2,0.87,0.95)); }
-  for (const x of DOORS) { floor.push(box(1.2,0.06,0.5,x,0.5,0.95),box(1.2,0.4,0.04,x,0.68,0.7)); pale.push(box(1.2,0.3,0.04,x,2.72,1.19)); for (const s of [-1,1]) { pale.push(box(0.03,0.45,0.5,x+0.6*s,0.68,0.95)); tube.push(rail([x+0.62*s,0.9,0.66],[x+0.62*s,2.86,0.66])); } }
-  pale.push(box(11.3,0.04,2.4,0,2.88,0),box(0.04,0.8,2.4,-5.65,1.3,0),box(0.04,0.36,2.4,-5.65,2.7,0),box(0.04,0.9,1.1,3.95,1.35,-0.65),box(0.04,0.34,1.1,3.95,2.7,-0.65));
-  const bench = (x,at,w) => { seat.push(box(0.44,0.09,w,x,1.31,at),box(0.07,0.56,w,x-0.23,1.6,at,0,0,0.12)); tube.push(rail([x-0.27,1.9,at-w/2+0.04],[x-0.27,1.9,at+w/2-0.04]),rail([x,0.9,at],[x,1.28,at])); };
-  for (let k=0;k<10;k++) bench(-5.27+0.86*k,-0.7,0.9); for (const x of [-3.9,-3.05,-2.2,-1.35,1.5,2.35,3.2]) bench(x,0.93,0.44);
-  for (const s of [-0.42,0.42]) { tube.push(rail([-5.4,2.44,s],[3.7,2.44,s])); for (let x=-5;x<3.8;x+=1.7) tube.push(rail([x,2.44,s],[x,2.86,s])); }
-  for (const x of LAMPS) lamp.push(box(0.9,0.035,0.2,x,2.85,0));
-  // The driver has a wheel as wide as his shoulders, and the seat is his own.
-  black.push(box(0.42,0.5,2.2,5.36,1.24,0,0,0,0.1),box(0.5,0.1,0.5,4.4,1.36,-0.58),box(0.09,0.75,0.5,4.17,1.72,-0.58),at(new THREE.TorusGeometry(0.27,0.018,8,30),5,1.62,-0.58,Math.PI/2,-0.95),box(0.035,0.46,0.035,5.12,1.45,-0.58,0,0,-0.6)); seat.push(box(0.02,0.4,0.36,4.12,1.86,-0.58));
-  // What punched the tickets.
-  seat.push(box(0.09,0.17,0.07,-1.27,1.78,1.14),box(0.09,0.17,0.07,-2.37,1.78,-1.14));
-  part(room,pale,surface({ rough:0.6,color:'#aba386',age:'paint *= 0.72+0.34*cloud(vFace*3.0);' }),false); part(room,floor,surface({ rough:0.95,color:'#37332d',age:'paint *= 0.6+0.6*cloud(vSpot.xz*2.0);' }),false); part(room,seat,surface({ rough:0.45,color:'#5d2b20',age:'paint *= 0.7+0.5*cloud(vFace*4.0);' }),false);
-  part(room,tube,new THREE.MeshStandardMaterial({ color:'#a9a79f',roughness:0.3,metalness:0.7 }),false); part(room,black,new THREE.MeshStandardMaterial({ color:'#171615',roughness:0.8 }),false); part(room,lamp,surface({ rough:0.5,color:'#d8d3c0',age:'glow = vec3(1.0,0.8,0.52)*(0.15+2.6*dusk);' }),false); return room;
-}
-const rail = (a,b) => { const from = new THREE.Vector3(...a), way = new THREE.Vector3(...b).sub(from); return new THREE.CylinderGeometry(0.016,0.016,way.length(),8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),way.clone().normalize())).translate(...from.addScaledVector(way,0.5).toArray()); };
-const drumX = (r,x,y,z) => at(new THREE.CylinderGeometry(r,r,0.05,24),x,y,z,0,0,Math.PI/2);
-
-// Answers with what moves the trolleybus: `bus` is the vehicle, and `inside` as in `trolleybus`.
+// Answers with what moves the trolleybus: `bus` is the vehicle, and `inside` as in trolleybus.js.
 export function trolleyLine(kit) {
-  const { stock,scene } = kit, { bus,open,inside } = trolleybus(), y = 5.55, blue = spark(), light = beam(12.9); bus.rotation.y = Math.PI; bus.add(blue,light); scene.add(bus);
+  const { stock,scene } = kit, { bus,open,drive,inside } = trolleybus(), y = 5.55, blue = spark(), light = beam(12.9); light.add(spill()); bus.rotation.y = Math.PI; bus.add(blue,light); scene.add(bus);
   // The road runs on past the edge of the district.
   for (const s of [-1,1]) { const road = new THREE.Mesh(new THREE.PlaneGeometry(400,8).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({ color:'#4a4946',roughness:0.95 })); road.position.set(s*285,-0.03,48.4); road.receiveShadow = true; scene.add(road); }
   stock.at(); const posts = []; for (let x=-196;x<=196;x+=28) posts.push(x+6);
@@ -142,7 +67,7 @@ export function trolleyLine(kit) {
   for (let i=1;i<posts.length;i++) for (const s of [-0.3,0.3]) { const mid = (posts[i-1]+posts[i])/2; stock.bar('tar',[posts[i-1],y,LANE+s],[mid,y-0.07,LANE+s],0.022,'#1c1b1a'); stock.bar('tar',[mid,y-0.07,LANE+s],[posts[i],y,LANE+s],0.022,'#1c1b1a'); }
   shelter(kit,STOP,42.6);
   return Object.assign(seconds => {
-    const now = trolleyAt(seconds); if (!(bus.visible = !!now)) return now; bus.position.set(now[0],0.0013*Math.sin(seconds*9)*now[1],LANE); open(doorsAt(seconds)); light.visible = flow.dusk.value>0.02;
+    const now = trolleyAt(seconds); if (!(bus.visible = !!now)) { cab.value.y = -1e3; return now; } bus.position.set(now[0],0.0013*Math.sin(seconds*9)*now[1],LANE); bus.getWorldPosition(cab.value); open(doorsAt(seconds)); drive(seconds,...now,{ slows:now[0]>=STOP && now[1]<FAST,leaves:now[0]<STOP && now[1]<FAST }); light.visible = flow.dusk.value>0.02;
     // The shoes jump where the wire hangs from a post, and there it sparks.
     const past = (((now[0]+6.7-posts[0])%28)+28)%28; if (blue.visible = now[1]>1 && Math.min(past,28-past)<0.7) { blue.position.z = past<14 ? 0.3 : -0.3; blue.scale.setScalar(0.35+0.5*Math.abs(Math.sin(seconds*91))); } return now;
   },{ bus,inside });
@@ -161,6 +86,15 @@ const beam = x => {
     void main() { float t = clamp(1.0-vUv.x,0.0,1.0), off = (abs(vUv.y-0.5)-0.08*(1.0-t))/(0.05+0.17*sqrt(t)); gl_FragColor = vec4(vec3(1.0,0.82,0.56)*0.3*dusk*(1.0-0.35*wet)*exp(-off*off)*smoothstep(0.03,0.4,t)*(1.0-t)*(1.0-t)*exp(-vFar*(0.008+0.03*haze)),1.0); }` });
   const light = new THREE.Mesh(new THREE.PlaneGeometry(15,9).rotateX(-Math.PI/2),material); light.position.set(x,0.03,0); if (x>0) light.rotation.y = Math.PI; return light;
 };
+// What falls on the road from its windows after dark, on both sides, no farther than the kerb.
+function spill() {
+  const material = new THREE.ShaderMaterial({ transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,uniforms:{ dusk:flow.dusk,haze:flow.haze },
+    vertexShader:'varying vec2 vAt; varying float vFar; void main() { vAt = position.xz; vec4 p = modelViewMatrix*vec4(position,1.0); vFar = -p.z; gl_Position = projectionMatrix*p; }',
+    fragmentShader:`uniform float dusk, haze; varying vec2 vAt; varying float vFar;
+    void main() { float off = abs(vAt.y); gl_FragColor = vec4(vec3(1.0,0.7,0.38)*0.06*dusk*smoothstep(1.2,2.0,off)*pow(smoothstep(4.6,1.6,off),1.5)*smoothstep(7.2,4.0,abs(vAt.x))*exp(-vFar*(0.008+0.03*haze)),1.0); }` });
+  // It hangs on the light of the lamps, which is turned round and ahead of the middle.
+  const light = new THREE.Mesh(new THREE.PlaneGeometry(14.4,9.6).rotateX(-Math.PI/2),material); light.position.x = 12.9; return light;
+}
 // The cars that pass on the road. Each way has one, and it is another colour every time.
 const PAINTS = ['#b9ac8a','#7b2119','#53707c','#d0cbbb','#5c6b45','#b5762f','#2f4a63','#c9c4a6'].map(c=>new THREE.Color(c));
 export function traffic(scene) {

@@ -10,7 +10,7 @@ import { photosReady } from './world/stock.js';
 import { START } from './world/district.js';
 import { stairAt } from './world/stair-plan.js';
 import { FAILING } from './world/power.js';
-import { LAMPS, SEAT } from './world/street.js';
+import { LAMPS, SEAT } from './world/trolleybus.js';
 import { OFF, STOPS } from './world/stops.js';
 import { CLOSING, LANE, OPENED, SLOWS, STOP, boards, lateness } from './world/timetable.js';
 import { LASTS, SHOTS, TOUR, filmed } from './ride-shots.js';
@@ -137,8 +137,8 @@ export function createRide(game,stays) {
     get here() { return here; },get there() { return here!=='yard'; },get peopled() { return peopled; },fewer,get place() { return places.get(here); },get yard() { return here==='yard' ? game.yard : places.get(here).yard; },
     // Who lives here: `folk` of the yard, whoever is at the bazaar and at the disco, or nobody.
     get folk() { return here==='yard' ? game.folk : places.get(here).folk ?? nobody; },
-    // The hero sits as long as one rides, and is seen in all shots but those that are their own eyes.
-    get on() { return !!on; },get seen() { return !SHOTS[on.shot].eyes; },get sits() { return on?.part==='ride' ? { sit:1,since:0,high:0.455 } : null; },
+    // The hero sits as long as one rides, and is seen in all shots but those that are their own eyes. The camera is `covered` in the cabin, where no rain falls on it.
+    get on() { return !!on; },get seen() { return !SHOTS[on.shot].eyes; },get covered() { return !!on && !!SHOTS[on.shot].inside; },get sits() { return on?.part==='ride' ? { sit:1,since:0,high:0.455 } : null; },
     go,choose,step,
     // At once and without a card, for whatever begins in the yard.
     home() { const rode = !!on; stop(); back = null; if (dialog.open) dialog.close(''); if (here!=='yard' || rode) { change('yard'); places.get(here).late = lateness(now()); put(); } stay(); },
