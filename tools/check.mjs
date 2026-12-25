@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { PLAYABLE } from '../chapter.js';
 import { toWorld } from '../world/disco-plan.js';
+import { STREET } from '../world/bazaar-plan.js';
 import { STOPS } from '../world/stops.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', noPaint = process.argv.includes('--no-paint'), [only,code] = process.argv.slice(2).filter(word=>word!=='--no-paint');
@@ -57,11 +58,11 @@ async function play(site,number) {
     if (!alone) await run(`raion.setMode('walk'); Object.assign(raion.walker,{ x:13.5,z:7,height:0 });`); await sleep(2.5);
     if (code) { const said = await run(code); if (said!==undefined) console.log(JSON.stringify(said)); await sleep(1); }
     else if (number==='bazaar') {
-      // From the gate, where the whole street is in view, and then on foot between the stalls.
-      for (const x of [-33,-24,-12,4]) await count('the bazaar',x,66.5,-1.57);
-      await run(`Object.assign(raion.walker,{ x:-26,z:66.5 });`); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyW',key:'w',windowsVirtualKeyCode:87 }); await until('raion.walker.x>-22',20); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyW',key:'w',windowsVirtualKeyCode:87 });
+      // From the square behind the gate, where the whole street is in view, and then on foot between the stalls.
+      for (const x of [-33,-24,-12,4]) await count('the bazaar',x,STREET.z,-1.57);
+      await run(`Object.assign(raion.walker,{ x:-26,z:${STREET.z} });`); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyW',key:'w',windowsVirtualKeyCode:87 }); await until('raion.walker.x>-22',20); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyW',key:'w',windowsVirtualKeyCode:87 });
       // At the counter with the apples F begins a talk, which stays open for the picture.
-      await run(`Object.assign(raion.walker,{ x:0.4,z:64.9,speed:0 });`); await until(`document.getElementById('near').textContent.startsWith('F')`,5); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyF',key:'f',windowsVirtualKeyCode:70 }); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyF',key:'f',windowsVirtualKeyCode:70 });
+      await run(`Object.assign(raion.walker,{ x:0.4,z:${STREET.z-1.6},speed:0 });`); await until(`document.getElementById('near').textContent.startsWith('F')`,5); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyF',key:'f',windowsVirtualKeyCode:70 }); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyF',key:'f',windowsVirtualKeyCode:70 });
       if (await run(`const { talk,camera,frame } = raion; for (let i=0;i<30;i++) frame(0.05); return !talk.person || !camera.position.toArray().every(Number.isFinite);`)) wrong.push('nobody answers at the counter with the apples'); await sleep(1);
     }
     else if (number==='discoteca') {

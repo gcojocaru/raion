@@ -1,13 +1,16 @@
-// The open-air bazaar in numbers: one street of stalls between two fences, from a gate to the hall at its end, and who stands where. No page or renderer here.
+// The open-air bazaar in numbers: one street of stalls between two fences, from the small square behind the gate to the hall at its end, and who stands where. No page or renderer here.
 // It is a place of its own, where the trolleybus goes (../ride.js) and which has a page (../bazaar.html). It lies beyond the road of the trolleybus, where the yard, the stairs, the flat and the shop have nothing, so all of them can be in one world.
 import { stranger } from '../people.js';
 import { TALKS } from './bazaar-talk.js';
 
 // The street runs along x. The counters of both rows are `ROW` from its middle, and customers walk between them.
-export const STREET = { z:66.5,left:-32,right:29 }, ROW = 2.9, FENCE = { far:59.2,near:73.8 }, GATE = { x:-32,wide:5 }, HALL = { x:34,w:10,d:13 };
-export const BOUNDS = { left:-38,right:STREET.right,far:FENCE.far+0.3,near:FENCE.near-0.3 };
-// Heading 0 looks along -z. One comes in from the left.
-export const ARRIVE = { x:-35.5,z:66.9,heading:-Math.PI/2,speed:0,height:0 };
+// The far fence stands on the pavement of the road, right behind the shelter of the stop, and the gate is in it. So one gets off before the gate, and there is no ground outside that belongs to nobody. `left` of the fences is where the square behind the gate ends.
+export const STREET = { z:63.2,left:-37.6,right:29 }, ROW = 2.9, FENCE = { far:55.9,near:70.5,left:-37.6 }, GATE = { x:-32.6,wide:5 }, HALL = { x:34,w:10,d:13 };
+// The pavement from the road to the fence: from the newspapers to where it is dug up.
+export const PAVEMENT = { left:-46.2,right:-28.2,far:51.5 };
+export const BOUNDS = { left:PAVEMENT.left+0.3,right:STREET.right,far:PAVEMENT.far+0.4,near:FENCE.near-0.3 };
+// Heading 0 looks along -z. One comes from the road, and the street of stalls is on the left behind the gate.
+export const ARRIVE = { x:-33.6,z:53.7,heading:Math.PI+0.3,speed:0,height:0 };
 
 // What stands in the way for each `kind` of stall, around the middle of its counter: customers come from +z, and the seller stands at -z. `w` is the width of the stall. `tall` things also stop the camera.
 const KINDS = {
@@ -56,12 +59,40 @@ export const at = ({ x,z,side },dx,dz) => ({ x:x-side*dx,z:z-side*dz });
 const wall = (x0,x1,z0,z1) => ({ x:(x0+x1)/2,z:(z0+z1)/2,w:x1-x0,d:z1-z0,turn:0,tall:true });
 // The roof over the four counters of the farmers stands on posts.
 export const SHED = { left:-1.75,right:12.25,posts:[-1.75,1.75,5.25,8.75,12.25] };
-export const LAMPS = [-20.6,-7.4,13.7,23].map((x,i)=>({ x,z:STREET.z+(i%2 ? 2.4 : -2.4) }));
+// The posts, each with the side of the street it stands on. The first lights the square and has the loudspeaker.
+export const LAMPS = [[-29.1,1],[-20.6,-1],[-7.4,1],[13.7,-1],[23,1]].map(([x,side])=>({ x,z:STREET.z+2.4*side }));
+// A wire that hangs through by `sag` between two points, and where it is after `t` of the way, 0 to 1. The first runs from the gate to the first post.
+export const hangs = (a,b,sag,t) => a.map((v,d)=>v+(b[d]-v)*t-(d===1 ? 4*sag*t*(1-t) : 0));
+export const WIRES = [[GATE.x,3.75,FENCE.far],...LAMPS.map(({ x,z })=>[x,5.9,z]),[HALL.x-HALL.w/2,4.9,STREET.z]], SAG = 0.6;
+
+// What else stands around: drawn by bazaar-things.js, each looking along +z before it is turned. The footprint of each kind is [across, deep] in metres, or the radius of something round. Without one it is in nobody's way.
+const TAKES = { cart:[3.3,1.5],shafts:[1.9,1],weigh:[1.2,0.7],pump:0.3,bales:[1.5,0.8],boxes:[1.6,0.8],pallet:[1.3,1.1],rail:[1.7,0.6],bottles:[1.5,0.9],sacks:[1.6,0.8],barrels:[1.7,0.8],crates:[1.5,0.9],wood:[1.5,0.7],drum:0.32,fitting:[1.05,0.95],mirror:[0.55,0.3],high:0.36,handcart:[0.5,0.5],bin:0.22,wc:[1.4,1.5],dumpster:[2,1.25],radiators:[1.5,0.6],furniture:[2.9,0.7],bicycle:[1.7,0.45],rolls:[1.4,0.6],dug:[3.2,3.5],notices:null,posters:null };
+const F = FENCE.far, N = FENCE.near, W = FENCE.left, BACK = Math.PI;
+export const THINGS = [
+  // The square behind the gate. Right across from it a cart from a village, its shafts on the ground, because the horse is somewhere behind the hall.
+  { kind:'cart',x:-32.4,z:67.9,turn:BACK-0.06,sign:'BOSTANI' },{ kind:'shafts',x:-35,z:67.75,turn:BACK-0.06 },
+  { kind:'weigh',x:W+0.75,z:58.3,turn:Math.PI/2,sign:'CÎNTAR DE CONTROL' },{ kind:'notices',x:W+0.12,z:61.6,turn:Math.PI/2,sign:'ANUNȚURI · ОБЪЯВЛЕНИЯ' },{ kind:'pump',x:W+0.8,z:64.7,turn:Math.PI/2 },{ kind:'bin',x:W+0.45,z:66,turn:0 },{ kind:'sacks',x:W+1.3,z:N-0.7,turn:BACK },
+  // Between the stalls: where one tries on jeans, sees oneself in leather, and eats standing.
+  { kind:'fitting',x:-20.35,z:59.7,turn:0 },{ kind:'mirror',x:-16.75,z:60.1,turn:0.15 },{ kind:'high',x:17.75,z:60.7,turn:0 },
+  { kind:'handcart',x:-24.2,z:61.45,turn:0.4 },{ kind:'handcart',x:-12.1,z:66,turn:BACK-0.3 },{ kind:'handcart',x:13.4,z:65.8,turn:BACK+0.4 },
+  // Behind the far row, against the fence: what does not fit on a counter.
+  { kind:'bales',x:-26.4,z:F+0.7,turn:0.05 },{ kind:'boxes',x:-23.4,z:F+0.65,turn:0 },{ kind:'pallet',x:-18.6,z:F+0.9,turn:0.08 },{ kind:'rail',x:-14.6,z:F+0.75,turn:0 },{ kind:'bales',x:-11.9,z:F+0.7,turn:-0.1 },{ kind:'bottles',x:-9.2,z:F+0.7,turn:0 },{ kind:'crates',x:-5.4,z:F+0.75,turn:0.06 },
+  { kind:'sacks',x:-0.2,z:F+0.7,turn:0 },{ kind:'crates',x:3.2,z:F+0.7,turn:-0.05 },{ kind:'barrels',x:7.4,z:F+0.7,turn:0 },{ kind:'barrels',x:10.6,z:F+0.7,turn:0.1 },{ kind:'wood',x:15.2,z:F+0.6,turn:0 },{ kind:'boxes',x:19.4,z:F+0.65,turn:0.04 },{ kind:'wc',x:27.9,z:F+1,turn:0,sign:'WC' },
+  // Behind the near row. Those who sell from the ground have their backs to the fence and a drum with a fire in it.
+  { kind:'boxes',x:-27.2,z:N-0.65,turn:BACK },{ kind:'boxes',x:-22.4,z:N-0.65,turn:BACK+0.05 },{ kind:'pallet',x:-18.4,z:N-0.9,turn:BACK },{ kind:'bales',x:-14.2,z:N-0.7,turn:BACK },{ kind:'crates',x:-10.2,z:N-0.7,turn:BACK },{ kind:'bottles',x:-4.2,z:N-0.7,turn:BACK },
+  { kind:'bicycle',x:1.9,z:N-0.4,turn:BACK },{ kind:'radiators',x:4.4,z:N-0.6,turn:BACK },{ kind:'drum',x:6.5,z:68.2,turn:0 },{ kind:'furniture',x:8.6,z:N-0.55,turn:BACK },{ kind:'sacks',x:12.4,z:N-0.7,turn:BACK },{ kind:'rolls',x:15.6,z:N-0.5,turn:BACK },{ kind:'bales',x:18.6,z:N-0.7,turn:BACK+0.1 },{ kind:'boxes',x:21.4,z:N-0.65,turn:BACK },{ kind:'dumpster',x:27.7,z:N-0.9,turn:BACK },{ kind:'bin',x:27.2,z:STREET.z-1.9,turn:0 },
+  // On the pavement. Whoever dug it up has put a board before the hole and gone home.
+  { kind:'posters',x:-28.85,z:F-0.32,turn:BACK },{ kind:'dug',x:PAVEMENT.right+1.6,z:53.85,turn:0 }
+];
+const takes = ({ kind,x,z,turn }) => { const size = TAKES[kind]; return size===null ? [] : [Array.isArray(size) ? { x,z,w:size[0],d:size[1],turn,...(['wc','fitting','furniture'].includes(kind) && { tall:true }) } : { x,z,r:size }]; };
+// The kiosk with the newspapers closes the pavement on the other side. It looks at the stop.
+export const PRESS = { x:PAVEMENT.left-0.42,z:53.65,w:3.3,turn:Math.PI/2,sign:'ZIARE · ГАЗЕТЫ' };
 export const solids = [
   ...STALLS.flatMap(s=>KINDS[s.kind](s.w).map(o=>({ ...o,...at(s,o.x,o.z),turn:0 }))),
-  ...SHED.posts.map(x=>({ x,z:STREET.z-ROW+0.62,r:0.07 })),...LAMPS.map(p=>({ ...p,r:0.1 })),
-  wall(-40,40,FENCE.far-0.2,FENCE.far),wall(-40,40,FENCE.near,FENCE.near+0.2),wall(HALL.x-HALL.w/2,HALL.x+HALL.w/2,STREET.z-HALL.d/2,STREET.z+HALL.d/2),
-  ...[-1,1].map(s=>{ const edge = STREET.z+s*GATE.wide/2, out = s<0 ? FENCE.far : FENCE.near; return wall(GATE.x-0.1,GATE.x+0.1,Math.min(edge,out),Math.max(edge,out)); })
+  ...SHED.posts.map(x=>({ x,z:STREET.z-ROW+0.62,r:0.07 })),...LAMPS.map(p=>({ ...p,r:0.1 })),...THINGS.flatMap(takes),
+  wall(PRESS.x-1.6,PRESS.x+0.42,PRESS.z-PRESS.w/2,PRESS.z+PRESS.w/2),
+  wall(PRESS.x-2,GATE.x-GATE.wide/2,FENCE.far-0.2,FENCE.far),wall(GATE.x+GATE.wide/2,40,FENCE.far-0.2,FENCE.far),wall(FENCE.left,40,FENCE.near,FENCE.near+0.2),wall(FENCE.left-0.2,FENCE.left,FENCE.far-0.2,FENCE.near+0.2),
+  wall(HALL.x-HALL.w/2,HALL.x+HALL.w/2,STREET.z-HALL.d/2,STREET.z+HALL.d/2)
 ];
 
 const seeded = n => () => (n = (n*16807)%2147483647)/2147483647;
@@ -73,6 +104,10 @@ export const CUSTOMERS = [
   person('buys-jeans',[4001,false,24,'scratch',{ jacket:'padded' }],before('jeans',0.4)),
   person('buys-apples',[4111,true,58,'point',{ jacket:'coat',hat:'beret' }],before('apples',-0.5)),
   person('buys-cassettes',[4211,true,19,'stand',{ jacket:'denim',bottom:'jeans' }],before('cassettes',0.3)),
+  // The man with the cart, one who eats his sausage standing, and one who waits for the trolleybus.
+  person('cart',[4603,false,64,'smoke',{ hat:'cushma',jacket:'sheepskin vest' }],{ x:-30.1,z:67.1,turn:Math.PI-0.4 }),
+  person('eats',[4703,false,38,'drink',{ jacket:'padded',hat:'beanie' }],{ x:17.7,z:61.45,turn:0 }),
+  person('waits',[4801,true,52,'watch',{ jacket:'coat',hat:'headscarf' }],{ x:-41,z:52.9,turn:0.3 }),
   // These go from stall to stall and stay a while at each. They walk in straight lines, so from each stop they first step out to a line of their own in the middle of the street, or they would run into those who stand and buy.
   ...[['goes-1',[4303,true,45,'stand',{ jacket:'coat' }],'socks','cabbage','kitchen'],['goes-2',[4409,false,61,'behind',{ jacket:'sheepskin',hat:'cushma' }],'tools','sausages','attic'],['goes-3',[4507,true,28,'pockets',{ jacket:'leather' }],'tracksuits','sneakers','toys']]
     .map(([id,who,...stops],n)=>{
