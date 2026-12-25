@@ -1,7 +1,7 @@
 // Plays a little of each chapter in a Chrome of its own that nobody sees, and fails on any error. Pictures go to local/, which git ignores.
-//   npm run check                              every chapter, and the bazaar that stands by itself
+//   npm run check                              every chapter, and the bazaar and the disco that stand by themselves
 //   npm run check -- 2 "raion.view({ yaw:1 })"   only chapter 2, with some code to run before its picture; what the code returns is printed
-//   npm run check -- bazaar                    only the bazaar, with code too if one likes
+//   npm run check -- bazaar                    only the bazaar, or `discoteca` for the disco, with code too if one likes
 //   npm run check -- --no-paint                for a computer without a graphics card, beside any of the above: nothing is painted until the picture
 // It serves the files itself on a free port. CHROME names the program if it is not in its usual place.
 import { spawn } from 'node:child_process';
@@ -9,16 +9,17 @@ import { mkdir,mkdtemp,rm,writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { PLAYABLE } from '../chapter.js';
+import { toWorld } from '../world/disco-plan.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', noPaint = process.argv.includes('--no-paint'), [only,code] = process.argv.slice(2).filter(word=>word!=='--no-paint');
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const MOST = { 'the yard':2,'the queue':2.3,'the bazaar':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
+const PLACES = ['bazaar','discoteca'], MOST = { 'the yard':2,'the queue':2.3,'the bazaar':2.3,'the disco':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
 // Without a graphics card a frame takes about a second to paint, and every wait below runs out. With --no-paint the page does all it does otherwise, but the calls that draw do nothing until `painting`. three.js counts the triangles it sends, so the limits hold all the same, as long as the window has its usual size. The page is still slower there, so the waits are three times as long.
 const UNPAINTED = `for (const name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']) { const all = WebGL2RenderingContext.prototype, draw = all[name]; all[name] = function(...what) { if (window.painting) draw.apply(this,what); }; }`;
 // Only the software renderer says this, and only then it is no fault of the game.
 const LACKS = /KHR_parallel_shader_compile extension not supported/;
-// The reflections of the sky are drawn once for each weather, so they are made again. After two frames, because of the shadows, the page stands still, or the picture would wait for ever more of them.
-const PAINT = `window.painting = true; raion.renderer.setAnimationLoop(null); raion.light.weather(localStorage.getItem('raion-weather-v1') ?? 'overcast',false); for (let i=0;i<2;i++) raion.frame(0.001);`;
+// The reflections of the sky are drawn once for each weather, so they are made again. The ground stays as wet as the page has it. After two frames, because of the shadows, the page stands still, or the picture would wait for ever more of them.
+const PAINT = `window.painting = true; raion.renderer.setAnimationLoop(null); const wet = raion.flow.wet.value; raion.light.weather(localStorage.getItem('raion-weather-v1') ?? 'overcast',false); raion.flow.wet.value = wet; for (let i=0;i<2;i++) raion.frame(0.001);`;
 const sleep = seconds => new Promise(done=>setTimeout(done,1000*seconds));
 // The first thing a program prints that fits.
 const says = (child,stream,wanted) => new Promise((done,fail)=>{
@@ -27,7 +28,7 @@ const says = (child,stream,wanted) => new Promise((done,fail)=>{
 });
 
 async function play(site,number) {
-  const profile = await mkdtemp(tmpdir()+'/raion-check-'), wrong = [], answers = new Map(), name = number==='bazaar' ? number : 'chapter '+number; let id = 0;
+  const profile = await mkdtemp(tmpdir()+'/raion-check-'), wrong = [], answers = new Map(), alone = PLACES.includes(number), name = alone ? number : 'chapter '+number; let id = 0;
   const chrome = spawn(program,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run','--mute-audio','--autoplay-policy=no-user-gesture-required','--window-size=1280,800',...(mac ? ['--use-angle=metal'] : []),'about:blank'],{ stdio:['ignore','ignore','pipe'] });
   try {
     const port = await says(chrome,'stderr',/ws:\/\/127\.0\.0\.1:(\d+)/), page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t=>t.type==='page');
@@ -51,13 +52,23 @@ async function play(site,number) {
     if (noPaint) await send('Page.addScriptToEvaluateOnNewDocument',{ source:UNPAINTED });
     // Chapter 2 is played as if the flat could not be loaded: what happens in the yard does not need it.
     if (number===2 && !code) await send('Network.setBlockedURLs',{ urls:['*/world/flat.js'] });
-    await send('Page.navigate',{ url:number==='bazaar' ? site+'bazaar.html' : `${site}?capitol=${number}` }); await until(`!!window.raion && document.body?.classList.contains('ready')`,number==='bazaar' ? 90 : 40);
-    if (number!=='bazaar') await run(`raion.setMode('walk'); Object.assign(raion.walker,{ x:13.5,z:7,height:0 });`); await sleep(2.5);
+    await send('Page.navigate',{ url:alone ? `${site}${number}.html` : `${site}?capitol=${number}` }); await until(`!!window.raion && document.body?.classList.contains('ready')`,alone ? 90 : 40);
+    if (!alone) await run(`raion.setMode('walk'); Object.assign(raion.walker,{ x:13.5,z:7,height:0 });`); await sleep(2.5);
     if (code) { const said = await run(code); if (said!==undefined) console.log(JSON.stringify(said)); await sleep(1); }
     else if (number==='bazaar') {
       // From the gate, where the whole street is in view, and then on foot between the stalls.
       for (const x of [-33,-24,-12,4]) await count('the bazaar',x,66.5,-1.57);
       await run(`Object.assign(raion.walker,{ x:-26,z:66.5 });`); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyW',key:'w',windowsVirtualKeyCode:87 }); await until('raion.walker.x>-22',20); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyW',key:'w',windowsVirtualKeyCode:87 });
+    }
+    else if (number==='discoteca') {
+      // From the square, from the steps, and from the end of the hall, where everybody who dances is in view.
+      await until('!!document.body.dataset.crowd',90); let seen = 0;
+      for (const [x,z] of [[-3.4,26],[-1.5,9],[0,-3],[0.5,-8]]) { const at = toWorld(x,z); seen = await count('the disco',at.x,at.z,-1.57); } if (seen<15) wrong.push(`only ${seen} people are seen in the hall`);
+      // F, and he dances. A step, and he stops.
+      const tap = async (type,code,key,number) => send('Input.dispatchKeyEvent',{ type,code,key,windowsVirtualKeyCode:number }), label = `document.getElementById('near').textContent`;
+      await until(`${label}==='F – dansează'`,5); await tap('rawKeyDown','KeyF','f',70); await tap('keyUp','KeyF','f',70); await until(`${label}==='F – alt dans'`,5); await sleep(1.5);
+      const beat = await run('return raion.deck.beat;'); await sleep(1); if (await run('return raion.deck.beat;')===beat) wrong.push('the music stands still');
+      await tap('rawKeyDown','KeyW','w',87); await until(`${label}==='F – dansează'`,10); await tap('keyUp','KeyW','w',87);
     }
     else {
       // A key that is held down acts once: at the birch.
@@ -90,7 +101,7 @@ async function play(site,number) {
   for (const one of new Set(wrong)) console.log('  '+one); return !wrong.length;
 }
 
-const numbers = [...PLAYABLE.map((_,i)=>i+1),'bazaar'].filter(n=>!only || String(n)===only); if (!numbers.length) throw new Error('there is no chapter '+only);
+const numbers = [...PLAYABLE.map((_,i)=>i+1),...PLACES].filter(n=>!only || String(n)===only); if (!numbers.length) throw new Error('there is no chapter '+only);
 if (noPaint) console.log('--no-paint: nothing is painted until the pictures, the waits may take three times as long, and the software renderer may lack KHR_parallel_shader_compile');
 await mkdir(root+'local',{ recursive:true });
 const server = spawn(process.execPath,[root+'tools/dev.mjs'],{ env:{ ...process.env,PORT:'0' },stdio:['ignore','pipe','inherit'] });
