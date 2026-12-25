@@ -15,6 +15,7 @@ const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script 
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
 const { createCandles } = await import('../world/candles.js');
 const { block } = await import('../world/blocks.js');
+const { APRONS, HOUSES, TREES, CARS, LAMPS } = await import('../world/behind.js');
 const { YARD:yard } = await import('../world/district.js');
 const solids = [], doors = [], stock = { at() {},box() {},bar() {},add() {} };
 block({ solids,doors,stock },{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
@@ -248,4 +249,12 @@ test('from the stairs one sees the yard only by the door and the windows',()=>{
   assert.ok(behindWall(landing,at(-12,14))); assert.ok(!behindWall(window,at(2,20)));
   // Nobody is hidden on the stairs themselves, nor from a camera outside.
   assert.ok(!behindWall(landing,at(1,-8))); assert.ok(!behindWall(at(0,5),at(25,8)));
+});
+
+test('behind the block nothing stands in the wall of a house',()=>{
+  // How far inside a building, below 0 outside of it.
+  const within = ([x,z],b) => { const c = Math.cos(b.turn), n = Math.sin(b.turn), dx = x-b.x, dz = z-b.z; return Math.min(b.w/2-Math.abs(c*dx-n*dz),b.d/2-Math.abs(n*dx+c*dz)); };
+  const walls = [...APRONS,...HOUSES.map(([x,z,w,turn])=>({ x,z,w,d:7,turn }))];
+  for (const [kind,list,room] of [['tree',TREES,0.4],['car',CARS,1],['lamp',LAMPS,0.2]]) for (const at of list) for (const b of walls) assert.ok(within(at,b)<-room,`${kind} at ${at[0].toFixed(1)}, ${at[1].toFixed(1)} is in the building at ${b.x}, ${b.z}`);
+  for (const [i,a] of walls.entries()) for (const b of walls.slice(i+1)) assert.ok(within([a.x,a.z],b)<-3,`the buildings at ${a.x}, ${a.z} and ${b.x}, ${b.z}`);
 });

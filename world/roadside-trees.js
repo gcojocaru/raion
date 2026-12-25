@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { seeded } from './geom.js';
-import { flowUniforms, SWAY_GLSL } from './world-kit.js';
+import { flowUniforms, makeTex, SWAY_GLSL } from './world-kit.js';
 
 const up = new THREE.Vector3(0, 1, 0);
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -12,8 +12,8 @@ const species = ['broadleaf', 'fir'];
 const tileSize = 96;
 const extent = { broadleaf: [10, 9.5], fir: [7, 9.5] };
 const TWIGS = [2.1, 0.72, 0.4], AUTUMN = [[3.6, 1.45, 0.3], [3.9, 1.05, 0.3], [2.9, 1.5, 0.4], [3.2, 1.6, 0.35]]; // tints on the bough texture: grey-brown twigs; yellow, rust, ochre, some still green
-// a bare crown from afar: the leafy silhouette broken into a haze of grey-brown twigs
-const BARE = 'if (fract(sin(dot(floor(vMapUv * 220.0), vec2(12.9898, 78.233))) * 43758.5453) > 0.42) discard;\ndiffuseColor.rgb = vec3(0.11, 0.095, 0.085);\n';
+// a bare crown from afar brings its own colours (bareSilhouette), whatever the tint of its leaves
+const BARE = 'diffuseColor.rgb = texture2D(map, vMapUv).rgb;\n';
 
 export function treeGeometry(kind) {
   const fir = kind === 'fir', bare = kind === 'bare',
@@ -142,8 +142,7 @@ export function treeGeometry(kind) {
   return { bark, leaves };
 }
 
-function farGeometry(kind) {
-  const [width, height] = extent[kind];
+function farGeometry(kind, [width, height] = extent[kind]) {
   const planes = [0, Math.PI / 2].map((angle, i) => {
     const g = new THREE.PlaneGeometry(width, height, 2, 2).translate(0, height / 2, 0);
     const uv = g.attributes.uv,
@@ -151,12 +150,37 @@ function farGeometry(kind) {
       p = g.attributes.position;
     for (let k = 0; k < uv.count; k++) {
       uv.setX(k, (uv.getX(k) + i) * 0.5);
-      const v = vec(p.getX(k) / width, 0.82, 0.4).normalize();
+      // (a bare crown and a spruce catch less snow and light from above)
+      const v = vec(p.getX(k) / width, kind === 'broadleaf' ? 0.82 : 0.4, 0.4).normalize();
       n.setXYZ(k, v.x, v.y, v.z);
     }
     return g.rotateY(angle);
   });
   return mergeGeometries(planes);
+}
+
+// The bare tree as it is up close, drawn once from the front and once from the side. Its twigs are thinner than a pixel from afar, so they are blended and not cut out.
+function bareSilhouette({ bark, leaves }, tones) {
+  bark.computeBoundingBox();
+  const { min, max } = bark.boundingBox, half = Math.max(-min.x, max.x, -min.z, max.z), height = max.y, S = 512;
+  const map = makeTex(2 * S, S, (c) => {
+    const draw = (g, side, step, colour) => {
+      const p = g.attributes.position, order = g.index?.array, n = order?.length ?? p.count, at = (i) => (order ? order[i] : i);
+      const flat = (i) => [S * (side + 0.5 + (0.5 * (side ? -p.getZ(at(i)) : p.getX(at(i)))) / half), S * (1 - p.getY(at(i)) / height)];
+      for (let i = 0; i + 2 < n; i += step) {
+        const [a, b, d] = [flat(i), flat(i + 1), flat(i + 2)], y = (p.getY(at(i)) + p.getY(at(i + 1)) + p.getY(at(i + 2))) / 3;
+        c.fillStyle = c.strokeStyle = colour(y, i); c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineTo(...d); c.closePath(); c.fill(); c.stroke();
+      }
+    };
+    c.lineWidth = 0.5;
+    for (const side of [0, 1]) {
+      c.save(); c.beginPath(); c.rect(side * S, 0, S, S); c.clip();
+      // Limewashed below, as up close.
+      draw(bark, side, 3, (y, i) => y < 0.8 ? '#98948a' : tones[(i / 3) % 3]);
+      c.globalAlpha = 0.5; draw(leaves, side, 12, (y, i) => ['#6b4a26', '#7d5a2c', '#5a4024'][(i / 12) % 3]); c.restore();
+    }
+  });
+  return { map, extent: [2 * half, height] };
 }
 
 export function treeTexture(file) {
@@ -177,7 +201,7 @@ export function swaying(mat) {
   return mat;
 }
 
-export function renderRoadsideTrees(scene, trees, height, wear, detailDistance, barkMap = treeTexture('tree-bark.jpg')) {
+export function renderRoadsideTrees(scene, trees, height, wear, detailDistance, barkMap = treeTexture('tree-bark.jpg'), tones = ['#4b4138', '#574c42', '#40372f']) {
   if (!trees.length) return () => {};
   const trunk = new THREE.MeshStandardMaterial({ map: barkMap, roughness: 0.97 });
   // Trunks are limewashed to about chest height every spring, with a brushed upper edge.
@@ -189,16 +213,19 @@ export function renderRoadsideTrees(scene, trees, height, wear, detailDistance, 
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.6, 0.55) * (0.72 + 0.9 * dot(diffuseColor.rgb, vec3(0.33))), 0.86 * lime);`);
   };
   const bark = swaying(trunk);
-  function foliage(file, vertexColors, cutoff, bare) {
+  function foliage(file, vertexColors, cutoff) {
+    const bare = typeof file !== 'string';
     const mat = wear(
       new THREE.MeshStandardMaterial({
-        map: treeTexture(file),
+        map: bare ? file : treeTexture(file),
         vertexColors,
         side: THREE.DoubleSide,
         roughness: 0.9,
         alphaTest: cutoff,
+        transparent: bare,
+        depthWrite: !bare,
       }),
-      'tree',
+      vertexColors ? 'tree' : 'far',
     );
     // The normals describe the volume of a leaf cluster. Keep them facing
     // outwards on both sides as the camera moves around an individual spray.
@@ -234,14 +261,17 @@ export function renderRoadsideTrees(scene, trees, height, wear, detailDistance, 
   const last = models[0].leaves.clone(), sprays = [];
   for (let i = 0; i < last.index.count; i += 24) if ((i / 24) % 9 === 4) sprays.push(...last.index.array.slice(i, i + 24));
   last.setIndex(sprays);
-  models.push({ ...models[0], ...treeGeometry('bare'), leaves: last, leafMaterial: foliage('broadleaf-bough.webp', true, 0.62), farMaterial: foliage('broadleaf-distant.webp', false, 0.23, true) });
+  const { bark: limbs } = treeGeometry('bare'), silhouette = bareSilhouette({ bark: limbs, leaves: last }, tones);
+  models.push({ bark: limbs, leaves: last, far: farGeometry('bare', silhouette.extent), leafMaterial: foliage('broadleaf-bough.webp', true, 0.62), farMaterial: foliage(silhouette.map, false, 0.02) });
+  // Trees with a name of their own at the end of the list are kept apart, those called `far` always as silhouettes.
   const cells = new Map();
   for (const t of trees) {
     const ix = Math.floor(t[0] / tileSize),
       iz = Math.floor(t[1] / tileSize),
-      key = ix + ',' + iz;
+      group = t[7] ?? '',
+      key = ix + ',' + iz + group;
     if (!cells.has(key))
-      cells.set(key, { x: ix * tileSize, z: iz * tileSize, sets: [[], [], []], near: new THREE.Group(), far: new THREE.Group() });
+      cells.set(key, { x: ix * tileSize, z: iz * tileSize, group, sets: [[], [], []], near: new THREE.Group(), far: new THREE.Group() });
     cells.get(key).sets[t[3]].push(t);
   }
   const matrix = new THREE.Matrix4(),
@@ -252,8 +282,8 @@ export function renderRoadsideTrees(scene, trees, height, wear, detailDistance, 
     p = vec(0, 0, 0),
     tint = new THREE.Color();
   for (const cell of cells.values()) {
-    cell.near.name = 'roadside_tree_branches';
-    cell.far.name = 'roadside_tree_silhouettes';
+    cell.near.name = 'roadside_tree_branches' + cell.group;
+    cell.far.name = 'roadside_tree_silhouettes' + cell.group;
     scene.add(cell.near, cell.far);
     cell.sets.forEach((list, k) => {
       if (!list.length) return;
@@ -296,7 +326,7 @@ export function renderRoadsideTrees(scene, trees, height, wear, detailDistance, 
       const dx = Math.max(cell.x - x, 0, x - cell.x - tileSize),
         dz = Math.max(cell.z - z, 0, z - cell.z - tileSize);
       const range = detailDistance + (cell.near.visible ? 12 : 0);
-      cell.near.visible = dx * dx + dz * dz < range * range;
+      cell.near.visible = cell.group !== 'far' && dx * dx + dz * dz < range * range;
       cell.far.visible = !cell.near.visible;
     }
   }
