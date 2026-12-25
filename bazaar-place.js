@@ -1,0 +1,24 @@
+// The bazaar as a place one can be in: the street of stalls (world/bazaar.js), the road before it, and those who sell and buy. The trolleybus comes here (ride.js), and it has a page of its own (bazaar-page.js).
+import { createFolk } from './folk.js';
+import { buildBazaar } from './world/bazaar.js';
+import { BOUNDS, CUSTOMERS, LAMPS, SELLERS, STALLS, STREET, at } from './world/bazaar-plan.js';
+import { createBirds } from './world/birds.js';
+import { makeMaterials } from './world/materials.js';
+import { STREET as LINE } from './world/power.js';
+import { buildRoadside } from './world/roadside.js';
+
+// Pigeons live well where people eat out of paper. They sit on the wire over the gate.
+export const FLOCKS = [{ kind:'pigeon',count:7,ground:[-36.5,69.6,1.3],perches:Array.from({ length:10 },(_,i)=>[-30.6+0.9*i,5.35+0.03*i,66.3-0.18*i]) }];
+export function buildMarket(scene,story) {
+  const materials = makeMaterials(), bazaar = buildBazaar(materials), place = buildRoadside(scene,materials,'bazaar'), { solids,step } = place, folk = createFolk(scene,solids,story,BOUNDS), people = [...SELLERS,...CUSTOMERS].sort((a,b)=>a.x-b.x);
+  scene.add(bazaar.root); solids.push(...bazaar.solids);
+  // The sound knows the yard: doors that bang, a waltz on a radio four metres beside the second of them, and a lamp that hums. Here these are the hall, the player among the cassettes, and the first post.
+  const player = at(STALLS.find(s=>s.goods==='cassettes'),0.9,0.1), birds = createBirds(scene,FLOCKS);
+  return Object.assign(place,{ folk,birds,doors:[[STREET.right,STREET.z],[player.x-4,player.z+0.6]],lamps:LAMPS.map(({ x,z })=>[x,5.9,z+1.1*Math.sign(STREET.z-z),LINE]),ground:bazaar.ground,
+    // Whoever stands before a stall can talk over its counter.
+    reach:2.6,
+    // Everybody comes one by one, whoever is nearest to the gate first. `made` gets every body before it shows.
+    async gather(pause,made = () => {}) { for (let i=0;i<people.length;i++) { const body = await folk.grow(people[i],pause); if (body) await made(body); folk.show(people.slice(0,i+1)); } },
+    step(delta,camera,height) { step.call(place,delta,camera); bazaar.step(delta,height); }
+  });
+}

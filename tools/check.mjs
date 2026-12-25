@@ -1,7 +1,7 @@
 // Plays a little of each chapter in a Chrome of its own that nobody sees, and fails on any error. Pictures go to local/, which git ignores.
-//   npm run check                              every chapter, and the bazaar and the disco that stand by themselves
+//   npm run check                              every chapter, the ride on the trolleybus to every stop, and the pages of the bazaar and the disco
 //   npm run check -- 2 "raion.view({ yaw:1 })"   only chapter 2, with some code to run before its picture; what the code returns is printed
-//   npm run check -- bazaar                    only the bazaar, or `discoteca` for the disco, with code too if one likes
+//   npm run check -- bazaar                    only the bazaar, or `discoteca` for the disco, or `ride` for the trolleybus, with code too if one likes
 //   npm run check -- --no-paint                for a computer without a graphics card, beside any of the above: nothing is painted until the picture
 // It serves the files itself on a free port. CHROME names the program if it is not in its usual place.
 import { spawn } from 'node:child_process';
@@ -10,10 +10,11 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { PLAYABLE } from '../chapter.js';
 import { toWorld } from '../world/disco-plan.js';
+import { STOPS } from '../world/stops.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', noPaint = process.argv.includes('--no-paint'), [only,code] = process.argv.slice(2).filter(word=>word!=='--no-paint');
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const PLACES = ['bazaar','discoteca'], MOST = { 'the yard':2,'the queue':2.3,'the bazaar':2.3,'the disco':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
+const PLACES = ['bazaar','discoteca'], RIDE = 'ride', MOST = { 'the yard':2,'the queue':2.3,'the bazaar':2.3,'the disco':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
 // Without a graphics card a frame takes about a second to paint, and every wait below runs out. With --no-paint the page does all it does otherwise, but the calls that draw do nothing until `painting`. three.js counts the triangles it sends, so the limits hold all the same, as long as the window has its usual size. The page is still slower there, so the waits are three times as long.
 const UNPAINTED = `for (const name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']) { const all = WebGL2RenderingContext.prototype, draw = all[name]; all[name] = function(...what) { if (window.painting) draw.apply(this,what); }; }`;
 // Only the software renderer says this, and only then it is no fault of the game.
@@ -28,7 +29,7 @@ const says = (child,stream,wanted) => new Promise((done,fail)=>{
 });
 
 async function play(site,number) {
-  const profile = await mkdtemp(tmpdir()+'/raion-check-'), wrong = [], answers = new Map(), alone = PLACES.includes(number), name = alone ? number : 'chapter '+number; let id = 0;
+  const profile = await mkdtemp(tmpdir()+'/raion-check-'), wrong = [], answers = new Map(), alone = PLACES.includes(number), name = typeof number==='string' ? number : 'chapter '+number; let id = 0;
   const chrome = spawn(program,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run','--mute-audio','--autoplay-policy=no-user-gesture-required','--window-size=1280,800',...(mac ? ['--use-angle=metal'] : []),'about:blank'],{ stdio:['ignore','ignore','pipe'] });
   try {
     const port = await says(chrome,'stderr',/ws:\/\/127\.0\.0\.1:(\d+)/), page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t=>t.type==='page');
@@ -52,7 +53,7 @@ async function play(site,number) {
     if (noPaint) await send('Page.addScriptToEvaluateOnNewDocument',{ source:UNPAINTED });
     // Chapter 2 is played as if the flat could not be loaded: what happens in the yard does not need it.
     if (number===2 && !code) await send('Network.setBlockedURLs',{ urls:['*/world/flat.js'] });
-    await send('Page.navigate',{ url:alone ? `${site}${number}.html` : `${site}?capitol=${number}` }); await until(`!!window.raion && document.body?.classList.contains('ready')`,alone ? 90 : 40);
+    await send('Page.navigate',{ url:alone ? `${site}${number}.html` : `${site}?capitol=${number===RIDE ? 1 : number}` }); await until(`!!window.raion && document.body?.classList.contains('ready')`,alone ? 90 : 40);
     if (!alone) await run(`raion.setMode('walk'); Object.assign(raion.walker,{ x:13.5,z:7,height:0 });`); await sleep(2.5);
     if (code) { const said = await run(code); if (said!==undefined) console.log(JSON.stringify(said)); await sleep(1); }
     else if (number==='bazaar') {
@@ -72,6 +73,19 @@ async function play(site,number) {
       await until(`${label}==='F – dansează'`,5); await tap('rawKeyDown','KeyF','f',70); await tap('keyUp','KeyF','f',70); await until(`${label}==='F – alt dans'`,5); await sleep(1.5);
       const beat = await run('return raion.deck.beat;'); await sleep(1); if (await run('return raion.deck.beat;')===beat) wrong.push('the music stands still');
       await tap('rawKeyDown','KeyW','w',87); await until(`${label}==='F – dansează'`,10); await tap('keyUp','KeyW','w',87);
+    }
+    else if (number===RIDE) {
+      // To every stop and home again. F gets on at once, any key ends the card, and F gets off at once.
+      const tap = async (code,key,number) => { for (const type of ['rawKeyDown','keyUp']) await send('Input.dispatchKeyEvent',{ type,code,key,windowsVirtualKeyCode:number }); }, posed = `document.body.classList.contains('posed')`;
+      await run(`Object.assign(raion.walker,{ x:11,z:42.5 });`);
+      for (const { id } of [...STOPS.slice(1),STOPS[0]]) {
+        await run(`raion.ride.choose();`); if (!await run(`const button = document.querySelector('#stops [value=${id}]'); button?.click(); return !!button;`)) wrong.push(id+' is not on the board');
+        await until('raion.ride.on',5); await tap('KeyF','f',70); await until(posed,20); await sleep(0.5); await tap('KeyC','c',67); await sleep(0.5); if (!await run('return '+posed)) wrong.push('C ends the ride to '+id);
+        await tap('KeyG','g',71); await until(`raion.ride.here==='${id}' && document.body.classList.contains('ready')`,40); await tap('KeyF','f',70); await until('!raion.ride.on',5); await sleep(0.5);
+        const far = await run(`const { walker,camera,ride } = raion; return camera.position.toArray().every(Number.isFinite) ? Math.hypot(walker.x-ride.place.off.x,walker.z-ride.place.off.z)+walker.height : 1e3;`); if (far>0.5) wrong.push('one does not get off at '+id);
+      }
+      // Once more without a key, for the film of it, until one has got off.
+      await run(`raion.ride.go('quarter');`); await sleep(1); await until(posed,30); await sleep(9); await until(`raion.ride.here==='quarter'`,20); await until('!raion.ride.on',30);
     }
     else {
       // A key that is held down acts once: at the birch.
@@ -108,11 +122,12 @@ async function play(site,number) {
     const { data } = await send('Page.captureScreenshot',{ format:'jpeg',quality:80 }), picture = `local/check-${number}.jpg`; await writeFile(root+picture,Buffer.from(data,'base64'));
     console.log(`${name}: ${wrong.length ? 'WRONG' : 'fine'}, ${picture}`);
   } catch (error) { wrong.push(error.message); console.log(`${name}: WRONG`); }
-  finally { if (chrome.exitCode===null && chrome.pid) { const gone = new Promise(done=>chrome.once('exit',done)); chrome.kill(); await gone; } await rm(profile,{ recursive:true,force:true,maxRetries:5 }); }
+  // A helper of Chrome may outlive it and hold on to its stderr, and then this would never end.
+  finally { if (chrome.exitCode===null && chrome.pid) { const gone = new Promise(done=>chrome.once('exit',done)); chrome.kill(); await gone; } chrome.stderr.destroy(); await rm(profile,{ recursive:true,force:true,maxRetries:5 }); }
   for (const one of new Set(wrong)) console.log('  '+one); return !wrong.length;
 }
 
-const numbers = [...PLAYABLE.map((_,i)=>i+1),...PLACES].filter(n=>!only || String(n)===only); if (!numbers.length) throw new Error('there is no chapter '+only);
+const numbers = [...PLAYABLE.map((_,i)=>i+1),RIDE,...PLACES].filter(n=>!only || String(n)===only); if (!numbers.length) throw new Error('there is no chapter '+only);
 if (noPaint) console.log('--no-paint: nothing is painted until the pictures, the waits may take three times as long, and the software renderer may lack KHR_parallel_shader_compile');
 await mkdir(root+'local',{ recursive:true });
 const server = spawn(process.execPath,[root+'tools/dev.mjs'],{ env:{ ...process.env,PORT:'0' },stdio:['ignore','pipe','inherit'] });

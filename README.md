@@ -9,7 +9,7 @@ Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
 ```
 npm run dev     # then open http://localhost:5190
 npm test
-npm run check   # plays a little of each chapter in a hidden Chrome, and leaves pictures in local/
+npm run check   # plays a little of each chapter and rides to every stop in a hidden Chrome, and leaves pictures in local/
 npm run check -- --no-paint   # the same without a graphics card: nothing is painted until the pictures
 npm run trailer # makes the trailer for Instagram, local/trailer.mp4
 ```
@@ -135,16 +135,24 @@ All of it lands in `local/`, which git ignores: `trailer.mp4`, `trailer.jpg`, an
 
 `npm run trailer -- iurii yard` makes only these shots again and keeps the others, `npm run trailer -- titles` none, only what is written and heard. A line that is recorded again may get a new file: change its name in `cut.js`, and where it starts and ends.
 Who publishes the film without a paid plan of ElevenLabs has to name them beside it, for the voices and the music.
+## The trolleybus
+
+Once a chapter is over, F at the stop, while trolleybus 7 stands there, opens the board with its stops: the yard, the bazaar, the House of Culture and La Macara. The trolleybus waits while one reads. While a chapter goes on the driver takes nobody. In the debug menu **Take the trolleybus** opens the board at any time.
+- The ride is played in the world as it is and filmed: the hero gets on, the doors close, one shot follows the other under the name of the stop, and at the end the hero gets off. C brings the next camera and keeps it, any other key ends the ride, and F gets on and off at once. Whoever wants no motion gets a card instead.
+- `ride.js` plays it, and `ride-shots.js` says in metres where each camera is. `world/stops.js` has the names on the board and what lies around the two places beyond the road, `world/roadside.js` builds that, and `world/street.js` the trolleybus with its doors, its cabin and the sparks on its wires.
+- A new stop is an entry in `STOPS` and one in `BUILD` in `ride.js`, which answers with what `buildDistrict` does as far as the place has it. A place is built on the first ride there, and its people come one by one meanwhile. All lie around the same road, so only one of them is in the scene, and `ride.place` is the one where the hero is.
+- A stop with an `hour` always has that one: at the House of Culture it is night.
+
 ## The bazaar
 
-An open-air market of the nineties, on a page of its own: `bazaar.html`, so http://localhost:5190/bazaar.html while `npm run dev` runs. One can walk through it and talk with those who sell there (F), but nothing can be bought, and nothing in the game leads there yet. What was said is forgotten when the page is loaded again.
-`world/bazaar-plan.js` says where the stalls and the people stand and what each sells, `world/bazaar-talk.js` what the sellers say, with the recording of each text, `world/bazaar-goods.js` draws the goods, `world/bazaar.js` builds the place, and `bazaar-page.js` is the page. It lies south of the road, on ground that the yard does not use, so it can join the game without moving. The top of `bazaar-page.js` says how.
+An open-air market of the nineties. The trolleybus goes there, and it has a page of its own: `bazaar.html`, so http://localhost:5190/bazaar.html while `npm run dev` runs. One can walk through it and talk with those who sell there (F), but nothing can be bought. On its own page what was said is forgotten when it is loaded again.
+`world/bazaar-plan.js` says where the stalls and the people stand and what each sells, `world/bazaar-talk.js` what the sellers say, with the recording of each text, `world/bazaar-goods.js` draws the goods, `world/bazaar.js` builds the stalls, `bazaar-place.js` puts them beside the road with everybody who is there, for the game and for the page, and `bazaar-page.js` is the page.
 The signs have no prices, because those are not decided.
 
 ## The disco
 
-A neighbourhood of its own around a House of Culture where a disco of the nineties is on: `discoteca.html`, so http://localhost:5190/discoteca.html while `npm run dev` runs. One comes over the square, up the steps and through the foyer into the hall. F dances there, and once more brings another dance; at the desk of the DJ it brings another song, and M turns the music off. Nobody speaks, and nothing in the game leads there yet.
-- `world/disco-plan.js` says in numbers where everything and everybody is, `world/disco.js` builds the square, the house and the foyer, `world/disco-hall.js` the hall, and `discoteca-page.js` is the page. It lies beyond the road, east of the bazaar, so it can join the game without moving. The top of `discoteca-page.js` says how.
+A neighbourhood of its own around a House of Culture where a disco of the nineties is on. The trolleybus goes there, and it has a page of its own: `discoteca.html`, so http://localhost:5190/discoteca.html while `npm run dev` runs. One comes over the square, up the steps and through the foyer into the hall. F dances there, and once more brings another dance; at the desk of the DJ it brings another song, and M turns the music off. Nobody speaks.
+- `world/disco-plan.js` says in numbers where everything and everybody is, `world/disco.js` builds the square, the house and the foyer, `world/disco-hall.js` the hall, `disco-place.js` puts them beside the road with the crowd, the music and the lamps, for the game and for the page, and `discoteca-page.js` is the page.
 - `world/disco-music.js` holds the four songs as notes and plays them on instruments of its own: no files, and nothing that belongs to somebody. A song is ready in a second or two, and its beat goes on when the sound is off. The lamps of `world/disco-lights.js`, the crowd of `disco-crowd.js` and the hero all go by that beat.
 - `world/disco-steps.js` says who dances what. The dances are recordings of people, in `character/recorded-dance.js`, each as many beats long as it says there, and `character/acts.js` plays them. There is a song for couples and one to which everybody does the same.
 - The lamps change at most as often as the drum, about twice a second, and hold still for those who have asked their system for less motion.
@@ -168,9 +176,9 @@ GitHub Pages lets browsers keep files for ten minutes. `sw.js` asks each time wh
 
 ## The other quarter
 
-Some stops of trolleybus 7 further on there is a second quarter, La Macara. Everybody calls it by the crane that has not moved since 1991; its houses are in strada Constructorilor. The name is `NAME` in `world/quarter.js`, from where the stop and the fence of the building site have it, and once more on the card in `ride.js`. Once a chapter is over, F at the stop gets the hero on while the trolleybus stands there, and in the same way back (`ride.js`). While a chapter goes on the driver takes nobody. In the debug menu **To the other quarter** goes there at any time, and `/quarter.html` shows it without the game. The blocks are the same, put together the other way round, and between them stand a block that was never finished with its crane, a boiler house, kiosks, a pitch and a pigeon loft.
+Some stops of trolleybus 7 further on there is a second quarter, La Macara. Everybody calls it by the crane that has not moved since 1991; its houses are in strada Constructorilor. The name is `NAME` in `world/quarter.js`, from where the stop and the fence of the building site have it, and once more on the board in `world/stops.js`. `/quarter.html` shows it without the game. The blocks are the same, put together the other way round, and between them stand a block that was never finished with its crane, a boiler house, kiosks, a pitch and a pigeon loft.
 Nobody lives there so far, and no door opens. Whoever goes to the start screen, changes the hero or begins a chapter there is back in the yard. On its own page one walks as the hero this browser has, T, E and M change the hour, the weather and the sound, and nothing is saved.
-`buildQuarter` answers with what `buildDistrict` does, except for the stairs, and with birds of its own (`FLOCKS`). One can sit on the benches there too. It is built on the first ride, while the card is shown. Both have the same coordinates, so only one of them is in the scene, and `ride.place` in `main.js` is the one where the hero is.
+`buildQuarter` answers with what `buildDistrict` does, except for the stairs, and with birds of its own (`FLOCKS`). One can sit on the benches there too.
 
 ## The code
 

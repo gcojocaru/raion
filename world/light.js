@@ -36,6 +36,7 @@ const SKY = `
     gl_FragColor = vec4(sky,1.0);
   }`;
 
+const DRY = { rain:0,flakes:0,wind:0 };
 export function createLight(renderer,scene) {
   const sun = new THREE.DirectionalLight(), sky = new THREE.HemisphereLight(), shadow = sun.shadow;
   scene.add(sun,sun.target,sky); sun.castShadow = true;
@@ -95,7 +96,7 @@ export function createLight(renderer,scene) {
       c.addScaledVector(r,du).addScaledVector(u,dv);
       sun.target.position.copy(c); sun.position.copy(c).addScaledVector(at,90); sun.target.updateMatrixWorld();
     },
-    // Rain and snow around the camera.
-    fall(delta,camera,height) { fall(delta,camera,air,scene.fog.color.clone().lerp(white,hour.dusk>0.5 ? 0.22 : 0.45),height); }
+    // Rain and snow around the camera, but not under a roof.
+    fall(delta,camera,height,roof = false) { fall(delta,camera,roof ? DRY : air,scene.fog.color.clone().lerp(white,hour.dusk>0.5 ? 0.22 : 0.45),height); }
   };
 }

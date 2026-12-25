@@ -1,5 +1,5 @@
 // The open-air bazaar in numbers: one street of stalls between two fences, from a gate to the hall at its end, and who stands where. No page or renderer here.
-// It is a place of its own that nothing in the game leads to yet (bazaar.html). It lies beyond the road of the trolleybus, where the yard, the stairs, the flat and the shop have nothing, so all of them can be in one world.
+// It is a place of its own, where the trolleybus goes (../ride.js) and which has a page (../bazaar.html). It lies beyond the road of the trolleybus, where the yard, the stairs, the flat and the shop have nothing, so all of them can be in one world.
 import { stranger } from '../people.js';
 import { TALKS } from './bazaar-talk.js';
 
