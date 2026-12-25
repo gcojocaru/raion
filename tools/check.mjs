@@ -44,6 +44,12 @@ async function play(site,number) {
       for (let n=0;n<10;n++) { await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyF',key:'f',windowsVirtualKeyCode:70,autoRepeat:n>0 }); await sleep(0.05); }
       await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyF',key:'f',windowsVirtualKeyCode:70 });
       const times = await run(`return JSON.parse(localStorage.getItem('raion-stats-v1')).found.birch`); if (times!==1) wrong.push(`one press of F at the birch counted ${times} times`);
+      // The camera comes round to whoever one talks with, and the talk stays open for the picture.
+      if (number===1) {
+        await until('!!document.body.dataset.residents',90);
+        const lost = await run(`const { folk,walker,talk,camera,frame } = raion, { person,at } = [...folk.all.values()].find(o=>o.here && o.person.talk?.length); Object.assign(walker,{ x:at.x+1.2,z:at.z,height:at.height,speed:0 }); talk.start(person); for (let i=0;i<30;i++) frame(0.05); return !talk.person || !camera.position.toArray().every(Number.isFinite);`);
+        if (lost) wrong.push('the camera is lost in a talk');
+      }
       // In the queue most neighbours are in view at once. This counts triangles and not time, so it says the same on every machine.
       if (number===2) {
         await until('!!document.body.dataset.residents',90);

@@ -1,12 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { placed, inShop, shopSolids, ARRIVE, ROOM, COUNTER, SOAKED } from '../world/shop-plan.js';
 import { pushOut } from '../world/solid.js';
 import { stairAt } from '../world/stair-plan.js';
 import places from '../world/places.js';
 import { holds } from '../talk.js';
-import { createShopping } from '../shopping.js';
 import { LINE, KEEPER, PLACES, STRANGERS, standing, spotOf } from '../world/queue-plan.js';
+
+const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
+const { Scene } = await import('three'), { createShopping } = await import('../shopping.js');
 
 const cast = places.people.filter(p=>p.chapter===2);
 // Everybody who is there, once these flags are set, one after another.
@@ -47,7 +52,7 @@ test('from the door one gets to everybody in the hall, and never behind the coun
   for (const one of stage([]).filter(p=>inShop(p) && p.name!=='Iurii')) assert.ok(reached.some(([x,z])=>Math.hypot(x-one.x,z-one.z)<0.6),one.name);
 });
 test('the door opens for whoever comes to be served, and for good once the chapter is over',()=>{
-  const at = (x,z,...flags) => createShopping({ folk:{ all:new Map() },walker:{ x,z,height:0 },story:{ has:id=>flags.includes(id) },turns:new Set(),gathering:false }).door.find(), served = ['tin','inside','served','sugar_got'];
+  const at = (x,z,...flags) => createShopping({ scene:new Scene(),folk:{ all:new Map() },walker:{ x,z,height:0 },story:{ has:id=>flags.includes(id) },turns:new Set(),gathering:false }).door.find(), served = ['tin','inside','served','sugar_got'];
   assert.equal(at(38.3,20.1),false); assert.equal(at(38.3,20.1,'tin_lost').does,'intră în magazin'); assert.equal(at(38.3,20.1,...served),false);
   assert.equal(at(38.3,20.1,...served,'chapter_two').does,'intră în magazin'); assert.equal(at(35,20.1,...served,'chapter_two'),false); assert.equal(at(ARRIVE.door.x,ARRIVE.door.z,...served,'chapter_two').does,'ieși din magazin');
 });

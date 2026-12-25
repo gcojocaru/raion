@@ -1,7 +1,7 @@
 // „Pin spate”, on the stage: takes the neighbours over from folk.js, puts them in a queue before the shop, and has them do what queue-plan.js says.
 import { hold } from '../character/held.js';
 import { turnTo } from '../walk.js';
-import { bag } from './race.js';
+import { bag } from './bag.js';
 import { sill } from './race-plan.js';
 import { LINE, KEEPER, GATE, HABITS, APART, LATE, AFTER, along, standing, placeOf, wayAt, createQueue } from './queue-plan.js';
 
