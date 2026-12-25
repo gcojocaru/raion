@@ -1,0 +1,6 @@
+// Boxes of corrugated cardboard: paler where the edges are worn, and with two arrows for whoever stacks them.
+export const CARDBOARD = { rough:0.94,age:`vec2 edge = min(vFace,1.0-vFace); float close2 = smoothstep(3.2,1.2,vViewPosition.z), side = step(abs(vOut.y),0.5); paint *= 0.8+0.16*grain(at*vec2(30.0,190.0))+0.2*cloud(at*4.0); paint *= 1.0-0.05*close2*sin(at.x*760.0)*side;
+  paint = mix(paint,paint*1.3+vec3(0.03,0.02,0.01),0.6*smoothstep(0.03,0.0,min(edge.x,edge.y)-0.03*cloud(at*21.0)+0.008)); paint *= 1.0-0.35*smoothstep(0.62,0.72,cloud(at*3.1+8.0));
+  vec2 mark = vec2(abs(abs(vFace.x-0.78)-0.06),vFace.y-0.12); float ink = step(mark.x,0.012)*step(0.0,mark.y)*step(mark.y,0.16)+step(mark.x,0.75*(0.26-mark.y)*0.4)*step(0.16,mark.y)*step(mark.y,0.26)+step(abs(vFace.x-0.78),0.11)*step(abs(vFace.y-0.09),0.008); paint = mix(paint,vec3(0.05,0.04,0.035),0.7*min(ink,1.0)*side*smoothstep(0.25,0.45,cloud(at*37.0)));` };
+// One of w by h by d that stands on y, with tape along its top.
+export const carton = (stock,[x,y,z],[w,h,d],turn = 0,tone = '#a98658') => { stock.box('cardboard',[x,y+h/2,z],[w,h,d],tone,[0,turn,0]); stock.box('white',[x,y+h+0.001,z],[w*0.99,0.003,0.05],'#cdbb8c',[0,turn,0]); };

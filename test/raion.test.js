@@ -185,7 +185,7 @@ test('lips open with a loud vowel, spread for i and stay round for u',()=>{
 });
 
 test('every way to say a line has a face',()=>{
-  for (const { name,talk = [] } of places.people) for (const { tone } of talk) if (tone) assert.ok(moodOf(tone),`${name}: add a word of "${tone}" to mood.js`);
+  for (const { name,talk = [] } of places.people) for (const { tone,by } of talk) if (tone && !places.people.some(p=>p.unseen && p.name===by)) assert.ok(moodOf(tone),`${name}: add a word of "${tone}" to mood.js`);
   assert.deepEqual(moodOf('whispering, nervous'),moodOf('nervous')); assert.equal(moodOf(undefined),null);
 });
 

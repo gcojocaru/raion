@@ -109,6 +109,14 @@ async function play(site,number) {
         await run(`raion.story.set('ira_behind'); raion.startLine();`); await sleep(1.5); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyG',key:'g',windowsVirtualKeyCode:71 }); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyG',key:'g',windowsVirtualKeyCode:71 });
         await until('raion.line.staged',10);
       }
+      // On the landing below flat 79 a talk begins by itself. The depot is built when one first goes in, behind a card that stays until it is done.
+      if (number===3) {
+        await until('!!document.body.dataset.residents',90);
+        await run(`Object.assign(raion.walker,{ x:6.6,z:-28.6,height:3.9,speed:0 });`); await until(`raion.talk.person?.name==='Vadic'`,5); await run(`raion.talk.end();`);
+        await run(`raion.story.set('depot_go'); Object.assign(raion.walker,{ x:-26.32,z:36.75,height:0,speed:0 });`); await until(`document.getElementById('near').textContent.includes('garaj')`,5);
+        await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyF',key:'f',windowsVirtualKeyCode:70 }); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyF',key:'f',windowsVirtualKeyCode:70 });
+        await until(`!!raion.depot?.root.visible && document.body.classList.contains('ready')`,30); await sleep(1);
+      }
     }
     if (noPaint) await run(PAINT);
     const { data } = await send('Page.captureScreenshot',{ format:'jpeg',quality:80 }), picture = `local/check-${number}.jpg`; await writeFile(root+picture,Buffer.from(data,'base64'));

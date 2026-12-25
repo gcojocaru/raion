@@ -14,6 +14,7 @@ import { flowUniforms } from './world/world-kit.js';
 import { createLook } from './look.js';
 import { steer, isWalkKey, stepWalker, chase, closeUp, trail, turnTo } from './walk.js';
 import { mountTalk } from './talk.js';
+import { express, plainly } from './mood.js';
 import { low } from './character/acts.js';
 import { FIRST } from './people.js';
 
@@ -32,11 +33,16 @@ const bazaar = buildMarket(scene,story), { solids,folk } = bazaar, sound = creat
 
 let look0 = FIRST; try { const json = read('raion-character-v1'); if (json) look0 = parseCharacter(json); } catch { /* an unreadable save is no reason to stay at home */ }
 const hero = createCharacter(look0,{ shadows:true }), walker = { ...ARRIVE }, held = new Set(), breath = createBreath(scene); scene.add(hero.root);
-const talk = mountTalk(document.getElementById('talk'),story,()=>canvas.focus({ preventScroll:true }),line=>{ if (line) said.add(talk.person.id+':'+line.id); });
+// The hero is heard first, close by, and then the seller from behind the stall, as in main.js.
+const mine = plainly(); let answered = '';
+const talk = mountTalk(document.getElementById('talk'),story,()=>canvas.focus({ preventScroll:true }),(line,reply)=>{
+  if (line) said.add(talk.person.id+':'+line.id); answered = reply?.tone; const at = line && folk.where(talk.person);
+  return sound.say([[reply?.sound,null,false,false,true],[line?.sound,line && [at.x,at.height+1.6,at.z]]].filter(([name])=>name));
+});
 
 let yaw = ARRIVE.heading, pitch = 0.1, drag = null, stepped = 0, odd = false, ratio = Math.min(devicePixelRatio,1.5);
 const near = document.getElementById('near'); let who = null;
-function meet(next) { if (next===who) return; who = next; near.textContent = who ? `F – vorbește cu ${who.name}` : ''; }
+function meet(next) { if (next===who) return; who = next; near.textContent = who ? `F – vorbește cu ${who.name}` : ''; if (who) sound.prepare(who.talk.flatMap(l=>[l,...l.replies].map(o=>o.sound))); }
 addEventListener('keydown',e=>{ if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.repeat && !isWalkKey(e.code) && e.key!=='Shift') { if (['Enter','Space'].includes(e.code)) e.preventDefault(); return; }
   if (talk.person) return talk.key(e); if (e.code==='KeyF' && who) { held.clear(); talk.start(who); return meet(null); } if (isWalkKey(e.code)) { held.add(e.code); document.body.classList.add('walked'); e.preventDefault(); } if (e.key==='Shift') held.add('Shift'); });
 addEventListener('keyup',e=>{ held.delete(e.code); if (e.key==='Shift') held.delete('Shift'); }); addEventListener('blur',()=>held.clear());
@@ -69,14 +75,14 @@ const sight = new THREE.Frustum(), seen = new THREE.Matrix4(), ball = new THREE.
 function frame(delta) {
   stepWalker(walker,delta,{ aim:talk.person ? [0,0] : steer(held),yaw,jog:held.has('Shift'),solids,yard:BOUNDS }); if (!drag) yaw = trail(yaw,walker,delta);
   if (talk.person) { const at = folk.where(talk.person); walker.heading = turnTo(walker.heading,Math.atan2(walker.x-at.x,walker.z-at.z),delta*5); } else meet(folk.near(walker.x,walker.z,0,bazaar.reach));
-  hero.root.position.set(walker.x,0,walker.z); hero.root.rotation.y = walker.heading; hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:null,heed:[0,0,0],sneak:0,smile:0,focus:undefined,jaw:0 });
+  hero.root.position.set(walker.x,0,walker.z); hero.root.rotation.y = walker.heading; hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:null,heed:[0,0,0],sneak:0,...(sound.speaking==='me' ? express(mine,delta,{ tone:answered,lips:sound.mouth(true) }) : { smile:0,focus:undefined,jaw:0 }) });
   const foot = Math.floor(hero.motion.phase*2); if (foot!==stepped) { stepped = foot; if (walker.speed>0.3) sound.foot(footing(bazaar.ground(walker.x,walker.z),false,light.air.snow),walker.speed); }
   const view = chase(walker,yaw,pitch,3.3,solids,hero.value.height/176); eye.set(...view.eye); aim.set(...view.target); frameTalk(delta); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
   // Only those in view are drawn, and from far away with fewer triangles, as in main.js.
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for (const one of folk.all.values()) {
     folk.go(one,delta,walker,talk.person===one.person); const { root } = one.character; ball.center.copy(root.position); ball.center.y += 0.9;
-    if (root.visible = sight.intersectsSphere(ball)) { folk.live(one,delta,hero,false,talk.person && folk.all.get(talk.person.id)); detail(root,camera.position.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))); }
+    if (root.visible = sight.intersectsSphere(ball)) { folk.live(one,delta,hero,talk.person===one.person && { tone:talk.line.tone,lips:sound.mouth() },talk.person && folk.all.get(talk.person.id)); detail(root,camera.position.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))); }
   }
   const height = innerHeight*ratio, wind = flowUniforms.flowWind; light.step(delta,walker.x,walker.z,30);
   bazaar.step(delta,camera,height); bazaar.birds.step(delta,{ people:[walker],here:about(light.air,flow.dusk.value,flow.asleep.value),watched:true }); light.fall(delta,camera,height);

@@ -104,10 +104,10 @@ export function createFolk(scene,solids,story,yard) {
     const heed = attend(one,one.gaze!==undefined ? one.gaze : regard(one,one.blind ? null : hero,speaker),delta), act = changing(one,!does || does==='stand' ? 'idle' : does,delta);
     advance(delta,{ speed:at.speed,heading:at.heading,act,heed,...express(one,delta,saying || one.mood && { tone:one.mood }) });
   }
-  // Whoever still has something to say and stands within reach.
+  // Whoever still has something to say and stands within reach. Nobody is held up who runs.
   function near(x,z,height = 0,reach = 2) {
     let best = null;
-    for (const { person,here,at } of all.values()) { const d = Math.hypot(at.x-x,at.z-z); if (here && d<reach && Math.abs(at.height-height)<0.5 && person.talk?.length && opening(person,story)) { best = person; reach = d; } }
+    for (const { person,here,at,runs } of all.values()) { const d = Math.hypot(at.x-x,at.z-z); if (here && !runs && d<reach && Math.abs(at.height-height)<0.5 && person.talk?.length && opening(person,story)) { best = person; reach = d; } }
     return best;
   }
   return { all,grow,show,settle,stand,go,next,live,near,where:person=>all.get(person.id).at };

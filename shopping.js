@@ -1,4 +1,4 @@
-// The shop of chapter 2 and the way home from it. Its door is open for whoever comes to be served, and again once the chapter is over. One goes in and out while the picture is dark, and it is dark between its queues as well. The first time the room is built meanwhile, behind a card with the front of the shop. Who stands where is in world/shop-plan.js.
+// The shop of chapter 2 and the way home from it. Its door is open for whoever comes to be served, and again once the chapter is over, until the next one begins. One goes in and out while the picture is dark, and it is dark between its queues as well. The first time the room is built meanwhile, behind a card with the front of the shop. Who stands where is in world/shop-plan.js.
 import * as THREE from 'three';
 import { stairAt } from './world/stair-plan.js';
 import { ARRIVE } from './world/shop-plan.js';
@@ -21,8 +21,8 @@ export function createShopping(game) {
   const { folk,sound,walker,story,turns } = game, someone = name => [...folk.all.values()].find(o=>o.here && o.person.name===name);
   // It is eight: what is left on the shelves for whoever has this place, or nothing yet.
   function opens(place) { for (const id of STOCK) story.set(id,false); if (place) for (const id of stockFor(place)) story.set(id); }
-  const open = () => story.has('chapter_two') || (story.has('tin') || story.has('tin_lost')) && !story.has('served');
-  const door = () => stairAt(walker.x,walker.z,walker.height).shop ? walker.x<40.9 && Math.abs(walker.z-SHOP.z)<1 && LEAVE : open() && !game.gathering && atDoorstep(walker) && ENTER;
+  const open = () => game.chapter===CHAPTERS[1] && (story.has('chapter_two') || (story.has('tin') || story.has('tin_lost')) && !story.has('served'));
+  const door = () => stairAt(walker.x,walker.z,walker.height).room==='shop' ? walker.x<40.9 && Math.abs(walker.z-SHOP.z)<1 && LEAVE : open() && !game.gathering && atDoorstep(walker) && ENTER;
   const homeward = () => { const liuba = story.has('sugar') && !story.has('home') && someone('Tanti Liuba')?.at; return liuba && Math.hypot(liuba.x-walker.x,liuba.z-walker.z)<2 && HOMEWARD; };
   function arrive(name) { game.restage(); Object.assign(walker,ARRIVE[name],{ height:stairAt(ARRIVE[name].x,ARRIVE[name].z).height,speed:0,slide:undefined }); game.face(walker.heading,0.08); }
   const way = createWayHome(game,arrive);

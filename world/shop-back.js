@@ -3,7 +3,8 @@
 import { crate } from './props.js';
 import { SHOP } from './power.js';
 import { seeded } from './geom.js';
-import { paper, carton, can } from './shop-clutter.js';
+import { paper, can } from './shop-clutter.js';
+import { carton } from './carton.js';
 import { ROOM, STORE, BACKDOOR } from './shop-plan.js';
 
 const { left:L,right:R,far:F,near:N,bulb } = STORE, Y = ROOM.height, H = 2.7;

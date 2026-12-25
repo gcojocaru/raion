@@ -197,7 +197,8 @@ export function beardDensity(x,y,style) {
   const cheeks = fade(y,high,high+(full ? 23 : 24))*fade(a,23-6*join,36-10*join);
   const sideburn = fade(a,83,99)*fade(y,-23,13);
   const edge = 99+17*fade(y,13,52)+(full ? 24*fade(y,60,98) : 0);
-  const lower = full ? 1-fade(y,109,115) : 1-fade(y,102,111);
+  // Taper full beards under the chin and lift the sides; keep chops unchanged.
+  const lower = full ? (style==='mutton chops' ? 1-fade(y,109,115) : 1-fade(y+6*fade(a,25,80),94,115)) : 1-fade(y,102,111);
   if (style==='chin strap') {
     // A narrow band down from the sideburns that follows the jaw to the chin.
     const jaw = 95-0.0046*a*a+drift*0.4;
