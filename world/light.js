@@ -5,7 +5,7 @@ import { createClock } from './hours.js';
 import { createFall } from './fall.js';
 import { LINES, CITY } from './power.js';
 
-export const flow = { dusk:{ value:0 },asleep:{ value:0 },wet:{ value:0.5 },snow:{ value:0 },haze:{ value:0.12 },wind:{ value:0.3 },blown:{ value:0 },now:{ value:0 },power:{ value:new Float32Array(LINES).fill(1) } };
+export const flow = { dusk:{ value:0 },asleep:{ value:0 },wet:{ value:0.5 },snow:{ value:0 },haze:{ value:0.12 },wind:{ value:0.3 },rain:{ value:0 },blown:{ value:0 },now:{ value:0 },power:{ value:new Float32Array(LINES).fill(1) } };
 
 const SKY = `
   uniform vec3 top, low, glow, sunAt, blueTop, blueLow, mist; uniform float dusk, asleep, now, cover, haze, power[${LINES}]; varying vec3 way;
@@ -55,7 +55,7 @@ export function createLight(renderer,scene) {
   const clock = createClock('day'), hour = clock.now;
   let reflections, drawn = [], reach = 34, goal = airOf('overcast'), flash = 0, next = 3, strikes = 0;
   function show(force) {
-    const k = flow.dusk.value = hour.dusk; flow.asleep.value = hour.asleep; for (const key of ['wet','snow','haze','wind']) flow[key].value = air[key];
+    const k = flow.dusk.value = hour.dusk; flow.asleep.value = hour.asleep; for (const key of ['wet','snow','haze','wind','rain']) flow[key].value = air[key];
     const open = 1-air.cover, thick = Math.max(0,air.haze-0.12), dim = (1-0.5*air.gloom)/0.85;
     sun.color.copy(hour.sun); sun.intensity = hour.power*(1+0.75*open*(1-k))*(1-0.62*air.cover*(1-k))*Math.max(0.12,1-1.3*thick)*(1-0.55*air.rain)*dim; sun.color.lerp(hour.blueFog,Math.min(1,2.2*thick)*(1-k));
     shadow.radius = 2.4-1.2*open*(1-k)+2*thick; uniforms.cover.value = air.cover;
