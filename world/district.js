@@ -13,6 +13,9 @@ import { flowUniforms, makeTex } from './world-kit.js';
 import { seeded } from './geom.js';
 import { flow } from './light.js';
 import { scatter } from './squares.js';
+import { marks } from './marks.js';
+import { litter } from './litter.js';
+import { leftBehind } from './lived-in.js';
 import { SHELTER } from './fall.js';
 import { board, font } from './board.js';
 import { STREET, STAIRS, SHOP, DEAD, FAILING } from './power.js';
@@ -39,6 +42,7 @@ export function buildDistrict(scene) {
   block(kit,{ x:70,z:4,turn:-Math.PI/2,sections:4,floors:9,tone:'#a9a396',seed:203,line:STAIRS+8 });
   const { lamp,door } = stairwell(kit);
   shop(kit); for (const [x,h,f] of garages(stock.at(-31,40.6,Math.PI),8,8)) roofs.push([-31-x,h,40.6-f]); solids.push({ x:-31,z:40.6,w:25,d:5.6,turn:0,tall:true }); yard(kit); const props = createProps(scene,stock.materials,solids); props.show(places.props); const trolley = trolleyLine(kit), road = traffic(scene); vines(kit);
+  leftBehind(kit);
   const ways = plan(doors,solids), trees = plant(scene,solids);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE));
   ground.name = 'ground'; ground.receiveShadow = true;
@@ -46,6 +50,7 @@ export function buildDistrict(scene) {
   const beyond = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200).rotateX(-Math.PI/2),groundMaterial(plan(doors,solids,1024,WIDE).texture,WIDE));
   beyond.name = 'beyond'; beyond.position.y = -0.06; beyond.renderOrder = 1; scene.add(ground,beyond);
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene);
+  const lies = { solids,doors,crowns:solids.filter(s=>s.r>0.2 && s.r<0.6),benches:solids.filter(s=>s.seat),bins:[...doors.filter(([,z])=>Math.abs(z+23)<2).map(([x,z])=>({ x:x+2.1,z:z+4 })),{ x:38.2,z:18.2 },{ x:38,z:36.6 }] }; marks(scene,lies); litter(scene,lies);
   scene.traverse(mesh=>{ if (mesh.isMesh && mesh.frustumCulled && new THREE.Box3().setFromObject(mesh).min.z>HOME.far) mesh.layers.set(YARD_SIDE); });
   distance(scene,stock.materials,YARD_SIDE); behind(scene,stock.materials);
   // `trolley` is where the trolleybus is and how fast it goes, `cars` the same for the cars (timetable.js), `late` how many seconds both are off (ride.js), and `roofs` where a crow can sit on a garage.
