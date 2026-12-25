@@ -1,8 +1,9 @@
 // What the yard sounds like. Rain, thunder, birds, children and the street are recordings, the wind and the trolleybus are made here.
 import { ROUND } from '../tap.js';
 import { LANE } from './timetable.js';
-import { HOME } from './stair-plan.js';
+import { ENTRY, HOME } from './stair-plan.js';
 import { RADIO, earshot } from './flat-plan.js';
+import { NEXT, nextDoor, plates, telly } from './next-door.js';
 import { STAIRS, CITY, FAILING } from './power.js';
 
 const FILES = ['title','rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut','pee','splatter','tap','flush','pipes','bell','yawn','ah'];
@@ -15,6 +16,8 @@ const BIRDS = { crow:{ ends:[0.95,2,3.2],far:[18,60],high:16,loud:0.75 },sparrow
 // Sounds laid out in one file, one after the other: how many and how many seconds apart. Snow is dry leaves, slower and duller.
 const SHEETS = { 'step-leaves':[7,0.5],'step-earth':[12,0.5],'step-stone':[14,0.5],door:[2,2],cough:[3,1.6],thud:[1,0.8],key:[3,1],hinge:[3,1.5],shut:[3,1.1] };
 const STEPS = { stone:['step-stone',0.3,7000,1],earth:['step-earth',0.34,2600,0.85],leaves:['step-leaves',0.32,8000,1],snow:['step-leaves',0.4,2400,0.6],floor:['step-stone',0.17,1300,0.85] };
+// How loud the neighbours are who are heard through their doors (next-door.js).
+const NEAR = { telly:0.2,plates:0.22 };
 // Another yard's playground, behind the limestone block.
 const ELSEWHERE = [-82,2,26];
 
@@ -62,7 +65,7 @@ export const picked = ({ error,paused,readyState },sought,silent) => sought<1.4 
 
 export function createSound(doors,failing) {
   const spots = doors.map(([x,z])=>[x,1.6,z]), between = ([a,b]) => a+(b-a)*Math.random(), any = list => list[Math.floor(Math.random()*list.length)];
-  let on = true, paused = false, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road, aerial, whistle, sweep, through, direct, around, dial = null, sought = 0, silent = 0, playing = null; const tape = {}, places = {};
+  const behind = {}; let on = true, paused = false, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road, aerial, whistle, sweep, through, direct, around, dial = null, sought = 0, silent = 0, playing = null; const tape = {}, places = {};
   const ease = (param,value,slow = 0.25) => param.setTargetAtTime(value,ctx.currentTime,slow);
   const filter = (type,frequency,Q = 0.7) => new BiquadFilterNode(ctx,{ type,frequency,Q });
   const place = ([x,y,z],near) => new PannerNode(ctx,{ panningModel:'HRTF',distanceModel:'inverse',refDistance:near,positionX:x,positionY:y,positionZ:z });
@@ -112,6 +115,11 @@ export function createSound(doors,failing) {
     bus = { at:place([200,1,LANE],9),hum:new GainNode(ctx,{ gain:0 }),tyres:new GainNode(ctx,{ gain:0 }) };
     bus.tones = [[1,0.5,'sawtooth'],[2.01,0.35,'triangle'],[5.03,0.12,'triangle']].map(([k,gain,type])=>{ const o = new OscillatorNode(ctx,{ type,frequency:40 }); chain(o,new GainNode(ctx,{ gain }),motor); o.start(); return [o,k]; });
     chain(motor,bus.hum,bus.at,yard); chain(hiss(),road,bus.tyres,bus.at);
+    // Behind the doors on the stairs, made here. What comes through is dull, and the stairwell throws it back.
+    for (const [name,make] of [['telly',telly],['plates',plates]]) {
+      const { at,bright,rate } = NEXT[name], samples = make(), buffer = new AudioBuffer({ length:samples.length,sampleRate:rate }), s = new AudioBufferSourceNode(ctx,{ buffer,loop:true }); buffer.copyToChannel(samples,0);
+      chain(s,filter('lowpass',bright),behind[name] = new GainNode(ctx,{ gain:0 }),place(at,1.5),steps); s.start(0,buffer.duration*Math.random());
+    }
     for (const name of FILES) load(name);
   }
   async function load(name) {
@@ -341,6 +349,7 @@ export function createSound(doors,failing) {
       const mix = mixOf(air,dusk,gust,asleep), room = shelter(cover,talking,home);
       ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level*(title ? 0.4 : 1),0.3); ease(echo.gain,home ? 0 : 0.23*cover,0.08);
       mix.gutter *= room.gutter;
+      const near = nextDoor({ cover:title ? 0 : cover,home,asleep,power:power[ENTRY.line],talking }); ease(behind.telly.gain,NEAR.telly*near.telly,near.telly ? 0.4 : 0.05); ease(behind.plates.gain,NEAR.plates*near.plates,0.4);
       // With the power gone the radio stops, the relays drop and the hum of the city sinks.
       mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 && asleep<0.4 && !title ? 0.6 : 0; mix.title = title ? 0.45 : 0;
       spots.forEach((spot,i)=>{ const live = power[STAIRS+i]>0; if (had[i] && !live) one('thud',place([spot[0],1,spot[2]],8),0.5); had[i] = live; });
