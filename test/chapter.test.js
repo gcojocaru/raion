@@ -1,19 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
-import { CHAPTERS, chapterAt, flagsOf, letterOf, rewind } from '../chapter.js';
+import { CHAPTERS, PLAYABLE, chapterAt, flagsOf, letterOf, rewind } from '../chapter.js';
 import { WEATHERS } from '../world/weather.js';
 import { fresh, turnPage } from '../report.js';
 import { waking, YAWN, UP } from '../wake.js';
 
 test('every chapter ends on a flag of its own, and has a day, a weather that exists and a place to begin',()=>{
-  assert.equal(new Set(CHAPTERS.map(c=>c.done)).size,CHAPTERS.length);
-  for (const { done,name,day,remark,end,sums,weather,start,letter,view } of CHAPTERS) {
+  assert.equal(new Set(PLAYABLE.map(c=>c.done)).size,PLAYABLE.length);
+  for (const { done,name,day,remark,end,sums,weather,start,letter,view } of PLAYABLE) {
     assert.ok([...view.eye,...view.aim,view.fov].length===7 && [...view.eye,...view.aim,view.fov].every(Number.isFinite),`${name} has a view behind its card`);
     assert.ok(places.flags.some(f=>f.id===done),done); assert.ok(WEATHERS.some(w=>w.kind===weather),name); assert.ok(name && day && remark && end && sums);
     for (const n of ['x','z','height','heading']) assert.ok(Number.isFinite(start[n]),`${name} ${n}`);
     for (const l of letter) for (const id of l.if?.split(/[|&]/) ?? []) assert.ok(places.flags.some(f=>f.id===id.replace('!','')),l.says);
   }
+});
+
+test('a chapter with nothing to play yet comes last, and has a name, a day and something to say about it',()=>{
+  assert.deepEqual(CHAPTERS.slice(0,PLAYABLE.length),PLAYABLE); for (const { name,day,soon } of CHAPTERS.slice(PLAYABLE.length)) assert.ok(name && day && soon,name);
 });
 
 test('a save knows its chapter, and one without a chapter, or with one that is not there, is in the first',()=>{
@@ -22,7 +26,7 @@ test('a save knows its chapter, and one without a chapter, or with one that is n
 
 test('every flag belongs to a chapter that is there, and the one that ends a chapter to that chapter',()=>{
   assert.equal(CHAPTERS.flatMap(c=>flagsOf(c,places.flags)).length,places.flags.length);
-  for (const c of CHAPTERS) assert.ok(flagsOf(c,places.flags).some(f=>f.id===c.done),c.done);
+  for (const c of PLAYABLE) assert.ok(flagsOf(c,places.flags).some(f=>f.id===c.done),c.done);
 });
 
 test('the next chapter counts from nought and keeps what was found, and a new story forgets them all',()=>{
@@ -50,5 +54,5 @@ test('whoever wakes up opens their eyes, shuts them for the yawn, and only then 
 });
 
 test('the calendar in the hall can read the day of every chapter, and the clock its hour',()=>{
-  for (const c of CHAPTERS) { assert.match(c.day,/^[^ ,]+, \d+ [^ ]+$/); assert.ok(c.clock>=0 && c.clock<24); }
+  for (const c of CHAPTERS) assert.match(c.day,/^[^ ,]+, \d+ [^ ]+$/); for (const c of PLAYABLE) assert.ok(c.clock>=0 && c.clock<24);
 });
