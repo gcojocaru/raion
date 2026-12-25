@@ -37,7 +37,7 @@ export function createShelf(game,root) {
   addEventListener('pointermove',e=>{ const w = onCanvas(e) && nearest(e); if (w) pick(w); }); addEventListener('click',e=>{ const w = onCanvas(e) && nearest(e); if (w) { pick(w); take(); } });
   // Where the camera stands, or null while nobody chooses. The things are on the left, and the card is on the right.
   function view(delta) {
-    const shop = game.shop, on = !!shop && there(); share = calm.matches ? +on : Math.max(0,Math.min(1,share+(on ? 1.4 : -1.4)*delta)); if (!shop || !share && root.hidden) return null;
+    const shop = game.shop, on = !!shop && there(); if (!shop) rims = null; share = calm.matches ? +on : Math.max(0,Math.min(1,share+(on ? 1.4 : -1.4)*delta)); if (!shop || !share && root.hidden) return null;
     const list = onOffer(); if (list.length && !list.includes(chosen)) chosen = list[0]; draw(list);
     rims ??= new Map(shop.wares.map(w=>[w,outline(w.g,edge)])); edge.color.set(root.classList.contains('dear') ? CANNOT : CAN);
     for (const [w,hulls] of rims) { const it = w===chosen && list.includes(w); for (const hull of hulls) hull.visible = it; w.g.position.x += ((it ? -0.1 : 0)-w.g.position.x)*(1-Math.exp(-10*delta)); }

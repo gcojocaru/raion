@@ -461,10 +461,10 @@ export function buildFlat(heard) {
   }, laying = createLaying(group,wares,cuts,{ ...s.materials,enamel:s.materials.cloth });
   s.build(group); group.name = 'flat 79'; const door = own.hang(group,[HOME.door+0.5,HOME.height,HOME.near-0.036],[HOME.door,HOME.height+1.045,HOME.near-0.004],[1,2.05]);
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
-  // Until a switch is touched, a room with a window is lit only after dark, the others always. Whoever woke up at night finds them all off.
-  const chosen = {}, dark = dusk => Math.max(0,Math.min(1,(dusk-0.25)/0.65)), wants = (room,dusk) => room in chosen ? +chosen[room] : sleeping ? 0 : LOOKS[room] ? dark(dusk) : 1; let evening = 0, sleeping = false;
+  // The switches are remembered by whoever built the flat, because it is built anew whenever one comes home. Until a switch is touched, a room with a window is lit only after dark, the others always. Whoever woke up at night finds them all off.
+  const chosen = heard.chosen ?? {}, dark = dusk => Math.max(0,Math.min(1,(dusk-0.25)/0.65)), wants = (room,dusk) => room in chosen ? +chosen[room] : sleeping ? 0 : LOOKS[room] ? dark(dusk) : 1; let evening = 0, sleeping = false;
   const isOn = room => wants(room,evening)>0.5;
-  return { root:group,door,bath,radio,laying,isOn,flip(room) { chosen[room] = !isOn(room); },sleep() { for (const room in chosen) delete chosen[room]; },
+  return { root:group,door,bath,radio,laying,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,asleep,day,time }) {
       evening = dusk; sleeping = asleep; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);

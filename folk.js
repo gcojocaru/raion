@@ -46,6 +46,8 @@ export function createFolk(scene,solids,story,yard) {
     await pause();
     if (step?.done && !all.has(id)) { grown.set(id,step.value); return step.value.root; }
   }
+  // A body that was made for somebody who is not wanted any more.
+  function drop(id) { grown.get(id)?.dispose(); grown.delete(id); }
   // `everyone` also shows those who are away, for the editor. Whoever is no longer among the `people` hands their body to an entry of the same name: in the next chapter they are the same person.
   // Whoever has another place than before is there at once, unless they `walk` to it. A long way they run, and whoever has to come out of the shop for that begins at its door.
   function show(people,everyone = false,walk = false) {
@@ -66,6 +68,8 @@ export function createFolk(scene,solids,story,yard) {
     // What they hold is not part of their body.
     for (const [,one] of gone) { hold(one.character,one.held); one.character.dispose(); }
   }
+  // One of them goes, whoever is not seen just now.
+  function fewer() { const [id,one] = [...all].find(([,o])=>!o.character.root.visible) ?? []; if (one) show(Array.from(all.values(),o=>o.person).filter(p=>p.id!==id)); }
   const paceOf = one => STROLL*(1-0.4*elderly(one.person.look?.face?.age));
   function send(one) {
     const { person,at } = one, { way = [] } = person, leaves = inShop(at) && !inShop(person); if (leaves) Object.assign(at,{ x:DOOR.x,z:DOOR.z }); at.leg = 0;
@@ -111,5 +115,5 @@ export function createFolk(scene,solids,story,yard) {
     for (const { person,here,at,runs } of all.values()) { const d = Math.hypot(at.x-x,at.z-z); if (here && !runs && d<reach && Math.abs(at.height-height)<0.5 && person.talk?.length && opening(person,story)) { best = person; reach = d; } }
     return best;
   }
-  return { all,grow,show,settle,stand,go,next,live,near,where:person=>all.get(person.id).at };
+  return { all,grow,drop,show,fewer,settle,stand,go,next,live,near,where:person=>all.get(person.id).at };
 }

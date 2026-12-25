@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { compiled } from './let-go.js';
 import { screenAo } from './world/screen-ao.js';
 import { VERT } from './world/screen-depth.js';
 
@@ -90,7 +91,7 @@ export function createLook(renderer,scene,camera) {
     // Compiles for this picture and not for the page itself, or the first frame that shows `root` would stall.
     async prepare(root) {
       renderer.setRenderTarget(target); const plane = new THREE.PlaneGeometry(), quad = new THREE.Mesh(plane,blur.material);
-      const all = [renderer.compileAsync(root,camera,scene),renderer.compileAsync(new THREE.Mesh(plane,this.pane),camera,scene),renderer.compileAsync(quad,camera)];
+      const all = [compiled(renderer,root,camera,scene),compiled(renderer,new THREE.Mesh(plane,this.pane),camera,scene),compiled(renderer,quad,camera)];
       renderer.setRenderTarget(null); await Promise.all(all);
     },
     keep() { still.setSize(Math.ceil(target.width/3),Math.ceil(target.height/3)); blur.render(renderer,still,target); },

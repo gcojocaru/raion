@@ -1,4 +1,4 @@
-// The inside of the shop, a room of its own that is built when one first goes in. The building as one sees it from the street is in district.js, and what stands where in shop-plan.js.
+// The inside of the shop, a room of its own that is there only while one is in it (rooms.js). The building as one sees it from the street is in district.js, and what stands where in shop-plan.js.
 // One bulb, shelves with whatever the queue has left on them, a pyramid of seaweed that nobody has ever touched, and a cat on the scales.
 import * as THREE from 'three';
 import { Stock, surface } from './stock.js';
