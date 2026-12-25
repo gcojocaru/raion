@@ -128,9 +128,10 @@ export function createSound(doors,failing) {
     g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(loud,t+0.03); g.gain.setValueAtTime(loud,end-0.2); g.gain.linearRampToValueAtTime(0,end);
     chain(s,g,to).connect(destination); s.start(t,from); s.stop(end); s.onended = () => to.disconnect();
   }
-  function bird(name,ear) {
-    const { ends,piece,of,far,high,loud } = BIRDS[name], long = ends ? any(ends) : between(piece), a = Math.random()*2*Math.PI, d = between(far);
-    once(name,place([ear.x+d*Math.cos(a),high*between([0.7,1.4]),ear.z+d*Math.sin(a)],12),{ from:ends ? 0 : Math.random()*(of-long),long,loud,rate:between([0.94,1.06]) });
+  // One of those in the yard (`caller` in flock.js), or now and then one that nobody sees.
+  function bird(name,ear,caller) {
+    const { ends,piece,of,far,high,loud } = BIRDS[name], long = ends ? any(ends) : between(piece), a = Math.random()*2*Math.PI, d = between(far), seen = Math.random()<0.75 && caller?.(name,ear.x,ear.z);
+    once(name,place(seen || [ear.x+d*Math.cos(a),high*between([0.7,1.4]),ear.z+d*Math.sin(a)],12),{ from:ends ? 0 : Math.random()*(of-long),long,loud,rate:between([0.94,1.06]) });
   }
   function one(name,to,loud,rate = 1,destination) { const [count,apart] = SHEETS[name]; once(name,to,{ from:apart*Math.floor(Math.random()*count),long:apart-0.02,loud,destination,rate:rate*between([0.93,1.07]) }); }
   function thunder() {
@@ -211,6 +212,13 @@ export function createSound(doors,failing) {
   const yawn = awake(()=>once('yawn',filter('lowpass',7000),{ loud:0.5,destination:out }));
   // The clock, higher and lower in turn.
   const tick = awake((at,low)=>grains(0.06,[[0,0.0011,0.9],[0.004,0.004,0.35]],new BiquadFilterNode(ctx,{ type:'peaking',frequency:low ? 2100 : 2700,Q:4,gain:14 }),filter('lowpass',6000),new GainNode(ctx,{ gain:0.09 }),place(at,1)));
+  // Wings clap when a bird takes off, a flock a little apart from one another: [beats a second, how long a beat rings, how loud, how bright].
+  const WINGS = { pigeon:[8,0.011,0.5,1900],sparrow:[17,0.004,0.13,4200],crow:[4.5,0.022,0.45,900] };
+  const flutter = awake((at,kind,count)=>{
+    const [beat,ring,loud,bright] = WINGS[kind], list = [];
+    for (let n=0;n<count;n++) { const from = n ? 0.5*Math.random() : 0, rate = beat*between([0.88,1.12]); for (let i=0;i<1.1*rate;i++) list.push([from+i/rate+0.004*Math.random(),ring*between([0.7,1.3]),loud*(1-i/(1.1*rate))**1.2*between([0.6,1])]); }
+    grains(1.9,list,filter('highpass',220),filter('lowpass',bright),new GainNode(ctx,{ gain:0.5/Math.sqrt(count) }),place([at[0],at[1]+0.6,at[2]],3));
+  });
   const knock = awake(()=>{ for (const wait of [0,0.21,0.42]) once('thud',filter('lowpass',1700),{ long:0.35,loud:0.4,wait,rate:1.9,destination:steps }); });
   // A blow on a carpet, and the dust.
   const beat = awake(()=>{ once('thud',filter('lowpass',1100),{ long:0.6,loud:0.55,rate:1.15,destination:steps }); grains(0.5,[[0.02,0.012,0.6],[0.03,0.09,0.12]],filter('lowpass',3200),new GainNode(ctx,{ gain:0.22 })); });
@@ -317,13 +325,13 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,beat,unroll,settle,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
-    step(delta,{ camera,title,talking,cover = 0,home = false,radio = null,air,dusk,asleep,gust,strikes,trolley,power }) {
+    step(delta,{ camera,title,talking,cover = 0,home = false,radio = null,air,dusk,asleep,gust,strikes,trolley,power,caller }) {
       if (ctx?.state!=='running') { struck = strikes; return detune(); }
       if (strikes!==struck) { struck = strikes; thunder(); }
       const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
@@ -357,7 +365,7 @@ export function createSound(doors,failing) {
       move(places.gutter,spots.reduce((a,b)=>Math.hypot(a[0]-ear.x,a[2]-ear.z)<Math.hypot(b[0]-ear.x,b[2]-ear.z) ? a : b));
       const [x,speed] = trolley ?? [200,0], v = trolley ? speed/9 : 0; move(bus.at,[x,1,LANE]); ease(bus.hum.gain,0.15*Math.min(1,v*2)*(0.5+0.5*v)); ease(bus.tyres.gain,v**1.5*(0.4+0.4*air.rain));
       for (const [o,k] of bus.tones) ease(o.frequency,(34+230*v)*k,0.1); ease(road.frequency,650+1500*air.rain);
-      for (const name in BIRDS) if (Math.random()<mix[name]/600) bird(name,ear);
+      for (const name in BIRDS) if (Math.random()<mix[name]/600) bird(name,ear,caller);
     }
   };
 }

@@ -30,7 +30,7 @@ export const YARD_SIDE = 2;
 const NOTICES = [[1.05,1.72,'SCHIMB','pianină „Octombrie Roșu”','pe sobă. Urgent.'],[1.55,1.6,'DUC COLETE','la Moscova. Plec LUNI.','Vitalik, la garaje'],[1.12,1.36,'CUMPĂR PĂR','de la 30 cm.','Plătesc pe loc.']];
 
 export function buildDistrict(scene) {
-  const stock = new Stock(makeMaterials(),DOORWAY), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene };
+  const stock = new Stock(makeMaterials(),DOORWAY), solids = [], doors = [], lamps = [], roofs = [], kit = { stock,solids,doors,lamps,roofs,scene };
   block(kit,{ x:0,z:-30,sections:4,floors:9,tone:'#aaa294',seed:77,line:STAIRS });
   block(kit,{ x:-58,z:12,turn:Math.PI/2,sections:4,floors:5,tone:'#cbb98f',seed:31,line:STAIRS+4,brick:true });
   block(kit,{ x:70,z:4,turn:-Math.PI/2,sections:4,floors:9,tone:'#a9a396',seed:203,line:STAIRS+8 });
@@ -43,10 +43,10 @@ export function buildDistrict(scene) {
   beyond.position.y = -0.06; scene.add(ground,beyond);
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene);
   scene.traverse(mesh=>{ if (mesh.isMesh && mesh.frustumCulled && new THREE.Box3().setFromObject(mesh).min.z>HOME.far) mesh.layers.set(YARD_SIDE); });
-  // `trolley` is where the trolleybus is and how fast it goes.
+  // `trolley` is where the trolleybus is and how fast it goes, and `roofs` where a crow can sit on a garage.
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
-  return { solids,doors,lamps,lamp,door,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,step(delta,camera) {
+  return { solids,doors,lamps,roofs,lamp,door,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
     trees.forEach(update=>update(camera.position.x,camera.position.z)); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22);
   } };
@@ -130,12 +130,12 @@ function shop(kit) {
   stock.at(X+f,22,Math.PI/2); stock.box('tar',[0,1.1,0.01],[0.86,2.2,0.02],'#080706'); streetFrame(stock,[0,0,0.05],0.4,2.2,'#7d8a7c'); streetLeaf(stock,1,[0.37,0.02,0.05],'#5f7466',behind);
   board(kit,[0.02,1.62,0.085],[0.36,0.16],(c,w,h)=>{ c.fillStyle = '#e2dcc8'; c.fillRect(0,0,w,h); c.fillStyle = '#a3271c'; c.font = font(h*0.6); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ÎNCHIS',w/2,h*0.55,w*0.86); },{ dots:900 });
 }
-function garages({ stock,solids }) {
+function garages({ stock,solids,roofs }) {
   const pick = seeded(8), tones = ['#5d6b52','#7a4a33','#6d7276','#4f6468','#8a6a42','#7b7567'];
   stock.at(-31,40.6,Math.PI); solids.push({ x:-31,z:40.6,w:25,d:5.6,turn:0,tall:true });
   for (let i=0;i<8;i++) {
     const x = (i-3.5)*3.12, h = 2.25+0.18*pick(), tone = tones[Math.floor(pick()*6)], f = 2.75+0.15*pick();
-    stock.box('sheet',[x,h/2,f-2.8],[3.05,h,5.5],tone); stock.box('oldpaint',[x,h+0.05,f-2.75],[3.14,0.1,5.7],'#4a4640',[0.02,0,0]);
+    stock.box('sheet',[x,h/2,f-2.8],[3.05,h,5.5],tone); stock.box('oldpaint',[x,h+0.05,f-2.75],[3.14,0.1,5.7],'#4a4640',[0.02,0,0]); roofs.push([-31-x,h+0.05,40.6-f+0.2]);
     for (const s of [-1,1]) { stock.box('sheet',[x+s*0.66,h/2-0.02,f+0.0],[1.28,h-0.2,0.07],tone);
       // Angle iron welded around each leaf and across it, and hinges as thick as a wrist.
       const tall = h-0.24, mid = h/2-0.02; for (const e of [-1,1]) stock.box('metal',[x+s*0.66+e*0.605,mid,f+0.045],[0.05,tall,0.02],'#4b4841'); for (const y of [mid-tall/2+0.025,mid,mid+tall/2-0.025]) stock.box('metal',[x+s*0.66,y,f+0.044],[1.2,0.05,0.02],'#4b4841');
