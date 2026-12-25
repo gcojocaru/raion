@@ -295,7 +295,7 @@ function collar(layer,skin,J,{ kind,stand,fall,gap,lift = 0.008,point = 0.034 })
 }
 
 // Falls from the hips and swings out a little, with soft folds towards the hem: a skirt, or the lower half of a coat.
-const HIP = 0.005;
+const HIP = 0.005, FALL = 0.2; // `FALL`: how much what hangs from a belly falls back in, see `around` in human-body.js
 function skirt(under,use,outline,{ top = 0.082,low = -0.335,waist = top,flare = 0.075,soft = 0.007,ease = () => 0.011,over }) {
   const radius = (a,y) => {
     const body = outline(0.1*Math.sin(a),Math.max(-0.075,y),HIP-0.1*Math.cos(a));
@@ -333,7 +333,7 @@ export function outward(flat,skin,hangs = flat) {
   return out;
 }
 
-function fold(layer,sex,field,skin,under,outer) {
+function fold(layer,sex,field,skin,under,outer,skirted) {
   const key = (SAME[layer.kind] ?? layer.kind)+' '+sex, text = folds[key]; if (!text) return layer.flat;
   const steps = bytes[key] ??= Int8Array.from(atob(text),c=>c.charCodeAt(0)<<24>>24), low = layer.name==='trousers', region = field[low ? 'low' : 'high'] ??= foldRegion(field,skin.position,low), n = outward(layer.flat,skin), out = Float32Array.from(layer.flat);
   // Smooth where a jacket lies on it, and never into what is worn under it, folds and all. There is a sock under the trousers.
@@ -341,7 +341,9 @@ function fold(layer,sex,field,skin,under,outer) {
   skin.even(deep,1,40); // where the body's points are closer together than a step is deep
   region.forEach(i=>{
     let room = 0; for (let d=0;d<3;d++) room += (layer.flat[3*i+d]-under[3*i+d])*n[3*i+d];
-    const by = Math.max(deep[i]*(outer ? 1-smooth(outer[i],-0.03,0) : 1),layer.cut[i]>0 ? (low ? 0.006 : 0.002)-room : -1); if (by) for (let d=0;d<3;d++) out[3*i+d] += by*n[3*i+d]; deep[i] = by;
+    // Nor into a skirt, which is no layer of the body.
+    const fall = skirted && deep[i]<0 ? smooth(skin.position[3*i+1],0.08,0.13) : 1;
+    const by = Math.max(deep[i]*fall*(outer ? 1-smooth(outer[i],-0.03,0) : 1),layer.cut[i]>0 ? (low ? 0.006 : 0.002)-room : -1); if (by) for (let d=0;d<3;d++) out[3*i+d] += by*n[3*i+d]; deep[i] = by;
   });
   // Light does not get into the bottom of a fold.
   const wide = relax(deep,1,skin.rings,8); layer.deep = skin.even(deep.map((v,i)=>v-wide[i]),1,60);
@@ -432,7 +434,7 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
 
   const covered = !!cut, short = covered && !cut.sleeve, high = top==='turtleneck';
   // A tee and a sailor's shirt hang over the trousers. Under a jacket they are short and narrow enough to stay inside.
-  const loose = !knit && !shirt && !hangs, tee = top==='tee' && !covered;
+  const loose = !knit && !shirt && !hangs, tucked = !knit && !loose, tee = top==='tee' && !covered;
   const upper = { name:'top',kind:top,...bodice(knit
     ? { thick:high ? 0.009 : 0.012,hem:-0.045,sleeve:short ? 0.13 : field.arm-0.004,wide:[0.064,0.05],cuff:0.04,rib:true,soft:30,neck:{ ring:high ? 0.058 : 0.062,dip:-0.018 } }
     : { thick:loose && !covered ? 0.012 : 0.007,hem:loose ? (covered ? -0.015 : -0.04) : 0.048,tuck:!loose,soft:30,
@@ -459,11 +461,17 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
     layer.keep = (a,b,c,d) => Math.max(layer.cut[a],layer.cut[b],layer.cut[c],layer.cut[d])>-0.004 && !(hidden(layer,a) && hidden(layer,b) && hidden(layer,c) && hidden(layer,d));
     // Neither half of a garment reaches over the middle of the body, or it would cross itself behind.
     for (let i=0;i<3*count;i+=3) if (layer.position[i]*P[i]<0) layer.position[i] = 0;
-    layer.flat = layer.position; layer.position = fold(layer,sex,field,skin,under,layer.name==='top' && outer);
+    layer.flat = layer.position; layer.position = fold(layer,sex,field,skin,under,layer.name==='top' && outer,hangs && layer.name!=='tights' && !(layer.name==='top' && tucked));
     for (let i=0;i<count;i++) if (layer.cut[i]>0) for (let d=0;d<3;d++) under[3*i+d] = layer.position[3*i+d];
-    layer.blend = shapeBlend(layer.position,base); yield;
+    // A belt, a knit hem and whatever is worn under a jacket keep the cloth close to the body. The rest falls straight from the belly.
+    const slack = layer.name==='trousers' || layer.name==='tights' || layer.name==='top' && tucked ? undefined : !hangs && (layer.name==='top' ? covered || knit : cut.rib) ? 0.7 : FALL;
+    layer.blend = shapeBlend(layer.position,{ ...base,slack,thigh:layer.name==='trousers' }); yield;
   }
-  for (const extra of extras) extra.under = layers.find(l=>l.flat===extra.U) ?? layers[0];
+  for (const extra of extras) {
+    extra.under = layers.find(l=>l.flat===extra.U) ?? layers[0];
+    // A skirt is part of no limb and keeps to the jacket that it goes on from.
+    if (extra.name==='skirt') { const n = extra.edge.length; extra.blend = shapeBlend(extra.position,{ ...base,slack:FALL,parts:new Float32Array(8*n),normal:new Float32Array(3*n),relief:new Float32Array(n) }); }
+  }
   const outfit = { layers,extras,field,skinIndex,chest };
   wardrobe.set(key,new WeakRef(outfit));
   return outfit;
@@ -508,7 +516,7 @@ export function dress({ outfit,base,L,compact }) {
       spread(position,ids,g.attributes.position); spread(facing,ids,g.attributes.normal);
     } });
   }
-  for (const { name,kind,position,edge,index,near,share,under,from } of extras) {
+  for (const { name,kind,position,edge,index,near,share,under,from,blend } of extras) {
     const n = edge.length, g = new THREE.BufferGeometry().setIndex(index);
     const bone = new Uint8Array(4*n), weight = new Float32Array(4*n);
     for (let k=0;k<n;k++) {
@@ -533,7 +541,8 @@ export function dress({ outfit,base,L,compact }) {
     }
     g.computeVertexNormals();
     made.push({ name,geometry:g,material:fabric(kind),reshape(fit) {
-      const moved = shape(under,fit), to = g.attributes.position;
+      const to = g.attributes.position; if (blend) { blend(fit,to.array); to.needsUpdate = true; g.computeVertexNormals(); return; }
+      const moved = shape(under,fit);
       for (let k=0;k<n;k++) for (let d=0;d<3;d++) {
         let shift = 0;
         for (let m=4*k;m<4*k+4;m++) shift += share[m]*(moved[3*near[m]+d]-under.position[3*near[m]+d]);

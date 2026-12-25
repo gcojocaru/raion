@@ -1,5 +1,5 @@
 // Optional DOM controls. The host chooses how to display and store the value.
-import { readCharacter,updateCharacter,BODIES,BUILDS,HEIGHT,SHAPE_LIMITS,SKIN,HAIR,BEARDS,
+import { readCharacter,updateCharacter,BODIES,BUILDS,HEIGHT,SHAPE_LIMITS,shapeLeast,SKIN,HAIR,BEARDS,
   HAIR_STYLES,BODY_HAIR,JACKETS,TOPS,BOTTOMS,FOOTWEAR,HATS,IRIS,FACE_PRESETS,FACE_GROUPS,COMPLEXIONS } from './character.js';
 
 const styles = `
@@ -35,7 +35,7 @@ h2{column-span:all}h3{break-after:avoid}h3:first-of-type{margin-top:0}label,.cho
 // What the player reads for each word in the saved character. A word that means something else for one field stands there as 'field word'.
 export const WORDS = {
   male:'Bărbat',female:'Femeie',lean:'Subțire',classic:'Clasică',broad:'Solidă',
-  shoulders:'Umeri',chest:'Piept',waist:'Talie',hips:'Șolduri',arms:'Brațe',thighs:'Coapse',calves:'Gambe',definition:'Mușchi',
+  shoulders:'Umeri',chest:'Piept',waist:'Talie',hips:'Șolduri',arms:'Brațe',thighs:'Coapse',calves:'Gambe',definition:'Mușchi',weight:'Grăsime',
   oval:'Ovală',round:'Rotundă',square:'Pătrată',heart:'Inimă',shape:'Contur',eyes:'Ochi',features:'Nas și buze',
   brown:'Căprui',hazel:'Căprui-verzui',green:'Verzi',blue:'Albaștri',grey:'Cenușii',
   natural:'Natural',smooth:'Neted',freckled:'Pistruiat',weathered:'Bătut de vînt',pores:'Pori',freckles:'Pistrui',lines:'Riduri',shine:'Luciu',
@@ -149,7 +149,7 @@ export function mountEditor(container,{ value = {},bodies = BODIES,onChange,onSe
   if (bodies.length>1) choices(body,'Corp',bodies,(c,v)=>c.body===v,v=>({ body:v }));
   choices(body,'Constituție',BUILDS,(c,v)=>c.build===v,build=>({ build }));
   slider(body,'Înălțime','height',...HEIGHT);
-  for (const [key,max] of Object.entries(SHAPE_LIMITS)) slider(body,title(key),key,-max,max,'shape');
+  for (const [key,max] of Object.entries(SHAPE_LIMITS)) slider(body,title(key),key,shapeLeast(key),max,'shape');
   choices(face,'Forma feței',Object.keys(FACE_PRESETS),(c,v)=>c.face.preset===v,preset=>({ face:{ preset } }));
   field(face,'Culoarea ochilor','iris',Object.keys(IRIS));
   for (const [group,fields] of Object.entries(FACE_GROUPS)) {

@@ -97,7 +97,7 @@ export const OTHERS = [
   person('barman',9103,false,38,{ x:-8.75,z:-11.2,turn:-Math.PI/2,act:'hips' },{ jacket:'none',top:'shirt',shirt:'#e2e0da',beard:'moustache',bottom:'trousers' }),
   person('at-bar',9203,false,25,{ x:-6.95,z:-10.4,turn:Math.PI/2+0.5,act:'drink' },{ jacket:'leather' }),person('at-bar-2',9311,true,24,{ x:-6.75,z:-11.7,turn:Math.PI/2-0.3,act:'talk' }),
   person('sits',9403,true,20,{ x:9.21,z:-12.275,turn:Math.PI/2,act:'sit',sway:0.4 }),person('sits-2',9511,true,21,{ x:9.21,z:-11.725,turn:Math.PI/2,act:'sit talk' }),person('leans',9601,false,18,{ x:8.55,z:-19.2,turn:Math.PI/2+0.3,act:'pockets' }),
-  person('cloaks',9709,true,63,{ x:7.1,z:-3.1,turn:Math.PI/2,act:'cross' },{ jacket:'housecoat',jacketColour:'#3a4a7a',bottom:'skirt',build:'broad',hairStyle:'bun',hair:'#8d8a86' }),
+  person('cloaks',9709,true,63,{ x:7.1,z:-3.1,turn:Math.PI/2,act:'cross' },{ jacket:'housecoat',jacketColour:'#3a4a7a',bottom:'skirt',build:'classic',shape:{ weight:60 },hairStyle:'bun',hair:'#8d8a86' }),
   person('smokes',9803,false,22,{ x:-3.4,z:1.05,turn:Math.PI,act:'smoke' },{ jacket:'leather',jacketColour:'#1c1816' }),person('smokes-2',9907,true,21,{ x:-4.1,z:1.85,turn:-1.05,act:'talk' },{ jacket:'padded',jacketColour:'#6e1f2c' }),person('smokes-3',10007,false,23,{ x:-2.8,z:1.95,turn:0.88,act:'pockets' },{ jacket:'denim',jacketColour:'#4d6076' }),
   person('plinth',10103,true,19,{ x:-0.45,z:PLINTH.z+PLINTH.step/2-0.27,turn:Math.PI,act:'sit talk' },{ jacket:'padded',jacketColour:'#26407c',bottom:'jeans' }),person('plinth-2',10211,false,20,{ x:0.4,z:PLINTH.z+PLINTH.step/2-0.27,turn:Math.PI-0.25,act:'sit' },{ jacket:'padded',jacketColour:'#33343c',hat:'beanie' })
 ];

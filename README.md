@@ -189,7 +189,7 @@ Nobody lives there so far, and no door opens. Whoever goes to the start screen, 
 
 ## The code
 
-- `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric, `folds.js` holds how each one hangs, `hats.js` makes the hats, `detail.js` draws whoever is far away with fewer triangles, and across the yard with fewer still) and
+- `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric, `folds.js` holds how each one hangs, `hats.js` makes the hats, `FAT` in `human-body.js` says where the weight of somebody goes and how loose cloth hangs from it, `detail.js` draws whoever is far away with fewer triangles, and across the yard with fewer still) and
   walking. It started as a copy of character-creation-sdk 0.8.0.
   After changing a body or a cut, run `node tools/cloth-folds.mjs`: it drops every garment on a standing body and writes `folds.js`.
 - `world/` is the neighbourhood: `places.js` says who and what stands where, `props.js` draws what can be moved, `district.js` builds the rest, `blocks.js` builds the panel and limestone blocks, `lived-in.js` what the people have added to them (the gas pipe, what hangs on the balconies, what was left by the garages),

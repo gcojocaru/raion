@@ -503,6 +503,9 @@ export default {
           "lips": 20,
           "weight": 60
         },
+        "shape": {
+          "weight": 35
+        },
         "jacket": "tracksuit",
         "jacketColour": "#2d5a3c",
         "top": "tee",
@@ -883,7 +886,7 @@ export default {
         "hair": "#b9b3ab",
         "beard": "moustache",
         "skin": "#c98d64",
-        "build": "broad",
+        "build": "classic",
         "height": 174,
         "face": {
           "length": -30,
@@ -903,7 +906,7 @@ export default {
           "age": 70
         },
         "shape": {
-          "waist": 12
+          "weight": 75
         },
         "complexion": {
           "pores": 90,
@@ -1178,7 +1181,7 @@ export default {
         "hair": "#b9b3ab",
         "skin": "#e3b08c",
         "iris": "grey",
-        "build": "broad",
+        "build": "classic",
         "height": 156,
         "face": {
           "length": -55,
@@ -1196,6 +1199,9 @@ export default {
           "lips": -50,
           "weight": 75,
           "age": 88
+        },
+        "shape": {
+          "weight": 70
         },
         "jacket": "sheepskin vest",
         "top": "sweater",
@@ -2361,14 +2367,14 @@ export default {
           "weight": 45,
           "age": 38
         },
+        "shape": {
+          "weight": 50
+        },
         "complexion": {
           "pores": 65,
           "freckles": 25,
           "lines": 50,
           "shine": 45
-        },
-        "shape": {
-          "waist": 10
         },
         "jacket": "padded",
         "jacketColour": "#33343c",
@@ -3539,7 +3545,7 @@ export default {
         "hair": "#5e2420",
         "skin": "#e3b08c",
         "iris": "hazel",
-        "build": "broad",
+        "build": "classic",
         "height": 163,
         "face": {
           "length": -30,
@@ -3556,6 +3562,9 @@ export default {
           "lips": -30,
           "weight": 85,
           "age": 50
+        },
+        "shape": {
+          "weight": 55
         },
         "complexion": {
           "pores": 50,
@@ -4720,7 +4729,7 @@ export default {
         "hair": "#b9b3ab",
         "skin": "#e3b08c",
         "iris": "grey",
-        "build": "broad",
+        "build": "classic",
         "height": 156,
         "face": {
           "length": -55,
@@ -4738,6 +4747,9 @@ export default {
           "lips": -50,
           "weight": 75,
           "age": 88
+        },
+        "shape": {
+          "weight": 70
         },
         "jacket": "sheepskin vest",
         "top": "sweater",
@@ -4948,6 +4960,9 @@ export default {
           "lips": 20,
           "weight": 60
         },
+        "shape": {
+          "weight": 35
+        },
         "jacket": "tracksuit",
         "jacketColour": "#2d5a3c",
         "top": "tee",
@@ -5126,7 +5141,7 @@ export default {
         "hair": "#5e2420",
         "skin": "#e3b08c",
         "iris": "hazel",
-        "build": "broad",
+        "build": "classic",
         "height": 163,
         "face": {
           "length": -30,
@@ -5143,6 +5158,9 @@ export default {
           "lips": -30,
           "weight": 85,
           "age": 50
+        },
+        "shape": {
+          "weight": 55
         },
         "complexion": {
           "pores": 50,
@@ -5911,7 +5929,7 @@ export default {
         "hair": "#b9b3ab",
         "beard": "moustache",
         "skin": "#c98d64",
-        "build": "broad",
+        "build": "classic",
         "height": 174,
         "face": {
           "length": -30,
@@ -5931,7 +5949,7 @@ export default {
           "age": 70
         },
         "shape": {
-          "waist": 12
+          "weight": 75
         },
         "complexion": {
           "pores": 90,
@@ -6361,14 +6379,14 @@ export default {
           "weight": 45,
           "age": 38
         },
+        "shape": {
+          "weight": 50
+        },
         "complexion": {
           "pores": 65,
           "freckles": 25,
           "lines": 50,
           "shine": 45
-        },
-        "shape": {
-          "waist": 10
         },
         "jacket": "padded",
         "jacketColour": "#33343c",
@@ -7231,7 +7249,7 @@ export default {
         "hair": "#b9b3ab",
         "skin": "#e3b08c",
         "iris": "grey",
-        "build": "broad",
+        "build": "classic",
         "height": 156,
         "face": {
           "length": -55,
@@ -7249,6 +7267,9 @@ export default {
           "lips": -50,
           "weight": 75,
           "age": 88
+        },
+        "shape": {
+          "weight": 70
         },
         "jacket": "sheepskin vest",
         "top": "sweater",
@@ -8375,6 +8396,9 @@ export default {
           "lips": 20,
           "weight": 60
         },
+        "shape": {
+          "weight": 35
+        },
         "jacket": "tracksuit",
         "jacketColour": "#2d5a3c",
         "top": "tee",
@@ -8407,7 +8431,7 @@ export default {
         "hair": "#b9b3ab",
         "beard": "moustache",
         "skin": "#c98d64",
-        "build": "broad",
+        "build": "classic",
         "height": 174,
         "face": {
           "length": -30,
@@ -8427,7 +8451,7 @@ export default {
           "age": 70
         },
         "shape": {
-          "waist": 12
+          "weight": 75
         },
         "complexion": {
           "pores": 90,
