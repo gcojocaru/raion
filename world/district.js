@@ -47,12 +47,12 @@ export function buildDistrict(scene) {
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene);
   scene.traverse(mesh=>{ if (mesh.isMesh && mesh.frustumCulled && new THREE.Box3().setFromObject(mesh).min.z>HOME.far) mesh.layers.set(YARD_SIDE); });
   distance(scene,stock.materials,YARD_SIDE); behind(scene,stock.materials);
-  // `trolley` is where the trolleybus is and how fast it goes, and `roofs` where a crow can sit on a garage.
+  // `trolley` is where the trolleybus is and how fast it goes, `late` how many seconds its timetable is off (ride.js), and `roofs` where a crow can sit on a garage.
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
-  return { solids,doors,lamps,roofs,lamp,door,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,step(delta,camera) {
+  return { solids,doors,lamps,roofs,lamp,door,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,late:0,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
-    trees.forEach(update=>update(camera.position.x,camera.position.z)); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22);
+    trees.forEach(update=>update(camera.position.x,camera.position.z)); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22+this.late);
   } };
 }
 

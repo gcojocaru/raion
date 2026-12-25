@@ -1,5 +1,5 @@
 // The other quarter, some stops of trolleybus 7 further on: the same blocks from the same factory, put together the other way round. The limestone stands on the right and the long panel block on the left,
-// two towers at the end, and beside them a block that was never finished. A place of its own with a page of its own (../quarter.html): nothing in the game leads here yet.
+// two towers at the end, and beside them a block that was never finished. The trolleybus leads here (../ride.js), and it has a page of its own (../quarter.html).
 // `buildQuarter` answers with what `buildDistrict` does (district.js), except for the stairs, so that the game can take one for the other. x runs to the right, z towards the road.
 import * as THREE from 'three';
 import { Stock, snowy } from './stock.js';
@@ -83,8 +83,8 @@ export function buildQuarter(scene) {
   const ring = new THREE.Mesh(new THREE.CylinderGeometry(SKYLINE_AT,SKYLINE_AT,62,72,1,true).translate(0,30,0),stock.materials.skyline); ring.position.set(0,0,-20); ring.rotation.y = 2.3; ring.name = 'skyline'; all.add(ring); all.traverse(o=>{ o.castShadow = false; }); scene.add(all);
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
-  return { solids,doors,lamps,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,step(delta,camera) {
+  return { solids,doors,lamps,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,late:0,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
-    trees(camera.position.x,camera.position.z); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22);
+    trees(camera.position.x,camera.position.z); leaves(camera); smoke(camera); meadow(camera); this.trolley = trolley(flow.now.value+22+this.late);
   } };
 }

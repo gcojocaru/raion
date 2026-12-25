@@ -1,4 +1,4 @@
-// The page of the other quarter (world/quarter.js) while nothing in the game leads there: one walks about, and that is all. `npm run dev`, then /quarter.html.
+// The other quarter (world/quarter.js) on a page of its own, to look at it without the game: one walks about, and that is all. In the game the trolleybus goes there (ride.js). `npm run dev`, then /quarter.html.
 // The hero is the one of the game, if this browser has one. Nothing is saved here.
 import * as THREE from 'three';
 import { createCharacter } from './character/character-three.js';

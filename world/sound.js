@@ -70,6 +70,7 @@ export function createSound(doors,failing) {
   const filter = (type,frequency,Q = 0.7) => new BiquadFilterNode(ctx,{ type,frequency,Q });
   const place = ([x,y,z],near) => new PannerNode(ctx,{ panningModel:'HRTF',distanceModel:'inverse',refDistance:near,positionX:x,positionY:y,positionZ:z });
   const move = (to,[x,y,z]) => { ease(to.positionX,x,0.08); ease(to.positionY,y,0.08); ease(to.positionZ,z,0.08); };
+  const dance = () => [spots[1][0]+4,1.8,spots[1][2]-0.6];
   const chain = (...nodes) => { nodes.reduce((a,b)=>a.connect(b)); return nodes.at(-1); };
   const hiss = () => { const s = new AudioBufferSourceNode(ctx,{ buffer:noise,loop:true }); s.start(0,Math.random()*5); return s; };
 
@@ -87,7 +88,7 @@ export function createSound(doors,failing) {
     places.gutter = place(spots[0],6); places.children = place(ELSEWHERE,30); places.dull = filter('lowpass',9000);
     chain(level.rain,yard); chain(level.gutter,places.gutter,yard); chain(level.street,places.dull,yard); chain(level.children,filter('lowpass',2600),places.children,yard);
     // An old waltz on somebody's radio, behind the ground-floor window beside the second door.
-    chain(level.waltz,filter('lowpass',1100),place([spots[1][0]+4,1.8,spots[1][2]-0.6],3),yard);
+    chain(level.waltz,filter('lowpass',1100),places.waltz = place(dance(),3),yard);
     // The hero's own radio, a small loudspeaker on the table at home: a station, the static between two of them, or the same waltz.
     const speaker = new GainNode(ctx,{ channelCount:1,channelCountMode:'explicit' });
     through = filter('lowpass',3300); direct = new GainNode(ctx,{ gain:0 }); around = new GainNode(ctx,{ gain:0 }); places.radio = place([0,HOME.height,0],1); places.radio.rolloffFactor = 0;
@@ -107,7 +108,7 @@ export function createSound(doors,failing) {
     whistle = new OscillatorNode(ctx,{ frequency:60 }); chain(whistle,new GainNode(ctx,{ gain:0.06 }),level.static); whistle.start();
     // The music of the start screen is not in the yard, so nothing there muffles it.
     level.title.connect(out);
-    const mains = new OscillatorNode(ctx,{ type:'sawtooth',frequency:100 }); buzz = new GainNode(ctx,{ gain:0 }); chain(mains,filter('highpass',500),filter('lowpass',3200),buzz,place(failing,2),yard); mains.start();
+    const mains = new OscillatorNode(ctx,{ type:'sawtooth',frequency:100 }); buzz = new GainNode(ctx,{ gain:0 }); chain(mains,filter('highpass',500),filter('lowpass',3200),buzz,places.buzz = place(failing,2),yard); mains.start();
     wind = filter('bandpass',220,0.5); chain(hiss(),wind,level.wind,yard);
     chain(hiss(),filter('highpass',1900),filter('lowpass',6500),level.leaves,yard);
     // The motor sings higher the faster it turns, and the tyres hiss on the road.
@@ -340,6 +341,8 @@ export function createSound(doors,failing) {
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },
+    // The hero is in another place, with other doors and another lamp that fails.
+    settle(doors,lamp) { spots.splice(0,spots.length,...doors.map(([x,z])=>[x,1.6,z])); failing = lamp; had = []; if (ctx) { move(places.waltz,dance()); move(places.buzz,failing); } },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
     step(delta,{ camera,title,talking,cover = 0,home = false,radio = null,air,dusk,asleep,gust,strikes,trolley,power,caller }) {
