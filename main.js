@@ -14,6 +14,7 @@ import { powerAt, STAIRS, STREET, FAILING } from './world/power.js';
 import { createBreath } from './world/breath.js';
 import { bare, createCold } from './cold.js';
 import { about, createBirds } from './world/birds.js';
+import { createFootprints } from './world/footprints.js';
 import { createSound, footing, STATIONS } from './world/sound.js';
 import { flowUniforms } from './world/world-kit.js';
 import { rankFade } from './world/geom.js';
@@ -106,7 +107,7 @@ function tell() {
   const more = purse(places.flags,flags)-money; money += more; if (more && counting()) stats.lei += more; if (more && mode==='walk') say(`${more>0 ? '+' : '−'} ${lei(Math.abs(more)).toLowerCase()}`);
 }
 const finish = () => { ended = false; if (chapter.fades) store.set(HOUR,chapter.fades.to); keep(); showReport(true); };
-const breath = createBreath(scene), cold = createCold(), birds = createBirds(scene,district.roofs), yard = { ...YARD,muddy:(x,z)=>!!chapter.mud && z>YARD.far && firm(district.ground(x,z))<0.5 }, folk = createFolk(scene,district.solids,story,yard), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (starts) { starts = false; sound.engine(nearestCar()); } if (ended) finish(); shopping.moveOn(); },
+const breath = createBreath(scene), cold = createCold(), birds = createBirds(scene,district.roofs), soaked = (x,z) => z>YARD.far && firm(district.ground(x,z))<0.5, prints = createFootprints(scene,soaked), yard = { ...YARD,muddy:(x,z)=>!!chapter.mud && soaked(x,z) }, folk = createFolk(scene,district.solids,story,yard), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (starts) { starts = false; sound.engine(nearestCar()); } if (ended) finish(); shopping.moveOn(); },
   // The player is heard first, close by, and then the person from where they are. In the editor the camera may be anywhere, so all is close by.
   (line,reply)=>{
     if (line && mode==='walk') { said.add(talk.person.id+':'+line.id); store.set(HEARD,JSON.stringify([...said])); }
@@ -137,7 +138,7 @@ async function gather() {
   }
   gathering = false;
 }
-function begin(next) { game.clear(); ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; for (const id of ['race','line']) $('debug').querySelector(`[data-do=${id}]`).disabled = !next.mud; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; cues = []; paused = { ...next.start }; flat?.sleep(); waited = 0; for (const id in DROWSY) delete stats.found[id]; obey(); gather(); }
+function begin(next) { game.clear(); prints.clear(); ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; for (const id of ['race','line']) $('debug').querySelector(`[data-do=${id}]`).disabled = !next.mud; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; cues = []; paused = { ...next.start }; flat?.sleep(); waited = 0; for (const id in DROWSY) delete stats.found[id]; obey(); gather(); }
 function startChapter(next) { show(); begin(next); tell(); go(); }
 // A chapter once more from its beginning. What was found and learned stays, and in the first one the hero wears again what the story began in.
 function replay(from) { rewind(from,places.flags,flags); said.clear(); store.set(HEARD,'[]'); begin(from); remark = null; news = []; tuned = false; show(); if (from===CHAPTERS[0]) wear({ ...hero.value,...own }); tell(); }
@@ -534,7 +535,7 @@ const sharp = () => Math.min(devicePixelRatio,Math.max(0.75,Math.min(devicePixel
 function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth,innerHeight,false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth,innerHeight,ratio); }
 addEventListener('resize',resize); resize();
 
-birds.group.traverse(mesh=>mesh.layers.set(YARD_SIDE));
+birds.group.traverse(mesh=>mesh.layers.set(YARD_SIDE)); prints.sheets.yard.mesh.layers.set(YARD_SIDE);
 // The birds keep away from whoever comes near. Behind a roof and four walls nobody frightens them.
 function flutter(delta,watched) {
   const people = Array.from(folk.all.values()).filter(o=>o.here && !inShop(o.at)).map(o=>({ x:o.at.x,z:o.at.z,height:o.at.height ?? 0,speed:o.at.speed ?? 0 })); if (mode==='walk' && walker.z>YARD.far) people.push(walker);
@@ -669,6 +670,7 @@ function frame(delta) {
   if (chapter.fades && hour===chapter.hour && (ended || ruled()) && (posed || !starting)) light.between(hour,chapter.fades.to,faded(chapter,stats.seconds));
   light.step(delta,spot.x,spot.z,away || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); if (flat && stairs.home && liveIn(delta)) sound.match(); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
   flutter(delta,!building && !posed && !starting);
+  if (prints.group.visible = !!chapter.mud) prints.step([{ id:'hero',root:hero.root,motion:hero.motion,home:stairs.home },...Array.from(folk.all.values(),one=>({ id:one.person.id,root:one.character.root,motion:one.character.motion }))]);
   breath(delta,[...(stairs.home ? [] : [hero]),...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:(0.5+0.5*k)*(1-0.8*cut),lamps:lit(STREET) });
   sound.step(delta,{ camera,title:music,talking:!!talk.person,cover:stairs.cover,home:stairs.home,radio:tuned ? station : null,air:light.air,dusk:flow.dusk.value,asleep:flow.asleep.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value,caller:birds.caller });
   if (sound.lost && !waltz) say(RADIO.on.lost,{ wait:1.5 }); waltz = sound.lost;
@@ -683,7 +685,7 @@ function frame(delta) {
 addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ăi! Unde te-ai dus?' : TITLE; });
 
 // For looking around from the console and for checks.
-window.raion = { restage,through,get shop() { return shop; },stockShop,renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
+window.raion = { restage,through,get shop() { return shop; },stockShop,renderer,scene,camera,look,light,sound,flow,walker,hero,prints,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
 let last = 0, frames = 0, since = 0, worked = 0, asking = false, capped = false;
 // To save the battery some browsers draw only 30 times a second, and fewer pixels do not help against that. If frames come no faster while nothing is drawn, it is not the drawing.
 async function drawLess() {
