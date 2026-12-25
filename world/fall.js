@@ -16,11 +16,13 @@ export const SHELTER = `
     bool depot = p.x>${DEPOT.left-0.1} && p.x<${DEPOT.right+0.1} && p.z>${DEPOT.far-0.1} && p.z<${DEPOT.near+0.1} && p.y<${DEPOT.tall+0.1};
     return inside || porch || home || shop || depot;
   }`;
+// Where the trolleybus is (street.js). It keeps dry inside, and it always stands along x.
+export const cab = { value:new THREE.Vector3(0,-1e3,0) };
 const PLACE = SHELTER+`
-  uniform vec3 around, gone; varying float vSeen;
+  uniform vec3 around, gone, cab; varying float vSeen;
   vec3 falling() { return mod(position-gone-vec3(around.x,0.0,around.z)+vec3(${R}.0,0.0,${R}.0),vec3(${2*R}.0,${H}.0,${2*R}.0))-vec3(${R}.0,0.0,${R}.0)+vec3(around.x,0.0,around.z); }
   float seen(vec3 p) {
-    if (sheltered(p)) return 0.0;
+    if (sheltered(p) || abs(p.x-cab.x)<5.9 && abs(p.z-cab.z)<1.25 && p.y<cab.y+3.1) return 0.0;
     float d = distance(p,around); return smoothstep(1.3,2.4,d)*(1.0-smoothstep(${(R*0.7).toFixed(1)},${R}.0,d)); }`;
 
 export function createFall(scene) {
@@ -28,7 +30,7 @@ export function createFall(scene) {
     const seat = new Float32Array(3*N*ends), tip = new Float32Array(N*ends);
     for (let i=0;i<N;i++) { const at = [(Math.random()-0.5)*2*R,Math.random()*H,(Math.random()-0.5)*2*R]; for (let e=0;e<ends;e++) { seat.set(at,3*(ends*i+e)); tip[ends*i+e] = ends>1 ? e : Math.random(); } }
     const g = new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(seat,3)).setAttribute('tip',new THREE.BufferAttribute(tip,1));
-    const uniforms = { around:{ value:new THREE.Vector3() },gone:{ value:new THREE.Vector3() },tone:{ value:new THREE.Color() },slant:{ value:0 },now:{ value:0 },pixels:{ value:1 } };
+    const uniforms = { cab,around:{ value:new THREE.Vector3() },gone:{ value:new THREE.Vector3() },tone:{ value:new THREE.Color() },slant:{ value:0 },now:{ value:0 },pixels:{ value:1 } };
     const mesh = new Kind(g,new THREE.ShaderMaterial({ uniforms,transparent:true,depthWrite:false,fog:false,vertexShader:PLACE+vertexShader,fragmentShader:'uniform vec3 tone; varying float vSeen;\n'+fragmentShader }));
     mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
     return { mesh,uniforms,step(share,delta,camera,colour,speed,blow) {

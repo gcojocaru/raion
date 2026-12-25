@@ -602,8 +602,8 @@ function lightLamps(delta,stairs,spot) {
   if (stairs.room==='shop') { put(0,[BULB[0],BULB[1]-0.45,BULB[2]],14*lit(SHOP),'#ffc486'); DAYLIGHT.forEach((at,i)=>put(i+1,at,5*(1-dusk),'#b4cadb')); }
   else if (stairs.room==='depot') CRACKS.forEach(({ at,day,dark,tones,street },i)=>put(i,at,THREE.MathUtils.lerp(day,dark*(street ? lit(STREET) : 1),dusk),tones[dusk>0.5 ? 1 : 0]));
   else for (const bulb of bulbs) bulb.color.set('#ffb468');
-  // While walking, the light of a lamp somewhere to the left draws an edge around the hero.
-  rim.position.set(walker.x-0.35*Math.sin(yaw)-1.6*Math.cos(yaw),2.5,walker.z-0.35*Math.cos(yaw)+1.6*Math.sin(yaw)); rim.intensity = 11*flow.dusk.value*k*lit(STREET)*(1-stairs.close);
+  // While walking, the light of a lamp somewhere to the left draws an edge around the hero. Not on the trolleybus: it would stand in its side and dazzle.
+  rim.position.set(walker.x-0.35*Math.sin(yaw)-1.6*Math.cos(yaw),2.5,walker.z-0.35*Math.cos(yaw)+1.6*Math.sin(yaw)); rim.intensity = ride.on ? 0 : 11*flow.dusk.value*k*lit(STREET)*(1-stairs.close);
   // The bulbs on the stairs shine only on the walls (world/stairwell.js), so whoever stands under one there gets its light from here: at a door from the bulb itself, and by the window from a little nearer to the flights, where their faces look.
   const guest = stairs.height>1 && !stairs.home && [...folk.all.values()].find(o=>o.here && o.at.height>1); if (guest) { const door = guest.at.z<ENTRY.z-5; rim.position.set(ENTRY.x,guest.at.height+2.1,ENTRY.z-(door ? 8.14 : 4.2)); rim.intensity = (door ? 7 : 4.5)*lit(ENTRY.line); }
 }
@@ -730,7 +730,7 @@ function frame(delta) {
   camera.layers[stairs.home || stairs.room ? 'disable' : 'enable'](YARD_SIDE); camera.layers[stairs.home ? 'enable' : 'disable'](HOME_SIDE);
   shopping.step(); ambush.step(); unpacking.step(delta);
   // While walking and on the start screen, the shadows are drawn on every second frame.
-  renderer.shadowMap.autoUpdate = !stairs.floor && (!starting && k<1 || (odd = !odd)); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(cut),soft),rain:stairs.floor ? 0 : 0.16*light.air.rain*glide(k)*(1-stairs.close),vivid:ride.place.vivid,flash:light.flash,now:flow.now.value,
+  renderer.shadowMap.autoUpdate = !stairs.floor && (!starting && k<1 || (odd = !odd)); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(cut),soft),rain:stairs.floor || ride.covered ? 0 : 0.16*light.air.rain*glide(k)*(1-stairs.close),vivid:ride.place.vivid,flash:light.flash,now:flow.now.value,
     // The static swells where the flight goes through the window, and is gone inside.
     fuzz:flight ? (starting ? 1 : Math.max(0,1-(flight.t-OUT)/0.9))+1.6*Math.exp(-(((flight.t-OUT)/0.22)**2)) : starting ? calm.matches ? -1 : 1 : 0 });
 }
