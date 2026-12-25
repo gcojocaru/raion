@@ -371,5 +371,5 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   yield; setShape(L.fit ?? bodyFit(L.build,L.shape));
   pose(0,0);
   const joints = { head,chest:rig.ribs,hips:rig.pelvis,leftHand:rig.left.hand,rightHand:rig.right.hand };
-  return { root,joints,pose,setFace,setShape,setComplexion,dispose:()=>disposeModel(root) };
+  return { root,joints,pose,setFace,setShape,setComplexion,outfit,dispose:()=>disposeModel(root) };
 }

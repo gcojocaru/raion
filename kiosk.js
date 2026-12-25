@@ -25,6 +25,8 @@ export function createKiosks(game,root) {
     if (at!==kiosk) { at = kiosk; along = null; chosen = Math.max(0,at.wares.findIndex(w=>w.row===Math.min(1,at.wares.at(-1).row))); (game.place.root ?? scene).add(frame); } open = true; drawn = ''; game.held.clear(); sound.click(false);
   }
   function close() { open = false; root.hidden = true; }
+  // At once, and without holding on to the place, which goes out of memory when one leaves it.
+  function leave() { close(); share = beside = 0; clear(); frame.removeFromParent(); at = null; }
   function pick(n) { if (n===chosen) return; chosen = n; sound.click(false); }
   function buy() {
     const { ware,next,can,had } = state(spot()); if (!ware) return sound.knock(); if (!can) return game.cheer(had ? 'Ai deja!' : 'Nu-ți ajung banii!',true);
@@ -56,7 +58,7 @@ export function createKiosks(game,root) {
 
   return {
     // `near`: how much whoever stands there is at the window, 0 to 1.
-    get on() { return open; },get near() { return Math.max(share,0.8*beside); },close,
+    get on() { return open; },get near() { return Math.max(share,0.8*beside); },leave,
     offer:{ where:['quarter'],find:()=>here() && LOOK,act:()=>lean(here()) },
     // Says whether the key was meant for the window. The inventory, the menu keys and the sound go on as always.
     key(e) {
@@ -68,7 +70,7 @@ export function createKiosks(game,root) {
     // Where the camera stands, or null while nobody looks in. The things are on the left, and the card is on the right.
     view(delta) {
       const goal = +!!(game.mode==='walk' && here()); beside = Math.abs(goal-beside)<0.01 ? goal : beside+(goal-beside)*(1-Math.exp(-4*delta)); if (!at) return null; if (open && (game.mode!=='walk' || !game.place.kiosks?.includes(at))) open = false;
-      share = calm.matches ? +open : Math.max(0,Math.min(1,share+(open ? 1.5 : -1.8)*delta)); frame.visible = open; root.hidden = !open; if (!share) { clear(); at = null; frame.removeFromParent(); return null; }
+      share = calm.matches ? +open : Math.max(0,Math.min(1,share+(open ? 1.5 : -1.8)*delta)); frame.visible = open; root.hidden = !open; if (!share) { clear(); frame.removeFromParent(); at = null; return null; }
       draw(); mark(); const s = spot(), to = [s.x,s.y]; along = along ? along.map((v,i)=>v+(to[i]-v)*(1-Math.exp(-6*delta))) : to; const [x,y] = along;
       if (share>0.55) game.hero.root.visible = false;
       return { eye:fromKiosk(at,[0.88*x+0.3,1.25+0.25*y,FRONT+1.2]),aim:fromKiosk(at,[x+0.26,0.42+0.72*y,FRONT-0.1]),fov:46,share:glide(share) };

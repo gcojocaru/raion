@@ -48,6 +48,7 @@ import { createRaceGame } from './race-game.js';
 import { createRide } from './ride.js';
 import { createKiosks } from './kiosk.js';
 import { withKiosks } from './world/kiosk-goods.js';
+import { createRoom } from './rooms.js';
 import { createQueueGame, TAIL, ASIDE } from './queue-game.js';
 import { createShopping } from './shopping.js';
 import { createBreakIn } from './break-in.js';
@@ -140,23 +141,27 @@ let builder = null, near = null, cues = []; tell();
 // two frames in between, so that the page never stalls for long. Until it has loaded nobody is made.
 // Where they stand is settled in `restage`, when the picture is dark or they `walk` there. The editor has them all where it put them.
 let gathering = true, stage = new Map();
-const cast = () => [...peopleOf(chapter,places.people).map(p=>mode!=='build' && stage.get(p.id) || p),...(mode==='build' || !chapter.queue || story.has('inside') ? [] : [...STRANGERS,...COMERS])];
+// While the hero is at another stop nobody is in the yard (ride.js).
+const cast = () => !ride.peopled ? [] : [...peopleOf(chapter,places.people).map(p=>mode!=='build' && stage.get(p.id) || p),...(mode==='build' || !chapter.queue || story.has('inside') ? [] : [...STRANGERS,...COMERS])];
 function restage(walk = false) {
   stage = new Map(peopleOf(chapter,places.people).map(p=>[p.id,posted(placed(p,story),story)]));
   const names = new Set(Array.from(folk.all.values(),o=>o.person.name)); folk.show(cast().filter(p=>folk.all.has(p.id) || names.has(p.name)),mode==='build',walk);
 }
 async function breather() { worked = 2; do await new Promise(done=>setTimeout(done,40)); while (worked && !document.hidden); }
 async function gather() {
+  // Whoever comes home by trolleybus sees those by the stop first.
+  const far = p => ride.on ? Math.hypot(p.x-district.off.x,p.z-district.off.z) : 0;
   restage(); if (gathering) return; gathering = true;
-  for (let next;next = cast().find(p=>!folk.all.has(p.id));) {
+  for (let next;next = cast().filter(p=>!folk.all.has(p.id)).sort((a,b)=>far(a)-far(b))[0];) {
     const body = await folk.grow(next,breather);
     // What they wear is compiled before they come into view.
-    if (body) await look.prepare(body);
-    folk.show(cast().filter(p=>folk.all.has(p.id) || p===next),mode==='build');
+    if (body) { ride.fewer(); await look.prepare(body); }
+    // By `id`, because `restage` may have made new entries meanwhile.
+    folk.show(cast().filter(p=>folk.all.has(p.id) || p.id===next.id),mode==='build'); folk.drop(next.id);
   }
   gathering = false;
 }
-function begin(next) { game.clear(); chatter.stop(); prints.clear(); shopping.way.forget(); ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; for (const id of ['race','line']) $('debug').querySelector(`[data-do=${id}]`).disabled = !next.queue; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; cues = []; paused = { ...next.start }; flat?.sleep(); waited = 0; for (const id in DROWSY) delete stats.found[id]; obey(); gather(); }
+function begin(next) { game.clear(); chatter.stop(); prints.clear(); shopping.way.forget(); ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; for (const id of ['race','line']) $('debug').querySelector(`[data-do=${id}]`).disabled = !next.queue; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; cues = []; paused = { ...next.start }; for (const room in chosen) delete chosen[room]; waited = 0; for (const id in DROWSY) delete stats.found[id]; obey(); gather(); }
 function startChapter(next) { show(); begin(next); tell(); go(); }
 // A chapter once more from its beginning. What was found and learned stays, and in the first one the hero wears again what the story began in.
 function replay(from) { rewind(from,withKiosks(places.flags),flags); said.clear(); store.set(HEARD,'[]'); begin(from); remark = null; news = []; tuned = false; show(); if (from===CHAPTERS[0]) wear({ ...hero.value,...own }); tell(); }
@@ -166,13 +171,13 @@ function restart() { flags.clear(); begin(CHAPTERS[0]); remark = null; said.clea
 const nearestCar = () => places.props.filter(p=>p.kind==='car').sort((a,b)=>Math.hypot(a.x-walker.x,a.z-walker.z)-Math.hypot(b.x-walker.x,b.z-walker.z))[0];
 const pillowcase = createPillowcase(scene,places.props), play = createPlay(scene,{ ...district,yard:YARD },places.props,sound), OFF = { does:'dă-te jos' }; let tool = null;
 // What the parts of a chapter, each in a file of its own, read of the page and do to it. `quit` ends what the player was doing, and `clear` the game that is on.
-const game = { scene,camera,look,ruled,folk,sound,hero,walker,story,district,yard,store,calm,turns,counting,through,restage,setHour,obey,speak,call,think,cheer,finish,
+const game = { renderer,scene,camera,look,ruled,folk,sound,hero,walker,story,district,yard,store,calm,turns,counting,through,restage,gather,setHour,obey,speak,call,think,cheer,finish,
   // The light of the hour as it is where the hero is, and what whoever makes people waits for in between.
   shine:()=>light.set(ride.place.hour ?? hour,0),pause:breather,focus:()=>canvas.focus({ preventScroll:true }),
   get place() { return ride.place; },get edges() { return atHome() ? HOME : ride.yard; },get solids() { return around(); },get people() { return ride.folk; },get home() { return atHome(); },
-  get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering; },get chapter() { return chapter; },get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },get talking() { return !!talk.person; },get homeward() { return shopping.way.on; },get talk() { return talk; },get shop() { return shop; },get depot() { return depot; },get flat() { return flat; },get yaw() { return yaw; },get pitch() { return pitch; },get dragging() { return !!drag; },get partner() { return speaker(); },
+  get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering || !ride.peopled; },get chapter() { return chapter; },get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },get talking() { return !!talk.person; },get homeward() { return shopping.way.on; },get talk() { return talk; },get shop() { return shop; },get depot() { return depot; },get flat() { return flat; },get yaw() { return yaw; },get pitch() { return pitch; },get dragging() { return !!drag; },get partner() { return speaker(); },
   get cues() { return cues; },set cues(list) { cues = list; },
-  say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; cut = 0; },turn(yaw,pitch) { glance = { yaw,pitch }; },quit() { show(); talk.end(); play.stop(); bench.stop(); },clear() { race.stop(); queue.stop(); bench.stop(); kiosks.close(); ride.home(); },opens:place=>shopping.opens(place),lineUp:()=>queue.start(),visit:inside=>shopping.visit(inside),stockShop:()=>stockShop(),stockDepot:()=>stockDepot() };
+  say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; cut = 0; },turn(yaw,pitch) { glance = { yaw,pitch }; },quit() { show(); talk.end(); play.stop(); bench.stop(); },clear() { race.stop(); queue.stop(); bench.stop(); kiosks.leave(); ride.home(); },opens:place=>shopping.opens(place),lineUp:()=>queue.start(),visit:inside=>shopping.visit(inside),stockShop:()=>stockShop(),stockDepot:()=>stockDepot() };
 const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), ambush = createAmbush(game), shelf = createShelf(game,$('shelf')), kiosks = createKiosks(game,$('ware')), unpacking = createUnpacking(game), bench = createBench(game,()=>shopping.loaded), { race,taps } = sprint, { line } = queue;
 // A word or two flies up in the middle, and is gone.
 function cheer(text,bad = false) {
@@ -278,7 +283,7 @@ function portraitView(home) {
 // Where the walker goes on from after the character is made: on the stairs or at home, where the game begins.
 let paused = BEDSIDE;
 function setMode(next) {
-  const from = mode; talk.end(); cut = 0; play.stop(); bench.stop(); kiosks.close(); flat?.bath.stop(); glance = null; meet(null); closeDoor();
+  const from = mode; talk.end(); cut = 0; play.stop(); bench.stop(); kiosks.leave(); flat?.bath.stop(); glance = null; meet(null); closeDoor();
   if (from==='build' && next!=='build') { builder.close(); said.clear(); } // to try the talks out anew
   if (next!=='walk') ride.home(); const indoors = ride.stairs(walker.x,walker.z,walker.height).height>0;
   if (next==='create' && (indoors || from==='start') || next==='start' && from==='walk') {
@@ -314,6 +319,8 @@ function arrange() {
   editor.arrange(dressing ? ['outfit'] : ['body','face','skin','hair',...(begun() ? [] : ['outfit'])],begun() ? owned(own,flags) : basics());
 }
 const CLOSET = { does:'deschide dulapu’' };
+// The portrait is made before the wardrobe at home, and for whoever is in the shop or the depot the flat is not there.
+function portray() { if (flat || !ride.stairs(walker.x,walker.z,walker.height).room) setMode('create'); else if (ready) through('',async()=>{ await flatReady().catch(()=>{}); setMode('create'); }); }
 function dress() { sound.hinge(); if (story.has('clothes')) story.set('clothes_home'); dressing = true; setMode('create'); }
 function showStart() {
   const on = begun(), mine = flagsOf(chapter,places.flags), all = countQuests(mine), done = quests(mine,flags).filter(q=>q.done).length;
@@ -350,7 +357,7 @@ function photo() {
 }
 async function fly() {
   $('start').inert = true; document.body.classList.add('flying');
-  try { await (making ??= makeFlat()); } catch { making = null; }
+  try { await flatReady(); } catch { /* Then the portrait is made in the yard. */ }
   if (mode!=='start') return land();
   if (!flat || calm.matches) { setMode('create'); return land(); }
   peek(OUT); look.keep(); flight = { t:0 }; glazing.visible = true; sound.click(true);
@@ -373,39 +380,24 @@ async function build() {
   setMode('build');
 }
 // The hero's own flat. On every way into it or out of it the picture is dark.
-const DOOR = {}; let flat = null, making = null;
-async function makeFlat() {
-  const { buildFlat } = await import('./world/flat.js'), next = buildFlat({ sound,missed:()=>say(BATHROOM.toilet.back) }); next.root.visible = false;
-  await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); flat = next;
-}
+const DOOR = {}, page = { renderer,scene,look }; let flat = null, shop = null, depot = null, chosen = {}; // `chosen` are the switches of the flat, which nobody touches while it is not there.
+const flatRoom = createRoom(page,async()=>(await import('./world/flat.js')).buildFlat({ sound,chosen,missed:()=>say(BATHROOM.toilet.back) }),next=>{ flat = next; });
 // Only what leads into the flat or out of it waits for this: without the flat the rest of the story still goes on.
-const flatReady = () => (making ??= makeFlat()).catch(error=>{ making = null; throw error; });
-// The shop, once one is let in for the first time.
-let shop = null, stocking = null;
-async function makeShop() {
-  const { buildShop } = await import('./world/shop.js'), next = buildShop(shoppingBag());
-  await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); shop = next;
-}
-const stockShop = () => stocking ??= makeShop().catch(error=>{ stocking = null; throw error; });
-// And the depot, in the same way.
-let depot = null, filling = null;
-async function makeDepot() {
-  const { buildDepot } = await import('./world/depot.js'), next = buildDepot();
-  await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); depot = next;
-}
-const stockDepot = () => filling ??= makeDepot().catch(error=>{ filling = null; throw error; });
-// A card with text has a `view` of the neighbourhood behind it, as it is at that hour. It is drawn like the start screen, without the hero, and any key ends it that the view does not `keep` for itself, but not before the `work` is done that goes on meanwhile. Work that fails is left to `move`, which tries it again.
+const flatReady = flatRoom.ready;
+// The shop, once one is let in, and the depot.
+const shopRoom = createRoom(page,async()=>(await import('./world/shop.js')).buildShop(shoppingBag()),next=>{ shop = next; }), stockShop = shopRoom.ready;
+const depotRoom = createRoom(page,async()=>(await import('./world/depot.js')).buildDepot(),next=>{ depot = next; }), stockDepot = depotRoom.ready;
+// A card with text has a `view` of the neighbourhood behind it, as it is at that hour. It is drawn like the start screen, without the hero, and any key ends it that the view does not `keep` for itself, but not before the `work` is done, which begins once the picture was dark. Work that fails is left to `move`, which tries it again.
 const rest = ms => new Promise(done=>setTimeout(done,ms)); let posed = null;
 async function through(says,move,dark = 350,view = null,work = null) {
   held.clear(); meet(null); document.body.classList.toggle('titled',!!view);
   ready = false; $('loading').replaceChildren(...[says].flat()); document.body.classList.remove('ready');
   // The key that led to the card does not end it while it is held down.
-  const read = new Promise(done=>{ setTimeout(done,dark); if (view) for (const type of ['keydown','pointerdown']) addEventListener(type,function ends(e) { if (e.repeat || view.keeps?.(e)) return; removeEventListener(type,ends); done(); }); });
-  const over = Promise.all([read,Promise.allSettled([work])]);
+  const ears = new AbortController(), read = new Promise(done=>{ setTimeout(done,dark); if (view) for (const type of ['keydown','pointerdown']) addEventListener(type,e=>{ if (!e.repeat && !view.keeps?.(e)) done(); },{ signal:ears.signal }); }).then(()=>ears.abort());
   if (view) {
     const was = mode; await rest(350); land(); obey(); restage(); game.shine(); mode = 'start'; posed = view; document.body.classList.add('posed');
-    await over; document.body.classList.remove('posed'); await rest(350); posed = null; mode = was;
-  } else await over;
+    await Promise.all([read,Promise.allSettled([work?.()])]); document.body.classList.remove('posed'); await rest(350); posed = null; mode = was;
+  } else await read;
   try { await move(); } finally { ready = true; document.body.classList.add('ready'); }
 }
 // Through the front door: the key, the door swings open, and behind it is a blurred picture of the other side, which one walks into. `crossing` is where that began and how long ago.
@@ -564,7 +556,7 @@ addEventListener('keydown',e=>{
   if (race.on && e.code==='Space') { e.preventDefault(); return sprint.jump(); }
   if (race.on && e.code in LEGS) { e.preventDefault(); return e.repeat || sprint.tap(LEGS[e.code]); }
   if (isWalkKey(e.code) || e.key==='Shift') { held.add(e.key==='Shift' ? 'Shift' : e.code); if (e.key!=='Shift') e.preventDefault(); }
-  else if (e.code==='KeyC') setMode('create'); else switches[e.code]?.();
+  else if (e.code==='KeyC') portray(); else switches[e.code]?.();
 });
 function speak(who) { if (counting()) stats.talks[who.name] = (stats.talks[who.name] ?? 0)+1; held.clear(); talk.start(who); meet(null); }
 // The three lie in the same place, so the others go away for the one that comes. Without one they all go.
@@ -604,8 +596,8 @@ function lightLamps(delta,stairs,spot) {
   if (stairs.room==='shop') { put(0,[BULB[0],BULB[1]-0.45,BULB[2]],14*lit(SHOP),'#ffc486'); DAYLIGHT.forEach((at,i)=>put(i+1,at,5*(1-dusk),'#b4cadb')); }
   else if (stairs.room==='depot') CRACKS.forEach(({ at,day,dark,tones,street },i)=>put(i,at,THREE.MathUtils.lerp(day,dark*(street ? lit(STREET) : 1),dusk),tones[dusk>0.5 ? 1 : 0]));
   else for (const bulb of bulbs) bulb.color.set('#ffb468');
-  // While walking, the light of a lamp somewhere to the left draws an edge around the hero.
-  rim.position.set(walker.x-0.35*Math.sin(yaw)-1.6*Math.cos(yaw),2.5,walker.z-0.35*Math.cos(yaw)+1.6*Math.sin(yaw)); rim.intensity = 11*flow.dusk.value*k*lit(STREET)*(1-stairs.close);
+  // While walking, the light of a lamp somewhere to the left draws an edge around the hero. Not on the trolleybus: it would stand in its side and dazzle.
+  rim.position.set(walker.x-0.35*Math.sin(yaw)-1.6*Math.cos(yaw),2.5,walker.z-0.35*Math.cos(yaw)+1.6*Math.sin(yaw)); rim.intensity = ride.on ? 0 : 11*flow.dusk.value*k*lit(STREET)*(1-stairs.close);
   // The lights that follow the hero would blind whoever leans to the window of a kiosk.
   if (kiosks.near) { for (const l of [portrait,rim]) l.intensity *= 1-kiosks.near; for (const l of bulbs) if (l.position.y<4) l.intensity *= 1-0.6*kiosks.near; }
   // The bulbs on the stairs shine only on the walls (world/stairwell.js), so whoever stands under one there gets its light from here: at a door from the bulb itself, and by the window from a little nearer to the flights, where their faces look.
@@ -672,6 +664,11 @@ function frame(delta) {
   if (race.on && mode==='walk' && !drag && !steer(held)[0]) { const [x,z] = onward(walker).aim; yaw = turnTo(yaw,Math.atan2(walker.x-x,walker.z-z),delta*2.5); }
   else if (line.on && mode==='walk') { if (!drag) yaw = turnTo(yaw,ASIDE,delta*2.5); }
   else if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
+  if (ready && !crossing) {
+    // Whoever is made or photographed is at home, and whoever comes to the stairs is about to be. Out in the yard it takes some steps more until the flat goes, or it would come and go on the porch.
+    flatRoom.step(mode!=='walk' || stairs.height>0 && !stairs.room && !ride.there,mode==='walk' && (ride.there || Math.hypot(walker.x-ENTRY.x,walker.z-ENTRY.z)>14));
+    for (const [name,room] of [['shop',shopRoom],['depot',depotRoom]]) room.step(stairs.room===name && !away,mode==='walk' && stairs.room!==name);
+  }
   hero.root.visible = ride.on ? ride.seen : !away && (mode==='create' || stairs.close<0.81); if (flat) { flat.root.visible = !!stairs.home; flat.radio.visible = story.has('radio_home'); } if (shop && (shop.root.visible = stairs.room==='shop' && !away)) shop.show(story,folk.all.values()); if (depot) depot.root.visible = stairs.room==='depot' && !away;
   if (mode==='walk' && !talk.person && !shopping.way.on && !crossing && dozing===null) lookAround(ride.on || kiosks.on ? null : ride.there ? busy?.seated ? 'seat' : busy ? null : 'quarter' : unpacking.on ? null : busy ? busy.riding ? 'ride' : busy.seated && 'seat' : stairs.room ? stairs.room : stairs.height>0 ? stairs.home && flat ? 'flat' : 'stairs' : !race.on && !line.staged && 'yard');
   hero.root.position.set(walker.x,ride.on ? walker.height : Math.max(stairs.height,ride.there ? 0 : sill(walker.x,walker.z)),walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
@@ -734,7 +731,7 @@ function frame(delta) {
   camera.layers[stairs.home || stairs.room ? 'disable' : 'enable'](YARD_SIDE); camera.layers[stairs.home ? 'enable' : 'disable'](HOME_SIDE);
   shopping.step(); ambush.step(); unpacking.step(delta);
   // While walking and on the start screen, the shadows are drawn on every second frame.
-  renderer.shadowMap.autoUpdate = !stairs.floor && (!starting && k<1 || (odd = !odd)); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(cut),soft),rain:stairs.floor ? 0 : 0.16*light.air.rain*glide(k)*(1-stairs.close),vivid:ride.place.vivid,flash:light.flash,now:flow.now.value,
+  renderer.shadowMap.autoUpdate = !stairs.floor && (!starting && k<1 || (odd = !odd)); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(cut),soft),rain:stairs.floor || ride.covered ? 0 : 0.16*light.air.rain*glide(k)*(1-stairs.close),vivid:ride.place.vivid,flash:light.flash,now:flow.now.value,
     // The static swells where the flight goes through the window, and is gone inside.
     fuzz:flight ? (starting ? 1 : Math.max(0,1-(flight.t-OUT)/0.9))+1.6*Math.exp(-(((flight.t-OUT)/0.22)**2)) : starting ? calm.matches ? -1 : 1 : 0 });
 }
@@ -770,10 +767,10 @@ await look.prepare(scene); ready = true;
 if (sound.on) { document.body.classList.add('hush'); sound.wake(); sound.context?.addEventListener('statechange',unhush); }
 document.body.classList.add('ready'); showStart();
 // The game begins in the flat, so it is built while the player is on the start screen. If that fails, `go` tries again.
-making = makeFlat(); making.then(()=>{
+flatReady().then(()=>{
   // What the flight will see goes to the graphics card now, or the flight would stall on it.
   if (mode==='start' && !document.body.classList.contains('flying')) for (const t of [0,0.3,0.6,1]) peek(OUT+IN*t);
-},()=>{ making = null; });
+},()=>{});
 gathering = false; await gather(); document.body.dataset.residents = folk.all.size;
 // What they wear is compiled now, not when the first of them comes into view.
 look.prepare(scene);

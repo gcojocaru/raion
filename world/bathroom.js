@@ -33,7 +33,7 @@ export function createBath(inside,live,{ sound,missed }) {
   const [px,pz] = place(...POOL), pool = new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.004,24),inside({ rough:0.05,age:`vec2 off = here.xz-vec2(${POOL.map(v=>v.toFixed(3))}); float far = length(off);
     paint = mix(vec3(0.33,0.36,0.34),vec3(0.66,0.49,0.1),0.8*bowl.x); n3 = normalize(n3+bowl.y*vec3(off.x,0.0,off.y)/max(far,0.004)*0.35*sin(far*210.0-now*27.0+3.0*atan(off.y,off.x))); if (n3.y<0.0) n3 = -n3;` }));
   pool.position.set(px,HOME.height+LEVEL,pz); root.add(pool);
-  let dirty = false, now = null, clock = 0, seat = 0; const hinge = new THREE.Group(), chain = new THREE.Group(); root.add(hinge,chain);
+  let dirty = live.bowl.value.x>0, now = null, clock = 0, seat = 0; const hinge = new THREE.Group(), chain = new THREE.Group(); root.add(hinge,chain);
 
   // From `a` to `b`, falling the faster the lower it is. It is drawn between `tail` and `head`, parts of the way.
   function draw(a,b,lift,thick,tail,head) {

@@ -11,8 +11,11 @@ export function createCrowd(scene,solids) {
   const folk = createFolk(scene,solids,SILENT,BOUNDS), dancers = new Set(DANCERS.map(p=>p.id)), middle = new Map(PAIRS.map(p=>[p.id,p])), hold = new Map(PAIRS.map(p=>[p.id,0])), eyes = new Vector3(), theirs = new Vector3();
   const people = PEOPLE.map(p=>{ const at = stands(p); return { ...p,x:at.x,z:at.z,turn:at.heading,height:at.height }; });
   // First whoever one sees from the square. Then the hall fills one by one while the hero is on the way there.
-  const first = people.filter(p=>depth(p.x,p.z)<0.9), later = people.filter(p=>!first.includes(p)), here = [];
-  async function gather(some,pause) { for (const p of some) { await folk.grow(p,pause); here.push(p); folk.show(here); const one = folk.all.get(p.id); one.at.height = p.height; folk.stand(one); } }
+  const first = people.filter(p=>depth(p.x,p.z)<0.9), later = people.filter(p=>!first.includes(p)); let turn = 0;
+  async function gather(some,pause,made = () => {}) { const mine = turn; for (const p of some) { const body = await folk.grow(p,pause); if (body) await made(body); if (mine!==turn) return folk.drop(p.id); folk.show(people.filter(o=>o===p || folk.all.has(o.id))); const one = folk.all.get(p.id); one.at.height = p.height; folk.stand(one); } }
+  // Nobody comes any more, and one of them goes, or everybody.
+  function fewer() { turn++; folk.fewer(); }
+  function scatter() { turn++; folk.show([]); }
   // Where a neck gets to from here, or null when it does not.
   function toward(one,other) {
     one.character.anchors.head.getWorldPosition(eyes); other.anchors.head.getWorldPosition(theirs); const dx = eyes.x-theirs.x, dz = eyes.z-theirs.z, yaw = turned(Math.atan2(dx,dz)-one.character.root.rotation.y); return Math.abs(yaw)<1.1 ? [yaw,Math.max(-0.4,Math.min(0.4,Math.atan2(theirs.y-eyes.y,Math.hypot(dx,dz))))] : null;
@@ -32,5 +35,5 @@ export function createCrowd(scene,solids) {
   }
   // He nods behind his deck, and at the top of a song he lifts both hands.
   function dj(one,delta,song,beat,hero) { one.age += delta; const act = { ...stepAt({ seed:one.person.seed },{ ...song,together:undefined,pairs:undefined },beat) }; for (const a of [act,act.past]) if (a) { if (a.dance!=='arms') a.dance = 'shuffle'; a.much *= a.dance==='arms' ? 0.9 : 0.55; a.on *= 0.75; } one.character.advance(delta,{ speed:0,heading:one.at.heading,act,heed:attend(one,null,delta),...express(one,delta,{ tone:'warm' }) }); }
-  return { all:folk.all,first,later,gather,step,live,go:(one,delta,walker) => { if (!dancers.has(one.person.id)) { folk.go(one,delta,walker,false); } } };
+  return { all:folk.all,first,later,gather,fewer,scatter,step,live,go:(one,delta,walker) => { if (!dancers.has(one.person.id)) { folk.go(one,delta,walker,false); } } };
 }

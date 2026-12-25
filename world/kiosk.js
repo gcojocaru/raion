@@ -8,17 +8,17 @@ import { surface } from './stock.js';
 import { FRONT, SHELVES, wareOf } from './kiosk-goods.js';
 import { ADS, BELLY, SIDE, layout, paint } from './kiosk-labels.js';
 
-// All labels are one picture. Which part of it a label shows is in its `extra`.
-let printed = null;
+// All labels are one picture, painted anew for each place, since a place goes out of memory when one leaves it (../ride.js). Which part of it a label shows is in its `extra`.
+const plan = layout();
 function atlas() {
-  if (printed) return printed; const plan = layout(), canvas = document.createElement('canvas'); canvas.width = plan.wide; canvas.height = plan.high; paint(canvas.getContext('2d'),plan);
-  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return printed = { ...plan,map };
+  const canvas = document.createElement('canvas'); canvas.width = plan.wide; canvas.height = plan.high; paint(canvas.getContext('2d'),plan);
+  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map;
 }
-const part = id => { const { spots,wide,high } = atlas(), { x,y,w,h } = spots.get(id); return [x/wide,1-(y+h)/high,w/wide,h/high]; };
+const part = id => { const { spots,wide,high } = plan, { x,y,w,h } = spots.get(id); return [x/wide,1-(y+h)/high,w/wide,h/high]; };
 // The tube under the ceiling of the kiosk lights what is in the window, by day as well, as long as there is power.
 const LIT = `*(0.3+0.3*dusk)*max(0.0,power[${SHOP}])`;
 const materials = () => ({
-  label:surface({ rough:0.42,extra:true,indoor:false,uniforms:{ prints:{ value:atlas().map } },declare:'uniform sampler2D prints;',age:`paint *= texture2D(prints,vExtra.xy+vFace*vExtra.zw).rgb*(0.86+0.18*cloud(at*7.0)); glow = paint*0.5${LIT};` }),
+  label:surface({ rough:0.42,extra:true,indoor:false,uniforms:{ prints:{ value:atlas() } },declare:'uniform sampler2D prints;',age:`paint *= texture2D(prints,vExtra.xy+vFace*vExtra.zw).rgb*(0.86+0.18*cloud(at*7.0)); glow = paint*0.5${LIT};` }),
   carton:surface({ rough:0.5,age:`paint *= 0.84+0.2*cloud(at*6.0); glow = paint*0.45${LIT};` }),
   flask:surface({ rough:0.08,metal:0.1,age:`paint *= 0.75+0.5*smoothstep(0.35,0.0,abs(vFace.x-0.42)); glow = paint*0.4${LIT};` }),
   // The back of the shelves: hardboard, papered over once.

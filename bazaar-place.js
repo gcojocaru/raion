@@ -13,12 +13,14 @@ export function buildMarket(scene,story) {
   const materials = makeMaterials(), bazaar = buildBazaar(materials), place = buildRoadside(scene,materials,'bazaar'), { solids,step } = place, folk = createFolk(scene,solids,story,BOUNDS), people = [...SELLERS,...CUSTOMERS].sort((a,b)=>a.x-b.x);
   scene.add(bazaar.root); solids.push(...bazaar.solids);
   // The sound knows the yard: doors that bang, a waltz on a radio four metres beside the second of them, and a lamp that hums. Here these are the hall, the player among the cassettes, and the first post.
-  const player = at(STALLS.find(s=>s.goods==='cassettes'),0.9,0.1), birds = createBirds(scene,FLOCKS);
+  let turn = 0; const player = at(STALLS.find(s=>s.goods==='cassettes'),0.9,0.1), birds = createBirds(scene,FLOCKS);
   return Object.assign(place,{ folk,birds,kiosks:bazaar.kiosks,doors:[[STREET.right,STREET.z],[player.x-4,player.z+0.6]],lamps:LAMPS.map(({ x,z })=>[x,5.9,z+1.1*Math.sign(STREET.z-z),LINE]),ground:bazaar.ground,
     // Whoever stands before a stall can talk over its counter.
     reach:2.6,
     // Everybody comes one by one, whoever is nearest to the gate first. `made` gets every body before it shows.
-    async gather(pause,made = () => {}) { for (let i=0;i<people.length;i++) { const body = await folk.grow(people[i],pause); if (body) await made(body); folk.show(people.slice(0,i+1)); } },
+    async gather(pause,made = () => {}) { const mine = ++turn; for (let i=0;i<people.length;i++) { const body = await folk.grow(people[i],pause); if (body) await made(body); if (mine!==turn) return folk.drop(people[i].id); folk.show(people.filter(p=>p===people[i] || folk.all.has(p.id))); } },
+    // Nobody comes any more, and one of them goes, or everybody.
+    fewer() { turn++; folk.fewer(); },scatter() { turn++; folk.show([]); },
     step(delta,camera,height) { step.call(place,delta,camera); bazaar.step(delta,height); }
   });
 }

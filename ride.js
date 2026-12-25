@@ -1,15 +1,16 @@
 // The ride on trolleybus 7 to any of its stops (world/stops.js): the yard, the bazaar, the House of Culture and the other quarter, La Macara. While a chapter goes on the driver takes nobody (`trolley` in eggs.js).
 // One chooses on the board at the stop, gets on, rides, and gets off elsewhere. All of it is played in the world as it is and filmed (ride-shots.js), and whoever wants no motion gets a card instead.
-// All places lie around the same road, so only one of them is in the scene. The yard with everybody in it is taken out and put back as it was.
+// All places lie around the same road, so only one of them is in the scene. What one leaves is let go of, because a crowd takes hundreds of megabytes: the bazaar and the others are built anew on the next ride. The yard is only taken out, and its people come anew.
 import * as THREE from 'three';
 import { el } from './tools/dom.js';
 import { headFor, isWalkKey } from './walk.js';
 import { flow } from './world/light.js';
+import { letGo } from './let-go.js';
 import { photosReady } from './world/stock.js';
 import { START } from './world/district.js';
 import { stairAt } from './world/stair-plan.js';
 import { FAILING } from './world/power.js';
-import { LAMPS, SEAT } from './world/street.js';
+import { LAMPS, SEAT } from './world/trolleybus.js';
 import { OFF, STOPS } from './world/stops.js';
 import { CLOSING, LANE, OPENED, SLOWS, STOP, boards, lateness } from './world/timetable.js';
 import { LASTS, SHOTS, TOUR, filmed } from './ride-shots.js';
@@ -27,7 +28,8 @@ const nobody = { all:new Map(),near:()=>null };
 export function createRide(game,stays) {
   const { scene,walker,district,sound,look,calm } = game, dialog = document.getElementById('route'), list = document.getElementById('stops');
   const places = new Map([['yard',Object.assign(district,{ off:OFF })]]), making = new Map();
-  let here = 'yard', left = [], on = null, tour = 0, back = null;
+  // `bound` is where the ride goes that is on, and `peopled` whether the people of the yard are there or on their way.
+  let here = 'yard', left = [], on = null, tour = 0, back = null, bound = null, peopled = true;
   const v = new THREE.Vector3(), still = new THREE.Matrix4(), now = () => flow.now.value+22;
 
   const BUILD = {
@@ -35,16 +37,28 @@ export function createRide(game,stays) {
     async bazaar(root) { return (await import('./bazaar-place.js')).buildMarket(root,game.story); },
     async disco(root) { return (await import('./disco-place.js')).buildClub(root,game.hero,sound.on); }
   };
-  // Whoever is there comes one by one from now on, so that most of them are there when one gets off.
-  async function make(id) { const root = new THREE.Group(); root.name = id; const place = await BUILD[id](root); await Promise.all([photosReady(),look.prepare(root)]); places.set(id,Object.assign(place,{ root,hour:STOPS.find(s=>s.id===id).hour })); place.gather?.(game.pause,body=>look.prepare(body)).catch(error=>console.error(error)); }
-  // Built on the first ride there. What failed is tried again.
-  const built = id => { if (!places.has(id) && !making.has(id)) making.set(id,make(id).finally(()=>making.delete(id))); return making.get(id); };
-  function change(to) {
-    if (here===to) return; const from = places.get(here); from.listen?.(sound.on,false); from.line.inside(false);
-    if (here==='yard') { left = scene.children.filter(o=>!o.isLight && !stays.has(o)); scene.remove(...left); } else scene.remove(from.root);
-    here = to; const place = places.get(to); if (to==='yard') { scene.add(...left); left = []; } else scene.add(place.root);
-    sound.settle(place.doors,place.lamps.find(p=>p[3]===FAILING) ?? place.lamps[0]); game.shine();
+  async function make(id) {
+    const root = new THREE.Group(); root.name = id; const place = Object.assign(await BUILD[id](root),{ root,hour:STOPS.find(s=>s.id===id).hour }); await Promise.all([photosReady(),look.prepare(root)]);
+    // The ride may be over already, and then nobody comes there.
+    if (bound!==id) return close(place); places.set(id,place); gather(place);
   }
+  // Whoever is there comes one by one during the ride, so that most of them are there when one gets off. For each of them somebody goes who is not seen from the trolleybus, so there is never more than one crowd.
+  const gather = place => place.gather?.(game.pause,body=>{ fewer(); return look.prepare(body); }).catch(error=>console.error(error));
+  function fewer() { if (bound && bound!==here) (here==='yard' ? game.folk : places.get(here)).fewer?.(); }
+  function people() { if (!peopled) { peopled = true; game.gather(); } }
+  // Built for every ride there. What failed is tried again.
+  const built = id => { if (!places.has(id) && !making.has(id)) making.set(id,make(id).finally(()=>making.delete(id))); return making.get(id); };
+  function close(place) { place.scatter?.(); place.close?.(); place.root.removeFromParent(); letGo(game.renderer,[place.root],scene); }
+  function change(to) {
+    if (here===to) return; const from = places.get(here), place = places.get(to); from.listen?.(sound.on,false); from.line.inside(false);
+    if (here==='yard') { peopled = false; game.folk.show([]); left = scene.children.filter(o=>!o.isLight && !stays.has(o)); scene.remove(...left); } else scene.remove(from.root);
+    if (to==='yard') { scene.add(...left); left = []; } else scene.add(place.root);
+    // What both have is spared, so this comes last. Everything in the game knows the yard, so only the graphics card lets go of it, and it keeps the materials, or one could not be back at once.
+    if (here==='yard') letGo(game.renderer,left,scene,true); else { places.delete(here); close(from); }
+    here = to; bound = null; if (to==='yard') people(); sound.settle(place.doors,place.lamps.find(p=>p[3]===FAILING) ?? place.lamps[0]); game.shine();
+  }
+  // Nobody gets there after all, so nobody needs what was built for them.
+  function stay() { bound = null; for (const [id,place] of [...places]) if (id!=='yard' && id!==here) { places.delete(id); close(place); } if (here==='yard') people(); }
   // At once, on foot beside the stop.
   function put() { const { off } = places.get(here); Object.assign(walker,off,{ height:0,speed:0,slide:undefined }); delete walker.leg; game.face(off.heading,0.04); }
 
@@ -68,7 +82,7 @@ export function createRide(game,stays) {
     // From far away nobody walks there (the debug menu).
     if (Math.hypot(...local(walker))>14) leave();
   }
-  const card = (to,view,long,move) => { const { name,says } = STOPS.find(s=>s.id===to); return game.through([el('b',{ textContent:name }),el('span',{ textContent:says }),...(view.keeps ? [el('i',{ textContent:'C – altă cameră · orice altă tastă – ai ajuns' })] : [])],async()=>{ await built(to); if (game.mode==='walk') await move(); },long,view,built(to)); };
+  const card = (to,view,long,move) => { const { name,says } = STOPS.find(s=>s.id===to); return game.through([el('b',{ textContent:name }),el('span',{ textContent:says }),...(view.keeps ? [el('i',{ textContent:'C – altă cameră · orice altă tastă – ai ajuns' })] : [])],async()=>{ if (bound!==to) return; await built(to); if (game.mode==='walk') await move(); else stay(); },long,view,() => { bound = to; if (to==='yard') return people(); if (here==='yard') peopled = false; return built(to); }).catch(error=>{ stay(); gather(places.get(here)); throw error; }); };
 
   const part = (name,more) => Object.assign(on,{ part:name,t:0,...more }), cut = shot => Object.assign(on,{ shot,since:0 });
   function leave() { places.get(here).late = lateness(now(),CLOSING); part('leave'); }
@@ -120,14 +134,14 @@ export function createRide(game,stays) {
   }
 
   const ride = {
-    get here() { return here; },get there() { return here!=='yard'; },get place() { return places.get(here); },get yard() { return here==='yard' ? game.yard : places.get(here).yard; },
+    get here() { return here; },get there() { return here!=='yard'; },get peopled() { return peopled; },fewer,get place() { return places.get(here); },get yard() { return here==='yard' ? game.yard : places.get(here).yard; },
     // Who lives here: `folk` of the yard, whoever is at the bazaar and at the disco, or nobody.
     get folk() { return here==='yard' ? game.folk : places.get(here).folk ?? nobody; },
-    // The hero sits as long as one rides, and is seen in all shots but those that are their own eyes.
-    get on() { return !!on; },get seen() { return !SHOTS[on.shot].eyes; },get sits() { return on?.part==='ride' ? { sit:1,since:0,high:0.455 } : null; },
+    // The hero sits as long as one rides, and is seen in all shots but those that are their own eyes. The camera is `covered` in the cabin, where no rain falls on it.
+    get on() { return !!on; },get seen() { return !SHOTS[on.shot].eyes; },get covered() { return !!on && !!SHOTS[on.shot].inside; },get sits() { return on?.part==='ride' ? { sit:1,since:0,high:0.455 } : null; },
     go,choose,step,
     // At once and without a card, for whatever begins in the yard.
-    home() { const rode = !!on; stop(); back = null; if (dialog.open) dialog.close(''); if (here==='yard' && !rode) return; change('yard'); places.get(here).late = lateness(now()); put(); },
+    home() { const rode = !!on; stop(); back = null; if (dialog.open) dialog.close(''); if (here!=='yard' || rode) { change('yard'); places.get(here).late = lateness(now()); put(); } stay(); },
     view() { if (on) return on.eye && { eye:on.eye,aim:on.aim,fov:SHOTS[on.shot].fov }; if (!back) return null; const k = 1-back.t/BACK; return { ...back,share:k*k*(3-2*k) }; },
     // The lamps in the ceiling. They are those of the street, which are far away meanwhile, because every shader depends on how many there are.
     shine(bulbs) { if (on) bulbs.forEach((bulb,i)=>{ bulb.position.copy(world(LAMPS[i],2.35,0)); bulb.color.set('#ffd09a'); bulb.distance = 5; bulb.intensity = 3.2*flow.dusk.value; }); },

@@ -78,7 +78,8 @@ const TAKES = {
   sneak:{ async setup() { await inQueue(9.85); thinBreath(0.4); pass(0.6); },
     step(i) { const q = R.line.now; if (i<25) Object.assign(q,{ u:9.85+0.62*soft(i/25),t:0 }); else if (i===25) Object.assign(q,{ who:'Marcel',phase:'look',t:0.3 }); else q.u = 10.47; },
     cam:pan({ eye:[36.5,1.8,5.5],aim:[37.7,0.95,10.4],fov:54,dry:true },{ eye:[36.7,1.7,6.3],aim:[37.85,1.08,10.7],fov:48 },soft) },
-  carpet:{ setup() { dayAfter(); for (const f of ['left_carpet','carpet']) R.story.set(f); const [x,z] = spot(5.5,4.4); hero(x,z,Math.PI/2,LEVEL); rig.hero = false; pass(0.5); R.flat.isOn('living') || R.flat.flip('living'); R.flat.laying.start('carpet'); pass(1.05); },
+  // The flat is there only once somebody is in it.
+  carpet:{ async setup() { dayAfter(); for (const f of ['left_carpet','carpet']) R.story.set(f); const [x,z] = spot(5.5,4.4); hero(x,z,Math.PI/2,LEVEL); rig.hero = false; do { pass(1/FPS); await wait(50); } while (!R.flat); pass(0.5); R.flat.isOn('living') || R.flat.flip('living'); R.flat.laying.start('carpet'); pass(1.05); },
     cam:pan({ eye:at79([5.7,1.5,2.7]),aim:at79([2.95,1.3,3.76]),fov:62 },{ eye:at79([5.4,1.48,2.8]),aim:at79([2.95,1.3,3.76]),fov:61 }) },
   bench:{ setup() { dayAfter(); hero(4.83,-20.65,-Math.PI/2); rig.does = { act:{ sit:1 },speed:0,heed:[0.75,1,0] }; thinBreath(0.25); for (const o of R.folk.all.values()) if (o.person.name==='Tanti Liuba') o.gaze = [-0.7,0]; pinned(4.83,-20.65,-Math.PI/2); pass(2); },
     cam:pan({ eye:[9.3,1.35,-20],aim:[4.8,1.12,-21.05],fov:40 },{ eye:[9.6,1.45,-19.8],aim:[4.8,1.2,-21.05],fov:40 }) },

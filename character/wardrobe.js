@@ -349,10 +349,11 @@ function fold(layer,sex,field,skin,under,outer) {
 }
 
 // Each combination on a reference body, layer by layer. Independent of colours and proportions. In steps, see human-model.js.
+// Held weakly, because each takes five megabytes: whoever wears one keeps it (`outfit` in human-model.js), and one that was only tried on goes away.
 const wardrobe = new Map();
 export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
   const key = [sex,top,jacket,bottom].join();
-  if (wardrobe.has(key)) return wardrobe.get(key);
+  const sewn = wardrobe.get(key)?.deref(); if (sewn) return sewn;
   if (!base.plain) { base.plain = plain(base); yield; }
   const { joints:J } = base, skin = base.plain, { position:P,rings } = skin, field = base.limbs ??= limbs(skin,J,bones);
   const { count,arms,legs,along,locate } = field, lift = lifter(skin), way = new THREE.Vector3();
@@ -464,7 +465,7 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
   }
   for (const extra of extras) extra.under = layers.find(l=>l.flat===extra.U) ?? layers[0];
   const outfit = { layers,extras,field,skinIndex,chest };
-  wardrobe.set(key,outfit);
+  wardrobe.set(key,new WeakRef(outfit));
   return outfit;
 }
 

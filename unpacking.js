@@ -31,9 +31,9 @@ export function createUnpacking(game) {
     sound.settle(HOW[id].lands,inPlace(story.has).length-1); game.cheer('Aaah!'); game.cues.push(()=>game.think(HOW[id].thinks,1.6)); if (!left().length) game.cues.push(()=>game.think('home')); rest = 1.8;
   }
   function step(delta) {
-    const { flat } = game; if (!flat) return;
+    const { flat } = game; // It is not there for whoever is out in the yard (rooms.js).
     if (now) { now.t += delta; if (!now.put && now.t>=landing(now.id)) { now.put = true; put(now); } if (now.t>=landing(now.id)+LOOK) now = null; }
-    flat.laying.step(delta,calm.matches); flat.laying.show(inPlace(story.has).map(g=>g.id),left().map(g=>g.id)); rest -= delta;
+    if (flat) { flat.laying.step(delta,calm.matches); flat.laying.show(inPlace(story.has).map(g=>g.id),left().map(g=>g.id)); } rest -= delta;
     if (game.mode!=='walk' || !game.ready || game.talking || game.homeward || !story.has('sugar_got') || story.has('chapter_two')) return;
     if (left().length) { if (!story.has('unpack')) story.set('unpack'); } else if (!now && rest<=0 && !game.remark && !game.cues.length) { story.set('chapter_two'); game.restage(); game.finish(); }
   }
