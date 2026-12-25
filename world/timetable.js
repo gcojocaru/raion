@@ -1,6 +1,6 @@
 // When the trolleybus comes, and the few cars. It keeps right, so it comes from +x, waits at the stop and leaves towards -x.
-export const STOP = 14, REACH = 200, LANE = 49.4;
-const FAST = 9, SLOW = 24, WAIT = 9, PAUSE = 26, RUN = REACH-STOP-SLOW, OUT = REACH+STOP-SLOW, EASE = 2*SLOW/FAST;
+export const STOP = 14, REACH = 200, LANE = 49.4, FAST = 9;
+const SLOW = 24, WAIT = 9, PAUSE = 26, RUN = REACH-STOP-SLOW, OUT = REACH+STOP-SLOW, EASE = 2*SLOW/FAST;
 export const ROUND = RUN/FAST+EASE+WAIT+EASE+OUT/FAST+PAUSE;
 // How much later a timetable must be so that after so many seconds the trolleybus has `stood` at the stop for some. Below nought it is still coming.
 export const lateness = (seconds,stood = 2) => (((RUN/FAST+EASE+stood-seconds)%ROUND)+ROUND)%ROUND;
