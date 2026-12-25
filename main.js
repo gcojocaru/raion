@@ -46,7 +46,7 @@ import { firm, onward, sill } from './world/race-plan.js';
 import { hold } from './character/held.js';
 import { detail } from './character/detail.js';
 import { mountReport, named, fresh, turnPage, yardReport, sugarReport } from './report.js';
-import { CHAPTERS, chapterAt, flagsOf, peopleOf, letterOf, rewind } from './chapter.js';
+import { CHAPTERS, chapterAt, faded, flagsOf, peopleOf, letterOf, rewind } from './chapter.js';
 import { el } from './tools/dom.js';
 
 const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', HOUR = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', CHAPTER = 'raion-chapter-v1', HEARD = 'raion-heard-v1', STATS = 'raion-stats-v1', PAST = 'raion-past-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
@@ -89,7 +89,7 @@ const turns = new Set();
 const story = { has:id=>flags.has(id),heard:(person,line)=>mode!=='build' && said.has(person+':'+line),over:id=>settled(places.flags,flags,id),affords:id=>affords(places.flags,flags,id),set(id,on = true) { const gift = on && mode==='walk' && !flags.has(id) && places.flags.find(f=>f.id===id && f.gives); if (gift) receive(gift); if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id===chapter.done) ended = true; if (id==='key_back') starts = true; turns.add(id); } tell(); } };
 const report = mountReport($('report'),lines=>sound.say(lines.map(text=>[VOICED['me: '+text],null,false,true]).filter(([name])=>name),0.6)), showReport = (first = false,of = chapter) => { held.clear(); const at = CHAPTERS.indexOf(of), next = of===chapter && CHAPTERS[at+1];
   // Tanti Liuba’s knees have never lied.
-  if (first && chapter===CHAPTERS[0]) $('report').addEventListener('close',()=>{ if (!ruled()) { setWeather('snow'); say(SNOW); } },{ once:true });
+  if (first && chapter===CHAPTERS[0]) $('report').addEventListener('close',()=>{ if (!ruled()) { setHour(chapter.fades.to,40); setWeather('snow'); say(SNOW); } },{ once:true });
   sound[first ? 'chapter' : 'stamp'](0.5); const mine = of===chapter ? stats : { ...fresh(),...past[at],found:stats.found };
   report.show(at===1 ? sugarReport(mine,story.has) : yardReport(mine,new Set(peopleOf(of,places.people).filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')),of,letterOf(of,id=>flags.has(id)),next && { chapter:next,begin:next.soon && !local ? null : ()=>startChapter(next) }); };
 const journal = mountJournal({ page:$('journal'),track:$('track'),title:()=>chapter.name,idle:()=>chapter.idle,past:()=>CHAPTERS.slice(0,CHAPTERS.indexOf(chapter)),flags:()=>flagsOf(chapter,places.flags),set:flags,over:()=>flags.has(chapter.done),found:()=>stats.found,onReport:of=>showReport(false,of),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
@@ -103,7 +103,7 @@ function tell() {
   did.notes = quests(places.flags,flags).length; did.items = pockets(places.flags,flags).length; journal.draw(); bag.draw(); keep(); store.set(STORY,JSON.stringify([...flags])); builder?.tell();
   const more = purse(places.flags,flags)-money; money += more; if (more && counting()) stats.lei += more; if (more && mode==='walk') say(`${more>0 ? '+' : '−'} ${lei(Math.abs(more)).toLowerCase()}`);
 }
-const finish = () => { ended = false; keep(); showReport(true); };
+const finish = () => { ended = false; if (chapter.fades) store.set(HOUR,chapter.fades.to); keep(); showReport(true); };
 const breath = createBreath(scene), yard = { ...YARD,muddy:(x,z)=>!!chapter.mud && z>YARD.far && firm(district.ground(x,z))<0.5 }, folk = createFolk(scene,district.solids,story,yard), talk = mountTalk($('talk'),story,()=>{ canvas.focus({ preventScroll:true }); if (starts) { starts = false; sound.engine(nearestCar()); } if (ended) finish(); shopping.moveOn(); },
   // The player is heard first, close by, and then the person from where they are. In the editor the camera may be anywhere, so all is close by.
   (line,reply)=>{
@@ -533,7 +533,7 @@ function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth,i
 addEventListener('resize',resize); resize();
 
 const lit = line => Math.max(0,flow.power.value[line]);
-// Seconds spent outside after dark. The power holds while the character is being made.
+// Seconds spent outside after dark. The power holds while the character is being made, and while a chapter fades into the evening: its `hour` stays the one it began with until it is over.
 let evening = 0, dark = false;
 function lightLamps(delta,stairs,spot) {
   evening = hour==='evening' && flow.dusk.value>0.95 && mode==='walk' ? evening+delta : 0; flow.power.value = powerAt(evening,calm.matches);
@@ -655,6 +655,7 @@ function frame(delta) {
     if (c.root.visible = one.here && inView && !stairs.home && inShop(one.at)===!!stairs.shop) folk.live(one,delta,mode==='walk' && hero,talk.person && speaker()===person && { tone:talk.line.tone,lips:sound.mouth() },talk.person && folk.all.get(speaker().id));
     if (c.root.visible) detail(c.root,eye.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
   }
+  if (chapter.fades && hour===chapter.hour && (ended || ruled()) && (posed || !starting)) light.between(hour,chapter.fades.to,faded(chapter,stats.seconds));
   light.step(delta,spot.x,spot.z,away || k>0.02 ? 30 : 22); lightLamps(delta,stairs,spot); if (flat && stairs.home && liveIn(delta)) sound.match(); district.step(delta,camera); light.fall(delta,camera,innerHeight*ratio);
   breath(delta,[...(stairs.home ? [] : [hero]),...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:(0.5+0.5*k)*(1-0.8*cut),lamps:lit(STREET) });
   sound.step(delta,{ camera,title:music,talking:!!talk.person,cover:stairs.cover,home:stairs.home,radio:tuned ? station : null,air:light.air,dusk:flow.dusk.value,asleep:flow.asleep.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:district.trolley,power:flow.power.value });
@@ -670,7 +671,7 @@ function frame(delta) {
 addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ăi! Unde te-ai dus?' : TITLE; });
 
 // For looking around from the console and for checks.
-window.raion = { restage,through,get shop() { return shop; },stockShop,renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
+window.raion = { restage,through,get shop() { return shop; },stockShop,renderer,scene,camera,look,light,sound,flow,walker,hero,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
 let last = 0, frames = 0, since = 0, worked = 0, asking = false, capped = false;
 // To save the battery some browsers draw only 30 times a second, and fewer pixels do not help against that. If frames come no faster while nothing is drawn, it is not the drawing.
 async function drawLess() {

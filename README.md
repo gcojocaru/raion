@@ -39,6 +39,7 @@ The chapter has `mud`, so the grass and the trodden earth of the yard slow whoev
 `world/race-plan.js` has the ways of the neighbours, how fast they are and how well they stand in mud, `grip` in `tap.js` is the hero's own hold in the race, and `MUD` and `HEAVY` in `walk.js` say how bad it is.
 Esc opens the menu: dawn, day, evening or night (T), the weather (E), the sound (M), the frame rate with the pixel ratio (P), and the version, which
 comes from `package.json`. The letters also work without the menu. At night most windows are dark, nobody plays outside and there are stars; the power goes only in the evening.
+Chapter 1 begins at a quarter to four and `fades` into the evening within half an hour of play (`chapter.js`), and a reload finds the same light. The power holds until it is over.
 A scene can let one hour pass into another as slowly as it likes: in the console `raion.setHour('dawn',0); raion.setHour('day',240)` is a dawn of four minutes. The sound starts with the first click or key.
 
 The story begins at home, in flat 79. Leave by the front door and take the stairs down to the yard. To find the way back, walk
