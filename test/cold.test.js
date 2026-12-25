@@ -1,7 +1,7 @@
 // The hero in the cold: when they rub their hands, and what ends it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ACTS } from '../character/acts.js';
+import { ACTS, perform } from '../character/acts.js';
 import { TOPS } from '../character/character.js';
 import { BASIC, GIFTS } from '../closet.js';
 import { bare, createCold, REST, RISE, ROUNDS, RUB, STAND, WAIT, WARM } from '../cold.js';
@@ -32,4 +32,11 @@ test('a jacket put on in a talk takes the hands down first, and the stance chang
   assert.equal(after.at(-1),STAND); assert.ok(!after.includes(undefined)); assert.equal(play(cold,clock,0.1,{ cold:false,speed:1.4 }).at(-1),undefined); assert.equal(play(cold,clock,20,{ cold:false }).at(-1),undefined);
   // Nobody sees them in between, so it may change at once.
   play(cold,clock,0.1,{ speed:0,playing:false }); assert.equal(play(cold,clock,0.1).at(-1),STAND);
+});
+
+test('the palms lie flat against each other, one ahead while the other is back, and come there from hands that hang',()=>{
+  // One pose is where the hand is furthest forward, and the other where it is furthest back.
+  const at = s => perform(WARM,s,'male'), rubs = Array.from({ length:200 },(_,i)=>at(0.7+i/70)); for (const { left,right } of rubs) { assert.equal(left.length,9); assert.equal(left[8],1); assert.equal(right[8],1); }
+  const ahead = rubs.map(({ right })=>right[0]), back = rubs.map(({ left })=>left[0]), sum = ahead.map((v,i)=>v+back[i]); assert.ok(Math.max(...ahead)-Math.min(...ahead)>0.15); assert.ok(Math.max(...sum)-Math.min(...sum)<1e-9);
+  const half = perform({ from:STAND,to:WARM,t:0.5 },1,'male'); assert.ok(half.left[8]>0.4 && half.left[8]<0.6 && half.left.every(Number.isFinite)); assert.ok(perform({ from:STAND,to:WARM,t:0 },1,'male').left.every(Number.isFinite));
 });
