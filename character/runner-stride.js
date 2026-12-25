@@ -136,14 +136,14 @@ export function foldLegs(gait,hip,foot,open,{ lift = 0,toes = 0,part = 1 } = {})
   for (const step of [gait.left,gait.right]) for (const key in legs) step[key] = to(step[key] ?? 0,legs[key]);
 }
 
-// Standing with the feet anywhere, each [x,z,yaw,lift], and the hips over them as far as both legs reach. The hips may be `ahead`, in metres, and `drop` below somebody upright.
+// Standing with the feet anywhere, each [x,z,yaw,lift] and perhaps how far the toes are up, and the hips over them as far as both legs reach. The hips may be `ahead`, in metres, and `drop` below somebody upright.
 export function standOn(gait,{ sway,ahead,drop,pelvis,tilt },feet,width,part) {
-  const to = (from,v) => from+(v-from)*part, hipX = 0.09*width, joint = side => [sway+side*hipX*Math.cos(pelvis),side*hipX*Math.sin(tilt),-ahead-side*hipX*Math.sin(pelvis)];
-  let hip = 0.984-drop; for (const [name,side] of SIDES) { const [x,z,,lift = 0] = feet[name], [hx,up,hz] = joint(side); hip = softMin(hip,ANKLE+lift+Math.sqrt(0.889**2-(x-hx)**2-(z-hz)**2)-up,0.012); }
+  const to = (from,v) => from+(v-from)*part, hipX = 0.09*width, high = ([,,,lift = 0,toes]) => toes===undefined ? ANKLE+lift : Math.max(ANKLE+lift,pivotHeight(toes)), joint = side => [sway+side*hipX*Math.cos(pelvis),side*hipX*Math.sin(tilt),-ahead-side*hipX*Math.sin(pelvis)];
+  let hip = 0.984-drop; for (const [name,side] of SIDES) { const [x,z] = feet[name], [hx,up,hz] = joint(side); hip = softMin(hip,high(feet[name])+Math.sqrt(0.889**2-(x-hx)**2-(z-hz)**2)-up,0.012); }
   for (const [name,side] of SIDES) {
-    const [footX,z,yaw,lift = 0] = feet[name], [hx,up,hipZ] = joint(side), hipY = hip+up, y = ANKLE+lift, dy = y-hipY, dz = z-hipZ, flat = Math.hypot(dy,dz), bow = Math.sqrt(Math.max(0,LEG**2-flat**2-(footX-hx)**2))/2;
+    const [footX,z,yaw,lift = 0,toes = -3*lift] = feet[name], [hx,up,hipZ] = joint(side), hipY = hip+up, y = high(feet[name]), dy = y-hipY, dz = z-hipZ, flat = Math.hypot(dy,dz), bow = Math.sqrt(Math.max(0,LEG**2-flat**2-(footX-hx)**2))/2;
     // The knee points between the foot and the hips.
-    const step = gait[name], out = (yaw+pelvis)/2, legs = { y,z,pitch:-3*lift,hipY,hipZ,kneeZ:(hipZ+z)/2+dy/flat*bow*Math.cos(out),kneeY:(hipY+y)/2-dz/flat*bow };
+    const step = gait[name], out = (yaw+pelvis)/2, legs = { y,z,pitch:toes,hipY,hipZ,kneeZ:(hipZ+z)/2+dy/flat*bow*Math.cos(out),kneeY:(hipY+y)/2-dz/flat*bow };
     for (const key in legs) step[key] = to(step[key],legs[key]); step.foot = { x:footX,knee:(hx+footX)/2-bow*Math.sin(out),yaw,part };
   }
   Object.assign(gait,{ hip:to(gait.hip,hip),sway:to(gait.sway,sway),pelvis:to(gait.pelvis,pelvis),tilt:to(gait.tilt,tilt),ahead:part*ahead });

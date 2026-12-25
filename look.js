@@ -11,7 +11,7 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = min(max(outgoingLight,vec3(0.0)),vec3(80.0));\n'+THREE.ShaderChunk.opaque_fragment;
 
 const FILM = `
-  uniform sampler2D tDiffuse; varying vec2 vUv; uniform sampler2D tDepth, tBloom; uniform vec2 size, clip; uniform float dusk, focus, lens, seed, rain, flash, now, fuzz;
+  uniform sampler2D tDiffuse; varying vec2 vUv; uniform sampler2D tDepth, tBloom; uniform vec2 size, clip; uniform float dusk, focus, lens, seed, rain, flash, now, fuzz, vivid;
   float depthAt(vec2 uv) { float d = texture2D(tDepth,uv).r; return d<=0.0 ? 1e4 : clip.x*clip.y/(clip.x-(clip.x-clip.y)*d); }
   vec3 shot(vec2 uv) { return texture2D(tDiffuse,uv).rgb+texture2D(tBloom,uv).rgb; }
   float noise(vec2 p) { return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453); }
@@ -46,7 +46,8 @@ const FILM = `
     // Day: concrete, rust and a dirty green, hardly any colour. Evening: colder still, and only what glows keeps its warmth.
     vec3 day = mix(vec3(l),c,0.6); day = mix(day,day*day*(3.0-2.0*day),0.42);
     day = day*vec3(0.965,0.985,0.965)+vec3(0.022,0.031,0.03)*(1.0-l);
-    vec3 night = mix(vec3(l),c,mix(0.6,1.0,smoothstep(0.12,0.4,c.r-c.b))); night = mix(night,night*night*(3.0-2.0*night),0.3); night = night*vec3(0.95,1.0,1.045)+vec3(0.012,0.022,0.036)*(1.0-l);
+    // Under coloured lamps everything keeps its colour: vivid is 1 there.
+    vec3 night = mix(vec3(l),c,mix(mix(0.6,1.0,smoothstep(0.12,0.4,c.r-c.b)),1.12,vivid)); night = mix(night,night*night*(3.0-2.0*night),0.3); night = night*vec3(0.95,1.0,1.045)+vec3(0.012,0.022,0.036)*(1.0-l);
     c = mix(day,night,dusk);
     vec2 v = vUv-0.5; c *= 1.0-mix(0.34,0.46,dusk)*smoothstep(0.2,0.95,dot(v,v)*1.75);
     float g = noise(floor(gl_FragCoord.xy/max(1.0,size.y/1080.0)))+noise(floor(gl_FragCoord.xy/max(1.0,size.y/1080.0))+17.0)-1.0;
@@ -78,7 +79,7 @@ export function createLook(renderer,scene,camera) {
   // FILM adds the bloom. Blended into `target` by three.js, all its samples would be loaded, stored and resolved a second time.
   const quad = bloom._fsQuad, draw = quad.render, tBloom = { value:bloom.renderTargetsHorizontal[0].texture }; quad.render = to => { if (quad.material!==bloom.blendMaterial) draw.call(quad,to); };
   const film = new ShaderPass(new THREE.ShaderMaterial({ vertexShader:VERT,fragmentShader:FILM,depthTest:false,depthWrite:false,
-    uniforms:{ tDiffuse:{ value:null },tDepth:{ value:null },tBloom,size:{ value:new THREE.Vector2() },clip:{ value:new THREE.Vector2() },dusk:{ value:0 },focus:{ value:4 },lens:{ value:0 },seed:{ value:0 },rain:{ value:0 },flash:{ value:0 },now:{ value:0 },fuzz:{ value:0 } } }));
+    uniforms:{ tDiffuse:{ value:null },tDepth:{ value:null },tBloom,size:{ value:new THREE.Vector2() },clip:{ value:new THREE.Vector2() },dusk:{ value:0 },focus:{ value:4 },lens:{ value:0 },seed:{ value:0 },rain:{ value:0 },flash:{ value:0 },now:{ value:0 },fuzz:{ value:0 },vivid:{ value:0 } } }));
   film.uniforms = film.material.uniforms; film.renderToScreen = true;
   ao.output(film);
   const still = new THREE.WebGLRenderTarget(1,1,{ type:THREE.HalfFloatType,depthBuffer:false }), blur = new ShaderPass(new THREE.ShaderMaterial({ vertexShader:VERT,fragmentShader:BLUR,depthTest:false,depthWrite:false,uniforms:{ tDiffuse:{ value:null },tAo:film.uniforms.tAo,tBloom } }));
@@ -97,9 +98,9 @@ export function createLook(renderer,scene,camera) {
       const x = Math.round(w*ratio), y = Math.round(h*ratio);
       target.setSize(x,y); ao.setSize(x,y); bloom.setSize(x/2,y/2); film.uniforms.size.value.set(x,y);
     },
-    render(light,{ dusk,focus,lens,rain,flash,now,fuzz = 0 }) {
+    render(light,{ dusk,focus,lens,rain,flash,now,fuzz = 0,vivid = 0 }) {
       const u = film.uniforms;
-      u.dusk.value = dusk; u.focus.value = focus; u.lens.value = lens; u.rain.value = rain; u.flash.value = flash; u.now.value = now; u.fuzz.value = fuzz; u.seed.value = (u.seed.value+0.713)%7;
+      u.dusk.value = dusk; u.focus.value = focus; u.lens.value = lens; u.rain.value = rain; u.flash.value = flash; u.now.value = now; u.fuzz.value = fuzz; u.vivid.value = vivid; u.seed.value = (u.seed.value+0.713)%7;
       u.clip.value.set(camera.near,camera.far); u.tDepth.value = target.depthTexture;
       renderer.setRenderTarget(target); renderer.render(scene,camera);
       ao.look(light,0.55*(1-dusk)); ao.render();

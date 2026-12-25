@@ -1,6 +1,7 @@
 // What people do while they stand about, squat or sit.
 import { gesture } from './recorded-hands.js';
 import { down, up, over, back } from './recorded-sit.js';
+import { DANCES } from './recorded-dance.js';
 
 export const ACTS = { stand:'Standing',note:'Writing in a notebook',smoke:'Smoking',warm:'Keeping warm',cross:'Arms crossed',hips:'Hands on hips',behind:'Hands behind the back',
   pockets:'Hands in pockets',talk:'Talking with the hands',scold:'Scolding',wave:'Waving',watch:'Checking a watch',scratch:'Scratching the head',point:'Pointing the way',
@@ -101,11 +102,27 @@ function seated({ sit,rises,bag,over:laid = 0,off = 0,looks = 0 },pose,seconds,p
   play.yaw = looks*wander(seconds); play.pitch += looks*nodding(seconds); return play;
 }
 
+// On a dance floor: `dance` names one of the recordings, `at` counts how many times it has been through, `much` is how far the arms go along with it, `on` how far somebody is into it at all.
+// `mirror` swaps left and right. Whoever is led (`follow`) does the mirrored steps, and goes back where the other comes forward. Their left hand lies on the shoulder and not on the back.
+function dancing({ dance,at,on = 1,much = 1,mirror = false,follow = false }) {
+  const row = DANCES[dance].at, side = mirror || follow ? -1 : 1, back = follow ? -1 : 1, now = key => row(key,at), play = { busy:0.8*on,lean:on*now('lean'),yaw:side*on*now('look'),pitch:on*now('nod'),turn:side*on*now('turn'),roll:side*on*now('roll') };
+  play.steps = { on,sway:side*now('sway'),ahead:back*now('ahead'),drop:now('drop'),pelvis:side*now('pelvis'),tilt:side*now('tilt') };
+  for (const name of ['left','right']) {
+    const from = side>0 ? name : name==='left' ? 'right' : 'left', of = key => now(`${from} ${key}`);
+    const high = follow && name==='left' ? 1 : 0; play[name] = [of('arm')+0.38*high,of('armYaw'),of('armSpread')+0.1*high,of('elbow')-0.42*high,0,0.1,-0.05,0.3,on*much];
+    play.steps[name] = [side*of('x'),back*of('z'),side*of('yaw'),Math.max(0,of('lift')),of('toes')];
+  }
+  return play;
+}
+// The way from one dance (`past`) into the next, number by number: `t` from 0 to 1.
+const blend = (a,b,t) => typeof b==='number' ? a+(b-a)*t : Array.isArray(b) ? b.map((v,i)=>blend(a[i],v,t)) : Object.fromEntries(Object.keys(b).map(key=>[key,blend(a[key],b[key],t)]));
+
 // What follows something outside instead of a clock. All parts go from 0 to 1, `on` is how far they are into it.
 // On a swing: `swing` is 1 at full speed ahead and 0 at full speed back, `high` how wide it goes. The legs reach out and fold again.
 // With a carpet: `beat` is 0 with the arm back and 1 on the carpet.
 // On a bench: `sit` is 1 there, 0 before, and 0 again after one `rises`. A `bag` is set down first. Whoever sits lays one leg `over` the other and takes it `off` again, and `looks` about.
 function along(act,pose,seconds) {
+  if (act.dance) return act.past && act.t<1 ? blend(dancing(act.past),dancing(act),eased(act.t,0,1)) : dancing(act);
   const { swing,high,beat,on = 0,sit } = act;
   const play = { busy:on,lean:0,yaw:0,pitch:0 }, rest = pose('rest');
   if (beat!==undefined) { play.right = mix(rest,mix(pose('raise'),pose('hit'),beat),on); play.turn = on*(-0.3+0.5*beat); play.lean = -0.1*on*beat; return play; }
