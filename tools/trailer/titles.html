@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><title>Raion: titles of the trailer</title>
+<style>
+/* The game's cards, talks and plate, large enough for a phone. All of it stays clear of what Instagram draws over a reel: 250 px at the top, 400 at the bottom and 130 at the right. */
+*{box-sizing:border-box}body{margin:0;width:1080px;height:1920px;overflow:hidden;color:#e9e2d2;font:500 40px/1.35 Arial,sans-serif}body>div{position:absolute;inset:0;opacity:0}
+#shade{background:linear-gradient(#0b0c0b00 46%,#0b0c0b98 64%,#0b0c0ba0 78%,#0b0c0b6a)}
+#card,#talk{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:0 130px 440px 72px;text-shadow:0 2px 20px #000d}#talk{padding-right:140px;text-shadow:0 2px 14px #000d}
+#card span{font-size:46px;font-weight:700;color:#ee9a63}#card b{font-size:148px;line-height:1.02;letter-spacing:-.025em;margin:4px 0 18px -6px}#card i{font-size:44px;color:#e9e2d2e6}#talk p{margin:0;font-size:54px;font-weight:700;line-height:1.24;white-space:pre-line}
+#end{display:flex;flex-direction:column;align-items:center;padding-top:560px;text-align:center;text-shadow:0 2px 16px #000e,0 0 6px #000c;background:linear-gradient(#0b0c0b00 24%,#0b0c0b78 38%,#0b0c0b90 50%,#0b0c0b70 60%,#0b0c0b90 72%,#0b0c0b60)}
+#end p{margin:0}#when{margin-top:44px!important;font-size:48px;font-weight:600;color:#f3ecdb}#where{margin-top:auto!important;font-size:52px;font-weight:700;color:#fff}#how{font-size:40px;color:#e9e2d2e0;margin:10px 0 470px!important}
+</style>
+<!-- The look of the plate and of the names comes in here from the game's own page, and then what is larger. -->
+<style id="game"></style>
+<style>#talk h2{margin:0 0 20px;padding:10px 28px 12px;font-size:36px;border-radius:7px;outline-width:3px;outline-offset:-8px}#end h1{font-size:212px;padding:32px 110px 44px}#start h1 small{position:relative;z-index:2}</style>
+<div id="shade"></div><div id="card"><span></span><b></b><i></i></div><div id="talk"><h2></h2><p></p></div>
+<div id="end"><main id="start"></main><p id="when"></p><p id="where"></p><p id="how"></p></div>
+<script type="module">
+import { CHAPTERS } from '../../chapter.js';
+import { HOW,PLATE,TITLES,WHERE } from './cut.js';
+const page = new DOMParser().parseFromString(await (await fetch('../../index.html')).text(),'text/html'), sheet = new CSSStyleSheet(), $ = name => document.querySelector(name), ease = v => { v = Math.max(0,Math.min(1,v)); return v*v*(3-2*v); };
+sheet.replaceSync(page.querySelector('style').textContent); $('#game').textContent = [...sheet.cssRules].filter(r=>/^#(start h1|talk h2)/.test(r.selectorText)).map(r=>r.cssText).join('\n');
+const plate = page.querySelector('#start h1'); $('#start').append(plate); $('#when').textContent = page.querySelector('#start p').textContent; $('#where').textContent = WHERE; $('#how').textContent = HOW;
+// Shows what is written at one moment of the film. A title comes up quickly and goes with the cut.
+window.seek = t => {
+  const now = TITLES.find(o=>t>=o.from-1e-6 && t<o.to-1e-6), age = now && t-now.from, seen = !now ? 0 : now.from ? ease(age/0.16) : 1, u = t-PLATE;
+  $('#shade').style.opacity = seen; $('#card').style.opacity = now?.chapter ? seen : 0; $('#talk').style.opacity = now?.says ? seen : 0; $('#end').style.opacity = u>=-1e-6 ? 1 : 0;
+  if (now?.chapter) { const { name,day } = CHAPTERS[now.chapter-1], [number,title] = name.split(': '); $('#card span').textContent = number; $('#card b').textContent = title; $('#card i').textContent = [day,now.hour].filter(Boolean).join(', '); $('#card').style.transform = `translateY(${(1-ease(age/0.3))*26}px)`; }
+  if (now?.says) { $('#talk h2').textContent = now.who; $('#talk p').textContent = now.says; $('#talk h2').style.opacity = now.named ? ease((t-now.named+1/30)/0.1) : 1; }
+  // The plate is nailed to the wall: it lands, and settles.
+  const hit = Math.min(1,(u+1/30)/0.13), shake = u>0.1 ? 0.9*Math.exp(-9*(u-0.1))*Math.sin(34*(u-0.1)) : 0; plate.style.transform = `rotate(${-0.7+shake}deg) scale(${1.35-0.35*hit*hit})`; plate.style.opacity = Math.min(1,hit*1.6);
+  $('#when').style.opacity = ease((u-0.35)/0.3); $('#where').style.opacity = ease((u-0.9)/0.3); $('#how').style.opacity = ease((u-1.05)/0.3);
+};
+</script>
