@@ -12,6 +12,8 @@ export const FLIGHT = { start:-4.25,count:9,rise:RISE/9,run:0.3,right:0.45 };
 export const END = FLIGHT.start-FLIGHT.count*FLIGHT.run, TOP = (LEVELS-1)*FLOOR+RISE;
 // Flat 79 is a place of its own behind the block, level with its landing. One goes there through the door (flat-plan.js).
 export const HOME = { door:ENTRY.x+1.02,height:BASE+FLOOR+RISE,left:ENTRY.x-1.23,right:ENTRY.x+7.57,near:-38,far:-43.4,floorAt:stairAt };
+// The rubbish chute, a pipe of radius r in the corner by the windows, and how wide and deep its locked room is on the ground floor.
+export const CHUTE = { x:-1.99,z:-1.56,r:0.2,room:[0.62,0.6] };
 const porchHeight = z => PORCH.rise*Math.min(PORCH.count,Math.max(0,(PORCH.start-z)/PORCH.run+0.5));
 const smooth = v => { const t = Math.max(0,Math.min(1,v)); return t*t*(3-2*t); };
 
@@ -65,6 +67,8 @@ export function stairWalls(left,east,rear) {
     wall(s*0.75-0.04,s*0.75+0.04,0,0.75);
     wall(s*1.12-0.06,s*1.12+0.06,0,2.74,{ tall:false });
   }
+  // The chute, and its room downstairs.
+  wall(-HALF,-HALF+CHUTE.room[0],-1.31-CHUTE.room[1],-1.31,{ below:BASE+RISE }); wall(-HALF,CHUTE.x+0.3,CHUTE.z-0.3,-1.31,{ above:BASE+RISE });
   const { right,start } = FLIGHT;
   // A continuous clearance down both sides keeps a walker hugging the wall
   // from catching on a pipe or door handle when changing flights.
