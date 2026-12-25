@@ -1,6 +1,6 @@
 // The birds of the yard: pigeons, sparrows and hooded crows, one mesh for each kind. What they do is in flock.js. The shader moves their wings, heads and legs, so all birds of a kind are one draw.
 import * as THREE from 'three';
-import { createFlock, flocks, KINDS } from './flock.js';
+import { createFlock, KINDS } from './flock.js';
 import { mixOf } from './sound.js';
 import { airOf } from './weather.js';
 
@@ -77,8 +77,9 @@ function shape({ size,neck,beak,tail,leg,head,back,belly,collar,face,wing,bars,t
 const FULL = mixOf(airOf('clear'),0,0);
 export const about = (air,dusk,asleep) => { const now = mixOf(air,dusk,0,asleep); return (kind,own) => now[kind]>(0.3+0.25*own)*FULL[kind]; };
 
-export function createBirds(scene,roofs) {
-  const flock = createFlock(flocks(roofs)), turn = new THREE.Object3D(), group = new THREE.Group(); turn.rotation.order = 'YXZ'; group.name = 'birds'; scene.add(group);
+// `list` says who there is and where (flock.js).
+export function createBirds(scene,list) {
+  const flock = createFlock(list), turn = new THREE.Object3D(), group = new THREE.Group(); turn.rotation.order = 'YXZ'; group.name = 'birds'; scene.add(group);
   const kinds = Object.keys(KINDS).map(kind=>{
     const look = LOOKS[kind], birds = flock.birds.filter(b=>b.kind===kind), g = shape(look), make = size => new THREE.InstancedBufferAttribute(new Float32Array(birds.length*size),size).setUsage(THREE.DynamicDrawUsage), pose = make(4), stance = make(3); g.setAttribute('pose',pose).setAttribute('stance',stance);
     const moving = (material,key) => { material.onBeforeCompile = shader => { shader.vertexShader = MOVE(look)+shader.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nbirdAt(position,objectNormal);').replace('#include <begin_vertex>','vec3 unused = vec3(0.0,1.0,0.0); vec3 transformed = birdAt(position,unused);'); }; material.customProgramCacheKey = () => 'bird'+key+kind; return material; };

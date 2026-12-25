@@ -13,7 +13,7 @@ const bench = turn => footprint({ kind:'bench',x:0,z:0,turn })[0], yard = { left
 // The page around a bench, for whoever stands at { x,z }.
 function page(at,people = [],solids = [bench(0)]) {
   const walker = { heading:0,speed:0,height:0,...at }, held = new Set(), folk = { all:new Map(people.map((p,i)=>[i,{ here:true,person:{ act:p.act },at:p }])),where:p=>p.at }; let yaw = 0, seconds = 0;
-  const game = { walker,held,folk,yard,district:{ solids },sound:{ sit() { game.thuds++; },rustle() {} },calm:{ matches:false },thuds:0,mode:'walk',talking:false,hero:{ motion:{ get seconds() { return seconds; } },value:{ height:176 } },get yaw() { return yaw; },pitch:0.1,face(y) { yaw = y; } };
+  const district = { solids }, game = { walker,held,folk,edges:yard,district,place:district,sound:{ sit() { game.thuds++; },rustle() {} },calm:{ matches:false },thuds:0,mode:'walk',talking:false,hero:{ motion:{ get seconds() { return seconds; } },value:{ height:176 } },get yaw() { return yaw; },pitch:0.1,face(y) { yaw = y; } };
   const it = createBench(game,()=>false); return { game,walker,held,bench:it,go(s,each) { for (let i=0;i<s*60;i++) { seconds += 1/60; const now = it.step(1/60); it.view(1/60); each?.(now); } } };
 }
 

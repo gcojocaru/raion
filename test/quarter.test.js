@@ -10,9 +10,9 @@ const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
 // A page on which everything can be drawn and nothing shows.
 const nothing = new Proxy(function() {},{ get:(_,key)=>key===Symbol.toPrimitive ? () => 0 : nothing,set:()=>true,apply:()=>nothing }); globalThis.document = { createElement:()=>nothing,createElementNS:()=>nothing };
-const THREE = await import('three'), { Stock } = await import('../world/stock.js'), { makeMaterials } = await import('../world/materials.js'), { DOORWAY } = await import('../world/doors.js'), { PROPS, footprint } = await import('../world/props.js');
-const { BLOCKS, PROPS_HERE, START, YARD, raise } = await import('../world/quarter.js'), { SHELL } = await import('../world/quarter-parts.js');
-const kit = { stock:new Stock(makeMaterials(),DOORWAY),solids:[],doors:[],lamps:[],scene:new THREE.Group() }; raise(kit); const { doors } = kit, solids = [...kit.solids,...PROPS_HERE.flatMap(footprint)];
+const THREE = await import('three'), { Stock } = await import('../world/stock.js'), { quarterMaterials } = await import('../world/quarter-materials.js'), { DOORWAY } = await import('../world/doors.js'), { PROPS, footprint } = await import('../world/props.js');
+const { BLOCKS, FLOCKS, NAME, PROPS_HERE, START, YARD, raise } = await import('../world/quarter.js'), { SHELL } = await import('../world/quarter-parts.js');
+const kit = { stock:new Stock(quarterMaterials(),DOORWAY),solids:[],doors:[],lamps:[],scene:new THREE.Group() }; raise(kit); const { doors } = kit, solids = [...kit.solids,...PROPS_HERE.flatMap(footprint)];
 
 test('the page of the other quarter loads three.js as the game does',()=>assert.deepEqual(mapOf('quarter.html'),mapOf('index.html')));
 
@@ -32,4 +32,13 @@ test('no block has the hole for the stairs of the first yard, and where no rain 
   const [,,,right] = BLOCKS, long = right.sections*15; assert.ok(right.x-6<=HOUSE.left && right.x+6>=HOUSE.right && right.z-long/2<=HOUSE.far && right.z+long/2>=HOUSE.near);
   assert.ok(SHELL.x-SHELL.bays*SHELL.bay/2<=HOME.left && SHELL.z+SHELL.rows[0]<=HOME.far+0.8 && SHELL.z+SHELL.rows.at(-1)>=HOME.near);
   for (const p of PROPS_HERE) assert.ok(PROPS[p.kind],p.kind);
+});
+
+test('the card of the ride has the name of the quarter, and its birds look for food where nothing stands',()=>{
+  assert.ok(readFileSync('ride.js','utf8').includes(`CARDS = [['${NAME}'`)); let grounds = 0;
+  for (const { kind,ground,perches,count } of FLOCKS) {
+    assert.ok(perches.length>=count,kind); if (!ground) continue; grounds++; const [x,z,r] = ground;
+    for (let k=0;k<24;k++) for (const d of [r/2,r]) { const p = [x+d*Math.cos(k*Math.PI/12),z+d*Math.sin(k*Math.PI/12)], [a,b] = pushOut(solids,...p,0.1); assert.ok(Math.hypot(a-p[0],b-p[1])<1e-6,`${kind} at ${p}`); }
+  }
+  assert.equal(grounds,3);
 });

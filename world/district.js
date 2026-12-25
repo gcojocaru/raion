@@ -252,9 +252,9 @@ function leaf() {
 }
 
 // People on the ground floor grow grapes on a frame of pipes and wire in front of their windows. [x, z, turn, width]
-function vines({ scene,stock,solids }) {
+export function vines({ scene,stock,solids },list = [[-51.95,-3,Math.PI/2,5.4],[-51.95,12,Math.PI/2,5.6],[-51.95,27,Math.PI/2,5.4],[-19.5,-23.95,0,5],[16.5,-23.95,0,5]]) {
   const pick = seeded(1812), tones = ['#5a4a2c','#6b5530','#4d3a26','#5f3a22','#4a3226','#54492f'].map(v=>new THREE.Color(v)), leaves = [], m = new THREE.Object3D(), base = new THREE.Matrix4();
-  for (const [x,z,turn,w] of [[-51.95,-3,Math.PI/2,5.4],[-51.95,12,Math.PI/2,5.6],[-51.95,27,Math.PI/2,5.4],[-19.5,-23.95,0,5],[16.5,-23.95,0,5]]) {
+  for (const [x,z,turn,w] of list) {
     const deep = 1.35, high = 2.7; stock.at(x,z,turn); base.copy(stock.base);
     for (const e of [-1,0,1]) { stock.bar('oldpaint',[e*w/2,0,deep],[e*w/2,high,deep],0.05,'#4d6a6b','tube'); stock.bar('oldpaint',[e*w/2,high,deep],[e*w/2,high+0.25,0.05],0.04,'#4d6a6b','tube'); solids.push({ x:x+Math.cos(turn)*e*w/2+Math.sin(turn)*deep,z:z-Math.sin(turn)*e*w/2+Math.cos(turn)*deep,r:0.05 }); }
     for (let k=0;k<4;k++) stock.bar('metal',[-w/2,high+0.08*k,deep-0.42*k],[w/2,high+0.08*k,deep-0.42*k],0.012,'#6b675e');

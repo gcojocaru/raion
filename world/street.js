@@ -133,6 +133,8 @@ function shelter(kit,x,z) {
   board(kit,[0.15,1.5,-0.742],[W-0.4,1.75],mosaic,{ rough:0.35 });
   stock.bar('oldpaint',[W/2+1.3,0,1.6],[W/2+1.3,2.9,1.6],0.07,'#8b8a82','tube');
   for (const turn of [Math.PI/2,-Math.PI/2]) board(kit,[W/2+1.3+Math.sign(turn)*0.03,2.6,1.6],[0.62,0.74],(c,w,h)=>{ c.fillStyle = '#e4dfce'; c.fillRect(0,0,w,h); c.fillStyle = '#23476b'; c.fillRect(0,0,w,h*0.62); c.fillStyle = '#e4dfce'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = font(h*0.5); c.fillText('T',w/2,h*0.33); c.fillStyle = '#23211d'; c.font = font(h*0.15); c.fillText('TROLEIBUZ',w/2,h*0.72,w*0.88); c.fillText('ТРОЛЛЕЙБУС',w/2,h*0.88,w*0.88); },{ turn });
+  // The name of the stop, where a place has one, on the edge of the roof towards the road.
+  if (kit.stop) { stock.box('sheet',[0.1,2.97,1.5],[3.5,0.5,0.05],'#77746c'); for (const s of [-1.3,1.5]) stock.bar('metal',[s,2.7,1.2],[s,3.1,1.46],0.03,'#4c4a45'); for (const s of [1,-1]) board(kit,[0.1,2.97,1.5+0.03*s],[3.4,0.42],(c,w,h)=>{ c.fillStyle = '#e4dfce'; c.fillRect(0,0,w,h); c.fillStyle = '#23476b'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = font(h*0.68); c.fillText(kit.stop,w/2,h*0.55,w*0.9); },{ turn:s>0 ? 0 : Math.PI }); }
   solids.push({ x,z:z-0.9,w:W,d:0.4,turn:0,tall:true },{ x:x-W/2+0.15,z,w:0.3,d:1.6,turn:0,tall:true },{ x:x-0.1,z:z-0.45,w:4,d:0.5,turn:0 },{ x:x+W/2-0.2,z:z+1.2,r:0.08 },{ x:x+W/2+1.3,z:z+1.6,r:0.06 });
 }
 function mosaic(c,w,h) {

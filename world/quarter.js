@@ -3,20 +3,26 @@
 // `buildQuarter` answers with what `buildDistrict` does (district.js), except for the stairs, so that the game can take one for the other. x runs to the right, z towards the road.
 import * as THREE from 'three';
 import { Stock, snowy } from './stock.js';
-import { makeMaterials, groundMaterial, SKYLINE_AT } from './materials.js';
+import { groundMaterial, SKYLINE_AT } from './materials.js';
+import { quarterMaterials } from './quarter-materials.js';
 import { DOORWAY } from './doors.js';
 import { block, painted } from './blocks.js';
-import { SIZE, WIDE, apron, chart, fallen, grass, kerbs, lampPosts, plumes, turf } from './district.js';
+import { SIZE, WIDE, apron, chart, fallen, grass, kerbs, lampPosts, plumes, turf, vines } from './district.js';
 import { renderRoadsideTrees } from './roadside-trees.js';
 import { flowUniforms } from './world-kit.js';
 import { flow } from './light.js';
 import { STREET, STAIRS, DEAD, FAILING } from './power.js';
 import { trolleyLine, traffic } from './street.js';
+import { cat } from './cat.js';
+import { createBirds } from './birds.js';
+import { cellar, dump, kvass, patch, phone, plate, scrawl, swan } from './quarter-life.js';
 import { bin, createProps, footprint, garages, PROPS } from './props.js';
-import { KIOSKS, PITCH, SHELL, arbour, boiler, crane, fence, kiosk, loft, main, pitch, rocket, shell, site, storks } from './quarter-parts.js';
+import { BOILER, KIOSKS, PITCH, SHELL, arbour, boiler, crane, fence, kiosk, loft, main, pitch, rocket, shell, site, storks } from './quarter-parts.js';
 
 export const YARD = { left:-49.4,right:43,far:-47,near:45 };
 // Where one gets off the trolleybus, and which way one looks then.
+// Nobody uses the number that the quarter has on paper. Everybody gets off at the crane that has not moved since 1991.
+export const NAME = 'La Macara';
 export const START = { x:18.5,z:36,heading:0.13 };
 
 // Turned as they are, no block may stand at turn 0 with its front at the z of entrance 3 (ENTRY in stair-plan.js), or it would get a hole for the stairs. Where the shop and the flat of the first yard are no rain falls (SHELTER in fall.js): here the limestone block, the shell and the hut on the site cover those places.
@@ -50,8 +56,27 @@ export function raise(kit) {
     bin(stock.at(),...at(1.9,2.7)); const [bx,bz] = at(1.9,2.7); solids.push({ x:bx,z:bz,r:0.2 });
   }
   lampPosts(kit,[[-42.7,38],[-42.7,6],[-30,-16.2],[-2,-16.2],[26,-16.2],[30.4,12],[30.4,38],[2,43.6]],[STREET,DEAD,STREET,FAILING,DEAD,STREET,STREET,STREET],i=>i<2 ? [-1,0] : i<5 ? [0,-1] : i<7 ? [1,0] : [0,1],[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]]);
-  return trolleyLine(kit);
+  life(kit); return trolleyLine(Object.assign(kit,{ stop:NAME.toUpperCase() }));
 }
+// What people have made of it.
+function life(kit) {
+  phone(kit,8.4,43.1,0); kvass(kit,2.6,40.9,0.06); dump(kit,40.4,-18.4,-Math.PI/2); patch(kit,-6.6,-31.2,4.6,4.6);
+  cellar(kit,-15.6,38.4,2.9,'#4f6468'); cellar(kit,-19.4,38.9,3.2,'#7a4a33'); for (const [i,[x,z,turn]] of [[25.4,7.6,2.2],[26.6,9.6,1.9],[25.2,11.4,1.2]].entries()) swan(kit,x,z,turn,40+i);
+  vines(kit,[[38.95,2,-Math.PI/2,5.2],[38.95,16.6,-Math.PI/2,5.4]]);
+  for (const [at,turn,n] of [[[-24.97,3.5,-28.2],Math.PI/2,2],[[-2.97,3.5,-35.2],Math.PI/2,4],[[-52.4,3.5,35.03],0,6],[[41.2,3.5,32.03],0,3]]) { kit.stock.at(); plate(kit,at,turn,'str. Constructorilor',n); }
+  // On the fence of the site is what everybody calls the place, on the towers who is champion, and on the boiler house who is alive.
+  const { stock } = kit; stock.at(); scrawl(kit,[27.5,1.25,-24.02],[6.4,1.3],[[NAME.toUpperCase(),'#d8d4c8',0.7,-0.02]],{ seed:3 }); scrawl(kit,[-24.97,1.75,-32],[6.4,1.2],[['ZIMBRU CAMPIOANĂ','#2f6b4a',0.55,0.03]],{ turn:Math.PI/2,seed:8 });
+  scrawl(kit,[BOILER.x+BOILER.w/2+0.03,1.55,BOILER.z+2.2],[2.5,0.8],[['ЦОЙ ЖИВ','#1d1c1b',0.68,-0.04]],{ turn:Math.PI/2,seed:11 }); scrawl(kit,[39.6,1.5,38.2],[2.2,0.8],[['NU PARCA','#d8d4c8',0.36],['OCUPAT!','#d8d4c8',0.36]],{ turn:-Math.PI/2,seed:14 });
+  scrawl(kit,[PITCH.x+4,0.68,PITCH.z+PITCH.d/2+0.03],[3.8,0.62],[['MACARA 5 : 3 BUIUCANI','#e4dfd0',0.55]],{ seed:21,chalk:true });
+}
+// The birds: pigeons between the loft and the pipes, sparrows by the sandpit, and crows on the crane.
+const line = (count,from,to) => Array.from({ length:count },(_,i)=>from.map((v,d)=>v+(to[d]-v)*(i+0.5)/count)), LOFT = [-34,-9,0.5], CRANE = [28.4,-27.4,0.62], from = ([x,z,turn],[a,y,b]) => [x+Math.cos(turn)*a+Math.sin(turn)*b,y,z-Math.sin(turn)*a+Math.cos(turn)*b];
+export const FLOCKS = [
+  { kind:'pigeon',count:11,ground:[-30.6,-12.3,1.7],perches:[...line(12,from(LOFT,[-1.35,4.14,-0.2]),from(LOFT,[1.35,4.14,-0.2])),...line(12,[-41,0.98,-15.5],[-41,0.98,-6])] },
+  { kind:'sparrow',count:8,ground:[13.4,9.2,1.2],perches:line(18,[0.5,1.18,-0.4],[0.5,1.18,6.4]) },
+  { kind:'crow',count:2,ground:[-10,-8,2.4],perches:[[-30,7.2,-16.8],[-2,7.2,-16.8],[26,7.2,-16.8]] },
+  { kind:'crow',count:4,perches:[...line(9,from(CRANE,[3,31.1,0]),from(CRANE,[25,31.1,0])),...line(3,[8,12.05,-31.3],[14,12.05,-31.3])] }
+];
 
 // The ways: [colour, width, path, blur], and what is bare or paved, [colour, x, z, half width, half depth].
 const plan = (doors,solids,S,wide) => chart(S,wide,(ctx,line,k)=>{
@@ -71,19 +96,21 @@ const TREES = [...[[-36,-14.6,2],[-22,-14.4,2.2],[-9,-14.6,1.9],[7,-14.8,2.1],[2
   ...[[-60,-54,1.8],[-44,-56,1.6],[-26,-55,1.9],[4,-55,1.7],[22,-57,1.8],[40,-54,1.6],[58,-40,1.7],[60,-20,1.6],[62,44,1.7],[-66,52,1.6],[-34,57,1.7],[-4,57,1.6],[30,57,1.8],[60,58,1.6]].map(([x,z,s])=>[x,z,s,2,0.9])];
 
 export function buildQuarter(scene) {
-  const stock = new Stock(makeMaterials(),DOORWAY), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene }, trolley = raise(kit), road = traffic(scene), props = createProps(scene,stock.materials,solids); props.show(PROPS_HERE);
+  const stock = new Stock(quarterMaterials(),DOORWAY), solids = [], doors = [], lamps = [], kit = { stock,solids,doors,lamps,scene }, trolley = raise(kit), road = traffic(scene), props = createProps(scene,stock.materials,solids); props.show(PROPS_HERE);
   for (const [x,z,s] of TREES) solids.push({ x,z,r:0.2*s });
   const ways = plan(doors,solids,1536,SIZE), trees = renderRoadsideTrees(scene,TREES,()=>0,(m,kind)=>snowy(m,kind==='far' ? 0.18 : 0.5),60);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE)); ground.name = 'ground'; ground.receiveShadow = true;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE,true)); ground.name = 'ground'; ground.receiveShadow = true;
   // Drawn after the ground of the yard, so that what lies under that costs nothing.
-  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200).rotateX(-Math.PI/2),groundMaterial(plan(doors,solids,1024,WIDE).texture,WIDE)); beyond.name = 'beyond'; beyond.position.y = -0.06; beyond.renderOrder = 1; scene.add(ground,beyond);
+  const beyond = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200).rotateX(-Math.PI/2),groundMaterial(plan(doors,solids,1024,WIDE).texture,WIDE,true)); beyond.name = 'beyond'; beyond.position.y = -0.06; beyond.renderOrder = 1; scene.add(ground,beyond);
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene,CHIMNEYS.map(([x,z])=>[x,80,z]));
   // The city all around. It throws no shadows here.
   const far = new Stock(stock.materials), all = new THREE.Group(); painted(far,FAR,616); for (const [x,z,r] of CHIMNEYS) far.at().add('cone','chimney',[x,40,z],[2*r,80,2*r]); far.build(all);
   const ring = new THREE.Mesh(new THREE.CylinderGeometry(SKYLINE_AT,SKYLINE_AT,62,72,1,true).translate(0,30,0),stock.materials.skyline); ring.position.set(0,0,-20); ring.rotation.y = 2.3; ring.name = 'skyline'; all.add(ring); all.traverse(o=>{ o.castShadow = false; }); scene.add(all);
+  // It is warm on the heating main. The cat has it to itself.
+  const puss = cat([-40.98,0.94,9.4]); puss.rotation.y = 1.3; scene.add(puss); const birds = createBirds(scene,FLOCKS);
   // Under the crowns the leaves lie thick.
   const crowns = solids.filter(s=>s.r>0.2 && s.r<0.6);
-  return { solids,doors,lamps,props,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,cars:[],late:0,step(delta,camera) {
+  return { solids,doors,lamps,props,birds,ground:(x,z)=>ways.at(x,z),leafy:(x,z)=>crowns.some(c=>Math.hypot(c.x-x,c.z-z)<4.5),trolley:null,cars:[],late:0,step(delta,camera) {
     flowUniforms.flowTime.value += delta; flowUniforms.flowWind.value = Math.min(1,flow.wind.value*(1.17+0.83*Math.sin(flow.now.value*0.21))); flow.blown.value += delta*1.85*flow.wind.value;
     trees(camera.position.x,camera.position.z); leaves(camera); smoke(camera); meadow(camera); const now = flow.now.value+22+this.late; this.trolley = trolley(now); this.cars = road(now);
   } };

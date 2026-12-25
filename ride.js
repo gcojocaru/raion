@@ -1,4 +1,4 @@
-// The ride on trolleybus 7 to the other quarter (world/quarter.js) and back. While a chapter goes on the driver takes nobody (`trolley` in eggs.js).
+// The ride on trolleybus 7 to the other quarter, La Macara (world/quarter.js), and back. While a chapter goes on the driver takes nobody (`trolley` in eggs.js).
 // Both places have the same coordinates, so only one of them is in the scene. The yard with everybody in it is taken out and put back as it was.
 import * as THREE from 'three';
 import { el } from './tools/dom.js';
@@ -11,7 +11,7 @@ import { boards, lateness } from './world/timetable.js';
 
 const RIDE = { does:'urcă în troleibuz' };
 // The street as it is where one gets on, behind the text of the card: the way there, and the way back.
-const STREET = { eye:[2,1.7,45.6],aim:[20,3,49],fov:50 }, CARDS = [['Troleibuzul 7','Cîteva stații mai încolo'],['Troleibuzul 7','Înapoi, spre casă']];
+const STREET = { eye:[2,1.7,45.6],aim:[20,3,49],fov:50 }, CARDS = [['La Macara','Cu troleibuzul 7, cîteva stații mai încolo'],['Troleibuzul 7','Înapoi, spre casă']];
 // Where one stands after getting off in the yard, beside the shelter and not before its wall. In the quarter that is its START.
 const OFF = { x:9.2,z:43.4,heading:-0.1 };
 
