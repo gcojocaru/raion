@@ -22,6 +22,7 @@ import { STREET, STAIRS, SHOP, DEAD, FAILING } from './power.js';
 import { WINDOWS, LOW, TOP } from './shop-plan.js';
 import { trolleyLine, traffic } from './street.js';
 import { PROPS, bin, crate, createProps, footprint, garages } from './props.js';
+import { ROW } from './depot-plan.js';
 import places from './places.js';
 
 // The ground of the yard, and the coarser one far around it.
@@ -41,7 +42,7 @@ export function buildDistrict(scene) {
   block(kit,{ x:-58,z:12,turn:Math.PI/2,sections:4,floors:5,tone:'#cbb98f',seed:31,line:STAIRS+4,brick:true });
   block(kit,{ x:70,z:4,turn:-Math.PI/2,sections:4,floors:9,tone:'#a9a396',seed:203,line:STAIRS+8 });
   const { lamp,door } = stairwell(kit);
-  shop(kit); for (const [x,h,f] of garages(stock.at(-31,40.6,Math.PI),8,8)) roofs.push([-31-x,h,40.6-f]); solids.push({ x:-31,z:40.6,w:25,d:5.6,turn:0,tall:true }); yard(kit); const props = createProps(scene,stock.materials,solids); props.show(places.props); const trolley = trolleyLine(kit), road = traffic(scene); vines(kit);
+  shop(kit); for (const [x,h,f] of garages(stock.at(ROW.x,ROW.z,Math.PI),ROW.count,8)) roofs.push([ROW.x-x,h,ROW.z-f]); solids.push({ x:ROW.x,z:ROW.z,w:ROW.count*ROW.wide,d:ROW.deep,turn:0,tall:true }); yard(kit); const props = createProps(scene,stock.materials,solids); props.show(places.props); const trolley = trolleyLine(kit), road = traffic(scene); vines(kit);
   leftBehind(kit);
   const ways = plan(doors,solids), trees = plant(scene,solids);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,SIZE).rotateX(-Math.PI/2),groundMaterial(ways.texture,SIZE));

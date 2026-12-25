@@ -16,7 +16,7 @@ export const lei = n => many(n,'Un leu','lei');
 export const nameOf = says => says.split(/\. (.*)/s,2);
 
 // The pictures in textures/pockets, by the id of the flag. A thing without one is a parcel.
-export const DRAWN = { key_found:'spanner',seeds:'husks',radio:'radio',clothes:'jacket',sugar_wanted:'hanky',carpet:'carpet',kilo:'sugar',thermos:'thermos',blanket:'tiger',cloth:'oilcloth',runner:'runner',glasses:'glasses',cabbage:'seaweed',tin_taken:'condensed',sugar_got:'sugar' };
+export const DRAWN = { key_found:'spanner',seeds:'husks',radio:'radio',clothes:'jacket',sugar_wanted:'hanky',carpet:'carpet',kilo:'sugar',thermos:'thermos',blanket:'tiger',cloth:'oilcloth',runner:'runner',glasses:'glasses',cabbage:'seaweed',tin_taken:'condensed',sugar_got:'sugar',rap:'cassette',rock:'cassette' };
 const WIDE = 5, LEAST = 20;
 const picture = name => el('img',{ src:`textures/pockets/${name}.svg`,alt:'' }), pictureOf = flag => DRAWN[flag.id] ?? 'parcel';
 // The slip that says what a flag has just put in the pockets.

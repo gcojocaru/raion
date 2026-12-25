@@ -1,16 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
-import { CHAPTERS, PLAYABLE, chapterAt, faded, flagsOf, letterOf, rewind } from '../chapter.js';
+import { CHAPTERS, PLAYABLE, byNow, chapterAt, faded, flagsOf, letterOf, rewind } from '../chapter.js';
 import { WEATHERS } from '../world/weather.js';
 import { fresh, turnPage } from '../report.js';
 import { waking, YAWN, UP } from '../wake.js';
 
 test('every chapter ends on a flag of its own, and has a day, a weather that exists and a place to begin',()=>{
   assert.equal(new Set(PLAYABLE.map(c=>c.done)).size,PLAYABLE.length);
-  for (const { done,name,day,remark,end,sums,weather,start,letter,view } of PLAYABLE) {
+  for (const { done,name,day,remark,end,sums,weather,start,letter,view,soon } of PLAYABLE) {
     assert.ok([...view.eye,...view.aim,view.fov].length===7 && [...view.eye,...view.aim,view.fov].every(Number.isFinite),`${name} has a view behind its card`);
-    assert.ok(places.flags.some(f=>f.id===done),done); assert.ok(WEATHERS.some(w=>w.kind===weather),name); assert.ok(name && day && remark && end && sums);
+    assert.ok(places.flags.some(f=>f.id===done),done); assert.ok(WEATHERS.some(w=>w.kind===weather),name); assert.ok(name && day,name);
+    // One that is still being built has no last words yet, and players are only told that it is coming.
+    assert.ok(soon || remark && end && sums && letter.length,name);
     for (const n of ['x','z','height','heading']) assert.ok(Number.isFinite(start[n]),`${name} ${n}`);
     for (const l of letter) for (const id of l.if?.split(/[|&]/) ?? []) assert.ok(places.flags.some(f=>f.id===id.replace('!','')),l.says);
   }
@@ -18,6 +20,15 @@ test('every chapter ends on a flag of its own, and has a day, a weather that exi
 
 test('a chapter with nothing to play yet comes last, and has a name, a day and something to say about it',()=>{
   assert.deepEqual(CHAPTERS.slice(0,PLAYABLE.length),PLAYABLE); for (const { name,day,soon } of CHAPTERS.slice(PLAYABLE.length)) assert.ok(name && day && soon,name);
+});
+
+test('a chapter that is being built comes after those that players have, and never between them',()=>{
+  const first = CHAPTERS.findIndex(c=>c.soon); assert.ok(first>0); assert.ok(CHAPTERS.slice(first).every(c=>c.soon));
+});
+
+test('what a flag changes about the hour, the clock and the weather holds only in its own chapter',()=>{
+  const [,two,three] = CHAPTERS, all = new Set(places.flags.map(f=>f.id)), at = (c,set) => { const { hour,clock,weather } = byNow(c,set); return [hour,clock,weather]; };
+  assert.deepEqual(at(two,new Set()),['night',5,'rain']); assert.deepEqual(at(two,new Set(['eight'])),['day',8,'rain']); assert.deepEqual(at(two,all),['day',8,'clear']); assert.deepEqual(at(three,all),['evening',19,'rain']);
 });
 
 test('a save knows its chapter, and one without a chapter, or with one that is not there, is in the first',()=>{

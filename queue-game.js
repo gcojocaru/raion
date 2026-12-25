@@ -22,7 +22,7 @@ export function createQueueGame(game) {
   const waits = () => (story.has('ira_ahead') || story.has('ira_behind')) && !story.has('inside') && !story.has('tin') && !story.has('tin_lost') && !line.staged && !game.gathering && Math.hypot(walker.x-TAIL.x,walker.z-TAIL.z)<2.5;
   function stop() { joins = toured = null; if (!line.staged) return; line.stop(); show.stop(); signs.stop(); }
   function start(quick = false) {
-    if (!game.chapter.mud || game.mode!=='walk' || !game.ready || story.has('inside')) return false; if (game.gathering) { game.say('Vecinii încă se adună. Mai încearcă oleacă.'); return false; }
+    if (!game.chapter.queue || game.mode!=='walk' || !game.ready || story.has('inside')) return false; if (game.gathering) { game.say('Vecinii încă se adună. Mai încearcă oleacă.'); return false; }
     game.quit(); game.through(quick ? '' : [el('b',{ textContent:'Cinci și jumate' }),el('span',{ textContent:'Strecoară-te în față cît nu se uită nimeni, și intră în rînd cînd se întoarce cineva. În urmă tăt vin oameni: dacă te prind, te duci după dînșii.' }),el('i',{ textContent:'Apasă orice tastă' })],()=>{
       if (game.mode!=='walk') return; game.clear(); story.set('eight'); game.opens(); game.restage(); for (const one of folk.all.values()) folk.settle(one);
       line.start(walker,story.has('ira_behind')); show.start(); show.shoot(quick ? null : 'open'); show.draw(line.now); game.face(ASIDE,0.12); game.setHour('night',0); game.setHour('dawn',DAWN); game.cues = quick ? [] : [()=>game.call('Iurii','D1'),()=>game.call('Marcel','M4'),()=>game.call('Iurii','D2'),()=>game.think('eight')]; },quick ? 350 : 12000,quick ? null : VIEW); return true;

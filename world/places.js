@@ -432,6 +432,44 @@ export default {
       "id": "seeds",
       "name": "Took sunflower seeds from Lena",
       "gives": "Coji de răsărită. Lena a zis în buzunar, îs în buzunar."
+    },
+    {
+      "id": "rap",
+      "name": "Has the cassette with rap, from Vadic",
+      "quest": "Caseta",
+      "note": "Am casetă cu rap. Pe cealaltă parte îi tot rap, al lu’ Vadic.",
+      "gives": "Casetă cu rap. Pe cealaltă parte îi rapu’ lu’ Vadic.",
+      "chapter": 3
+    },
+    {
+      "id": "rock",
+      "name": "Has the cassette with rock, from Jora",
+      "quest": "Caseta",
+      "note": "Am casetă cu rock. Primu’ minut îi engleză.",
+      "gives": "Casetă cu rock. A lu’ Jora, de la lecția de engleză.",
+      "chapter": 3
+    },
+    {
+      "id": "boys_said",
+      "name": "Asked about the Backstreet Boys",
+      "chapter": 3
+    },
+    {
+      "id": "depot_plan",
+      "name": "Vadic and Jora wait at the third garage",
+      "quest": "Caseta",
+      "note": "Trei oameni, două casete, nici un magnitofon. La șapte, la garaje.",
+      "chapter": 3
+    },
+    {
+      "id": "depot_go",
+      "name": "The third garage is open",
+      "chapter": 3
+    },
+    {
+      "id": "chapter_three",
+      "name": "Chapter 3 is over (nothing sets it yet)",
+      "chapter": 3
     }
   ],
   "people": [
@@ -7663,6 +7701,764 @@ export default {
           "sound": "tamara-frig.mp3"
         }
       ]
+    },
+    {
+      "id": "35",
+      "chapter": 3,
+      "name": "Vadic",
+      "x": 7.3,
+      "z": -27.1,
+      "turn": 0.5,
+      "height": 3.7,
+      "act": "cross",
+      "look": {
+        "hairStyle": "crew cut",
+        "hair": "#5a3a24",
+        "beard": "shadow",
+        "skin": "#e3b08c",
+        "iris": "green",
+        "build": "lean",
+        "height": 166,
+        "face": {
+          "length": 20,
+          "cheeks": -45,
+          "jaw": -40,
+          "chin": -30,
+          "spacing": -10,
+          "size": 20,
+          "tilt": -10,
+          "brow": -35,
+          "noseWidth": -15,
+          "noseDepth": 45,
+          "bridge": 25,
+          "mouth": -10,
+          "lips": -15,
+          "weight": -55,
+          "age": 18
+        },
+        "complexion": {
+          "pores": 55,
+          "freckles": 30,
+          "lines": 10,
+          "shine": 50
+        },
+        "shape": {
+          "shoulders": 12,
+          "chest": 15,
+          "waist": 14,
+          "arms": 18,
+          "thighs": 14,
+          "calves": 18
+        },
+        "jacket": "tracksuit",
+        "jacketColour": "#4a2f63",
+        "top": "tee",
+        "shirt": "#b9b19c",
+        "bottom": "track pants",
+        "trousers": "#4a2f63",
+        "footwear": "shoes",
+        "shoes": "#141111",
+        "hat": "flat cap",
+        "hatColour": "#2b2724"
+      },
+      "notes": "A bandit in his own head, calls himself Taison. Every threat of his falls apart by itself. About twenty, short and thin, the tracksuit is too big. Away for two months: his grandmother, the potatoes. For rap.",
+      "talk": [
+        {
+          "id": "S1",
+          "says": "Slîș, pațan! Ia vină încoa. Din ce raion ești?",
+          "if": "!rap&!rock",
+          "replies": [
+            {
+              "says": "De aici. De la 79.",
+              "to": "S2"
+            },
+            {
+              "says": "Din ista. Da’ voi din care?",
+              "to": "S4"
+            }
+          ],
+          "next": "S12",
+          "tone": "blocking the way, a tough street voice"
+        },
+        {
+          "id": "S2",
+          "says": "A, vecinu’! Bună seara.",
+          "by": "Jora",
+          "replies": [],
+          "to": "S3",
+          "tone": "warm, pleased"
+        },
+        {
+          "id": "S4",
+          "says": "Tot de aișea. De mai sus.",
+          "by": "Jora",
+          "replies": [],
+          "to": "S3",
+          "tone": "friendly, helpful"
+        },
+        {
+          "id": "S3",
+          "says": "Jora! Noi îl speriem!",
+          "replies": [],
+          "to": "S5",
+          "tone": "hissing"
+        },
+        {
+          "id": "S5",
+          "says": "Scuze. … Noapte bună. Dacă ajungi pîn’ la dînsa.",
+          "by": "Jora",
+          "replies": [],
+          "to": "S6",
+          "tone": "sheepish, then a dark, deep voice"
+        },
+        {
+          "id": "S6",
+          "says": "Tu știi cine-s eu? Eu-s Taison!",
+          "replies": [
+            {
+              "says": "Nu semeni.",
+              "to": "S7"
+            },
+            {
+              "says": "Nu v-am mai văzut.",
+              "to": "S8"
+            }
+          ],
+          "tone": "chest out"
+        },
+        {
+          "id": "S7",
+          "says": "Da, tăți îi zic așa.",
+          "by": "Jora",
+          "replies": [],
+          "to": "S8",
+          "tone": "apologetic"
+        },
+        {
+          "id": "S8",
+          "says": "Noi două luni am fost plecați. Poneal? Plecați.",
+          "replies": [],
+          "to": "S9",
+          "tone": "hard, full of meaning"
+        },
+        {
+          "id": "S9",
+          "says": "La bunica, la cartoafe.",
+          "by": "Jora",
+          "replies": [],
+          "to": "S10",
+          "tone": "friendly, helpful"
+        },
+        {
+          "id": "S10",
+          "says": "Vadic! Ți-ai luat fularu’?",
+          "by": "Mama lu’ Vadic",
+          "replies": [],
+          "to": "S11",
+          "tone": "shouting down the stairwell"
+        },
+        {
+          "id": "S11",
+          "says": "Luat, mamă.",
+          "replies": [],
+          "to": "S12",
+          "tone": "very small"
+        },
+        {
+          "id": "S12",
+          "says": "O întrebare, și filtrează bazaru’. Rap ori rock? Greșești, te duci acasă și mai ieși o dată.",
+          "replies": [
+            {
+              "says": "Rap.",
+              "to": "S16"
+            },
+            {
+              "says": "Rock.",
+              "to": "S19"
+            },
+            {
+              "says": "Da’ Backstreet Boys?",
+              "set": "boys_said",
+              "to": "S13"
+            }
+          ],
+          "tone": "menacing again, twice as hard"
+        },
+        {
+          "id": "S13",
+          "says": "Ne poneal! Cine ascultă așa ceva?!",
+          "replies": [],
+          "to": "S14",
+          "tone": "threatening"
+        },
+        {
+          "id": "S14",
+          "says": "Tu. Îi știi pe tăți cinci pe nume.",
+          "by": "Jora",
+          "replies": [],
+          "to": "S15",
+          "tone": "friendly, helpful"
+        },
+        {
+          "id": "S15",
+          "says": "Noi n-am auzit nică. Zi altceva.",
+          "replies": [
+            {
+              "says": "Rap.",
+              "to": "S16"
+            },
+            {
+              "says": "Rock.",
+              "to": "S19"
+            }
+          ],
+          "tone": "through his teeth"
+        },
+        {
+          "id": "S16",
+          "says": "Vot! Pațan de-al nostru! Jora, nu-l bate!",
+          "replies": [],
+          "to": "S17",
+          "tone": "shouting with joy"
+        },
+        {
+          "id": "S17",
+          "says": "Da’ eu nici nu vroiam.",
+          "by": "Jora",
+          "replies": [],
+          "to": "S18",
+          "tone": "surprised"
+        },
+        {
+          "id": "S18",
+          "says": "Na, bratan. O pierzi, te găsesc. Pe-o parte îi rap. Pe cealaltă… coroce, tot rap. Al meu. Da’ ce rîzi?!",
+          "replies": [
+            {
+              "says": "Mersi. Da’ pe ce s-o ascult?",
+              "set": "rap",
+              "to": "S23"
+            },
+            {
+              "says": "Eu am numai radio. Radiou’ n-are gaură.",
+              "set": "rap",
+              "to": "S24"
+            }
+          ],
+          "tone": "threatening, then shy, then threatening"
+        },
+        {
+          "id": "S19",
+          "says": "Rock? Ia zi zece grupe.",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Nirvana.",
+              "to": "S20"
+            },
+            {
+              "says": "Kino.",
+              "to": "S20"
+            }
+          ],
+          "tone": "a strict examiner"
+        },
+        {
+          "id": "S20",
+          "says": "Harașo. Eu tot numai una știu.",
+          "by": "Jora",
+          "replies": [],
+          "to": "S21",
+          "tone": "a slow nod, honest"
+        },
+        {
+          "id": "S21",
+          "says": "Rock?! Strigă tăți, și nimeni nu zice ce s-a întîmplat! Ține-mă, Jora!",
+          "replies": [],
+          "to": "S22",
+          "tone": "exploding"
+        },
+        {
+          "id": "S22",
+          "says": "Te țin. Na, vecine. Îi furată, de la lecția de engleză. Mi-i rușine și amu.",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Mersi. Da’ pe ce s-o ascult?",
+              "set": "rock",
+              "to": "S23"
+            },
+            {
+              "says": "Eu am numai radio. Radiou’ n-are gaură.",
+              "set": "rock",
+              "to": "S24"
+            }
+          ],
+          "tone": "calm, then ashamed"
+        },
+        {
+          "id": "S23",
+          "says": "Cum pe ce?! Tu ce, borzîi? Pe mafon! Pe… Jora, da’ noi pe ce ascultăm?",
+          "replies": [],
+          "to": "S25",
+          "tone": "aggressive, then lost"
+        },
+        {
+          "id": "S24",
+          "says": "Gaură pot să fac.",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Nu, lasă. Îi de la Pavel Ivanovici.",
+              "to": "S25"
+            }
+          ],
+          "tone": "softly, looking at his fist"
+        },
+        {
+          "id": "S25",
+          "says": "Noi tot n-avem pe ce. El îmi povestește piesele.",
+          "by": "Jora",
+          "replies": [],
+          "to": "S26",
+          "tone": "simply"
+        },
+        {
+          "id": "S26",
+          "says": "Trei pațani, două casete și nici un mafon. Dacă află raionu’, îi cașmar.",
+          "replies": [
+            {
+              "says": "Și ce facem?",
+              "to": "S27"
+            },
+            {
+              "says": "Asta-i tătă țara. Noroc, băieți."
+            }
+          ],
+          "tone": "alarmed"
+        },
+        {
+          "id": "S27",
+          "says": "Noi lucrăm cu Poreadocinîi. Ai auzit de Poreadocinîi?",
+          "if": "rap&!depot_plan|rock&!depot_plan",
+          "replies": [
+            {
+              "says": "Da’ el știe?",
+              "to": "S28"
+            },
+            {
+              "says": "N-am auzit.",
+              "to": "S29"
+            }
+          ],
+          "next": "S36",
+          "tone": "lowering his voice, important"
+        },
+        {
+          "id": "S28",
+          "says": "Încă nu.",
+          "by": "Jora",
+          "replies": [],
+          "to": "S30",
+          "tone": "honest"
+        },
+        {
+          "id": "S29",
+          "says": "Cum n-ai auzit?! Mercedes negru, pidjac malinov! De dînsu’ se tem și cei de care mă tem eu!",
+          "replies": [],
+          "to": "S30",
+          "tone": "shocked, whispering"
+        },
+        {
+          "id": "S30",
+          "says": "Îi ducem un mafon, cadou. Vede că-s serios, și ne ia în brigadă.",
+          "replies": [
+            {
+              "says": "Costă bani.",
+              "to": "S31"
+            },
+            {
+              "says": "Să-l furați, adică?",
+              "to": "S32"
+            }
+          ],
+          "tone": "a businessman"
+        },
+        {
+          "id": "S31",
+          "says": "Cu bani poate orișicine.",
+          "replies": [],
+          "to": "S33",
+          "tone": "contemptuous"
+        },
+        {
+          "id": "S32",
+          "says": "Noi nu furăm! Noi lucrăm po poneatiam: luăm înainte să se piardă.",
+          "replies": [],
+          "to": "S33",
+          "tone": "laying down the law"
+        },
+        {
+          "id": "S33",
+          "says": "Eu noaptea nu dorm, îmi fac griji. La garaje, al treilea, tot descarcă cutii. Scrie «Panasonik», cu K. Va să zică-i firmă.",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Da’ a cui îs?",
+              "to": "S34"
+            },
+            {
+              "says": "Eu nu fur, băieți.",
+              "to": "S35"
+            }
+          ],
+          "tone": "low, worried"
+        },
+        {
+          "id": "S34",
+          "says": "A unui loh, a cui să fie. Nici cîine n-are.",
+          "replies": [
+            {
+              "says": "Eu nu fur, băieți.",
+              "to": "S35"
+            },
+            {
+              "says": "Numai unu’. Pentru casetă.",
+              "to": "S36"
+            }
+          ],
+          "tone": "waving it away"
+        },
+        {
+          "id": "S35",
+          "says": "Da’ cine fură?! Eu în viața mea n-am luat nică! De asta mergem tăți trei, că singur mi-i frică. Rușine, am vrut să zic.",
+          "replies": [
+            {
+              "says": "Numai unu’. Pentru casetă.",
+              "to": "S36"
+            }
+          ],
+          "tone": "outraged, then quickly correcting himself"
+        },
+        {
+          "id": "S36",
+          "says": "Unu’ ție, unu’ lu’ Poreadocinîi. Cine ia trei are strelcă cu mine.",
+          "replies": [
+            {
+              "says": "Da’ Jora ce face?",
+              "to": "S38"
+            },
+            {
+              "says": "Și cînd mergem?",
+              "to": "S37"
+            }
+          ],
+          "next": "S37",
+          "tone": "a boss dividing the loot"
+        },
+        {
+          "id": "S38",
+          "says": "Eu îs transportu’.",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Și cînd mergem?",
+              "to": "S37"
+            }
+          ],
+          "tone": "modest"
+        },
+        {
+          "id": "S37",
+          "says": "Azi, la șapte fix. La șapte-i «Santa Barbara». Tăt raionu’ șede la televizor, poți să duci și blocu’.",
+          "replies": [
+            {
+              "says": "Da’ de ce nu la noapte?",
+              "to": "S39"
+            },
+            {
+              "says": "La șapte, atunci.",
+              "to": "S42"
+            }
+          ],
+          "next": "S42",
+          "tone": "whispering the plan"
+        },
+        {
+          "id": "S39",
+          "says": "Noaptea lucrează amatorii.",
+          "replies": [],
+          "to": "S40",
+          "tone": "scornful, a professional"
+        },
+        {
+          "id": "S40",
+          "says": "La opt îi încuie mama ușa.",
+          "by": "Jora",
+          "replies": [],
+          "to": "S41",
+          "tone": "friendly, helpful"
+        },
+        {
+          "id": "S41",
+          "says": "O încuie, da’ cu voia mea!",
+          "replies": [],
+          "to": "S42",
+          "tone": "wounded dignity"
+        },
+        {
+          "id": "S42",
+          "says": "Ușa o ia Jora pe umăr. Una dă, și zboară!",
+          "replies": [],
+          "to": "S43",
+          "next": "S43",
+          "tone": "a general"
+        },
+        {
+          "id": "S43",
+          "says": "Nu pot, îi pe bolturi. Și-i păcat de ușă.",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "De cît îs?",
+              "to": "S44"
+            }
+          ],
+          "next": "S44",
+          "tone": "worried"
+        },
+        {
+          "id": "S44",
+          "says": "De 13.",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Atunci cereți cliuciu’ de la bădia Vasile.",
+              "to": "S45"
+            },
+            {
+              "says": "Nu. Numai nu iară.",
+              "to": "S45"
+            }
+          ],
+          "next": "S45",
+          "tone": "ashamed, very quietly"
+        },
+        {
+          "id": "S45",
+          "says": "Nouă nu ne dă. I-am spart un far, cu mingea.",
+          "replies": [],
+          "to": "S46",
+          "next": "S46",
+          "tone": "suddenly small"
+        },
+        {
+          "id": "S46",
+          "says": "Două. Al doilea cu capu’.",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Mă duc eu.",
+              "set": "depot_plan"
+            },
+            {
+              "says": "Îl iau eu. Pe-o oră.",
+              "set": "depot_plan"
+            }
+          ],
+          "tone": "exact"
+        },
+        {
+          "id": "S47",
+          "says": "Fără cliuci nu-i depozit. Îi numai ușă. Jora i-a dat una, și pe urmă și-a cerut scuze.",
+          "if": "depot_plan&!depot_go",
+          "replies": [
+            {
+              "says": "Acuș vin."
+            }
+          ],
+          "next": "S47",
+          "tone": "patient, a specialist"
+        }
+      ]
+    },
+    {
+      "id": "36",
+      "chapter": 3,
+      "name": "Jora",
+      "x": 8.15,
+      "z": -25.75,
+      "turn": 0.3,
+      "height": 3.7,
+      "act": "behind",
+      "look": {
+        "hairStyle": "buzz",
+        "hair": "#281f20",
+        "beard": "stubble",
+        "skin": "#e3b08c",
+        "iris": "brown",
+        "build": "broad",
+        "height": 200,
+        "face": {
+          "length": 20,
+          "cheeks": 30,
+          "jaw": 95,
+          "chin": 60,
+          "spacing": -10,
+          "size": -45,
+          "tilt": -15,
+          "brow": -70,
+          "noseWidth": 75,
+          "noseDepth": 35,
+          "bridge": 55,
+          "mouth": 25,
+          "lips": -10,
+          "weight": 30,
+          "age": 24
+        },
+        "complexion": {
+          "pores": 70,
+          "freckles": 10,
+          "lines": 25,
+          "shine": 45
+        },
+        "shape": {
+          "shoulders": 12,
+          "chest": 15,
+          "waist": 6,
+          "arms": 18,
+          "thighs": 14,
+          "calves": 18
+        },
+        "jacket": "leather",
+        "jacketColour": "#17140f",
+        "top": "turtleneck",
+        "shirt": "#23262d",
+        "bottom": "trousers",
+        "trousers": "#1f2126",
+        "footwear": "boots",
+        "shoes": "#1c1815",
+        "hat": "none"
+      },
+      "notes": "As big as a wardrobe and looks truly dangerous. Polite, slow and honest, and spoils every threat of Vadic’s by telling the truth. For rock, and knows one band."
+    },
+    {
+      "id": "37",
+      "chapter": 3,
+      "name": "Marcel",
+      "x": 8.4,
+      "z": -23.1,
+      "turn": 3.14,
+      "height": 0.9,
+      "act": "pockets",
+      "voice": "uDtgx2yETLvuBvy8O70B",
+      "look": {
+        "hairStyle": "side part",
+        "hair": "#dcb46e",
+        "beard": "shadow",
+        "skin": "#e8bf9f",
+        "iris": "blue",
+        "build": "broad",
+        "height": 177,
+        "face": {
+          "length": -40,
+          "cheeks": 75,
+          "jaw": 15,
+          "chin": -15,
+          "spacing": 30,
+          "size": 25,
+          "tilt": 15,
+          "brow": 30,
+          "noseWidth": 30,
+          "noseDepth": -35,
+          "bridge": -60,
+          "mouth": 45,
+          "lips": 20,
+          "weight": 60
+        },
+        "jacket": "tracksuit",
+        "jacketColour": "#2d5a3c",
+        "top": "tee",
+        "shirt": "#b9b19c",
+        "bottom": "jeans",
+        "trousers": "#37424f",
+        "footwear": "sneakers",
+        "shoes": "#cfc9ba",
+        "hat": "beanie",
+        "hatColour": "#6e1f2c",
+        "complexion": {
+          "pores": 35,
+          "freckles": 45,
+          "lines": 18,
+          "shine": 42
+        }
+      }
+    },
+    {
+      "id": "38",
+      "chapter": 3,
+      "name": "Bădia Vasile",
+      "x": -18.4,
+      "z": -17.75,
+      "turn": -3.04,
+      "act": "hips",
+      "voice": "OlBp4oyr3FBAGEAtJOnU",
+      "look": {
+        "hairStyle": "short",
+        "hair": "#b9b3ab",
+        "beard": "moustache",
+        "skin": "#c98d64",
+        "build": "broad",
+        "height": 174,
+        "face": {
+          "length": -30,
+          "cheeks": 60,
+          "jaw": 85,
+          "chin": 40,
+          "spacing": 16,
+          "size": -55,
+          "tilt": -30,
+          "brow": -55,
+          "noseWidth": 90,
+          "noseDepth": 60,
+          "bridge": -20,
+          "mouth": 30,
+          "lips": -45,
+          "weight": 70,
+          "age": 70
+        },
+        "shape": {
+          "waist": 12
+        },
+        "complexion": {
+          "pores": 90,
+          "freckles": 40,
+          "lines": 90,
+          "shine": 48
+        },
+        "jacket": "quilted",
+        "top": "sailor",
+        "shirt": "#26364a",
+        "bottom": "trousers",
+        "trousers": "#3b4350",
+        "footwear": "boots",
+        "shoes": "#1c1815",
+        "jacketColour": "#4c5238",
+        "iris": "brown"
+      }
+    },
+    {
+      "id": "39",
+      "chapter": 3,
+      "name": "Mama lu’ Vadic",
+      "unseen": true,
+      "x": 7.5,
+      "z": -32.4,
+      "turn": 0,
+      "height": 7.9,
+      "look": {
+        "body": "female"
+      },
+      "notes": "Only her voice, from the last floor."
     }
   ],
   "props": [

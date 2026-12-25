@@ -13,6 +13,7 @@ import { seeded } from './geom.js';
 import { FITTINGS } from './fittings.js';
 import { SHOP } from './power.js';
 import { clutter, paper } from './shop-clutter.js';
+import { CARDBOARD } from './carton.js';
 import { store, BULBLIGHT } from './shop-back.js';
 import { cat } from './cat.js';
 import { scales, SCALE_SHAPES } from './scales.js';
@@ -47,10 +48,8 @@ export function buildShop(bag) {
     // Steel that has been wiped and scratched for years, and the nickel of the weights.
     steel:{ rough:0.3,metal:0.55,age:`float brush = grain(at*vec2(9.0,520.0)), scuff = cloud(at*vec2(17.0,13.0)); vec2 turned = vec2(0.8*at.x+0.6*at.y,0.8*at.y-0.6*at.x); float scratch = smoothstep(0.93,0.99,grain(turned*vec2(7.0,310.0)))+smoothstep(0.94,0.99,grain(turned.yx*vec2(5.0,260.0))); paint *= 0.86+0.06*brush+0.16*scuff; paint += 0.1*scratch; rough += 0.22*scuff+0.1*brush;` },
     nickel:{ rough:0.24,metal:0.6,age:'float dull = cloud(at*vec2(60.0,45.0)); paint *= 0.62+0.55*dull; rough += 0.35*dull;' },
-    // Boxes of corrugated cardboard: paler where the edges are worn, and with two arrows for whoever stacks them. Thread wound on a ball.
-    cardboard:{ rough:0.94,age:`vec2 edge = min(vFace,1.0-vFace); float close2 = smoothstep(3.2,1.2,vViewPosition.z), side = step(abs(vOut.y),0.5); paint *= 0.8+0.16*grain(at*vec2(30.0,190.0))+0.2*cloud(at*4.0); paint *= 1.0-0.05*close2*sin(at.x*760.0)*side;
-      paint = mix(paint,paint*1.3+vec3(0.03,0.02,0.01),0.6*smoothstep(0.03,0.0,min(edge.x,edge.y)-0.03*cloud(at*21.0)+0.008)); paint *= 1.0-0.35*smoothstep(0.62,0.72,cloud(at*3.1+8.0));
-      vec2 mark = vec2(abs(abs(vFace.x-0.78)-0.06),vFace.y-0.12); float ink = step(mark.x,0.012)*step(0.0,mark.y)*step(mark.y,0.16)+step(mark.x,0.75*(0.26-mark.y)*0.4)*step(0.16,mark.y)*step(mark.y,0.26)+step(abs(vFace.x-0.78),0.11)*step(abs(vFace.y-0.09),0.008); paint = mix(paint,vec3(0.05,0.04,0.035),0.7*min(ink,1.0)*side*smoothstep(0.25,0.45,cloud(at*37.0)));` },
+    // Boxes (carton.js). Thread wound on a ball.
+    cardboard:CARDBOARD,
     // A page of the notebook: ruled, written full from the top, and crossed out where somebody has paid.
     notes:{ rough:0.95,age:`vec2 leaf = vec2(1.0-vFace.y,vFace.x); float row = leaf.y*17.0, line = floor(row), up2 = fract(row)-0.5, page = step(0.5,vOut.y); paint *= 0.9+0.12*cloud(at*9.0); paint = mix(paint,vec3(0.22,0.36,0.55),0.45*page*step(abs(up2+0.32),0.045)); paint = mix(paint,vec3(0.55,0.1,0.08),0.6*page*step(abs(leaf.x-0.14),0.004));
       float word = step(0.16,leaf.x)*step(leaf.x,0.42+0.3*hash2(vec2(line,3.0)))+step(0.82,leaf.x)*step(leaf.x,0.93), pen = step(abs(up2-0.1-0.17*sin(leaf.x*210.0+line*3.0)*grain(vec2(leaf.x*46.0,line*7.0))),0.075)*step(0.3,grain(vec2(leaf.x*26.0,line*5.0+2.0))), struck = step(0.62,hash2(vec2(line,8.0)))*step(abs(up2-0.08),0.05)*step(0.15,leaf.x)*step(leaf.x,0.94);

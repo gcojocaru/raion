@@ -1,6 +1,6 @@
 // Draws the traces of mud (tracks.js): dark wet ones pressed into the yard, brown ones on asphalt and slabs, and a stain on the stairs, which have a light of their own.
 import * as THREE from 'three';
-import { inShop } from './shop-plan.js';
+import { roomAt } from './stair-plan.js';
 import { createTracks, earlier } from './tracks.js';
 
 const WIDTH = 0.12, LONG = 0.3, YARD = 700, STAIRS = 160;
@@ -51,7 +51,7 @@ export function createFootprints(scene,muddy) {
     step(walkers) {
       for (const { id,root:{ position:p,rotation },motion:{ phase,speed },home } of walkers) {
         const foot = Math.floor(phase*2), last = feet.get(id); feet.set(id,foot); if (home) { tracks.wipe(id); continue; }
-        if (last===undefined || foot===last || !(speed>0.3) || inShop(p)) continue;
+        if (last===undefined || foot===last || !(speed>0.3) || roomAt(p)) continue;
         tracks.step(id,{ x:p.x,z:p.z,heading:rotation.y,height:p.y,speed },foot%2 ? 1 : -1);
       }
     } };
