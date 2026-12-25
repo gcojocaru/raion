@@ -1,5 +1,5 @@
 // Looking into the window of a kiosk (world/kiosk.js), wherever a place has some (`kiosks`): F leans in, A D W S go from one thing to the next, a card says what it is and what it costs, and F buys it. Esc ends it.
-// A stall of the bazaar that sells something is one of them too, but `open`: there is no glass, one looks down at the counter, and the clothes one has bought can be put on right there.
+// A stall of the bazaar that sells something is one of them too, but `open`: there is no glass, one looks down at the counter, and the clothes one has bought can be tried on beside it (fitting.js).
 // What one buys is a flag, and so it is paid, saved and carried like everything else (world/kiosk-goods.js). Nobody speaks here: whoever sits inside only puts it on the ledge.
 import * as THREE from 'three';
 import places from './world/places.js';

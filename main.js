@@ -174,7 +174,7 @@ const pillowcase = createPillowcase(scene,places.props), play = createPlay(scene
 // What the parts of a chapter, each in a file of its own, read of the page and do to it. `quit` ends what the player was doing, and `clear` the game that is on.
 const game = { renderer,scene,camera,look,ruled,folk,sound,hero,walker,story,district,yard,store,calm,turns,counting,through,restage,gather,setHour,obey,speak,call,think,cheer,finish,
   // The light of the hour as it is where the hero is, and what whoever makes people waits for in between.
-  wearing:piece=>isOn(hero.value,piece),wear:piece=>wear({ ...hero.value,...putOn(piece) }),change:piece=>fitting.start(piece),shine:()=>light.set(ride.place.hour ?? hour,0),pause:breather,focus:()=>canvas.focus({ preventScroll:true }),
+  wearing:piece=>isOn(hero.value,piece),wear:piece=>wear({ ...hero.value,...putOn(piece) }),change:piece=>fitting.start(piece),praise,shine:()=>light.set(ride.place.hour ?? hour,0),pause:breather,focus:()=>canvas.focus({ preventScroll:true }),
   get place() { return ride.place; },get edges() { return atHome() ? HOME : ride.yard; },get solids() { return around(); },get people() { return ride.folk; },get home() { return atHome(); },
   get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering || !ride.peopled; },get chapter() { return chapter; },get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },get talking() { return !!talk.person; },get homeward() { return shopping.way.on; },get talk() { return talk; },get shop() { return shop; },get depot() { return depot; },get flat() { return flat; },get yaw() { return yaw; },get pitch() { return pitch; },get dragging() { return !!drag; },get partner() { return speaker(); },
   get cues() { return cues; },set cues(list) { cues = list; },
@@ -207,8 +207,13 @@ const say = (says,{ door,at,y,wait = door ? 1.1 : 0.4 } = {}) => {
 // What the hero thinks in this chapter (chapter.js), each once, and what a neighbour says without being asked: a line of theirs in world/places.js, by its id. `cues` holds such things to come one after the other.
 function think(id,wait = 0.4) { const key = 'me:'+id; if (!chapter.thinks?.[id] || said.has(key) || talk.person || remark) return; said.add(key); store.set(HEARD,JSON.stringify([...said])); say(chapter.thinks[id],{ wait }); return true; }
 function call(name,id) {
-  const { person,at } = [...folk.all.values()].find(o=>o.here && o.person.name===name && o.person.talk?.some(l=>l.id===id)), { says,sound:file } = person.talk.find(l=>l.id===id);
-  remark = { says:`${name}: „${says}”`,left:1.8+0.06*says.length,list:file ? [[file,[at.x,at.height+1.6,at.z]]] : [],wait:0 };
+  const one = [...folk.all.values()].find(o=>o.here && o.person.name===name && o.person.talk?.some(l=>l.id===id)); remarks(one,one.person.talk.find(l=>l.id===id));
+}
+function remarks({ person,at },{ says,sound:file }) { remark = { says:`${person.name}: „${says}”`,left:1.8+0.06*says.length,list:file ? [[file,[at.x,at.height+1.6,at.z]]] : [],wait:0 }; }
+// What whoever sells the clothes says about them while one tries them on (`tries` in world/bazaar-talk.js), once.
+function praise() {
+  const one = [...ride.folk.all.values()].find(o=>o.here && o.person.tries), key = one && one.person.id+':'+one.person.tries.id; if (!one || said.has(key)) return;
+  said.add(key); store.set(HEARD,JSON.stringify([...said])); remarks(one,one.person.tries);
 }
 // What two neighbours say to each other while one passes.
 const chatter = createChatter({ find:id=>folk.all.get(id),story,heard:id=>said.has('chat:'+id),keep(id) { said.add('chat:'+id); store.set(HEARD,JSON.stringify([...said])); },files:VOICED,say:(file,at)=>sound.say([[file,[at.x,at.height+1.6,at.z]]]),prepare:files=>sound.prepare(files) });
