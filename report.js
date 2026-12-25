@@ -47,7 +47,7 @@ export const named = ({ name,day }) => `${name.split(':')[0]}: ${day.split(',')[
 export function mountReport(dialog,read) {
   const show = (...children) => { dialog.replaceChildren(...children); dialog.scrollTop = 0; dialog.querySelector('button').focus({ preventScroll:true }); };
   const back = text => button(text,()=>dialog.close());
-  const go = ({ chapter,begin }) => { read([]); if (begin) { dialog.close(); return begin(); } show(el('h2',{ textContent:named(chapter) }),el('p',{ textContent:chapter.soon }),el('div',{ className:'ways' },back('Înapoi în ogradă'))); };
+  const go = ({ chapter,begin }) => { read([]); if (begin) { dialog.close(); return begin(); } show(el('h2',{ textContent:named(chapter) }),el('p',{ textContent:chapter.soon }),el('p',{ className:'title' },el('strong',{ className:'stamp',textContent:'Va urma' })),el('div',{ className:'ways' },back('Înapoi în ogradă'))); };
   const letter = (day,lines,next) => { read(lines); show(el('p',{ className:'day',textContent:`Chișinău, ${day.toLowerCase()}` }),...lines.map(textContent=>el('p',{ className:'line',textContent })),
     el('div',{ className:'ways' },...(next ? [button(named(next.chapter)+' →',()=>go(next))] : []),back('Rămîi în ogradă'))); };
   dialog.addEventListener('close',()=>read([]));

@@ -1,5 +1,5 @@
 // The chapters in the order they are played. Each begins on its `day` at its `start`, after a card with a `view` of the neighbourhood behind it. Until its flag `done` is set it keeps its time of day and its weather,
-// and at the end come the report, headed by `end` and `sums`, and the `letter` home. One that is `soon` is only announced to players, and in one with `mud` the yard is soaked. One that begins `asleep` wakes the hero in bed with the lamps off (wake.js). `clock` is the hour on the wall when it begins. `idle` stands in the corner before the first errand, and `thinks` is what the hero thinks there, each once: on waking, when he sees the queue, once he is `in_line`, at `eight`, `inside` the shop, and at `home` with what he bought: a `carpet` on the wall, the tin on the `shelf` or anything else. `later` is what the hour and the weather become once a flag is set. Nothing in a letter is a lie, and nothing is quite true: the player was there. A line with an `if` needs that condition (talk.js).
+// and at the end come the report, headed by `end` and `sums`, and the `letter` home. One that is `soon` is only announced to players, with what `soon` says, and until there is something to play it needs no more than a `name` and a `day`. In one with `mud` the yard is soaked. One that begins `asleep` wakes the hero in bed with the lamps off (wake.js). `clock` is the hour on the wall when it begins. `idle` stands in the corner before the first errand, and `thinks` is what the hero thinks there, each once: on waking, when he sees the queue, once he is `in_line`, at `eight`, `inside` the shop, and at `home` with what he bought: a `carpet` on the wall, the tin on the `shelf` or anything else. `later` is what the hour and the weather become once a flag is set. Nothing in a letter is a lie, and nothing is quite true: the player was there. A line with an `if` needs that condition (talk.js).
 import { BEDSIDE } from './world/flat-plan.js';
 import { holds } from './talk.js';
 
@@ -39,8 +39,11 @@ export const CHAPTERS = [
     { says:'Am zahăr. Dacă vii, îți fac ceaiu’ dulce.' },
     { says:'Mă întrebi dacă-i mai bine. A plouat, și pe urmă a ieșit soarele.' },
     { says:'Mănînc. Cartoafe. Al matale, știi tu cine.' }
-  ] }
+  ] },
+  { name:'Capitolul 3',day:'Miercuri, 29 noiembrie',soon:'Miercuri încă n-a venit. Da’ la rînd amu știi să stai.' }
 ];
+// Those with something to play. One that is only announced has no place to begin.
+export const PLAYABLE = CHAPTERS.filter(c=>c.start);
 // Which one a save is in. Those from before there were two are in the first, and so are unreadable ones.
 export const chapterAt = saved => CHAPTERS[saved] ?? CHAPTERS[0];
 // The flags, or the people, that belong to a chapter: `chapter` counts from 1, and one without it is of the first.

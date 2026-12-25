@@ -48,7 +48,7 @@ import { firm, onward, sill } from './world/race-plan.js';
 import { hold } from './character/held.js';
 import { detail } from './character/detail.js';
 import { mountReport, named, fresh, turnPage, yardReport, sugarReport } from './report.js';
-import { CHAPTERS, chapterAt, flagsOf, peopleOf, letterOf, rewind } from './chapter.js';
+import { CHAPTERS, PLAYABLE, chapterAt, flagsOf, peopleOf, letterOf, rewind } from './chapter.js';
 import { el } from './tools/dom.js';
 
 const SAVED = 'raion-character-v1', OWN = 'raion-clothes-v1', HOUR = 'raion-evening-v1', WEATHER = 'raion-weather-v1', SOUND = 'raion-sound-v1', STORY = 'raion-story-v1', CHAPTER = 'raion-chapter-v1', HEARD = 'raion-heard-v1', STATS = 'raion-stats-v1', PAST = 'raion-past-v1', LEARNED = 'raion-learned-v1', FPS = 'raion-fps-v1', $ = id => document.getElementById(id);
@@ -95,7 +95,7 @@ const report = mountReport($('report'),lines=>sound.say(lines.map(text=>[VOICED[
   // Tanti Liuba’s knees have never lied.
   if (first && chapter===CHAPTERS[0]) $('report').addEventListener('close',()=>{ if (!ruled()) { setWeather('snow'); say(SNOW); } },{ once:true });
   sound[first ? 'chapter' : 'stamp'](0.5); const mine = of===chapter ? stats : { ...fresh(),...past[at],found:stats.found };
-  report.show(at===1 ? sugarReport(mine,story.has) : yardReport(mine,new Set(peopleOf(of,places.people).filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')),of,letterOf(of,id=>flags.has(id)),next && { chapter:next,begin:next.soon && !local ? null : ()=>startChapter(next) }); };
+  report.show(at===1 ? sugarReport(mine,story.has) : yardReport(mine,new Set(peopleOf(of,places.people).filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')),of,letterOf(of,id=>flags.has(id)),next && { chapter:next,begin:next.soon ? null : ()=>startChapter(next) }); };
 const journal = mountJournal({ page:$('journal'),track:$('track'),title:()=>chapter.name,idle:()=>chapter.idle,past:()=>CHAPTERS.slice(0,CHAPTERS.indexOf(chapter)),flags:()=>flagsOf(chapter,places.flags),set:flags,over:()=>flags.has(chapter.done),found:()=>stats.found,onReport:of=>showReport(false,of),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
 let picture = '', money = purse(places.flags,flags);
 const bag = mountPage($('pockets'),()=>drawPockets(places.flags,flags),open=>sound.click(open)), card = mountPage($('buletin'),()=>drawCard(hero.value,picture),open=>sound.click(open));
@@ -482,7 +482,7 @@ addEventListener('pointerup',()=>{ unhush(); skip(); });
 function skip() { if (flight) flight.t = OUT+IN; if (dozing>0.4) arise(); }
 setHour(hourOf(store.get(HOUR)),0); setWeather(store.get(WEATHER),false); obey(); showClose();
 // To try a chapter that nothing leads to yet: ?capitol=2, with those before it finished. Not on the published page.
-const wanted = local && CHAPTERS[new URLSearchParams(location.search).get('capitol')-1];
+const wanted = local && PLAYABLE[new URLSearchParams(location.search).get('capitol')-1];
 if (wanted) replay(wanted);
 setMode('start');
 

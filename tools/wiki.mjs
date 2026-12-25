@@ -26,6 +26,7 @@ export function personFacts(name,{ people,flags }) {
   })].join('\n\n');
 }
 export function chapterFacts(chapter,{ people,flags }) {
+  if (!chapter.start) return `${chapter.day}. Players are only told that it is coming: „${chapter.soon}”`;
   const own = flagsOf(chapter,flags), here = [...new Set(peopleOf(chapter,people).map(p=>p.name))], loose = own.filter(f=>!f.quest);
   return [`${chapter.day}, ${chapter.clock}:00, ${chapter.hour}, ${chapter.weather}. „${chapter.remark}”${chapter.soon ? ' Players are only told that it is coming.' : ''}`,
     `**People:** ${here.map(name=>`[${name}](../${pageOf(name)})`).join(' · ')}`,

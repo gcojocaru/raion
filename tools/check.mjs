@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { mkdir,mkdtemp,rm,writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { CHAPTERS } from '../chapter.js';
+import { PLAYABLE } from '../chapter.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', [only,code] = process.argv.slice(2);
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
@@ -69,7 +69,7 @@ async function play(site,number) {
   for (const one of new Set(wrong)) console.log('  '+one); return !wrong.length;
 }
 
-const numbers = CHAPTERS.map((_,i)=>i+1).filter(n=>!only || n===Number(only)); if (!numbers.length) throw new Error('there is no chapter '+only);
+const numbers = PLAYABLE.map((_,i)=>i+1).filter(n=>!only || n===Number(only)); if (!numbers.length) throw new Error('there is no chapter '+only);
 await mkdir(root+'local',{ recursive:true });
 const server = spawn(process.execPath,[root+'tools/dev.mjs'],{ env:{ ...process.env,PORT:'0' },stdio:['ignore','pipe','inherit'] });
 try { const site = await says(server,'stdout',/(http:\S+)/); process.exitCode = (await Promise.all(numbers.map(n=>play(site,n)))).every(Boolean) ? 0 : 1; } finally { server.kill(); }
