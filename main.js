@@ -360,12 +360,14 @@ async function makeShop() {
   await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); shop = next;
 }
 const stockShop = () => stocking ??= makeShop().catch(error=>{ stocking = null; throw error; });
-// A card with text has a `view` of the neighbourhood behind it, as it is at that hour. It is drawn like the start screen, without the hero, and any key ends it.
+// A card with text has a `view` of the neighbourhood behind it, as it is at that hour. It is drawn like the start screen, without the hero, and any key ends it, but not before the `work` is done that goes on meanwhile. Work that fails is left to `move`, which tries it again.
 const rest = ms => new Promise(done=>setTimeout(done,ms)); let posed = null;
-async function through(says,move,dark = 350,view = null) {
+async function through(says,move,dark = 350,view = null,work = null) {
   held.clear(); meet(null); document.body.classList.toggle('titled',!!view);
   ready = false; $('loading').replaceChildren(...[says].flat()); document.body.classList.remove('ready');
-  const over = new Promise(done=>{ setTimeout(done,dark); if (view) for (const type of ['keydown','pointerdown']) addEventListener(type,done,{ once:true }); });
+  // The key that led to the card does not end it while it is held down.
+  const read = new Promise(done=>{ setTimeout(done,dark); if (view) for (const type of ['keydown','pointerdown']) addEventListener(type,function ends(e) { if (e.repeat) return; removeEventListener(type,ends); done(); }); });
+  const over = Promise.all([read,Promise.allSettled([work])]);
   if (view) {
     const was = mode; await rest(350); land(); obey(); restage(); light.set(hour,0); mode = 'start'; posed = view; document.body.classList.add('posed');
     await over; document.body.classList.remove('posed'); await rest(350); posed = null; mode = was;
