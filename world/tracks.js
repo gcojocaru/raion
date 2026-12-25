@@ -52,5 +52,5 @@ export function earlier(muddy,put) {
   };
   for (const [n,[a,b,c,d,count]] of WAYS.entries()) for (let k=0;k<count;k++) { const line = Array.from({ length:41 },(_,i)=>along([a,b,c,d],i/40)); walk(`way ${n} ${k}`,(k+n)%2 ? line.reverse() : line,1.3,0.6+0.12*pick()); }
   // Some came home over the grass, to the first floor, to the second and all the way up.
-  const stairs = UP.map(([x,z])=>[ENTRY.x+x,ENTRY.z+z]); for (const [k,points] of [stairs,stairs.slice(0,9),stairs.slice(0,6),stairs,stairs.slice(0,11)].entries()) { tracks.soil('up '+k); walk('up '+k,points,0.75,0.56); }
+  const stairs = UP.map(([x,z])=>[ENTRY.x+x,ENTRY.z+z]); for (const [k,points] of [stairs,stairs.slice(0,9),stairs.slice(0,6),stairs,stairs.slice(0,11)].entries()) { tracks.soil('up '+k); walk('up '+k,points,0.75,0.5+0.03*k); }
 }
