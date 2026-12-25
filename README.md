@@ -9,7 +9,7 @@ Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
 ```
 npm run dev     # then open http://localhost:5190
 npm test
-npm run check   # plays a little of each chapter in a hidden Chrome, and leaves pictures in local/
+npm run check   # plays a little of each chapter, and of the bazaar, in a hidden Chrome, and leaves pictures in local/
 ```
 
 WASD or arrows walk, Shift jogs, the camera follows behind and drag looks around, C returns to the character, J opens the journal,
@@ -112,6 +112,12 @@ lines, and names what the wiki does not know yet. Run it after a merge.
 
 Save writes `world/places.js`, which the game reads, so commit it like any other file. The published page has no editor.
 A new kind of prop is one more entry in `world/props.js`.
+
+## The bazaar
+
+An open-air market of the nineties, on a page of its own: `bazaar.html`, so http://localhost:5190/bazaar.html while `npm run dev` runs. One can walk through it, and that is all: nobody there speaks, nothing can be bought, and nothing in the game leads there yet.
+`world/bazaar-plan.js` says where the stalls and the people stand and what each sells, `world/bazaar-goods.js` draws the goods, `world/bazaar.js` builds the place, and `bazaar-page.js` is the page. It lies south of the road, on ground that the yard does not use, so it can join the game without moving. The top of `bazaar-page.js` says how.
+The signs have no prices, because those are not decided.
 
 ## Versions
 
