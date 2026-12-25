@@ -10,6 +10,7 @@ import { HOURS } from './world/hours.js';
 import { WEATHERS } from './world/weather.js';
 import { photosReady } from './world/stock.js';
 import { FAILING, powerAt } from './world/power.js';
+import { about } from './world/birds.js';
 import { createSound, footing } from './world/sound.js';
 import { flowUniforms } from './world/world-kit.js';
 import { rankFade } from './world/geom.js';
@@ -50,7 +51,8 @@ function frame(delta) {
   const spot = shot ? { x:(shot.eye[0]+shot.aim[0])/2,z:(shot.eye[2]+shot.aim[2])/2 } : walker, near = quarter.lamps.map(p=>({ p,d:Math.hypot(p[0]-spot.x,p[2]-spot.z) })).sort((a,b)=>a.d-b.d), weigh = rankFade(near.map(n=>n.d),bulbs.length);
   bulbs.forEach((bulb,i)=>{ const [x,y,z,line] = near[i].p; bulb.position.set(x,y,z); bulb.intensity = 34*flow.dusk.value*weigh[i]*Math.max(0,flow.power.value[line])*(y<4 ? 0.35 : 1); });
   light.step(delta,spot.x,spot.z,30); quarter.step(delta,camera); light.fall(delta,camera,renderer.domElement.height);
-  sound.step(delta,{ camera,title:false,talking:false,air:light.air,dusk:flow.dusk.value,asleep:flow.asleep.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:quarter.trolley,power:flow.power.value });
+  sound.step(delta,{ camera,title:false,talking:false,air:light.air,dusk:flow.dusk.value,asleep:flow.asleep.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:quarter.trolley,power:flow.power.value,caller:quarter.birds.caller });
+  const up = quarter.birds.step(delta,{ people:[walker],here:about(light.air,flow.dusk.value,flow.asleep.value) }); for (const kind of new Set(up.map(b=>b.kind))) { const some = up.filter(b=>b.kind===kind); sound.flutter(some[0].at,kind,some.length); }
   sound.traffic(delta,{ cars:quarter.cars,ear:camera.position,rain:light.air.rain });
   renderer.shadowMap.autoUpdate = odd = !odd; renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus:9,lens:0,rain:0.16*light.air.rain,flash:light.flash,now:flow.now.value,fuzz:0 });
 }

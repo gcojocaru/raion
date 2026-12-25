@@ -2,6 +2,7 @@
 // `kit` is as in district.js. Whatever blocks the way goes into `solids`.
 import { board, font } from './board.js';
 import { crate } from './props.js';
+import { scrawl } from './quarter-life.js';
 import { seeded } from './geom.js';
 import { SHOP, STREET } from './power.js';
 
@@ -68,6 +69,8 @@ export function site(kit) {
     c.fillStyle = '#2a2824'; c.font = font(h*0.105); ['Bloc locativ cu 9 etaje, 72 apartamente','Beneficiar: Primăria mun. Chișinău'].forEach((t,i)=>c.fillText(t,w/2,h*(0.36+0.14*i),w*0.9));
     c.fillStyle = '#a3271c'; c.font = font(h*0.13); c.fillText('Se dă în exploatare: trim. IV 1991',w/2,h*0.68,w*0.9); c.fillStyle = '#5c584e'; c.font = font(h*0.075,500); c.fillText('Intrarea persoanelor străine este interzisă',w/2,h*0.87,w*0.9);
   });
+  // Under it, on the fence, somebody who has waited for a flat since then knows better: at the Easter of the horses.
+  scrawl(kit,[0,0.95,-0.02],[3.6,0.9],[['La Paștele cailor!','#1d1c1b',0.55,-0.04]],{ seed:5 });
 }
 
 // A fence of concrete panels with a pattern of bosses, from [x, z] to [x, z]. `gaps` are the numbers of those that are gone, and one of them `lies` in the grass.
@@ -89,7 +92,7 @@ export function boiler(kit) {
   for (const s of [-1,1]) for (const [k,cx] of [-3.6,-0.6,2.4].entries()) if (s>0 || k) { stock.box('pane',[cx,3.1,s*(f+0.02)],[2,2.2,0.05],'#ffffff',undefined,[0.17+0.2*k,1+10*STREET,2,2.2]); stock.box('concrete',[cx,1.95,s*(f+0.05)],[2.2,0.08,0.24],'#8d887c'); }
   // Two iron doors towards the pitch, a tank for the hot water, a heap of coal from the times when there was coal.
   for (const s of [-1,1]) stock.box('sheet',[w/2+0.04,1.25,s*0.72-1.2],[0.07,2.5,1.4],'#4f6468'); stock.box('concrete',[w/2+0.7,2.75,-1.2],[1.5,0.12,3.4],'#8d887c');
-  stock.at(x,z,Math.PI/2); board(kit,[1.2,3.35,w/2+0.03],[3.2,0.62],(c,w,h)=>{ plain(c,w,h,'#2d4a6d','#e4dfd0'); c.font = font(h*0.5); c.fillText('CENTRALA TERMICĂ nr. 9',w/2,h*0.54,w*0.92); }); stock.at(x,z);
+  stock.at(x,z,Math.PI/2); board(kit,[1.2,3.6,w/2+0.03],[3.2,0.62],(c,w,h)=>{ plain(c,w,h,'#2d4a6d','#e4dfd0'); c.font = font(h*0.5); c.fillText('CENTRALA TERMICĂ nr. 9',w/2,h*0.54,w*0.92); }); stock.at(x,z);
   stock.box('metal',[w/2+0.3,2.95,-1.2],[0.36,0.1,0.2],'#77746c'); stock.add('ball','bulb',[w/2+0.36,2.86,-1.2],[0.2,0.13,0.2],'#fff0d2',undefined,[STREET,0,0,0]); lamps.push([x+w/2+0.8,2.7,z-1.2,STREET]);
   stock.add('ball','roof',[2.9,0,-f-1.2],[4,1.1,2.1],'#1d1c1b'); const pick = seeded(66); for (let k=0;k<130;k++) { const a = 6.283*pick(), r = Math.sqrt(pick()), s = 0.12+0.2*pick(); stock.box('roof',[2.9+2.15*r*Math.cos(a),0.56*Math.sqrt(1-r*r*0.98),-f-1.2+1.15*r*Math.sin(a)],[s,0.8*s,s],['#1d1c1b','#262422','#141312'][k%3],[3*pick(),3*pick(),3*pick()]); } solids.push({ x:x+2.9,z:z-f-1.1,w:3.2,d:1.6,turn:0 });
   // The chimney, of sheet iron, held by ropes.
@@ -129,6 +132,11 @@ export function pitch({ stock,solids },{ x,z,w,d } = PITCH) {
   const side = (ax,az,turn,long,gap) => { const n = Math.round(long/1.5); stock.at(x+ax,z+az,turn); for (let i=0;i<n;i++) { const at = (i+0.5)*1.5-long/2; if (i===gap) continue; stock.bar('oldpaint',[at-0.72,0,-0.06],[at-0.72,1.2,-0.06],0.06,'#5e6b6d'); for (let k=0;k<4;k++) if (k===0 || pick()>0.07) stock.box('wood',[at,0.2+0.28*k,0],[1.47,0.25,0.035],tones[Math.floor(4*pick())]); }
     const cut = (gap+0.5)*1.5-long/2, list = [[-long/2,cut-0.75],[cut+0.75,long/2]].filter(([a,b])=>b-a>0.1).map(([a,b])=>({ x:(a+b)/2,z:0,w:b-a,d:0.12 })); blocks(solids,x+ax,z+az,turn,list); };
   side(0,d/2,0,w,16); side(0,-d/2,0,w,2); side(-w/2,0,Math.PI/2,d-0.5,8); side(w/2,0,-Math.PI/2,d-0.5,-9);
+  // Lines that somebody painted once, and a ball that nobody came back for.
+  const mark = (a,b,w,d) => { for (let k=0,n=Math.ceil(Math.max(w,d)/0.7);k<n;k++) if (pick()<0.72) stock.box('oldpaint',[a+(w>d ? (k+0.5)*w/n-w/2 : 0),0.012,b+(w>d ? 0 : (k+0.5)*d/n-d/2)],[w>d ? w/n : w,0.006,w>d ? d : d/n],'#b9b5a8'); };
+  stock.at(x,z); mark(0,0,0.08,d-1); for (const s of [-1,1]) { mark(0,s*(d/2-0.7),w-3.2,0.08); mark(s*(w/2-1.6),0,0.08,d-1.4); mark(s*(w/2-5),0,0.08,6); for (const e of [-3,3]) mark(s*(w/2-3.3),e,3.4,0.08); }
+  for (let k=0;k<30;k++) if (pick()<0.75) { const a = k*Math.PI/15; stock.box('oldpaint',[1.8*Math.cos(a),0.012,1.8*Math.sin(a)],[0.08,0.006,0.38],'#b9b5a8',[0,-a,0]); }
+  stock.add('ball','rubber',[w/2-3.4,0.12,4.6],[0.23,0.23,0.23],'#9a5a34'); solids.push({ x:x+w/2-3.4,z:z+4.6,r:0.12 });
   // Goals of pipe, a hoop without its net.
   for (const s of [-1,1]) { stock.at(x+s*(w/2-1.6),z); for (const e of [-1.5,1.5]) stock.bar('oldpaint',[0,0,e],[0,2,e],0.09,'#c4c0b2','tube'); stock.bar('oldpaint',[0,2,-1.55],[0,2,1.55],0.09,'#c4c0b2','tube'); for (const e of [-1.5,1.5]) { stock.bar('oldpaint',[0,2,e],[s*1,0,e],0.05,'#c4c0b2','tube'); solids.push({ x:x+s*(w/2-1.6),z:z+e,r:0.08 }); } }
   stock.at(x,z-d/2+0.5); stock.bar('oldpaint',[0,0,0],[0,3.1,0],0.1,'#5e6b6d','tube'); stock.box('wood',[0,3.2,0.1],[1.5,1,0.05],'#b9b19c'); stock.add('ring','metal',[0,2.95,0.4],[0.62,0.62,0.2],'#8a3a2e',[Math.PI/2,0,0]); solids.push({ x,z:z-d/2+0.5,r:0.1 });
@@ -142,8 +150,6 @@ export function loft({ stock,solids },x,z,turn) {
   for (let k=0;k<=12;k++) stock.bar('metal',[-1.2+0.2*k,2.17,1.7],[-1.2+0.2*k,3.7,1.7],0.012,'#8b887f'); for (const y of [2.6,3.15,3.7]) stock.bar('metal',[-1.2,y,1.7],[1.2,y,1.7],0.014,'#8b887f');
   for (const s of [-1.2,1.2]) { for (let k=0;k<5;k++) stock.bar('metal',[s,2.17,0.6+0.25*k],[s,3.7,0.6+0.25*k],0.012,'#8b887f'); for (const y of [2.6,3.15,3.7]) stock.bar('metal',[s,y,0.4],[s,y,1.7],0.014,'#8b887f'); }
   for (const s of [-0.2,0.2]) stock.bar('wood',[1.75,0,s-0.4],[1.3,2.3,s-0.4],0.06,'#8a7a5c'); for (let k=1;k<7;k++) stock.bar('wood',[1.75-0.063*k,0.32*k,-0.62],[1.75-0.063*k,0.32*k,-0.18],0.04,'#8a7a5c');
-  // The pigeons that stayed: on the ridge, looking at the crane.
-  for (const [a,b,c] of [[-0.8,0.2,'#8b8f96'],[-0.45,-0.4,'#d8d6cf'],[0.65,0.3,'#777c85']]) { stock.add('ball','roof',[a,4.24,b-0.2],[0.13,0.13,0.25],c,[-0.35,0,0]); stock.add('ball','roof',[a,4.35,b-0.09],[0.08,0.08,0.09],c); }
   blocks(solids,x,z,turn,[{ x:0,z:0,w:2.5,d:1.9 },{ x:1.65,z:-0.4,w:0.4,d:0.5 }]);
 }
 
