@@ -5,6 +5,7 @@ import { Stock, surface } from './stock.js';
 import { saloon } from './street.js';
 import { seeded } from './geom.js';
 import { ROW } from './depot-plan.js';
+import { BENCH, plank } from './seats.js';
 
 const red = '#a8392b', blue = '#2f5f86', yellow = '#c79a2e', green = '#4c7350';
 
@@ -159,7 +160,7 @@ function cover(colour) {
 // `draw` goes into the shared batches, `model` makes an object of its own, for what moves. Some have both. Only those with a `colour` can be repainted.
 // Posts between 0.2 and 0.6 wide count as trees (see `crowns` in district.js).
 export const PROPS = {
-  bench:{ label:'Bench',colour:'#4b6b55',draw:bench,solids:[{ x:0,z:0,w:1.9,d:0.6,seat:true }] },
+  bench:{ label:'Bench',colour:'#4b6b55',draw:bench,solids:[{ x:0,z:0,w:1.9,d:0.6,seat:BENCH }] },
   bin:{ label:'Bin',draw:stock=>bin(stock,0,0),solids:[{ x:0,z:0,r:0.2 }] },
   crate:{ label:'Crate',draw:stock=>crate(stock,0,0,0,0),solids:[{ x:0,z:0,w:0.56,d:0.4 }] },
   car:{ label:'Car',colour:'#b9ac8a',model:saloon,solids:[{ x:0,z:0,w:4.2,d:1.7 }] },
@@ -171,7 +172,7 @@ export const PROPS = {
   carpet:{ label:'Carpet frame',draw:carpet,model:sheet,solids:[{ x:0,z:0,w:3.4,d:0.3 }] },
   washing:{ label:'Washing line',draw:washing,solids:[{ x:-4,z:0,r:0.15 },{ x:4,z:0,r:0.15 }] },
   motor:{ label:'Motor on a crate',draw:motor,solids:[{ x:0,z:0,w:0.6,d:0.45 }] },
-  table:{ label:'Domino table',colour:'#5b6f52',draw:table,solids:[{ x:0,z:0,w:1.5,d:0.78 },{ x:0,z:-0.74,w:1.5,d:0.26 },{ x:0,z:0.74,w:1.5,d:0.26 }] },
+  table:{ label:'Domino table',colour:'#5b6f52',draw:table,solids:[{ x:0,z:0,w:1.5,d:0.78 },...[-1,1].map(s=>({ x:0,z:0.74*s,w:1.5,d:0.26,turn:s>0 ? 0 : Math.PI,seat:plank(0.45) }))] },
   cabbages:{ label:'Cabbages and a barrel',draw:cabbages,solids:[{ x:0.15,z:0.05,w:2,d:0.8 }] },
   pile:{ label:'Pile of tyres',draw:pile,solids:[{ x:0,z:0,r:0.36 }] },
   covered:{ label:'Car under a tarpaulin',colour:'#6a6b52',draw:weights,model:cover,solids:[{ x:0,z:0,w:4.4,d:1.9 }] }
@@ -180,17 +181,7 @@ export const PROPS = {
 // What a prop blocks, in the yard's own coordinates.
 export function footprint({ kind,x,z,turn }) {
   const c = Math.cos(turn), n = Math.sin(turn);
-  return PROPS[kind].solids.map(s=>({ ...s,x:x+c*s.x+n*s.z,z:z-n*s.x+c*s.z,turn }));
-}
-
-// Where someone sits on the bench nearest to them, if there is one within reach: against its back, looking away from it.
-export function seatNear(solids,x,z) {
-  let best = null, reach = 1.3;
-  for (const b of solids) if (b.seat) {
-    const c = Math.cos(b.turn), n = Math.sin(b.turn), dx = x-b.x, dz = z-b.z, along = Math.max(-0.7,Math.min(0.7,c*dx-n*dz)), far = Math.hypot(c*dx-n*dz-along,n*dx+c*dz);
-    if (far<reach) { reach = far; best = { x:b.x+c*along-0.07*n,z:b.z-n*along-0.07*c,turn:Math.atan2(-n,-c) }; }
-  }
-  return best;
+  return PROPS[kind].solids.map(s=>({ ...s,x:x+c*s.x+n*s.z,z:z-n*s.x+c*s.z,turn:turn+(s.turn ?? 0) }));
 }
 
 // Shows a list of props. `loose` gives each its own object to be picked up and moved; otherwise they share batches.

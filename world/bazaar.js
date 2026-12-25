@@ -12,6 +12,7 @@ import { createPuffs } from './breath.js';
 import { seeded } from './geom.js';
 import { flow } from './light.js';
 import { STREET as LINE, SHOP } from './power.js';
+import { TOP } from './seats.js';
 import { GOODS, GOODS_SHAPES, GRILL } from './bazaar-goods.js';
 import { STREET, ROW, FENCE, GATE, HALL, STALLS, SHED, LAMPS, at, solids } from './bazaar-plan.js';
 
@@ -92,7 +93,7 @@ const KINDS = {
   // A sheet on the ground, with a crate for whoever sits.
   ground(kit,{ w,goods,sign:text,seller }) {
     const { stock } = kit; stock.box(goods==='attic' ? 'plaid' : 'newsprint',[0,0.012,0],[w,0.008,1],goods==='attic' ? '#26407c' : '#c9c2ac',[0,0.02,0]);
-    if (/sit/.test(seller[3])) { stock.box('wood',[0,0.235,-1.03],[0.46,0.47,0.36],'#8c6d45'); stock.box('linen',[0,0.475,-1.03],[0.48,0.02,0.38],'#7a3a34'); }
+    if (/sit/.test(seller[3])) { stock.box('wood',[0,0.231,-0.87],[0.46,0.462,0.36],'#8c6d45'); stock.box('linen',[0,TOP-0.01,-0.87],[0.48,0.02,0.38],'#7a3a34'); }
     if (text) { const x = w/2-0.1; stock.bar('wood',[x,0,0.38],[x,0.75,0.36],0.025,'#a5825a'); sign(kit,text,[x,0.72,0.385],[0.13*text.length+0.12,0.24]); } return { d:1,y:0.018 };
   },
   // A box of sheet iron with bars before the glass, and a hatch at the height of the belly, so that everybody has to bow.

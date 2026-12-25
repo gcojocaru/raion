@@ -2,6 +2,7 @@
 import { STOP } from './timetable.js';
 import { BOUNDS as BAZAAR } from './bazaar-plan.js';
 import { BOUNDS as DISCO } from './disco-plan.js';
+import { BENCH } from './seats.js';
 
 // In the order in which it comes to them. `hour` is the hour that belongs to a place, whatever it is elsewhere.
 export const STOPS = [
@@ -16,6 +17,9 @@ export const OFF = { x:9.2,z:43.4,heading:-0.1 };
 // The bazaar and the House of Culture lie south of the road, so there the whole line is turned round by half a turn and stops on their side. `turn` is the sum of two points that change places.
 const MIDDLE = 48.4, turned = at => [at+STOP,2*MIDDLE];
 export const across = ([a,b],{ x,z }) => ({ x:a-x,z:b-z });
+// The shelter of a stop as walk.js wants it: the wall behind and the one at the side, the bench, the post of the roof and that of the sign. `overThere` turns it round.
+export const shelterSolids = (x,z) => [{ x,z:z-0.9,w:6.4,d:0.4,turn:0,tall:true },{ x:x-3.05,z,w:0.3,d:1.6,turn:0,tall:true },{ x:x-0.1,z:z-0.45,w:4,d:0.5,turn:0,seat:{ ...BENCH,long:1.67 } },{ x:x+3,z:z+1.2,r:0.08 },{ x:x+4.5,z:z+1.6,r:0.06 }];
+export const overThere = (at,s) => ({ ...s,...across(at,s),...(s.r===undefined && { turn:s.turn+Math.PI }) });
 // `edges` is how far one can go. `trees` are [x, z, size, model, width] as in district.js, `blocks` as in blocks.js, none of them on the road, and `ways` what is paved, [colour, x, z, width, depth]: red is asphalt, green worn earth and blue slabs.
 const EDGE = 51.9;
 export const SIDES = {

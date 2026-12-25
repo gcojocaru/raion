@@ -1,6 +1,7 @@
 // Flat 79, the hero's own. Its place in the world is HOME (stair-plan.js), right behind the block, because the block has no room for it inside.
 // Seen from the front door: `a` runs to the right, `b` towards the windows. Metres.
 import { HOME, ENTRY, BACK } from './stair-plan.js';
+import { EDGE } from './seats.js';
 
 export const TALL = 2.6, HEAD = 2.05, DEEP = 5.4;
 export const ROOMS = { hall:[1.7,2.8,0,2.8],store:[0,1.6,2,2.8],bath:[0,1.6,0,1.9],kitchen:[0,2.8,2.9,DEEP],living:[2.9,6.1,0,DEEP],bedroom:[6.2,8.8,1.5,DEEP] };
@@ -47,8 +48,13 @@ export const place = (a,b) => [HOME.left+a,HOME.near-b];
 // What one can do in the bathroom: a, b and the way each looks, for eggs.js.
 export const BATHING = [['toilet',0.34,1.35,RIGHT],['basin',1.08,1.71,OUT],['tub',0.6,0.3,IN],['news',0.5,1.9,OUT]].map(([id,a,b,turn])=>({ id,a,b,turn }));
 
+// What one can sit on at home (seats.js): on the sofa on either cushion, on the stool with the back to the wall and the table at one's elbow, and on the bed on the side one gets out on, below the pillows.
+const SOFT = {
+  sofa:{ high:0.45,back:-0.16,spots:[-0.425,0.425],apart:0.6,does:'așază-te pe divan' },stool:{ high:0.455,back:0,spots:[0],turn:LEFT-OUT,does:'așază-te pe taburetcă' },
+  bed:{ high:0.5,back:EDGE-THINGS.bed[2]/2,spots:[-0.5,0],turn:LEFT-IN,does:'așază-te pe pat' }
+};
 const solid = (a,b,w,d,turn = 0) => { const [x,z] = place(a,b); return { x,z,w,d,turn,tall:true }; };
-export const flatSolids = [...WALLS.filter(w=>!w.y[0]).map(({ a,b })=>solid((a[0]+a[1])/2,(b[0]+b[1])/2,a[1]-a[0],b[1]-b[0])),...Object.values(THINGS).map(t=>solid(...t))];
+export const flatSolids = [...WALLS.filter(w=>!w.y[0]).map(({ a,b })=>solid((a[0]+a[1])/2,(b[0]+b[1])/2,a[1]-a[0],b[1]-b[0])),...Object.entries(THINGS).map(([name,t])=>({ ...solid(...t),...(name in SOFT && { seat:SOFT[name] }) }))];
 
 // What hangs on a wall within `reach` and is looked at. It has to face the walker, so none is reached through its own wall.
 function seenAt(list,{ x,z },yaw,reach,most) {

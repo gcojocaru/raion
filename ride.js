@@ -124,7 +124,7 @@ export function createRide(game,stays) {
     // Who lives here: `folk` of the yard, whoever is at the bazaar and at the disco, or nobody.
     get folk() { return here==='yard' ? game.folk : places.get(here).folk ?? nobody; },
     // The hero sits as long as one rides, and is seen in all shots but those that are their own eyes.
-    get on() { return !!on; },get seen() { return !SHOTS[on.shot].eyes; },get sits() { return on?.part==='ride' ? { sit:1,since:0 } : null; },
+    get on() { return !!on; },get seen() { return !SHOTS[on.shot].eyes; },get sits() { return on?.part==='ride' ? { sit:1,since:0,high:0.455 } : null; },
     go,choose,step,
     // At once and without a card, for whatever begins in the yard.
     home() { const rode = !!on; stop(); back = null; if (dialog.open) dialog.close(''); if (here==='yard' && !rode) return; change('yard'); places.get(here).late = lateness(now()); put(); },

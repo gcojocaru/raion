@@ -10,7 +10,7 @@ import { saloon, trolleyLine, traffic } from './street.js';
 import { boards } from './timetable.js';
 import { flow } from './light.js';
 import { flowUniforms, makeTex } from './world-kit.js';
-import { SIDES, across, landing } from './stops.js';
+import { SIDES, across, landing, overThere } from './stops.js';
 
 export function buildRoadside(scene,materials,id) {
   const { turn,sign,edges,seed,blocks,ways,trees,parked } = SIDES[id], stock = new Stock(materials), solids = trees.map(([x,z,s])=>({ x,z,r:0.2*s }));
@@ -19,7 +19,7 @@ export function buildRoadside(scene,materials,id) {
   painted(stock,blocks,seed); stock.build(scene); distance(scene,materials,0);
   // The line is built as it is in the yard and then turned round.
   const side = new THREE.Group(), kit = { stock:new Stock(materials),solids:[],scene:side,stop:sign }, line = trolleyLine(kit), cars = traffic(side); kit.stock.build(side); side.rotation.y = Math.PI; side.position.set(turn[0],0,turn[1]); scene.add(side);
-  for (const s of kit.solids) solids.push({ ...s,...across(turn,s) });
+  for (const s of kit.solids) solids.push(overThere(turn,s));
   if (parked) { const car = saloon(parked.colour); car.position.set(parked.x,0,parked.z); car.rotation.y = parked.turn; scene.add(car); solids.push({ x:parked.x,z:parked.z,turn:parked.turn,w:4.2,d:1.7 }); }
   const crowns = renderRoadsideTrees(scene,trees,()=>0,(m,kind)=>snowy(m,kind==='far' ? 0.18 : 0.5),60);
   return { solids,line,yard:edges,off:landing(SIDES[id]),trolley:null,cars:[],late:0,leafy:()=>false,

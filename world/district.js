@@ -23,6 +23,7 @@ import { WINDOWS, LOW, TOP } from './shop-plan.js';
 import { trolleyLine, traffic } from './street.js';
 import { PROPS, bin, crate, createProps, footprint, garages } from './props.js';
 import { ROW } from './depot-plan.js';
+import { BENCH } from './seats.js';
 import places from './places.js';
 
 // The ground of the yard, and the coarser one far around it.
@@ -51,7 +52,7 @@ export function buildDistrict(scene) {
   const beyond = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200).rotateX(-Math.PI/2),groundMaterial(plan(doors,solids,1024,WIDE).texture,WIDE));
   beyond.name = 'beyond'; beyond.position.y = -0.06; beyond.renderOrder = 1; scene.add(ground,beyond);
   stock.build(scene); grass(scene,ways,solids); const meadow = turf(scene,ways), leaves = fallen(scene,ways,solids), smoke = plumes(scene);
-  const lies = { solids,doors,crowns:solids.filter(s=>s.r>0.2 && s.r<0.6),benches:solids.filter(s=>s.seat),bins:[...doors.filter(([,z])=>Math.abs(z+23)<2).map(([x,z])=>({ x:x+2.1,z:z+4 })),{ x:38.2,z:18.2 },{ x:38,z:36.6 }] }; marks(scene,lies); litter(scene,lies);
+  const lies = { solids,doors,crowns:solids.filter(s=>s.r>0.2 && s.r<0.6),benches:solids.filter(s=>s.seat===BENCH),bins:[...doors.filter(([,z])=>Math.abs(z+23)<2).map(([x,z])=>({ x:x+2.1,z:z+4 })),{ x:38.2,z:18.2 },{ x:38,z:36.6 }] }; marks(scene,lies); litter(scene,lies);
   scene.traverse(mesh=>{ if (mesh.isMesh && mesh.frustumCulled && new THREE.Box3().setFromObject(mesh).min.z>HOME.far) mesh.layers.set(YARD_SIDE); });
   distance(scene,stock.materials,YARD_SIDE); behind(scene,stock.materials);
   // `trolley` is where the trolleybus is and how fast it goes, `cars` the same for the cars (timetable.js), `late` how many seconds both are off (ride.js), `line` what moves the trolleybus (street.js), and `roofs` where a crow can sit on a garage.

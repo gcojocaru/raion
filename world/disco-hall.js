@@ -4,6 +4,7 @@ import { surface } from './stock.js';
 import { board, font } from './board.js';
 import { seeded } from './geom.js';
 import { SHOP } from './power.js';
+import { TOP } from './seats.js';
 import { party, showy } from './disco-lights.js';
 import { FLOOR, HOUSE, HALL, STAGE, PASSAGES, SPEAKERS, DESK, BAR, SEATS, TRUSS, BALL, RINGS } from './disco-plan.js';
 
@@ -124,9 +125,9 @@ function bar(kit) {
 
 // Seats of the cinema in fours, some of them with a coat or a bag that nobody wanted to leave at the counter.
 function seats(stock) {
-  for (const [n,{ x,z,w }] of SEATS.entries()) for (let i=0;i<4;i++) {
-    const cz = z-w/2+w*(i+0.5)/4, down = n===1 || (i+n)%3===0; stock.box('leatherette',[x+0.26,0.78,cz],[0.07,0.62,w/4-0.06],'#7a1f1c',[0,0,-0.12]); stock.box('leatherette',down ? [x,0.48,cz] : [x+0.17,0.62,cz],[0.44,0.08,w/4-0.08],'#7a1f1c',[0,0,down ? 0 : -1.35]);
-    stock.box('plywood',[x+0.05,0.68,cz-w/8],[0.46,0.04,0.05],'#8a5a34'); stock.box('gear',[x+0.12,0.33,cz-w/8],[0.06,0.66,0.04],'#1c1c1e'); if (i===3) { stock.box('plywood',[x+0.05,0.68,cz+w/8],[0.46,0.04,0.05],'#8a5a34'); stock.box('gear',[x+0.12,0.33,cz+w/8],[0.06,0.66,0.04],'#1c1c1e'); }
+  for (const { x,z,w,down:all } of SEATS) for (let i=0;i<4;i++) {
+    const cz = z-w/2+w*(i+0.5)/4, down = all.includes(i); stock.box('leatherette',[x+0.26,0.78,cz],[0.07,0.62,w/4-0.06],'#7a1f1c',[0,0,-0.12]); stock.box('leatherette',down ? [x,TOP-0.04,cz] : [x+0.17,0.62,cz],[0.44,0.08,w/4-0.08],'#7a1f1c',[0,0,down ? 0 : -1.35]);
+    stock.box('plywood',[x+0.05,0.64,cz-w/8],[0.46,0.04,0.05],'#8a5a34'); stock.box('gear',[x+0.12,0.31,cz-w/8],[0.06,0.62,0.04],'#1c1c1e'); if (i===3) { stock.box('plywood',[x+0.05,0.64,cz+w/8],[0.46,0.04,0.05],'#8a5a34'); stock.box('gear',[x+0.12,0.31,cz+w/8],[0.06,0.62,0.04],'#1c1c1e'); }
   }
   stock.add('coat','drape',[9.1,0.72,-17.5],[0.5,0.42,0.16],'#26407c',[0.2,1.4,1.2]);
 }

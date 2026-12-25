@@ -6,6 +6,8 @@ import { board, font } from './board.js';
 import { seeded } from './geom.js';
 import { STOP, LANE, trolleyAt, doorsAt, carsAt } from './timetable.js';
 import { flow } from './light.js';
+import { TOP } from './seats.js';
+import { shelterSolids } from './stops.js';
 import { makeTex } from './world-kit.js';
 
 const at = (g,x,y,z,ry = 0,rx = 0,rz = 0) => g.rotateZ(rz).rotateX(rx).rotateY(ry).translate(x,y,z);
@@ -117,7 +119,7 @@ function cabin() {
   for (const x of DOORS) { floor.push(box(1.2,0.06,0.5,x,0.5,0.95),box(1.2,0.4,0.04,x,0.68,0.7)); pale.push(box(1.2,0.3,0.04,x,2.72,1.19)); for (const s of [-1,1]) { pale.push(box(0.03,0.45,0.5,x+0.6*s,0.68,0.95)); tube.push(rail([x+0.62*s,0.9,0.66],[x+0.62*s,2.86,0.66])); } }
   pale.push(box(11.3,0.04,2.4,0,2.88,0),box(0.04,0.8,2.4,-5.65,1.3,0),box(0.04,0.36,2.4,-5.65,2.7,0),box(0.04,0.9,1.1,3.95,1.35,-0.65),box(0.04,0.34,1.1,3.95,2.7,-0.65));
   const bench = (x,at,w) => { seat.push(box(0.44,0.09,w,x,1.31,at),box(0.07,0.56,w,x-0.23,1.6,at,0,0,0.12)); tube.push(rail([x-0.27,1.9,at-w/2+0.04],[x-0.27,1.9,at+w/2-0.04]),rail([x,0.9,at],[x,1.28,at])); };
-  for (let k=0;k<10;k++) bench(-4.92+0.86*k,-0.7,0.9); for (const x of [-3.9,-3.05,-2.2,-1.35,1.5,2.35,3.2]) bench(x,0.93,0.44);
+  for (let k=0;k<10;k++) bench(-5.27+0.86*k,-0.7,0.9); for (const x of [-3.9,-3.05,-2.2,-1.35,1.5,2.35,3.2]) bench(x,0.93,0.44);
   for (const s of [-0.42,0.42]) { tube.push(rail([-5.4,2.44,s],[3.7,2.44,s])); for (let x=-5;x<3.8;x+=1.7) tube.push(rail([x,2.44,s],[x,2.86,s])); }
   for (const x of LAMPS) lamp.push(box(0.9,0.035,0.2,x,2.85,0));
   // The driver has a wheel as wide as his shoulders, and the seat is his own.
@@ -176,14 +178,14 @@ export function traffic(scene) {
 function shelter(kit,x,z) {
   const { stock,solids } = kit, W = 6.4; stock.at(x,z);
   stock.box('stone',[0,1.25,-0.9],[W,2.5,0.3],'#cbb98f'); stock.box('stone',[-W/2+0.15,1.25,0],[0.3,2.5,1.6],'#cbb98f'); stock.box('concrete',[0.1,2.62,0.25],[W+0.9,0.24,3],'#a39c8d',[0.05,0,0]);
-  stock.bar('oldpaint',[W/2-0.2,0,1.2],[W/2-0.2,2.55,1.2],0.12,'#4d6a6b','tube'); stock.box('concrete',[0.2,0.05,0.4],[W+0.6,0.1,3.1],'#8f897d');
-  for (const s of [-1.6,1.4]) stock.box('concrete',[s,0.25,-0.45],[0.14,0.42,0.4],'#8d887d'); for (let k=0;k<3;k++) stock.box('wood',[-0.1,0.49,-0.6+0.15*k],[4,0.045,0.12],'#6b4a35');
+  stock.bar('oldpaint',[W/2-0.2,0,1.2],[W/2-0.2,2.55,1.2],0.12,'#4d6a6b','tube'); stock.box('concrete',[0.2,-0.03,0.4],[W+0.6,0.1,3.1],'#8f897d');
+  for (const s of [-1.6,1.4]) stock.box('concrete',[s,0.21,-0.45],[0.14,0.42,0.4],'#8d887d'); for (let k=0;k<3;k++) stock.box('wood',[-0.1,TOP-0.0225,-0.6+0.15*k],[4,0.045,0.12],'#6b4a35');
   board(kit,[0.15,1.5,-0.742],[W-0.4,1.75],mosaic,{ rough:0.35 });
   stock.bar('oldpaint',[W/2+1.3,0,1.6],[W/2+1.3,2.9,1.6],0.07,'#8b8a82','tube');
   for (const turn of [Math.PI/2,-Math.PI/2]) board(kit,[W/2+1.3+Math.sign(turn)*0.03,2.6,1.6],[0.62,0.74],(c,w,h)=>{ c.fillStyle = '#e4dfce'; c.fillRect(0,0,w,h); c.fillStyle = '#23476b'; c.fillRect(0,0,w,h*0.62); c.fillStyle = '#e4dfce'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = font(h*0.5); c.fillText('T',w/2,h*0.33); c.fillStyle = '#23211d'; c.font = font(h*0.15); c.fillText('TROLEIBUZ',w/2,h*0.72,w*0.88); c.fillText('ТРОЛЛЕЙБУС',w/2,h*0.88,w*0.88); },{ turn });
   // The name of the stop, where a place has one, on the edge of the roof towards the road.
   if (kit.stop) { stock.box('sheet',[0.1,2.97,1.5],[3.5,0.5,0.05],'#77746c'); for (const s of [-1.3,1.5]) stock.bar('metal',[s,2.7,1.2],[s,3.1,1.46],0.03,'#4c4a45'); for (const s of [1,-1]) board(kit,[0.1,2.97,1.5+0.03*s],[3.4,0.42],(c,w,h)=>{ c.fillStyle = '#e4dfce'; c.fillRect(0,0,w,h); c.fillStyle = '#23476b'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = font(h*0.68); c.fillText(kit.stop,w/2,h*0.55,w*0.9); },{ turn:s>0 ? 0 : Math.PI }); }
-  solids.push({ x,z:z-0.9,w:W,d:0.4,turn:0,tall:true },{ x:x-W/2+0.15,z,w:0.3,d:1.6,turn:0,tall:true },{ x:x-0.1,z:z-0.45,w:4,d:0.5,turn:0 },{ x:x+W/2-0.2,z:z+1.2,r:0.08 },{ x:x+W/2+1.3,z:z+1.6,r:0.06 });
+  solids.push(...shelterSolids(x,z));
 }
 function mosaic(c,w,h) {
   const pick = seeded(1987), size = h/34, flat = document.createElement('canvas'); flat.width = Math.ceil(w/size); flat.height = Math.ceil(h/size);

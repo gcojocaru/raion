@@ -166,7 +166,7 @@ const pillowcase = createPillowcase(scene,places.props), play = createPlay(scene
 const game = { scene,camera,look,ruled,folk,sound,hero,walker,story,district,yard,store,calm,turns,counting,through,restage,setHour,obey,speak,call,think,cheer,finish,
   // The light of the hour as it is where the hero is, and what whoever makes people waits for in between.
   shine:()=>light.set(ride.place.hour ?? hour,0),pause:breather,focus:()=>canvas.focus({ preventScroll:true }),
-  get place() { return ride.place; },get edges() { return ride.yard; },
+  get place() { return ride.place; },get edges() { return atHome() ? HOME : ride.yard; },get solids() { return around(); },get people() { return ride.folk; },get home() { return atHome(); },
   get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering; },get chapter() { return chapter; },get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },get talking() { return !!talk.person; },get homeward() { return shopping.way.on; },get talk() { return talk; },get shop() { return shop; },get depot() { return depot; },get flat() { return flat; },get yaw() { return yaw; },get pitch() { return pitch; },get dragging() { return !!drag; },get partner() { return speaker(); },
   get cues() { return cues; },set cues(list) { cues = list; },
   say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; cut = 0; },turn(yaw,pitch) { glance = { yaw,pitch }; },quit() { show(); talk.end(); play.stop(); bench.stop(); },clear() { race.stop(); queue.stop(); bench.stop(); ride.home(); },opens:place=>shopping.opens(place),lineUp:()=>queue.start(),visit:inside=>shopping.visit(inside),stockShop:()=>stockShop(),stockDepot:()=>stockDepot() };
@@ -240,7 +240,7 @@ let shot = null, cut = 0;
 const face = new THREE.Vector3();
 // What stands in the way where the hero is. The shop and the garages from outside are one large block each.
 const ROOMS = { shop:shopSolids,depot:depotSolids };
-const around = () => { const { home,room } = ride.stairs(walker.x,walker.z,walker.height); return home ? flatSolids : room ? [...ROOMS[room],...district.solids.filter(s=>s.r!==undefined && roomAt(s)===room)] : ride.place.solids; };
+const atHome = () => !!ride.stairs(walker.x,walker.z,walker.height).home, around = () => { const { home,room } = ride.stairs(walker.x,walker.z,walker.height); return home ? flatSolids : room ? [...ROOMS[room],...district.solids.filter(s=>s.r!==undefined && roomAt(s)===room)] : ride.place.solids; };
 function frameTalk(delta) {
   const person = speaker(), talking = mode==='walk' && !!person && !shopping.way.on;
   if (talking) {
@@ -459,6 +459,8 @@ const offers = [
   { where:['ride'],find:()=>OFF,act:()=>play.leave() },
   unpacking.offer,
   { where:['flat'],find:()=>chapter.asleep && drowsy(walker,yaw,pitch,stats.found,calling),act:find },
+  // Over the bed hangs a poster, and by the stool is the switch: whoever looks down means what one sits on.
+  { ...bench.offer,where:['flat'],find:()=>pitch>0.25 && bench.offer.find() },
   { where:['flat'],find:()=>pencilAt(walker,yaw) && HEIGHTS,act:find },
   { where:['flat'],find:()=>switchAt(walker,yaw),says:({ room })=>flat.isOn(room) ? 'stinge lumina' : 'aprinde lumina',act({ room }) { flat.flip(room); sound.click(flat.isOn(room)); meet(null); } },
   { where:['flat'],find:()=>radioNow(yaw),says:how=>how.does+(how===RADIO.off ? `, R – ${RADIO.next.does} (${STATIONS[station].name})` : ''),act(how) { touchRadio(how); meet(null); } },
@@ -471,9 +473,10 @@ const offers = [
   { where:['flat','stairs'],find:()=>atDoor(walker) && DOOR,says:()=>ride.stairs(walker.x,walker.z,walker.height).home ? caller() ? 'deschide' : 'ieși pe scară' : 'intră acasă, ap. 79',act:()=>ready && pass() },
   shopping.homeward,
   queue.offer,ride.offer,
-  { where:['quarter'],find:()=>ride.place.offer?.(walker),act:what=>what.act() },
   { where:['flat','stairs','yard'],find:()=>eggAt(walker,district),act:find },
-  bench.offer,bench.rise
+  bench.offer,bench.rise,
+  // One can dance anywhere in the hall, so what is only in one place of it comes first.
+  { where:['quarter'],find:()=>ride.place.offer?.(walker),act:what=>what.act() }
 ];
 let offer = null;
 function meet(what,from = null) { if (what===near) return; near = what; offer = from; $('near').textContent = what ? `F – ${from.says?.(what) ?? what.does}` : ''; }
@@ -670,8 +673,8 @@ function frame(delta) {
   // Without a jacket it is cold everywhere but at home.
   const chilled = cold.step(delta,{ cold:bare(hero.value) && !stairs.home && !stairs.floor,speed:walker.speed,seconds:hero.motion.seconds,playing:mode==='walk',act:busy?.act });
   // His face goes with what he says, and beside tanti Liuba he looks at her.
-  const says = sound.speaking==='me', mien = says || shopping.way.on ? express(mine,delta,says ? { tone:answered,lips:sound.mouth(true) } : shopping.way.ending && { tone:'warm' }) : { smile:ride.place.happy ?? 0,focus:undefined,jaw:0 };
-  if (!queue.sneak(delta)) hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:busy?.act ? chilled : shopping.does(delta) ?? ride.sits ?? ride.place.does?.(delta,way.some(Boolean)) ?? (mode==='create' ? null : chilled ?? null),heed:shopping.way.heed ?? busy?.heed ?? [0,0,0],sneak:0,...mien });
+  const danced = ride.place.does?.(delta,!!busy || way.some(Boolean)), says = sound.speaking==='me', mien = says || shopping.way.on ? express(mine,delta,says ? { tone:answered,lips:sound.mouth(true) } : shopping.way.ending && { tone:'warm' }) : { smile:ride.place.happy ?? 0,focus:undefined,jaw:0 };
+  if (!queue.sneak(delta)) hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:busy?.act ? busy.act==='free' && danced || chilled : shopping.does(delta) ?? ride.sits ?? danced ?? (mode==='create' ? null : chilled ?? null),heed:shopping.way.heed ?? busy?.heed ?? [0,0,0],sneak:0,...mien });
   sprint.step(delta); line.rest(!!chapter.queue && !race.on && (!story.has('inside') || story.has('served') && !stairs.room && !story.has('sugar')),story.has('served') ? { x:34.55,z:18.95 } : undefined); queue.after();
   follow(delta); if (!ride.there) pillowcase(story.has('pillowcase_told'),walker);
   // Two steps in every stride.
@@ -688,7 +691,7 @@ function frame(delta) {
   // From beside the carpet, swaying a little.
   else if (starting) { eye.set(17+(calm.matches ? 0 : 1.2*Math.sin(flow.now.value*0.09)),2.2,21); aim.set(-24,8,-20); camera.fov = flight ? travel(42) : 42; focus = eye.distanceTo(aim); }
   else if (k>0) {
-    const view = chase(busy?.k ? { x:walker.x+(busy.rest[0]-walker.x)*busy.k,z:walker.z+(busy.rest[1]-walker.z)*busy.k } : walker,yaw,pitch+0.04*sprint.aloft,3.3+1.4*sprint.aloft,line.staged ? solids.filter(s=>!(s.r<0.3)) : solids,hero.value.height/176,stairs), t = glide(k); a.set(...view.eye); b.set(...view.target); b.y -= 0.7*sprint.aloft;
+    const view = chase(busy?.k ? { x:walker.x+(busy.rest[0]-walker.x)*busy.k,z:walker.z+(busy.rest[1]-walker.z)*busy.k } : walker,yaw,pitch+0.04*sprint.aloft,3.3+1.4*sprint.aloft,line.staged ? solids.filter(s=>!(s.r<0.3)) : solids,hero.value.height/176,stairs), t = glide(k); a.set(...view.eye); b.set(...view.target); b.y -= 0.7*sprint.aloft; a.y -= bench.low; b.y -= bench.low;
     eye.lerp(a,t); aim.lerp(b,t); camera.fov = 30+(18+22*stairs.close+12*sprint.rush)*t; focus = focus+(a.distanceTo(b)-focus)*t;
     // A shot of its own, for as much of the picture as its `share`.
     const shoot = v => { if (!v) return; const { share = 1 } = v; eye.lerp(a.set(...v.eye),share); aim.lerp(b.set(...v.aim),share); camera.fov += (v.fov-camera.fov)*share; focus = eye.distanceTo(aim); soft = v.lens ?? 0; };
