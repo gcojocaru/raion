@@ -41,6 +41,7 @@ Every step in the mud leaves a print, and shoes carry it onto the asphalt and up
 Esc opens the menu, and everything stands still while it is open: dawn, day, evening or night (T), the weather (E), the sound (M), the frame rate with the pixel ratio (P), and the version, which
 comes from `package.json`. The letters also work without the menu. At night most windows are dark, nobody plays outside and there are stars; the power goes only in the evening.
 Chapter 1 begins at a quarter to four and `fades` into the evening within half an hour of play (`chapter.js`), and a reload finds the same light. The power holds until it is over.
+Whoever comes near two neighbours may hear them talk to each other, each exchange once (`chatter.js`). A talk or a thought cuts them short, and they go on after it.
 A scene can let one hour pass into another as slowly as it likes: in the console `raion.setHour('dawn',0); raion.setHour('day',240)` is a dawn of four minutes. The sound starts with the first click or key.
 
 The story begins at home, in flat 79. Leave by the front door and take the stairs down to the yard. To find the way back, walk
@@ -86,7 +87,7 @@ text its sound without asking. **Stop** ends it, and the next time it takes up w
 again one by one. The field beside a text is how it is said, in English: `whispering`, `tired, sighs`. Only the voice gets it, players never
 see it. A new text starts without one.
 
-What the small finds say, the hero's thoughts and the neighbours behind their doors, is written in `eggs.js` and has no place in the editor.
+What the small finds say, the hero's thoughts and the neighbours behind their doors, is written in `eggs.js`, and what the neighbours say to each other in `chatter.js`. Neither has a place in the editor.
 `npm run voices` has ElevenLabs say whatever of it is still silent, with the same key, and lists it when there is no key. After a
 change to a text only that one is silent again. To hear one anew, delete its line in `world/find-voices.js`.
 
@@ -139,7 +140,7 @@ GitHub Pages lets browsers keep files for ten minutes. `sw.js` asks each time wh
   times of day and how one becomes another, `light.js` what they do to the sky and the light, `weather.js` the seven weathers and `fall.js` the rain and snow (both after sedan-drive),
   `sound.js` what one hears.
 - `look.js` is the film look, `wake.js` waking up in the dark, `tap.js` running with a key for each leg, `walk.js` the walking, the sliding in mud, the rounds of the neighbours and the camera, `people.js` ready-made looks, `folk.js` the
-  residents and whom they look at, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `closet.js` the hero's own clothes, `cold.js` how they rub their hands while they stand outside without a jacket, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `queue-game.js`, `race-game.js`, `shopping.js`, `shelf.js`, `way-home.js` and `unpacking.js` chapter 2 as it is played, `main.js` the page and the list `offers` of everything F can do. `tools/` has the dev server, the editor and the check.
+  residents and whom they look at, `talk.js` the conversations, `mood.js` the face for each way of saying a line, `journal.js` the journal, `pockets.js` the inventory and the money, `closet.js` the hero's own clothes, `cold.js` how they rub their hands while they stand outside without a jacket, `chatter.js` what the neighbours say to each other while one passes, `buletin.js` the identity card, `paper.js` how its sheet unfolds, `lessons.js` the hints for new players, `report.js` the end of the chapter, `eggs.js` the small things to find (spoilers), `queue-game.js`, `race-game.js`, `shopping.js`, `shelf.js`, `way-home.js` and `unpacking.js` chapter 2 as it is played, `main.js` the page and the list `offers` of everything F can do. `tools/` has the dev server, the editor and the check.
 
 No build step and no dependencies to install: plain ES modules with three.js in `vendor/`. Photos are CC0, except the cat of the shop, a scan by mustafasahinfb under CC BY 4.0, all credited in
 `textures/README.md`, and the recordings are public domain, credited in `sounds/README.md`, except the voices in `sounds/talk`, the hero's doors and the music, which were made with [ElevenLabs](https://elevenlabs.io). How people walk, run, sneak, wait in a queue, step round, shuffle in old age and use their hands was measured from recordings 07_01, 09_01, 139_31, 40_10, 40_11, 137_28, 69_16, 69_18, 137_33, 19_08 and 18_10 of the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), created with funding from NSF EIA-0196217. The bodies come from [MakeHuman](https://github.com/makehumancommunity/makehuman) hm08, also CC0, by Manuel

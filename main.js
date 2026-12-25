@@ -14,6 +14,7 @@ import { photosReady } from './world/stock.js';
 import { powerAt, STAIRS, STREET, SHOP, FAILING } from './world/power.js';
 import { createBreath } from './world/breath.js';
 import { bare, createCold } from './cold.js';
+import { createChatter } from './chatter.js';
 import { about, createBirds } from './world/birds.js';
 import { createFootprints } from './world/footprints.js';
 import { createSound, footing, STATIONS } from './world/sound.js';
@@ -142,7 +143,7 @@ async function gather() {
   }
   gathering = false;
 }
-function begin(next) { game.clear(); prints.clear(); shopping.way.forget(); ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; for (const id of ['race','line']) $('debug').querySelector(`[data-do=${id}]`).disabled = !next.mud; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; cues = []; paused = { ...next.start }; flat?.sleep(); waited = 0; for (const id in DROWSY) delete stats.found[id]; obey(); gather(); }
+function begin(next) { game.clear(); chatter.stop(); prints.clear(); shopping.way.forget(); ({ past,stats } = turnPage(past,stats,CHAPTERS.indexOf(chapter),CHAPTERS.indexOf(next))); store.set(PAST,JSON.stringify(past)); keep(); chapter = next; for (const id of ['race','line']) $('debug').querySelector(`[data-do=${id}]`).disabled = !next.mud; store.set(CHAPTER,CHAPTERS.indexOf(next)); opening = true; cues = []; paused = { ...next.start }; flat?.sleep(); waited = 0; for (const id in DROWSY) delete stats.found[id]; obey(); gather(); }
 function startChapter(next) { show(); begin(next); tell(); go(); }
 // A chapter once more from its beginning. What was found and learned stays, and in the first one the hero wears again what the story began in.
 function replay(from) { rewind(from,places.flags,flags); said.clear(); store.set(HEARD,'[]'); begin(from); remark = null; news = []; tuned = false; show(); if (from===CHAPTERS[0]) wear({ ...hero.value,...own }); tell(); }
@@ -185,6 +186,8 @@ function call(name,id) {
   const { person,at } = [...folk.all.values()].find(o=>o.here && o.person.name===name && o.person.talk?.some(l=>l.id===id)), { says,sound:file } = person.talk.find(l=>l.id===id);
   remark = { says:`${name}: „${says}”`,left:1.8+0.06*says.length,list:file ? [[file,[at.x,at.height+1.6,at.z]]] : [],wait:0 };
 }
+// What two neighbours say to each other while one passes.
+const chatter = createChatter({ find:id=>folk.all.get(id),story,heard:id=>said.has('chat:'+id),keep(id) { said.add('chat:'+id); store.set(HEARD,JSON.stringify([...said])); },files:VOICED,say:(file,at)=>sound.say([[file,[at.x,at.height+1.6,at.z]]]),prepare:files=>sound.prepare(files) });
 // Whoever has rung waits on the landing.
 const caller = () => folk.near(LANDING.x,LANDING.z,LANDING.height);
 // The radio in the flat: first it is put on the table, and then it plays until it is turned off. `tuned` is whether it does, `tunings` how often it was turned on, `station` which one of STATIONS it is on, `waltz` whether that is lost and the old waltz plays instead (world/sound.js).
@@ -596,11 +599,12 @@ function follow(delta) {
   const shout = calls && !remark && SHOUTS.find(([after,says])=>waited>after && !said.has(says)); if (shout) { said.add(shout[1]); store.set(HEARD,JSON.stringify([...said])); say(shout[1],{ door:79,at:[HOME.door,HOME.near],y:HOME.height,wait:0.3 }); }
   const tick = Math.floor(timeNow()*2); if (tick!==ticked && did.home && flat) { const [x,z] = place(CLOCK.a,CLOCK.b); sound.tick([x,HOME.height+CLOCK.y,z],tick%2); } ticked = tick;
   if (!remark && !did.talking && cues.length) cues.shift()();
+  chatter.step(delta,mode==='walk' && ready && !gathering && !did.talking && !remark && !cues.length && !crossing && !report.open && !race.on && !line.staged && !queue.touring && !shopping.way.on && !stairAt(walker.x,walker.z,walker.height).shop && !(walker.height>0),walker);
   if (stairAt(walker.x,walker.z).shop) think('inside');
   else if (story.has('in_line') && !line.staged) think('in_line'); else if (!story.has('eight') && Math.hypot(walker.x-HEAD.x,walker.z-HEAD.z)<17 && think('queue')) queue.tour();
-  const hint = lesson(known,did), one = did.talking || report.open || remark ? null : news[0]; if (one && (one.left -= delta)<0) news.shift();
+  const hint = lesson(known,did), one = did.talking || report.open || remark || chatter.says ? null : news[0]; if (one && (one.left -= delta)<0) news.shift();
   if (one!==told) { told = one; tellNews(one); }
-  const text = remark && !did.talking ? remark.says : one ? one.done ? '' : `Jurnal: ${one.name}${known.has('journal') ? '' : ' · J – deschide'}` : did.home && unpacking.says || ((chapter.idle && hint?.rung || hint?.says) ?? '');
+  const text = remark && !did.talking ? remark.says : chatter.says ? chatter.says : one ? one.done ? '' : `Jurnal: ${one.name}${known.has('journal') ? '' : ' · J – deschide'}` : did.home && unpacking.says || ((chapter.idle && hint?.rung || hint?.says) ?? '');
   if ($('hint').textContent!==text) $('hint').textContent = text;
 }
 for (const type of ['pointermove','pointerdown','focusin']) addEventListener(type,()=>{ quiet = Math.min(quiet,0); });
@@ -678,7 +682,7 @@ function frame(delta) {
     ball.center.copy(c.root.position); ball.center.y += 0.9; const inView = sight.intersectsSphere(ball) && !(!stairs.shop && behindShop(eye,ball.center)) && !behindWall(eye,ball.center);
     // People come and go behind the walker's back, never before their eyes. Whoever goes to another place walks there.
     if (mode==='create' || starting || mode==='walk' && !inView && !speaks && !folk.next(one)) folk.settle(one);
-    if (c.root.visible = one.here && inView && !stairs.home && inShop(one.at)===!!stairs.shop) folk.live(one,delta,mode==='walk' && hero,talk.person && speaker()===person && { tone:talk.line.tone,lips:sound.mouth() },talk.person && folk.all.get(speaker().id));
+    if (c.root.visible = one.here && inView && !stairs.home && inShop(one.at)===!!stairs.shop) folk.live(one,delta,mode==='walk' && hero,talk.person ? speaker()===person && { tone:talk.line.tone,lips:sound.mouth() } : chatter.tone(person.id) && { tone:chatter.tone(person.id),lips:sound.mouth() },talk.person && folk.all.get(speaker().id));
     if (c.root.visible) detail(c.root,eye.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
   }
   if (chapter.fades && hour===chapter.hour && (ended || ruled()) && (posed || !starting)) light.between(hour,chapter.fades.to,faded(chapter,stats.seconds));
