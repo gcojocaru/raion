@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { headFor, turnTo, aside, BODY } from './walk.js';
 import { attend, plainly } from './mood.js';
 import { changing } from './character/acts.js';
+import { down } from './character/recorded-sit.js';
 import { freeWay, pushOut } from './world/solid.js';
 
 // Her knees set the pace. `WIDE` is how much room the two of them take to each side, with the bag.
 const FROM = { x:33.5,z:19 }, WAY = [{ x:7.5,z:-13.5 },{ x:5.6,z:-18.6,turn:0 }], ROUND = [{ x:-9,z:-15 },{ x:-9,z:-4 },{ x:3,z:-4 },{ x:3,z:-13 },WAY[1]], PACE = 0.85, APART = 0.46, WIDE = APART/2+BODY+0.4;
 // Where each of them sits on the bench in the end, where they stand before that, and where the bag is put down. They come along the drive.
-const EAST = -Math.PI/2, SEATS = { her:{ x:4.83,z:-21.45 },his:{ x:4.83,z:-20.65 } }, before = ({ x,z }) => ({ x:x+0.47,z,turn:EAST }), COMING = { x:5.75,z:-16.4 };
+const EAST = -Math.PI/2, SEATS = { her:{ x:4.83,z:-21.45 },his:{ x:4.83,z:-20.65 } }, before = ({ x,z }) => ({ x:x+down.at('hips',0),z,turn:EAST }), COMING = { x:5.75,z:-16.4 };
 export const PUT = { x:5.32,y:0.42,z:-20.12 };
 // Metres ahead of the two, to the right of them (his side) and up. The camera moves `from` one place `to` another, for as long as a shot lasts, and looks `at` a third, or at the face of one of them. One that `stands` does not go along: they walk past it.
 const LASTS = 7;
@@ -75,12 +76,12 @@ export function createWayHome(game,arrive) {
       if (end.apart) {
         // The bench is behind them, so it does not stand in the way.
         const how = { pace:0.6,solids:[],yard:game.yard }, there = [headFor(at,delta,[before(SEATS.her)],how),headFor(walker,delta,[before(SEATS.his)],how)];
-        if (there.every(Boolean) && [at,walker].every(w=>Math.abs(turnTo(w.heading,EAST,9)-w.heading)<0.05)) { end.stood = [at,walker].map(({ x,z })=>[x,z]); one.act = { sit:0 }; act = { sit:0,bag:true }; next('sit'); }
+        if (there.every(Boolean) && [at,walker].every(w=>Math.abs(turnTo(w.heading,EAST,9)-w.heading)<0.05)) { end.stood = [at,walker].map(({ x,z })=>[x,z]); one.act = { sit:0,since:one.character.motion.seconds }; act = { sit:0,bag:true,since:game.hero.motion.seconds }; next('sit'); }
       } else { headFor(at,delta,[{ x:before(SEATS.her).x,z:-23 }],{ pace:0.8,solids:[],yard:game.yard }); dir = turnTo(dir,at.heading,0.9*delta); beside(); if (at.z<SEATS.his.z-0.35) { end.apart = true; delete walker.leg; at.leg = 0; one.act = 'free'; act = 'bag'; } }
     } else if (part==='sit') {
       // First they let go of each other, then she lets herself down, with her hands on her knees, and he after her.
       one.act.sit = Math.min(1,Math.max(0,(end.t-0.9)/1.9)); act.sit = Math.min(1,Math.max(0,(end.t-1.7)/1.6));
-      for (const [i,[w,seat,{ sit }]] of [[at,SEATS.her,one.act],[walker,SEATS.his,act]].entries()) { const k = glide(sit), [x,z] = end.stood[i]; Object.assign(w,{ x:x+(seat.x-x)*k,z:z+(seat.z-z)*k,heading:EAST,speed:0 }); }
+      for (const [i,[w,seat,{ sit }]] of [[at,SEATS.her,one.act],[walker,SEATS.his,act]].entries()) { const k = 1-down.at('hips',sit)/down.at('hips',0), [x,z] = end.stood[i]; Object.assign(w,{ x:x+(seat.x-x)*k,z:z+(seat.z-z)*k,heading:EAST,speed:0 }); }
       one.mood = 'warm'; if (end.t>8.5 && game.ready) { next('over'); const mine = end; game.through('',()=>{ if (end!==mine) return; stop(); arrive('home'); },700); }
     }
   }

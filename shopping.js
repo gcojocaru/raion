@@ -59,7 +59,7 @@ export function createShopping(game) {
   }
   const shopping = { opens,visit,moveOn,step,way,
     // What the hero does with his hands, and where he looks.
-    does:delta=>way.on ? way.does(delta) : carries() ? 'bag' : undefined,
+    does:delta=>way.on ? way.does(delta) : carries() ? 'bag' : undefined,get loaded() { return carries(); },
     // What tanti Liuba says outside the shop and on the way home is heard to its end: Esc only pauses it.
     get stays() { return story.has('served') && !story.has('sugar_got') && game.talk.person?.name==='Tanti Liuba'; },
     door:{ where:['shop','yard'],find:door,act:what=>game.ready && visit(what===ENTER) },
