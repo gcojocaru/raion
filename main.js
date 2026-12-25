@@ -350,6 +350,8 @@ async function makeFlat() {
   const { buildFlat } = await import('./world/flat.js'), next = buildFlat({ sound,missed:()=>say(BATHROOM.toilet.back) }); next.root.visible = false;
   await Promise.all([photosReady(),look.prepare(next.root)]); scene.add(next.root); flat = next;
 }
+// Only what leads into the flat or out of it waits for this: without the flat the rest of the story still goes on.
+const flatReady = () => (making ??= makeFlat()).catch(error=>{ making = null; throw error; });
 // The shop, once one is let in for the first time.
 let shop = null, stocking = null;
 async function makeShop() {
@@ -367,17 +369,15 @@ async function through(says,move,dark = 350,view = null) {
     const was = mode; await rest(350); land(); obey(); restage(); light.set(hour,0); mode = 'start'; posed = view; document.body.classList.add('posed');
     await over; document.body.classList.remove('posed'); await rest(350); posed = null; mode = was;
   } else await over;
-  try {
-    await (making ??= makeFlat());
-    await move();
-  } catch (error) { making = null; throw error; } finally { ready = true; document.body.classList.add('ready'); }
+  try { await move(); } finally { ready = true; document.body.classList.add('ready'); }
 }
 // Through the front door: the key, the door swings open, and behind it is a blurred picture of the other side, which one walks into. `crossing` is where that began and how long ago.
 let crossing = null; const share = (at,long) => glide(Math.max(0,Math.min(1,(crossing.t-at)/long)));
 function pass() {
   const inside = stairAt(walker.x,walker.z,walker.height).home;
   held.clear(); sound.key();
-  if (calm.matches || !flat) return through(flat ? '' : 'Se deschide ușa…',()=>{
+  if (calm.matches || !flat) return through(flat ? '' : 'Se deschide ușa…',async()=>{
+    await flatReady();
     // The way back to the character may have been taken meanwhile.
     if (mode==='walk') { arrive(inside); sound.shut(!inside); greet(inside); }
   },900);
@@ -408,7 +408,7 @@ function go() {
   if (!opening && (!paused || !stairAt(paused.x,paused.z,paused.height).home)) return setMode('walk');
   // Without the flat there is still the yard.
   const first = opening, says = first ? [el('b',{ textContent:chapter.day+(chapter.at ? `, ${chapter.at}` : '') }),el('span',{ textContent:chapter.name }),el('i',{ textContent:chapter.remark })] : dressing ? '' : 'Te trezești…';
-  if (ready) opening = false, through(says,()=>{ setMode('walk'); if (first && chapter.asleep) if (calm.matches) { sound.yawn(); think('wake',LONG); } else { dozing = 0; document.body.classList.add('waking'); } },first ? 6000 : 350,first && chapter.view).catch(error=>{ paused = null; setMode('walk'); throw error; });
+  if (ready) opening = false, through(says,async()=>{ await flatReady(); setMode('walk'); if (first && chapter.asleep) if (calm.matches) { sound.yawn(); think('wake',LONG); } else { dozing = 0; document.body.classList.add('waking'); } },first ? 6000 : 350,first && chapter.view).catch(error=>{ paused = null; setMode('walk'); throw error; });
 }
 // From the pillow to one's feet (wake.js). `dozing` counts the seconds, and any key or a click ends it.
 let dozing = null;

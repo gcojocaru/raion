@@ -35,6 +35,8 @@ async function play(site,number) {
     const run = async text => { const { result,exceptionDetails:bad } = await send('Runtime.evaluate',{ expression:`(async()=>{ ${text} })()`,awaitPromise:true,returnByValue:true }); if (bad) throw new Error(bad.exception?.description ?? bad.text); return result.value; };
     const until = async (what,seconds) => { for (let n=0;n<4*seconds;n++) { if (await run(`return ${what}`)) return; await sleep(0.25); } throw new Error(`not within ${seconds} s: ${what}`); };
     for (const part of ['Runtime','Page','Network']) await send(part+'.enable');
+    // Chapter 2 is played as if the flat could not be loaded: what happens in the yard does not need it.
+    if (number===2 && !code) await send('Network.setBlockedURLs',{ urls:['*/world/flat.js'] });
     await send('Page.navigate',{ url:`${site}?capitol=${number}` }); await until(`!!window.raion && document.body?.classList.contains('ready')`,40);
     await run(`raion.setMode('walk'); Object.assign(raion.walker,{ x:13.5,z:7,height:0 });`); await sleep(2.5);
     if (code) { const said = await run(code); if (said!==undefined) console.log(JSON.stringify(said)); await sleep(1); }
@@ -55,6 +57,9 @@ async function play(site,number) {
         await until('!!document.body.dataset.residents',90);
         const drawn = await run(`raion.story.set('in_line'); Object.assign(raion.walker,{ x:35.6,z:12,height:0,speed:0 }); raion.view({ yaw:-1.2,pitch:0.08,k:1 }); for (let i=0;i<12;i++) raion.frame(0.05); let sum = 0; for (let i=0;i<2;i++) { raion.frame(0.001); sum += raion.renderer.info.render.triangles/2e6; } return { sum,seen:[...raion.folk.all.values()].filter(o=>o.character.root.visible).length };`);
         console.log(`  the queue: ${drawn.sum.toFixed(1)} million triangles with ${drawn.seen} neighbours`); if (drawn.sum>MOST) wrong.push(`the queue draws ${drawn.sum.toFixed(1)} million triangles, more than ${MOST}`); if (drawn.seen<8) wrong.push(`only ${drawn.seen} neighbours are seen in the queue`);
+        // Any key sends the card away, and then he stands in the queue.
+        await run(`raion.story.set('ira_behind'); raion.startLine();`); await sleep(1.5); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyG',key:'g',windowsVirtualKeyCode:71 }); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyG',key:'g',windowsVirtualKeyCode:71 });
+        await until('raion.line.staged',10);
       }
     }
     const { data } = await send('Page.captureScreenshot',{ format:'jpeg',quality:80 }), picture = `local/check-${number}.jpg`; await writeFile(root+picture,Buffer.from(data,'base64'));
