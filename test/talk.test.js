@@ -2,13 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
-import { goesOn, holds, leads, lineAt, offered, opening } from '../talk.js';
+import { goesOn, holds, known, leads, lineAt, offered, opening } from '../talk.js';
 import { affords, purse } from '../pockets.js';
 import { finished, settled } from '../journal.js';
 import { CHAPTERS, flagsOf, peopleOf } from '../chapter.js';
-import { GOODS, bought, stockFor } from '../world/goods.js';
+import { GOODS, bought, onSale, stockFor } from '../world/goods.js';
 
-const [first,second] = CHAPTERS, people = peopleOf(first,places.people);
+const [first,second] = CHAPTERS, people = peopleOf(first,places.people), people2 = peopleOf(second,places.people);
 function player(seed,chapter = first) {
   const flags = flagsOf(chapter,places.flags), people = peopleOf(chapter,places.people).filter(p=>p.talk);
   const random = () => (seed = seed*16807%2147483647)/2147483647, set = new Set(), told = new Set(), began = [], twice = [];
@@ -21,7 +21,7 @@ function player(seed,chapter = first) {
     // A line with a `to` goes on by itself, and back at one that was said in this talk only its replies come again, as in talk.js.
     const been = new Set();
     while (line) {
-      const key = person.id+':'+line.id; if (told.has(key)) twice.push(key); told.add(key); been.add(line); const next = goesOn(person.talk,line,story); if (next && !been.has(next)) { line = next; continue; }
+      const key = person.id+':'+line.id; if (told.has(key)) twice.push(key); told.add(key); been.add(line); const next = goesOn(person.talk,line,story); if (next && !known(person,next,story,been)) { line = next; continue; }
       const open = offered(next || line,story,person); if (!open.length || random()<0.05) break;
       const reply = open[Math.floor(random()*open.length)]; if (reply.set) set.add(reply.set); line = lineAt(person.talk,reply.to);
     }
@@ -82,6 +82,28 @@ test('from every place in the queue the shop comes to its end, and nobody gets w
   assert.equal(ends.size,GOODS.length+3,[...ends].join());
   // Only the sugar is paid from the handkerchief.
   for (const g of GOODS) assert.equal(places.flags.find(f=>f.id===g.id).lei<0,g.id!=='kilo',g.id);
+});
+
+test('after chapter 2 Iurii sells what is left for the flat, for the money one still has, and in the end he has said it all',()=>{
+  const sold = new Set(), said = new Set();
+  for (let seed=1;seed<=800;seed++) {
+    const p = player(seed*7919,second), { set } = p, place = 1+seed%19, iurii = people2.find(o=>o.id==='30');
+    for (const id of ['sugar_wanted','in_line','ira_behind','eight',...stockFor(place),'inside','written','paid']) set.add(id); wander(p,()=>set.has('served'),4000); for (const id of ['sugar','home','sugar_got','chapter_two']) set.add(id);
+    const before = new Set(set), from = p.began.length; p.twice.length = 0; for (let n=0;n<30;n++) { p.meet(iurii); assert.ok(purse(places.flags,set)>=0); }
+    for (const g of GOODS) if (set.has(g.id) && !before.has(g.id)) { assert.ok(g.home && before.has(g.left),g.id); sold.add(g.id); }
+    const began = p.began.slice(from); assert.ok(began.length,`place ${place}`); began.forEach(b=>said.add(b.line.id)); assert.deepEqual(began.filter(b=>b.again && !b.waits),[]);
+    // Whoever can still pay for something may always come back, and nobody else hears a word again.
+    const last = opening(iurii,p.story); assert.equal(!!last,GOODS.some(g=>onSale(g,id=>set.has(id)) && affords(places.flags,set,g.id)),`place ${place}: ${last?.id}`); assert.ok(p.twice.every(k=>!/:(W[1245678]|T_)/.test(k)),String(p.twice));
+  }
+  assert.ok(['W1','W2','W3','W7','W8','U4'].every(id=>said.has(id)),[...said].join()); assert.ok(sold.has('glasses') && sold.has('thermos'),[...sold].join());
+});
+
+test('nobody can buy the same thing twice, in the chapter or after it',()=>{
+  const iurii = people2.find(o=>o.id==='30'), sells = iurii.talk.filter(l=>l.replies.some(r=>GOODS.some(g=>g.id===r.set))); assert.ok(sells.length>1);
+  for (const over of [[],['served','sugar_got','chapter_two']]) for (const g of GOODS) for (const more of [[],[g.put],...(g.id==='tin_taken' ? [['tin_sold']] : [])]) {
+    const set = new Set(['paid','inside','written',...GOODS.map(o=>o.left),...over,g.id,...more]), story = { has:id=>set.has(id),heard:()=>false,over:()=>false,affords:()=>true };
+    assert.ok(!onSale(g,story.has),`${g.id} on the shelf`); for (const line of sells) assert.ok(offered(line,story,iurii).every(r=>r.set!==g.id),`${g.id} in ${line.id}`);
+  }
 });
 
 test('while there is still something to do, whoever it depends on can be talked to',()=>{

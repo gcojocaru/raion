@@ -4,7 +4,7 @@ import { stairAt } from './world/stair-plan.js';
 import { ARRIVE } from './world/shop-plan.js';
 import { DOOR as SHOP, atDoorstep } from './world/race-plan.js';
 import { KEEPER } from './world/queue-plan.js';
-import { STOCK, stockFor } from './world/goods.js';
+import { STOCK, stockFor, inPlace } from './world/goods.js';
 import { CHAPTERS } from './chapter.js';
 import { bag } from './world/bag.js';
 import { el } from './tools/dom.js';
@@ -26,7 +26,9 @@ export function createShopping(game) {
   // In the chapter it is always day in there, and moș Grigore speaks first. Afterwards the hour is the player’s, and one only looks in.
   function visit(inside) { sound.hinge(); game.through('',async()=>{ if (inside) await game.stockShop(); if (game.mode!=='walk') return; game.clear(); const visits = story.has('chapter_two'), first = inside && !visits && !story.has('inside'); if (inside && !visits) { story.set('inside'); game.setHour('day',0); } arrive(inside ? 'door' : 'out'); if (first) game.speak(someone(KEEPER).person); }); }
   // After a talk: a card and the next part of the morning, or the queue begins to move, or tanti Liuba goes home, or everybody runs.
+  // What one buys once the chapter is over is in its place at home as soon as the talk is.
   function moveOn() {
+    if (story.has('chapter_two')) for (const g of inPlace(story.has)) if (!story.has(g.put)) story.set(g.put);
     const next = Object.keys(CARDS).find(id=>turns.has(id)), sent = turns.has('sugar_wanted'), walks = sent || turns.has('potatoes'), lines = turns.has('ira_ahead') || turns.has('ira_behind'); turns.clear(); if (game.mode!=='walk' || game.chapter!==CHAPTERS[1]) return;
     if (next) { const [time,says,view] = CARDS[next]; game.through([el('b',{ textContent:time }),el('span',{ textContent:says })],()=>{ if (game.mode!=='walk') return; game.obey(); if (next==='home') way.start(); else arrive(next); },4000,view); }
     else if (lines) game.lineUp(); else if (walks) { game.restage(true); if (sent) game.call('Tanti Liuba','L11'); }

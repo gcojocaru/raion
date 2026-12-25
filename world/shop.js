@@ -7,7 +7,7 @@ import { DOORWAY, streetFrame, streetLeaf } from './doors.js';
 import { crate } from './props.js';
 import { ROOM, BULB, WINDOWS, LOW, TOP, COUNTER, FLAP, TILL, SHELF, RACK, COOLER, CRATES, BACKDOOR, WC, SOAKED, inShop, SPOTS } from './shop-plan.js';
 import { DOOR } from './race-plan.js';
-import { GOODS } from './goods.js';
+import { GOODS, onSale } from './goods.js';
 import { WARES } from './wares.js';
 import { seeded } from './geom.js';
 import { FITTINGS } from './fittings.js';
@@ -117,7 +117,7 @@ export function buildShop(bag) {
   board({ scene:root,stock },[tx-0.3,2.2,tz],[1.3,0.32],(c,w,h)=>{ c.fillStyle = '#2d4a6d'; c.fillRect(0,0,w,h); c.fillStyle = '#e4dfd0'; c.font = font(h*0.68); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CASA',w/2,h*0.55,w*0.8); },{ turn:-Math.PI/2 });
   stock.build(root); store({ scene:root,stock:back }); back.build(root);
   // What came on the lorry, each thing for as long as nobody has it.
-  const wares = GOODS.map(({ id,left })=>{ const g = new THREE.Group(), one = new Stock(stock.materials), [y,z] = SPOTS[id]; one.at(0,0,0,Y); (WARES[id] ?? tin)(one,[SHELF.x-0.1,y,z]); one.build(g); root.add(g); return { g,id,left }; });
+  const wares = GOODS.map(({ id,left,home })=>{ const g = new THREE.Group(), one = new Stock(stock.materials), [y,z] = SPOTS[id]; one.at(0,0,0,Y); (WARES[id] ?? tin)(one,[SHELF.x-0.1,y,z]); one.build(g); root.add(g); return { g,id,left,home }; });
   // Whoever was out in the rain stands in a puddle of their own. Nothing dries here.
   const water = new THREE.MeshStandardMaterial({ color:'#0d0b0a',roughness:0.06,transparent:true,opacity:0.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2 }), drops = SOAKED.map(name=>{
     const m = new THREE.Mesh(new THREE.CircleGeometry(1,28).rotateX(-Math.PI/2),water); m.scale.set(0.5,1,0.38); m.position.y = Y+0.004; m.receiveShadow = true; m.userData.name = name; root.add(m); return m;
@@ -125,7 +125,7 @@ export function buildShop(bag) {
   root.add(bag);
   // `story` is what has happened, and `people` are the bodies of folk.js.
   return { root,wares,show(story,people) {
-    for (const { g,id,left } of wares) g.visible = story.has(left) && !story.has(id);
+    for (const w of wares) w.g.visible = onSale(w,story.has);
     bag.visible = !story.has('served'); bag.position.set(43.75,Y+0.42,17.05); bag.rotation.y = 1.4;
     for (const m of drops) { const at = [...people].find(o=>o.here && o.person.name===m.userData.name && inShop(o.at))?.at; m.visible = !!at; if (at) m.position.set(at.x,m.position.y,at.z); }
   } };

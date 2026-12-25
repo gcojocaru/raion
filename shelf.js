@@ -2,7 +2,7 @@
 // What can be said is still the talk’s (world/places.js): a thing on the shelf stands for the reply that buys it.
 import * as THREE from 'three';
 import places from './world/places.js';
-import { GOODS } from './world/goods.js';
+import { GOODS, onSale } from './world/goods.js';
 import { ROOM, SHELF } from './world/shop-plan.js';
 import { createEdge, outline } from './world/outline.js';
 import { lineAt } from './talk.js';
@@ -18,7 +18,7 @@ export function createShelf(game,root) {
   const there = () => { const { person,line } = game.talk; return !!person && (sells(line) || !!line.to && sells(lineAt(person.talk,line.to))); };
   const placeOf = w => { w.middle ??= new THREE.Box3().setFromObject(w.g).getCenter(new THREE.Vector3()); return w.middle; };
   // What is left, from the top row down and from left to right.
-  const onOffer = () => { const { choices } = game.talk; return there() && choices.length ? game.shop.wares.filter(w=>story.has(w.left) && !story.has(w.id)).sort((v,w)=>Math.round(2*(placeOf(w).y-placeOf(v).y)) || placeOf(v).z-placeOf(w).z) : []; };
+  const onOffer = () => { const { choices } = game.talk; return there() && choices.length ? game.shop.wares.filter(w=>onSale(w,story.has)).sort((v,w)=>Math.round(2*(placeOf(w).y-placeOf(v).y)) || placeOf(v).z-placeOf(w).z) : []; };
   const answer = w => game.talk.choices.findIndex(r=>r.set===w.id);
   function pick(w) { if (chosen===w) return; chosen = w; sound.click(false); }
   function take() { const n = chosen ? answer(chosen) : -1; if (n<0) return game.cheer('Nu-ți ajung banii!',true); game.talk.choose(n); }
