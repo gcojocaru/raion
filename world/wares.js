@@ -8,21 +8,24 @@ export function thermos(stock,[x,y,z]) {
     for (const [u,v] of [[-0.03,-0.022],[0.032,-0.018],[-0.026,0.03]]) on(u,v,0.026,'#2f6b3c'); for (let k=0;k<6;k++) on(0.016*Math.cos(k*1.05),0.016*Math.sin(k*1.05),0.024,k%2 ? '#f0b9c0' : '#f6dcd8'); on(0,0,0.02,'#dd6f86'); }
   for (const [from,to] of [[[0.058,0.09],[0.1,0.11]],[[0.1,0.11],[0.1,0.21]],[[0.1,0.21],[0.058,0.23]]]) stock.bar('enamel',at(from[0],from[1],0),at(to[0],to[1],0),0.014,'#1d1b19');
 }
-// Two glasses for tea in their metal holders, as on the train.
-export function glasses(stock,[x,y,z]) {
-  for (const d of [-0.065,0.065]) { stock.add('tube','enamel',[x,y+0.065,z+d],[0.064,0.13,0.064],'#c4d4d1'); stock.add('tube','metal',[x,y+0.04,z+d],[0.074,0.08,0.074],'#b3aa8e'); for (const up of [0.004,0.078]) stock.add('tube','metal',[x,y+up,z+d],[0.08,0.008,0.08],'#8f866c'); for (const [from,to] of [[[0.036,0.07],[0.06,0.066]],[[0.06,0.066],[0.06,0.026]],[[0.06,0.026],[0.036,0.02]]]) stock.bar('metal',[x-from[0],y+from[1],z+d],[x-to[0],y+to[1],z+d],0.007,'#8f866c'); }
+// A glass for tea in its metal holder, as on the train, and two of them. `tea` fills it.
+export function glass(stock,[x,y,z],tea) {
+  stock.add('tube','enamel',[x,y+0.065,z],[0.064,0.13,0.064],'#c4d4d1'); if (tea) stock.add('tube','enamel',[x,y+0.0655,z],[0.0645,0.105,0.0645],'#6b2c0e'); stock.add('tube','metal',[x,y+0.04,z],[0.074,0.08,0.074],'#b3aa8e'); for (const up of [0.004,0.078]) stock.add('tube','metal',[x,y+up,z],[0.08,0.008,0.08],'#8f866c');
+  for (const [from,to] of [[[0.036,0.07],[0.06,0.066]],[[0.06,0.066],[0.06,0.026]],[[0.06,0.026],[0.036,0.02]]]) stock.bar('metal',[x-from[0],y+from[1],z],[x-to[0],y+to[1],z],0.007,'#8f866c');
 }
+export const glasses = (stock,[x,y,z]) => { for (const d of [-0.065,0.065]) glass(stock,[x,y,z+d]); };
 // Rolled up, as a carpet is carried: `long` across, with its stripes showing at the end.
-export const roll = (stock,[x,y,z],long,thick,tones) => tones.forEach((tone,i)=>stock.bar('enamel',[x,y+thick/2,z-long/2-0.002*i],[x,y+thick/2,z+long/2+0.002*i],thick*(1-i/tones.length),tone,'tube'));
+// Where the place has a material called `outside`, that is what one sees around it.
+export const roll = (stock,[x,y,z],long,thick,tones,outside) => tones.forEach((tone,i)=>{ const drawn = !i && outside in stock.materials; stock.bar(drawn ? outside : 'enamel',[x,y+thick/2,z-long/2-0.002*i],[x,y+thick/2,z+long/2+0.002*i],thick*(1-i/tones.length),drawn ? '#ffffff' : tone,'tube'); });
 const packet = (stock,[x,y,z],[w,h,d],tone,band) => { stock.box('enamel',[x,y+h/2,z],[w,h,d],tone); stock.box('enamel',[x,y+h*0.55,z],[w+0.002,h*0.34,d+0.002],band); };
 
 // What stands on the shelves for each thing one can still buy, by its id in goods.js. The tin has its place in shop.js.
 export const WARES = {
-  carpet:(s,[x,y,z])=>roll(s,[x,y,z],1.2,0.2,['#7a1f1c','#c8a25a','#7a1f1c','#1f2a44']),
-  runner:(s,[x,y,z])=>roll(s,[x,y,z],0.62,0.15,['#a3271c','#2f6b4a','#e0c274','#1c1a18']),
-  cloth:(s,[x,y,z])=>roll(s,[x,y,z],0.7,0.09,['#d8d2bd','#a3271c','#d8d2bd']),
+  carpet:(s,[x,y,z])=>roll(s,[x,y,z],1.2,0.2,['#7a1f1c','#c8a25a','#7a1f1c','#1f2a44'],'carpet'),
+  runner:(s,[x,y,z])=>roll(s,[x,y,z],0.62,0.15,['#a3271c','#2f6b4a','#e0c274','#1c1a18'],'runner'),
+  cloth:(s,[x,y,z])=>roll(s,[x,y,z],0.7,0.09,['#d8d2bd','#a3271c','#d8d2bd'],'checks'),
   thermos,glasses,
-  // Folded, with what is to be seen of the tiger.
-  blanket:(s,[x,y,z])=>{ for (let i=0;i<3;i++) s.box('enamel',[x,y+0.03+0.055*i,z],[0.3,0.05,0.42-0.012*i],['#8a4a1c','#c8731f','#d08432'][i]); for (let i=0;i<7;i++) s.box('enamel',[x-0.02,y+0.166,z-0.16+0.053*i],[0.2-0.05*(i%3),0.004,0.016],'#1c130d',[0,0.3*(i%2 ? 1 : -1),0]); for (let i=0;i<8;i++) s.box('enamel',[x-0.151,y+0.086,z-0.17+0.049*i],[0.003,0.046,0.012],'#1c130d',[0.25*(i%2 ? 1 : -1),0,0]); },
+  // Folded in three with the face of the tiger on top, each fold round where it looks at the customers.
+  blanket:(s,[x,y,z])=>{ for (let i=0;i<3;i++) { const long = 0.42-0.012*i, up = y+0.028+0.054*i; s.box('tiger',[x+0.012,up,z],[0.27,0.053,long]); s.bar('tiger',[x-0.123,up,z-long/2],[x-0.123,up,z+long/2],0.053,'#ffffff','tube'); } },
   kilo:(s,[x,y,z])=>{ for (const d of [-0.1,0,0.1]) packet(s,[x,y,z+d],[0.07,0.15,0.085],'#e6e0cf','#2f5f86'); }
 };
