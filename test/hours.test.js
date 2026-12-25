@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
-import { CHAPTERS } from '../chapter.js';
+import { PLAYABLE } from '../chapter.js';
 import { mixOf } from '../world/sound.js';
 import { airOf } from '../world/weather.js';
 
@@ -12,7 +12,7 @@ const { HOURS, hourOf, createClock } = await import('../world/hours.js'), bright
 test('there are four hours, from the darkest to the lightest, and every chapter and button names one of them',()=>{
   assert.deepEqual(Object.keys(HOURS).sort((a,b)=>bright(HOURS[a])-bright(HOURS[b])),['night','evening','dawn','day']);
   for (const h of Object.values(HOURS)) { assert.deepEqual(Object.keys(h),Object.keys(HOURS.day)); assert.ok(h.dusk>=0 && h.dusk<=1 && h.asleep>=0 && h.asleep<1 && h.at.y>0); }
-  for (const c of CHAPTERS) assert.ok(HOURS[c.hour],c.name);
+  for (const c of PLAYABLE) assert.ok(HOURS[c.hour],c.name);
   const buttons = [...readFileSync(new URL('../index.html',import.meta.url),'utf8').matchAll(/data-time="(\w+)"/g)].map(m=>m[1]); assert.deepEqual(buttons,Object.keys(HOURS));
 });
 
