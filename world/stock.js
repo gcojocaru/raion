@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { flow } from './light.js';
 import { flowUniforms } from './world-kit.js';
 import { LINES } from './power.js';
+import { squares, plainer } from './squares.js';
 
 const NOISE = `
 float hash2(vec2 p) { p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
@@ -140,15 +141,18 @@ export class Stock {
     door.position.set(x,y,z); behind.position.set(...middle); this.build(door); scene.add(door,behind); return Object.assign(door,{ behind });
   }
   build(scene) {
-    for (const [key,list] of this.batches) {
-      const [shape,material] = key.split(' '), g = this.shapes[shape](), kind = this.materials[material];
-      const mesh = new THREE.InstancedMesh(g,kind,list.length);
-      mesh.name = 'stock_'+shape+'_'+material;
-      const extra = kind.userData.extra && new Float32Array(4*list.length);
-      list.forEach(({ m,colour,extra:x },i)=>{ mesh.setMatrixAt(i,m); mesh.setColorAt(i,tint.set(colour)); if (extra && x) extra.set(x,4*i); });
-      if (extra) g.setAttribute('extra',new THREE.InstancedBufferAttribute(extra,4));
-      mesh.castShadow = !kind.userData.noShadow; mesh.receiveShadow = true; if (kind.userData.shade) mesh.customDepthMaterial = kind.userData.shade;
-      mesh.computeBoundingSphere(); scene.add(mesh);
+    for (const [key,all] of this.batches) {
+      const [shape,material] = key.split(' '), whole = this.shapes[shape](), kind = this.materials[material], small = whole.userData.plain;
+      // What has a plain one for afar (doors.js) goes by squares, because each is at another distance.
+      for (const list of small ? squares(all,({ m })=>[m.elements[12],m.elements[14]]) : [all]) {
+        const extra = kind.userData.extra && new Float32Array(4*list.length), g = small && extra ? whole.clone() : whole;
+        const mesh = new THREE.InstancedMesh(g,kind,list.length);
+        mesh.name = 'stock_'+shape+'_'+material;
+        list.forEach(({ m,colour,extra:x },i)=>{ mesh.setMatrixAt(i,m); mesh.setColorAt(i,tint.set(colour)); if (extra && x) extra.set(x,4*i); });
+        if (extra) g.setAttribute('extra',new THREE.InstancedBufferAttribute(extra,4));
+        mesh.castShadow = !kind.userData.noShadow; mesh.receiveShadow = true; if (kind.userData.shade) mesh.customDepthMaterial = kind.userData.shade;
+        mesh.computeBoundingSphere(); if (small) plainer(mesh); scene.add(mesh);
+      }
     }
   }
 }
