@@ -9,7 +9,7 @@ import { createClock } from './clock.js';
 import { BEDDING } from './bed.js';
 import { DOORWAY, LEAF, GLASS_AT, TACKS } from './doors.js';
 import { tin as condensed } from './shop.js';
-import { thermos, glasses } from './wares.js';
+import { thermos, glasses, portable } from './wares.js';
 import { weave } from './weaves.js';
 import { createLaying } from './laying.js';
 import { ENTRY, HOME } from './stair-plan.js';
@@ -432,17 +432,9 @@ export function buildFlat(heard) {
   const bath = createBath(inside,LIVE,heard), links = new Stock(materials(),FITTINGS), [seatX,seatZ] = place(THINGS.toilet[0]-0.187,THINGS.toilet[1]), [chainX,chainZ] = place(THINGS.toilet[0]-0.2,THINGS.toilet[1]+0.255);
   bath.hinge.position.set(seatX,HOME.height+0.408,seatZ); bath.hinge.rotation.set(0,Math.PI/2,0,'YXZ'); const seat = new THREE.Mesh(FITTINGS.brim(),inside({ rough:0.24,color:'#4f2c1b',age:'paint *= 0.9+0.16*cloud(at*8.0);' })); bath.hinge.add(seat);
   links.at(chainX,chainZ,Math.PI/2); for (let k=0;k<43;k++) links.add('ring','metal',[0,1.99-0.0182*k,0],[0.012,0.025,0.012],'#8b8578',[0,k%2*Math.PI/2,0]); links.add('handle','polish',[0,1.17,0],[1,1,1],'#c98d5c'); links.build(bath.chain); group.add(bath.root);
-  // The radio that Pavel Ivanovici gives away: chrome, a grille, blue tape where it was dropped, and an aerial.
-  const portable = new Stock(s.materials,FITTINGS), radio = new THREE.Group(), [radioX,radioZ] = place(RADIO.a,RADIO.b), soot = '#1b1a18';
-  portable.at(radioX,radioZ,RADIO.turn,HOME.height+RADIO.y).add('casing','polish',[0,0,0],[1,1,1],'#4a2a1a');
-  for (const e of [-1,1]) portable.box('paint',[e*0.11,0.003,0],[0.03,0.006,0.06],soot);
-  portable.box('enamel',[0,0.103,0.0435],[0.282,0.18,0.003],'#cfc7b0'); portable.box('scale',[0,0.163,0.0455],[0.262,0.044,0.003]);
-  portable.box('enamel',[-0.044,0.076,0.0455],[0.174,0.106,0.003],soot); for (let k=0;k<12;k++) portable.box('metal',[-0.044,0.0275+0.0088*k,0.0475],[0.174,0.0034,0.003],chrome);
-  for (const y of [0.105,0.047]) { portable.add('dial','enamel',[0.092,y,0.044],[0.9,0.7,0.9],soot,[Math.PI/2,0,0]); portable.box('metal',[0.092,y+0.01,0.063],[0.003,0.014,0.001],chrome); }
-  portable.box('enamel',[0.128,0.1865,0],[0.05,0.0375,0.0885],'#2c5c8c');
-  for (const e of [-1,1]) portable.bar('metal',[e*0.12,0.195,0],[e*0.112,0.235,0],0.009,chrome,'tube'); portable.bar('leather',[-0.115,0.236,0],[0.115,0.236,0],0.018,'#4b2f26','tube');
-  portable.bar('metal',[-0.135,0.2,-0.03],[-0.255,0.52,-0.03],0.005,chrome,'tube'); portable.add('ball','metal',[-0.255,0.522,-0.03],[0.01,0.01,0.01],chrome);
-  portable.build(radio); radio.visible = false; group.add(radio);
+  // The radio that Pavel Ivanovici gives away.
+  const set = new Stock(s.materials,FITTINGS), radio = new THREE.Group(), [radioX,radioZ] = place(RADIO.a,RADIO.b); portable(set.at(radioX,radioZ,RADIO.turn,HOME.height+RADIO.y));
+  set.build(radio); radio.visible = false; group.add(radio);
   // The one shelf in the flat, over the place of the fridge, and the tin that may come to stand on it.
   at(0,3.21,Math.PI/2).box('polish',[0,1.5,0.095],[0.62,0.022,0.19],'#9a7350'); for (const e of [-1,1]) { s.box('metal',[e*0.22,1.44,0.006],[0.02,0.13,0.008],'#5d5a52'); s.box('metal',[e*0.22,1.485,0.08],[0.02,0.008,0.15],'#5d5a52'); }
   const milk = new Stock(s.materials), can = new THREE.Group(), [canX,canZ] = place(0.1,3.17); milk.at(canX,canZ,0,HOME.height); condensed(milk,[0,1.511,0]); milk.build(can); can.visible = false; group.add(can);

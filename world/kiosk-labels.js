@@ -28,7 +28,7 @@ function cola(c,x,y,wide,tone) { if (!COLA) return; c.save(); c.translate(x,y); 
 // A flip-top: the lid is a line across, and the strip of the tax stamp goes over it.
 const lid = (c,w,h,tone = '#0003') => fill(c,tone,0,h*0.27,w,2);
 // The name of a car or a couple on the box of a gum, and the same small on each piece in it.
-const PACKS = {
+export const PACKS = {
   doina(c,w,h) { fill(c,'#e9e3d0',0,0,w,h); fill(c,'#a3271c',0,h*0.1,w,h*0.05); fill(c,'#a3271c',0,h*0.86,w,h*0.05); for (let i=0;i<9;i++) { const x = (i+0.5)*w/9; shape(c,'#a3271c',[[x,h*0.17],[x+w*0.045,h*0.2],[x,h*0.23],[x-w*0.045,h*0.2]]); shape(c,'#1c1b1a',[[x,h*0.78],[x+w*0.045,h*0.81],[x,h*0.84],[x-w*0.045,h*0.81]]); } word(c,'Doina',w/2,h*0.46,h*0.21,w*0.84,'#a3271c',{ face:SERIF,slant:'italic' }); word(c,'ȚIGARETE CU FILTRU',w/2,h*0.62,h*0.045,w*0.8,'#2b2926'); word(c,'CHIȘINĂU',w/2,h*0.69,h*0.045,w*0.8,'#2b2926'); },
   temp(c,w,h) { fill(c,'#d9d4c4',0,0,w,h); for (let i=0;i<5;i++) shape(c,['#1f3f6a','#2f6b9a','#7fa6c0','#2f6b9a','#1f3f6a'][i],[[w*0.2*i-w*0.1,h],[w*0.2*i+w*0.1,h],[w*0.2*i+w*0.5,h*0.55],[w*0.2*i+w*0.3,h*0.55]]); word(c,'TEMP',w/2,h*0.35,h*0.19,w*0.86,'#1f3f6a',{ face:HEAVY,lean:0.2 }); word(c,'20',w*0.86,h*0.07,h*0.05,w*0.2,'#1f3f6a'); },
   prima(c,w,h) { fill(c,'#b8362a',0,0,w,h); fill(c,'#e6dcc2',0,h*0.3,w,h*0.4); word(c,'ПРИМА',w/2,h*0.45,h*0.17,w*0.9,'#b8362a',{ face:NARROW,weight:400 }); word(c,'СИГАРЕТЫ',w/2,h*0.6,h*0.055,w*0.7,'#2b2926'); for (const y of [0.15,0.85]) word(c,'★',w/2,h*y,h*0.1,w,'#e6dcc2'); },
@@ -104,7 +104,7 @@ const price = lei => (c,w,h) => { fill(c,'#e2dcc6',0,0,w,h); word(c,String(lei),
 // Where each picture is in the atlas. The label goes round a can and round the belly of a bottle.
 export const BELLY = { low:0.045,high:0.13 };
 const round = size => Math.PI*size[0], DOTS = { pack:3800,bar:4000,can:2300,bottle:2300,sachet:2300,box:2500,sheet:1150,magazine:1300 };
-const printed = ({ kind,size:[w,h] }) => kind==='can' ? [round([w]),h] : kind==='bottle' ? [round([w]),BELLY.high-BELLY.low] : [w,h];
+export const printed = ({ kind,size:[w,h] }) => kind==='can' ? [round([w]),h] : kind==='bottle' ? [round([w]),BELLY.high-BELLY.low] : [w,h];
 const cells = () => [
   ...WARES.map(w=>({ id:w.id,size:printed(w).map(v=>Math.round(v*DOTS[w.kind])),draw:PACKS[w.id] })),
   ...[...new Set(WARES.map(w=>w.lei))].map(lei=>({ id:'price_'+lei,size:[128,72],draw:price(lei) })),...Object.entries(NOTES).map(([id,lines])=>({ id:'note_'+id,size:[300,170],draw:note(lines) }))
@@ -117,17 +117,3 @@ export function layout() {
 }
 // A picture is painted a little beyond its edge first, so that from afar nothing of its neighbours comes in.
 export function paint(c,{ spots,wide,high }) { fill(c,'#8a8576',0,0,wide,high); for (const { x,y,w,h,draw } of spots.values()) { c.save(); c.translate(x,y); c.save(); c.beginPath(); c.rect(-3,-3,w+6,h+6); c.clip(); c.translate(-3,-3); c.scale((w+6)/w,(h+6)/h); draw(c,w,h); c.restore(); c.beginPath(); c.rect(0,0,w,h); c.clip(); draw(c,w,h); c.restore(); } }
-
-// One of them as a picture for the inventory: a data URL, drawn once.
-const drawn = new Map();
-export function portrait(id) {
-  if (drawn.has(id)) return drawn.get(id); const { kind,size,glass } = WARES.find(w=>w.id===id), canvas = document.createElement('canvas'), c = canvas.getContext('2d'), W = canvas.width = 300, H = canvas.height = 260, [pw,ph] = printed({ kind,size }), draw = PACKS[id];
-  // Of what goes round only the half in front shows.
-  const flat = (x,y,w,h,seen = 1) => { c.save(); c.beginPath(); c.rect(x,y,w,h); c.clip(); c.translate(x-w*(1/seen-1)/2,y); c.scale(w/seen/400,h/(400*ph/pw)); draw(c,400,400*ph/pw); c.restore(); };
-  const shade = (x,y,w,h) => { const g = c.createLinearGradient(x,0,x+w,0); for (const [at,tone] of [[0,'#0009'],[0.3,'#fff3'],[0.55,'#0000'],[1,'#000a']]) g.addColorStop(at,tone); c.fillStyle = g; c.fillRect(x,y,w,h); };
-  c.translate(W/2,H/2); c.rotate(-0.07); c.translate(-W/2,-H/2);
-  if (kind==='bottle') { const k = 235/size[1], w = size[0]*k, x = (W-w)/2; c.fillStyle = glass; c.beginPath(); c.moveTo(x,248); c.lineTo(x,110); c.quadraticCurveTo(x,82,W/2-w*0.18,66); c.lineTo(W/2-w*0.18,22); c.lineTo(W/2+w*0.18,22); c.lineTo(W/2+w*0.18,66); c.quadraticCurveTo(x+w,82,x+w,110); c.lineTo(x+w,248); c.fill(); fill(c,'#c79a2e',W/2-w*0.2,13,w*0.4,14); flat(x,248-BELLY.high*k,w,(BELLY.high-BELLY.low)*k,0.42); shade(x,110,w,138); }
-  else if (kind==='can') { const h = 225, w = h*size[0]/size[1], x = (W-w)/2; oval(c,'#b9bcbc',W/2,20,w*0.46,8); flat(x,20,w,h,0.42); shade(x,20,w,h); oval(c,'#8d9090',W/2,245,w*0.46,6); oval(c,'#c9cccc',W/2,20,w*0.46,8); }
-  else { const k = Math.min(260/pw,225/ph), w = pw*k, h = ph*k, x = (W-w)/2, y = (H-h)/2; fill(c,'#0006',x+7,y+7,w,h); flat(x,y,w,h); }
-  const url = canvas.toDataURL(); drawn.set(id,url); return url;
-}
