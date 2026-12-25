@@ -1,4 +1,4 @@
-// The shop of chapter 2 and the way home from it. Its door is open for whoever comes to be served, and again once the chapter is over. One goes in and out while the picture is dark (the first time the room is built meanwhile), and it is dark between its queues as well. Who stands where is in world/shop-plan.js.
+// The shop of chapter 2 and the way home from it. Its door is open for whoever comes to be served, and again once the chapter is over. One goes in and out while the picture is dark, and it is dark between its queues as well. The first time the room is built meanwhile, behind a card with the front of the shop. Who stands where is in world/shop-plan.js.
 import * as THREE from 'three';
 import { stairAt } from './world/stair-plan.js';
 import { ARRIVE } from './world/shop-plan.js';
@@ -13,6 +13,9 @@ import { createWayHome, PUT } from './way-home.js';
 const ENTER = { does:'intră în magazin' }, LEAVE = { does:'ieși din magazin' }, HOMEWARD = { does:'mergi acasă cu tanti Liuba' };
 const CARDS = { served:['8:25','S-a oprit ploaia.',{ eye:[33,1.5,28],aim:[36,4,-10],fov:45 }],home:['8:45','Acasă, la braț cu tanti Liuba',{ eye:[30,2,16],aim:[5,5,-20],fov:42 }] };
 
+// While the room is built. It is true at any hour, because after the chapter one comes whenever one likes.
+const OPENING = { name:'Magazin nr. 14',says:'Se deschide ușa…',view:{ eye:[33,1.6,24.5],aim:[39.5,2.2,16.8],fov:50 } };
+
 // `game` is what main.js shares with the parts of a chapter.
 export function createShopping(game) {
   const { folk,sound,walker,story,turns } = game, someone = name => [...folk.all.values()].find(o=>o.here && o.person.name===name);
@@ -24,7 +27,10 @@ export function createShopping(game) {
   function arrive(name) { game.restage(); Object.assign(walker,ARRIVE[name],{ height:stairAt(ARRIVE[name].x,ARRIVE[name].z).height,speed:0,slide:undefined }); game.face(walker.heading,0.08); }
   const way = createWayHome(game,arrive);
   // In the chapter it is always day in there, and moș Grigore speaks first. Afterwards the hour is the player’s, and one only looks in.
-  function visit(inside) { sound.hinge(); game.through('',async()=>{ if (inside) await game.stockShop(); if (game.mode!=='walk') return; game.clear(); const visits = story.has('chapter_two'), first = inside && !visits && !story.has('inside'); if (inside && !visits) { story.set('inside'); game.setHour('day',0); } arrive(inside ? 'door' : 'out'); if (first) game.speak(someone(KEEPER).person); }); }
+  function visit(inside) {
+    const builds = inside && !game.shop, { name,says,view } = OPENING; sound.hinge();
+    game.through(builds ? [el('b',{ textContent:name }),el('span',{ textContent:says })] : '',async()=>{ if (inside) await game.stockShop(); if (game.mode!=='walk') return; game.clear(); const visits = story.has('chapter_two'), first = inside && !visits && !story.has('inside'); if (inside && !visits) { story.set('inside'); game.setHour('day',0); } arrive(inside ? 'door' : 'out'); if (first) game.speak(someone(KEEPER).person); },...(builds ? [2500,view,game.stockShop()] : []));
+  }
   // After a talk: a card and the next part of the morning, or the queue begins to move, or tanti Liuba goes home, or everybody runs.
   // What one buys once the chapter is over is in its place at home as soon as the talk is.
   function moveOn() {
