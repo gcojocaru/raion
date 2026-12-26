@@ -26,7 +26,7 @@ test('nobody in this story can pay for a jacket yet, but for the cap and the wal
 const { x,z,turn } = THINGS.find(t=>t.kind==='mirror'), stall = STALLS.find(s=>s.goods==='leather'), [jacket] = LEATHER, capped = LEATHER.find(l=>l.wears?.[0]==='hat');
 function shop() {
   const log = [], own = 'own', root = { hidden:true,replaceChildren() {} }, state = { on:own,saved:own }, walker = { ...at(stall,-1,1.2),height:0,heading:0,speed:0 };
-  const game = { walker,solids,edges:BOUNDS,mode:'walk',talking:false,calm:{ matches:false },sound:{ rustle() {},click() {} },held:new Set(),place:{ mirror:{ x,z,turn } },praise:(...what)=>log.push(what.join(' ')),lend:([,piece])=>{ state.on = piece; return ()=>{ state.on = own; }; },wear:([,piece])=>{ state.on = state.saved = piece; } };
+  const game = { walker,solids,edges:BOUNDS,mode:'walk',talking:false,calm:{ matches:false },sound:{ rustle() {},click() {} },held:new Set(),place:{ mirror:{ x,z,turn } },praise:(...what)=>log.push(what.join(' ')),tryable:()=>true,lend:([,piece])=>{ state.on = piece; return ()=>{ state.on = own; }; },wear:([,piece])=>{ state.on = state.saved = piece; } };
   const mirror = createMirror(game,root), key = code => mirror.key({ code,key:code==='Escape' ? code : '' }), run = (seconds,till = () => false) => { let t = 0; for (;t<seconds && !till();t+=0.02) { mirror.step(0.02); mirror.view(0.02); } return t; }; return { game,log,root,state,walker,mirror,key,run };
 }
 

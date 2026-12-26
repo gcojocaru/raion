@@ -45,7 +45,7 @@ export const WORDS = {
   'chin strap':'Colier','mutton chops':'Favoriți',trimmed:'Îngrijită',full:'Deasă','bodyHair smooth':'Fără',light:'Puțin',dense:'Des',
   denim:'Din blugi',leather:'Din piele',tracksuit:'De trening',padded:'De iarnă',quilted:'Pufoaică',sheepskin:'Cojoc','sheepskin vest':'Bondiță',coat:'Palton',blazer:'Sacou',housecoat:'Halat',none:'Fără',
   'striped shirt':'Cămașă în dungi',shirt:'Cămașă','checked shirt':'Cămașă în carouri',sweater:'Pulover','cable sweater':'Pulover împletit',turtleneck:'Pe gît',sailor:'Marinar',tee:'Tricou',
-  jeans:'Blugi','boiled jeans':'Varioncă',trousers:'De stofă','track pants':'Trening',camouflage:'De camuflaj',skirt:'Fustă','plaid skirt':'Fustă în carouri',sneakers:'Adidași',shoes:'Pantofi',boots:'Ghete',
+  jeans:'Blugi','boiled jeans':'Varioncă',trousers:'De stofă','track pants':'Trening',camouflage:'De camuflaj',skirt:'Fustă','plaid skirt':'Fustă în carouri',sneakers:'Adidași',shoes:'Pantofi',boots:'Ghete','two stripes':'Două dungi','three stripes':'Trei dungi','four stripes':'Patru dungi','five stripes':'Cinci dungi','odd stripes':'Desperecheați','high canvas':'Chedi înalți',canvas:'Chedi','air window':'Cu aer','side flag':'Cu steag',
   'flat cap':'Șapcă',beanie:'Fes',beret:'Beretă',cushma:'Cușmă',ushanka:'Căciulă cu urechi',headscarf:'Basma','leather cap':'Șapcă de piele',
   anorak:'Anorac',cardigan:'Cardigan'
 };

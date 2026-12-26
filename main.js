@@ -58,6 +58,7 @@ import { createUnpacking } from './unpacking.js';
 import { createBench } from './bench.js';
 import { createFitting } from './fitting.js';
 import { createMirror } from './mirror.js';
+import { createSoil } from './soil.js';
 import { createToys } from './toys-home.js';
 import { createBrick } from './brick.js';
 import { BRICK, bought } from './world/stall-goods.js';
@@ -181,14 +182,14 @@ const pillowcase = createPillowcase(scene,places.props), play = createPlay(scene
 // What the parts of a chapter, each in a file of its own, read of the page and do to it. `quit` ends what the player was doing, and `clear` the game that is on.
 const game = { renderer,scene,camera,look,ruled,folk,sound,hero,walker,story,district,yard,store,calm,turns,counting,through,restage,gather,setHour,obey,speak,call,think,cheer,finish,
   // The light of the hour as it is where the hero is, and what whoever makes people waits for in between.
-  wearing:piece=>isOn(hero.value,piece),wear:piece=>wear({ ...hero.value,...putOn(piece) }),change:piece=>fitting.start(piece),reflect:(ware,again)=>mirror.start(ware,again),praise,
+  wearing:piece=>isOn(hero.value,piece),wear:piece=>wear({ ...hero.value,...putOn(piece) }),change:piece=>fitting.start(piece),reflect:(ware,again)=>mirror.start(ware,again),tryable:ware=>mirror.takes(ware),praise,
   // Puts something on that is not his, and answers with how to take it off again. Nothing of it is saved.
   lend(piece) { const own = hero.value; hero.setAppearance({ ...own,...putOn(piece) }); return ()=>hero.setAppearance(own); },shine:()=>light.set(ride.place.hour ?? hour,0),pause:breather,focus:()=>canvas.focus({ preventScroll:true }),
   get place() { return ride.place; },get stop() { return ride.here; },get edges() { return atHome() ? HOME : ride.yard; },get solids() { return around(); },get people() { return ride.folk; },get home() { return atHome(); },
   get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering || !ride.peopled; },get chapter() { return chapter; },get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },get talking() { return !!talk.person; },get homeward() { return shopping.way.on; },get talk() { return talk; },get shop() { return shop; },get depot() { return depot; },get flat() { return flat; },get yaw() { return yaw; },get pitch() { return pitch; },get dragging() { return !!drag; },get partner() { return speaker(); },
   get cues() { return cues; },set cues(list) { cues = list; },
   say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; cut = 0; },turn(yaw,pitch) { glance = { yaw,pitch }; },quit() { show(); talk.end(); play.stop(); bench.stop(); fitting.stop(); mirror.stop(); },clear() { race.stop(); queue.stop(); bench.stop(); fitting.stop(); mirror.stop(); kiosks.leave(); ride.home(); },opens:place=>shopping.opens(place),lineUp:()=>queue.start(),visit:inside=>shopping.visit(inside),stockShop:()=>stockShop(),stockDepot:()=>stockDepot() };
-const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), ambush = createAmbush(game), cassette = createCassette(game,()=>breakIn.visit(false)), shelf = createShelf(game,$('shelf')), kiosks = createKiosks(game,$('ware')), unpacking = createUnpacking(game), toys = createToys(game), brick = createBrick(game,$('brick')), bench = createBench(game,()=>shopping.loaded), fitting = createFitting(game,()=>(Object.fromEntries(owned(own,flags)).bottom ?? []).map(piece=>['bottom',...piece])), mirror = createMirror(game,$('worn')), { race,taps } = sprint, { line } = queue;
+const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), ambush = createAmbush(game), cassette = createCassette(game,()=>breakIn.visit(false)), shelf = createShelf(game,$('shelf')), kiosks = createKiosks(game,$('ware')), unpacking = createUnpacking(game), toys = createToys(game), brick = createBrick(game,$('brick')), bench = createBench(game,()=>shopping.loaded), fitting = createFitting(game,()=>(Object.fromEntries(owned(own,flags)).bottom ?? []).map(piece=>['bottom',...piece])), mirror = createMirror(game,$('worn')), soil = createSoil(hero,store), { race,taps } = sprint, { line } = queue;
 // A word or two flies up in the middle, and is gone.
 function cheer(text,bad = false) {
   const word = $('cheer'); word.textContent = text; word.classList.toggle('bad',bad); word.getAnimations().forEach(a=>a.cancel());
@@ -221,7 +222,7 @@ function call(name,id) {
   const all = [...folk.all.values()].filter(o=>o.here), line = all.find(o=>o.person.name===name && o.person.talk?.some(l=>l.id===id)).person.talk.find(l=>l.id===id); remarks(all.find(o=>o.person.name===(line.by ?? name)),line);
 }
 function remarks({ person,at },{ says,sound:file }) { remark = { says:`${person.name}: „${says}”`,left:1.8+0.06*says.length,list:file ? [[file,[at.x,at.height+1.6,at.z]]] : [],wait:0 }; }
-// What whoever sells the clothes says about them while one tries them on, or when one gives them back (`tries` and `returned` in world/bazaar-talk.js), each once. `goods` is what they sell.
+// What whoever sells the clothes says about them while one tries them on, or when one gives them back or has bought them (`tries`, `returned` and `sister` in world/bazaar-talk.js), each once. `goods` is what they sell.
 function praise(goods,what = 'tries') {
   const one = [...ride.folk.all.values()].find(o=>o.here && o.person.id==='bazaar-'+goods && o.person[what]), key = one && one.person.id+':'+one.person[what].id; if (!one || said.has(key)) return;
   said.add(key); store.set(HEARD,JSON.stringify([...said])); remarks(one,one.person[what]);
@@ -700,9 +701,10 @@ function frame(delta) {
   }
   hero.root.visible = ride.on ? ride.seen : !away && (mode==='create' || cassette.seated || stairs.close<0.81); if (flat) { flat.root.visible = !!stairs.home; flat.radio.visible = story.has('radio_home'); flat.player.visible = story.has('keep'); } if (shop && (shop.root.visible = stairs.room==='shop' && !away)) shop.show(story,folk.all.values()); if (depot) depot.root.visible = stairs.room==='depot' && !away; if (ride.there) ride.place.root.visible = !stairs.room || !!posed;
   if (mode==='walk' && !talk.person && !shopping.way.on && !crossing && dozing===null) lookAround(ride.on || kiosks.on ? null : ride.there ? stairs.room ? stairs.room : busy?.seated ? 'seat' : busy ? null : 'quarter' : unpacking.on || cassette.seated ? null : busy ? busy.riding ? 'ride' : busy.seated && 'seat' : stairs.room ? stairs.room : stairs.height>0 ? stairs.home && flat ? 'flat' : 'stairs' : !race.on && !line.staged && 'yard');
-  hero.root.position.set(walker.x,ride.on ? walker.height : Math.max(stairs.height,ride.there ? 0 : sill(walker.x,walker.z)),walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
+  hero.root.position.set(walker.x,ride.on ? walker.height : Math.max(stairs.height,ride.there ? ride.place.raised?.(walker.x,walker.z) ?? 0 : sill(walker.x,walker.z)),walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   // Without a jacket it is cold everywhere but at home.
   const chilled = cold.step(delta,{ cold:bare(hero.value) && !stairs.home && !stairs.floor,speed:walker.speed,seconds:hero.motion.seconds,playing:mode==='walk',act:busy?.act });
+  soil.step(delta,{ speed:mode==='walk' ? walker.speed : 0,outside:!stairs.home && !stairs.room && !(stairs.height>0),home:!!stairs.home && !ride.there,lent:mirror.lent });
   // His face goes with what he says, and beside tanti Liuba he looks at her.
   const danced = ride.place.does?.(delta,!!busy || way.some(Boolean)), says = sound.speaking==='me', mien = says || shopping.way.on ? express(mine,delta,says ? { tone:answered,lips:sound.mouth(true) } : shopping.way.ending && { tone:'warm' }) : { smile:ride.place.happy ?? 0,focus:undefined,jaw:0 };
   if (!queue.sneak(delta)) hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:busy?.act ? busy.act==='free' && danced || chilled : shopping.does(delta) ?? ride.sits ?? (cassette.seated ? 'squat' : null) ?? danced ?? (mode==='create' ? null : chilled ?? null),heed:shopping.way.heed ?? busy?.heed ?? [0,0,0],sneak:0,...mien });
@@ -769,7 +771,7 @@ function frame(delta) {
 addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ăi! Unde te-ai dus?' : TITLE; });
 
 // For looking around from the console and for checks.
-window.raion = { restage,ride,kiosks,fitting,mirror,toys,brick,bench,through,get shop() { return shop; },stockShop,get depot() { return depot; },stockDepot,visitDepot:breakIn.visit,cassette,renderer,scene,camera,look,light,sound,flow,walker,hero,prints,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
+window.raion = { restage,ride,kiosks,fitting,mirror,soil,toys,brick,bench,through,get shop() { return shop; },stockShop,get depot() { return depot; },stockDepot,visitDepot:breakIn.visit,cassette,renderer,scene,camera,look,light,sound,flow,walker,hero,prints,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
 const meter = createMeter(renderer.info);
 let last = 0, worked = 0, asking = false, capped = false;
 // To save the battery some browsers draw only 30 times a second, and fewer pixels do not help against that. If frames come no faster while nothing is drawn, it is not the drawing.

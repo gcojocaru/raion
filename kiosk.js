@@ -20,10 +20,10 @@ export function createKiosks(game,root) {
   const paint = new THREE.MeshBasicMaterial({ toneMapped:false }), frame = new THREE.Group(), bars = Array.from({ length:4 },()=>{ const bar = new THREE.Mesh(new THREE.BoxGeometry(1,1,1),paint); frame.add(bar); return bar; }); frame.name = 'chosen'; frame.visible = false;
   const here = () => game.place.kiosks?.find(k=>before(k,walker)), spot = () => at.wares[chosen];
   // What can be done with a thing: `next` is the flag that buying it sets.
-  function state(s) { const ware = s.id && wareOf(s.id), next = ware && nextOf(ware,story.has); const had = !!ware && !next, fits = had && !!ware.wears, can = !!next && story.affords(next); return { ware,next,can,tries:!!ware?.tries && !had && !can && !!game.place.mirror,had,fits:fits && !game.wearing(ware.wears),on:fits && game.wearing(ware.wears) }; }
+  function state(s) { const ware = s.id && wareOf(s.id), next = ware && nextOf(ware,story.has); const had = !!ware && !next, fits = had && !!ware.wears, can = !!next && story.affords(next); return { ware,next,can,tries:!!ware?.tries && !had && !can && game.tryable(ware),had,fits:fits && !game.wearing(ware.wears),on:fits && game.wearing(ware.wears) }; }
 
   function lean(kiosk) {
-    if (at!==kiosk) { at = kiosk; along = null; chosen = Math.max(0,at.wares.findIndex(w=>w.row===Math.min(1,at.wares.at(-1).row))); (game.place.root ?? scene).add(frame); } open = true; drawn = ''; game.held.clear(); sound.click(false);
+    if (at!==kiosk) { at = kiosk; along = null; chosen = Math.max(0,at.wares.findIndex(w=>w.row===(at.open ? 0 : Math.min(1,at.wares.at(-1).row)))); (game.place.root ?? scene).add(frame); } open = true; drawn = ''; game.held.clear(); sound.click(false);
   }
   function close() { open = false; root.hidden = true; }
   // At once, and without holding on to the place, which goes out of memory when one leaves it.
@@ -31,10 +31,10 @@ export function createKiosks(game,root) {
   function pick(n) { if (n===chosen) return; chosen = n; sound.click(false); }
   function buy() {
     const { ware,next,can,tries,had,fits,on } = state(spot()); if (!ware) return sound.knock(); if (fits) return dress(ware); if (tries) return borrow(ware); if (!can) return game.cheer(on ? worn(ware)+'!' : had ? 'Ai deja!' : 'Nu-ți ajung banii!',true);
-    story.set(next); if (!at.open) put(ware);
+    story.set(next); if (ware.brings) game.praise(ware.goods,ware.brings); if (!at.open) put(ware);
   }
   // Trousers one changes behind the sheet (fitting.js), and whatever else is put on here and looked at in the mirror (mirror.js). What he cannot pay for comes back to the counter.
-  const worn = ware => ware.wears[0]==='bottom' ? 'Îs pe tine' : 'Îi pe tine';
+  const worn = ware => ['bottom','footwear'].includes(ware.wears[0]) ? 'Îs pe tine' : 'Îi pe tine';
   function dress(ware) { close(); if (!(ware.wears[0]==='bottom' ? game.change(ware.wears) : game.reflect(ware))) game.wear(ware.wears); }
   function borrow(ware) { const stall = at, n = chosen; close(); game.reflect(ware,()=>{ lean(stall); chosen = n; }); }
   // It lands on the ledge before the hatch, and lies there until the next thing or until one goes.
@@ -47,11 +47,11 @@ export function createKiosks(game,root) {
     // Of a series the card says how many one has.
     const { series } = ware ?? {}, many = series && `Surprize: ${boughtAs(ware).filter(story.has).length} din ${series.length}`;
     root.replaceChildren(el('h3',{ textContent:(ware ?? NOTE).name }),...(ware ? [el('strong',{ textContent:lei(ware.lei) })] : []),el('p',{ textContent:(ware ?? NOTE).says }),...(series ? [el('p',{ textContent:many })] : []),
-      el('footer',{},...(at.wares.length>1 ? [key('A'),key('D'),...(at.open ? [] : [key('W'),key('S')]),'alege'] : []),...(can ? [key('F'),'cumpără'] : fits ? [key('F'),'îmbracă'] : tries ? [key('F'),'probează'] : ware ? [el('em',{ textContent:on ? worn(ware) : had ? 'Ai deja' : 'Nu-ți ajung banii' })] : [key('F'),'bate la geam']),key('Esc'),'pleacă',el('i',{ textContent:`Ai ${lei(money()).toLowerCase()}${tries ? `. Îți ${short===1 ? 'lipsește' : 'lipsesc'} ${lei(short).toLowerCase()}` : ''}` })));
+      el('footer',{},...(at.wares.length>1 ? [key('A'),key('D'),...(at.open && !at.wares.some(s=>s.row) ? [] : [key('W'),key('S')]),'alege'] : []),...(can ? [key('F'),'cumpără'] : fits ? [key('F'),'îmbracă'] : tries ? [key('F'),'probează'] : ware ? [el('em',{ textContent:on ? worn(ware) : had ? 'Ai deja' : 'Nu-ți ajung banii' })] : [key('F'),'bate la geam']),key('Esc'),'pleacă',el('i',{ textContent:`Ai ${lei(money()).toLowerCase()}${tries ? `. Îți ${short===1 ? 'lipsește' : 'lipsesc'} ${lei(short).toLowerCase()}` : ''}` })));
   }
   function mark() {
     // Around goods that stand all over a table (`deep`) it lies on the table.
-    const { x,y,z,w,h,deep } = spot(), W = w+0.03, H = (deep ?? h)+0.03, [X,Y,Z] = fromKiosk(at,deep ? [x,at.top+0.012,z] : [x,y,z+0.03]); frame.position.set(X,Y,Z); frame.rotation.set(deep ? -Math.PI/2 : 0,at.turn,0,'YXZ');
+    const { x,y,z,w,h,deep,up } = spot(), W = w+0.03, H = (deep ?? h)+0.03, [X,Y,Z] = fromKiosk(at,deep ? [x,at.top+(up ?? 0)+0.012,z] : [x,y,z+0.03]); frame.position.set(X,Y,Z); frame.rotation.set(deep ? -Math.PI/2 : 0,at.turn,0,'YXZ');
     bars.forEach((bar,i)=>{ const s = i%2 ? 1 : -1; if (i<2) { bar.position.set(0,s*H/2,0); bar.scale.set(W+EDGE,EDGE,EDGE); } else { bar.position.set(s*W/2,0,0); bar.scale.set(EDGE,H+EDGE,EDGE); } });
   }
 
