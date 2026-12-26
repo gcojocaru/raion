@@ -7983,45 +7983,52 @@ export default {
               "to": "T2",
               "set": "tamara_toy_chicken",
               "if": "stall_toy_chicken&!home_toy_chicken",
-              "tone": "warm"
+              "tone": "warm",
+              "sound": "player-o-gainusa-pentru-copii.mp3"
             },
             {
               "says": "O minge, pentru copii.",
               "to": "T2",
               "set": "tamara_toy_ball",
               "if": "stall_toy_ball&!home_toy_ball",
-              "tone": "warm"
+              "tone": "warm",
+              "sound": "player-o-minge-pentru-copii.mp3"
             },
             {
               "says": "O mașinuță, pentru copii.",
               "to": "T2",
               "set": "tamara_toy_car",
               "if": "stall_toy_car&!home_toy_car",
-              "tone": "warm"
+              "tone": "warm",
+              "sound": "player-o-masinuta-pentru-copii.mp3"
             },
             {
               "says": "O nevaleașcă, pentru copii.",
               "to": "T2",
               "set": "tamara_toy_roly",
               "if": "stall_toy_roly&!home_toy_roly",
-              "tone": "warm"
+              "tone": "warm",
+              "sound": "player-o-nevaleasca-pentru-copii.mp3"
             },
             {
               "says": "O păpușă, pentru copii.",
               "to": "T2",
               "set": "tamara_toy_doll",
               "if": "stall_toy_doll&!home_toy_doll",
-              "tone": "warm"
+              "tone": "warm",
+              "sound": "player-o-papusa-pentru-copii.mp3"
             },
             {
               "says": "Nică. Mă duc acasă.",
-              "tone": "casually"
+              "tone": "casually",
+              "sound": "player-nica-ma-duc-acasa.mp3"
             }
           ],
           "if": "chapter_two&stall_toy_chicken&!home_toy_chicken&!tamara_toy_chicken&!tamara_toy_ball&!tamara_toy_car&!tamara_toy_roly&!tamara_toy_doll|chapter_two&stall_toy_ball&!home_toy_ball&!tamara_toy_chicken&!tamara_toy_ball&!tamara_toy_car&!tamara_toy_roly&!tamara_toy_doll|chapter_two&stall_toy_car&!home_toy_car&!tamara_toy_chicken&!tamara_toy_ball&!tamara_toy_car&!tamara_toy_roly&!tamara_toy_doll|chapter_two&stall_toy_roly&!home_toy_roly&!tamara_toy_chicken&!tamara_toy_ball&!tamara_toy_car&!tamara_toy_roly&!tamara_toy_doll|chapter_two&stall_toy_doll&!home_toy_doll&!tamara_toy_chicken&!tamara_toy_ball&!tamara_toy_car&!tamara_toy_roly&!tamara_toy_doll",
           "tone": "curious, amused",
           "next": "T1",
-          "once": true
+          "once": true,
+          "sound": "tamara-da-acolo-ce-ai.mp3"
         },
         {
           "id": "T2",
@@ -8030,21 +8037,24 @@ export default {
             {
               "says": "Atunci o iau înapoi.",
               "to": "T3",
-              "tone": "teasing"
+              "tone": "teasing",
+              "sound": "player-atunci-o-iau-inapoi.mp3"
             }
           ],
-          "tone": "laughing, tired"
+          "tone": "laughing, tired",
+          "sound": "tamara-una-la-cinci-copii-amu-o-sa-fie-razboi.mp3"
         },
         {
           "id": "T3",
-          "says": "Ad-o-ncoa. Măcar o să știu pentru ce se bat.",
+          "says": "Dă-o încoa. Măcar o să știu pentru ce se bat.",
           "replies": [
             {
               "says": "N-ai pentru ce.",
               "sound": "player-n-ai-pentru-ce.mp3"
             }
           ],
-          "tone": "warm, deadpan"
+          "tone": "warm, deadpan",
+          "sound": "tamara-da-o-incoa-macar-o-sa-stiu-pentru-ce-se.mp3"
         }
       ]
     },
