@@ -51,6 +51,7 @@ export function createAmbush(game) {
   }
   return {
     // The two when both belong in the picture: at first, and whenever one of them speaks to the other.
+    get staged() { return game.talk.person?.name===PAIR[0] && game.chapter===CHAPTERS[2] && game.stop==='yard'; },
     get both() { return game.talking ? both : null; },
     step(delta = 0) {
       if (game.chapter!==CHAPTERS[2] || game.mode!=='walk' || !game.ready || game.stop!=='yard') return; if (!game.talking) porch();

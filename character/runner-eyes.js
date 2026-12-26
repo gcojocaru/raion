@@ -87,10 +87,10 @@ function fitLashes(position,start,roots,closed) {
   }
 }
 
-export function eyeSurface(colours) {
+export function eyeSurface(colours,portrait) {
   return shadeEye(new THREE.MeshStandardMaterial({
     map:sharedTex('iris '+JSON.stringify(colours),384,192,(ctx,w,h)=>iris(ctx,w,h,colours)),vertexColors:true,roughness:0.19
-  }));
+  }),portrait);
 }
 
 export function makeEyes(head,mesh,depth,complexion,colours) {

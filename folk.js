@@ -128,7 +128,7 @@ export function createFolk(scene,solids,story,yard) {
     const look = one.gaze!==undefined ? one.gaze : regard(one,one.blind ? null : hero,speaker,exchange?.other);
     const listening = saying?.listening || (!saying && (one.heeds || exchange?.listening));
     const heed = attend(one,look,delta,listening), act = changing(one,does,delta,!one.runs || !!one.act);
-    advance(delta,{ speed:at.speed,heading:at.heading,ground:stairGround(at),act,heed,...express(one,delta,saying?.listening ? null : saying || one.mood && { tone:one.mood }) });
+    advance(delta,{ speed:at.speed,heading:at.heading,ground:stairGround(at),act,heed,...express(one,delta,saying || one.mood && { tone:one.mood }) });
     one.held?.thing?.userData.write?.();
   }
   // Whoever still has something to say and stands within reach. Nobody is held up who runs.
