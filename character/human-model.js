@@ -6,8 +6,9 @@ import { unpack, fitBody, bodyFit, partWeights, shapeJoints, shapeBlend, subdivi
   relax, room, triangles, coarseTriangles } from './human-body.js';
 import { carriage, disposeModel, elderly, homes } from './posture.js';
 import { createTread } from './tread.js';
-import { sewOutfit, dress, sewSock, spread } from './wardrobe.js';
+import { CUTS, sewOutfit, dress, sewSock, spread } from './wardrobe.js';
 import { humanHead } from './human-head.js';
+import { skinPlaces } from './face-shapes.js';
 import { humanHair } from './human-hair.js';
 import { growth, hairField } from './runner-grooming.js';
 import { makeRig } from './runner-rig.js';
@@ -42,7 +43,7 @@ export function reference(sex) {
   pack ??= unpack(data);
   const { position,joints,size } = fitBody(pack,sex);
   const part = name => pack.quads.slice(4*pack.ranges[name][0],4*(pack.ranges[name][0]+pack.ranges[name][1]));
-  const skin = subdivide({ ...pack,position,quads:part('body'),extra:[Float32Array.from(pack.face,v=>v/255)] });
+  const skin = subdivide({ ...pack,position,quads:part('body'),extra:[Float32Array.from(pack.face,v=>v/255),skinPlaces(pack)] });
   skin.normal = normals(skin.position,skin.quads);
   skin.rings = neighbours(skin.position.length/3,skin.quads);
   // How far each point stands out from a wide average around it, in metres.
@@ -68,9 +69,7 @@ export function reference(sex) {
 export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   // Under a hat the hair lies flat, and a headscarf leaves only the front of it to see.
   L = { ...L,cap:L.hat!=='none',hairStyle:L.hat==='headscarf' && L.hairStyle!=='shaved' ? 'slick back' : L.hairStyle };
-  // Whoever is heavy shows it in the face as well, on top of what its own slider says.
-  const plump = (face,fat) => fat ? { ...face,weight:Math.min(130,(face.weight ?? 0)+35*fat) } : face;
-  const first = L.fit ?? bodyFit(L.build,L.shape); let own = L.face, fat = first.weight; L.face = plump(own,fat);
+  const first = L.fit ?? bodyFit(L.build,L.shape);
   const sex = L.body, base = reference(sex), { position,part,skin,joints:J,sole:instep,bareSize } = base;
   // Without shoes the figure stands lower, then grows back to its full height.
   const bare = false, tights = /skirt/.test(L.bottom), long = isLong(L), drop = bare ? ANKLE-instep : 0, size = bare ? bareSize : base.size;
@@ -232,10 +231,10 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
   }
   skinned('skin',g,flesh); yield;
-  const { expression,setFace:sculpt,setBody,setComplexion,face,rest } = humanHead({ sex,L,skin,position,part,joints:J,origin:crown,pack,
+  const { expression,setFace,setBody,setComplexion,face,rest } = humanHead({ sex,L,skin,position,part,joints:J,origin:crown,pack,fat:first.weight,
     skinned,compact,mesh,head,sweat,hair });
   const trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat('#293641');
-  yield; const { tail,loose } = yield* humanHair({ sex,L,face,rest,head,mesh,hair,trim:mat('#4a2027') });
+  yield; const { tail,loose,follow } = yield* humanHair({ sex,L,face,rest,head,mesh,hair,trim:mat('#4a2027') }); setFace(L.face,follow);
   yield; if (L.shades) {
     const glasses = new THREE.Group(); head.add(glasses);
     glasses.position.z = sex==='male' ? 0.011 : 0.006;
@@ -351,12 +350,11 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     rig.swingArm(chain,{ morphTargetInfluences:[] },step,grip,blend);
   }
 
-  const setFace = face => sculpt(plump(own = face,fat));
   let definition, broad = 0;
   function setShape(fit) {
     const to = shapeJoints(J,fit);
     hipX = to['r-upper-leg'][0]; broad = Math.max(0,to['r-shoulder'][0]-SLIM);
-    rig.refit({ shoulderX:to['r-shoulder'][0],spread:0.02+0.12*Math.max(0,fit.hips+0.3*fit.arms)+0.13*fit.weight,thighs:fit.thighs });
+    rig.refit({ shoulderX:to['r-shoulder'][0],spread:(sex==='female' || CUTS[L.jacket]?.low ? 0.06 : 0.005)+0.12*Math.max(0,fit.hips+0.3*fit.arms)+0.1*fit.weight,thighs:fit.thighs });
     // Limbs move sideways as a whole, so their bind poses only need the same shift.
     for (const [i,name] of pack.bones.entries()) {
       const joint = /^(upper_arm|forearm|hand|finger)/.test(name) ? 'r-shoulder' : /^(thigh|shin|foot|toes)/.test(name) ? 'r-upper-leg' : null;
@@ -364,7 +362,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     }
     const moved = base.blend(fit,room(skin.position.length,'body')), facing = normals(moved,skin.quads,room(skin.position.length));
     spread(moved,ids,g.attributes.position); spread(facing,ids,g.attributes.normal);
-    setBody(moved,facing); if (fat!==fit.weight) { fat = fit.weight; setFace(own); }
+    setBody(moved,facing,fit.weight);
     for (const { reshape } of pieces) reshape(fit);
     for (const { sock } of limbs) sock?.(fit);
     if (definition!==fit.definition) shadeHollows(definition = fit.definition);

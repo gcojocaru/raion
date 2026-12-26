@@ -19,7 +19,7 @@ export function unpack(base64) {
 
 // The stride needs longer legs than the reference body. Take most of the difference
 // in the legs and share the rest with the trunk. `size` brings the total back to 1.76 m.
-const TRUNK = { male:0.98, female:1.11 };
+export const TRUNK = { male:0.98, female:1.11 };
 // The packed bodies have the wrists and the waist of a doll. These bring them to the girths of a slim adult: the means of
 // ANSUR II (6068 people, NATICK/TR-15/007) less about 0.8 of a deviation, and make the chest as deep
 // as it should be instead of wide. Fractions to widen by, at heights over the hip
@@ -82,6 +82,7 @@ const topFour = totals => {
 
 // One Catmull-Clark step. Open edges stay on their own curve. `extra` holds arrays of
 // per-vertex values that are averaged without smoothing.
+// `refine` does the same to other places of the same points.
 export function subdivide({ position,quads,skinIndex,skinWeight,extra = [] }) {
   const n = position.length/3, faces = quads.length/4, edges = new Map();
   const ends = [], around = [];
@@ -94,34 +95,38 @@ export function subdivide({ position,quads,skinIndex,skinWeight,extra = [] }) {
     around[e].push(f);
     corner[4*f+k] = e;
   }
-  const count = n+faces+ends.length, out = new Float32Array(3*count);
+  const count = n+faces+ends.length;
   const face = f=>n+f, edge = e=>n+faces+e;
   const parents = Array(count);
   for (let i=0;i<n;i++) parents[i] = [i];
   for (let f=0;f<faces;f++) {
     parents[face(f)] = [...quads.subarray(4*f,4*f+4)];
-    for (const i of parents[face(f)]) for (let d=0;d<3;d++) out[3*face(f)+d] += position[3*i+d]/4;
   }
-  const valence = new Uint16Array(n), sum = new Float32Array(3*n), rim = new Uint8Array(n), rimSum = new Float32Array(3*n);
-  for (let e=0;e<ends.length;e++) {
-    const [a,b] = ends[e], open = around[e].length<2;
-    parents[edge(e)] = [a,b];
-    for (let d=0;d<3;d++) {
-      const mid = (position[3*a+d]+position[3*b+d])/2;
-      out[3*edge(e)+d] = open ? mid : (mid+(out[3*face(around[e][0])+d]+out[3*face(around[e][1])+d])/2)/2;
-      sum[3*a+d] += 2*mid; sum[3*b+d] += 2*mid;
-      if (open) { rimSum[3*a+d] += mid; rimSum[3*b+d] += mid; }
+  for (let e=0;e<ends.length;e++) parents[edge(e)] = ends[e];
+  function refine(position) {
+    const out = new Float32Array(3*count);
+    for (let f=0;f<faces;f++) for (let k=4*f;k<4*f+4;k++) for (let d=0;d<3;d++) out[3*face(f)+d] += position[3*quads[k]+d]/4;
+    const valence = new Uint16Array(n), sum = new Float32Array(3*n), rim = new Uint8Array(n), rimSum = new Float32Array(3*n);
+    for (let e=0;e<ends.length;e++) {
+      const [a,b] = ends[e], open = around[e].length<2;
+      for (let d=0;d<3;d++) {
+        const mid = (position[3*a+d]+position[3*b+d])/2;
+        out[3*edge(e)+d] = open ? mid : (mid+(out[3*face(around[e][0])+d]+out[3*face(around[e][1])+d])/2)/2;
+        sum[3*a+d] += 2*mid; sum[3*b+d] += 2*mid;
+        if (open) { rimSum[3*a+d] += mid; rimSum[3*b+d] += mid; }
+      }
+      valence[a]++; valence[b]++;
+      if (open) { rim[a]++; rim[b]++; }
     }
-    valence[a]++; valence[b]++;
-    if (open) { rim[a]++; rim[b]++; }
-  }
-  for (let f=0;f<faces;f++) for (let k=0;k<4;k++) {
-    for (let d=0;d<3;d++) sum[3*quads[4*f+k]+d] += out[3*face(f)+d];
-  }
-  for (let i=0;i<n;i++) for (let d=0;d<3;d++) {
-    const v = valence[i], p = position[3*i+d];
-    out[3*i+d] = !v ? p : rim[i]===2 ? p/2+rimSum[3*i+d]/4 : rim[i] ? p
-      : p*(v-3)/v+sum[3*i+d]/(v*v);
+    for (let f=0;f<faces;f++) for (let k=0;k<4;k++) {
+      for (let d=0;d<3;d++) sum[3*quads[4*f+k]+d] += out[3*face(f)+d];
+    }
+    for (let i=0;i<n;i++) for (let d=0;d<3;d++) {
+      const v = valence[i], p = position[3*i+d];
+      out[3*i+d] = !v ? p : rim[i]===2 ? p/2+rimSum[3*i+d]/4 : rim[i] ? p
+        : p*(v-3)/v+sum[3*i+d]/(v*v);
+    }
+    return out;
   }
   const cells = new Uint32Array(16*faces);
   for (let f=0;f<faces;f++) for (let k=0;k<4;k++) {
@@ -135,7 +140,7 @@ export function subdivide({ position,quads,skinIndex,skinWeight,extra = [] }) {
     }
     for (const [k,[bone,w]] of topFour(totals).entries()) { index[4*i+k] = bone; weight[4*i+k] = w; }
   }
-  return { position:out,quads:cells,skinIndex:index,skinWeight:weight,extra:extra.map(values=>{
+  return { refine,position:refine(position),quads:cells,skinIndex:index,skinWeight:weight,extra:extra.map(values=>{
     const size = values.length/n, next = new Float32Array(size*count);
     for (let i=0;i<count;i++) for (const p of parents[i]) {
       for (let d=0;d<size;d++) next[size*i+d] += values[size*p+d]/parents[i].length;

@@ -501,7 +501,8 @@ export default {
           "bridge": -60,
           "mouth": 45,
           "lips": 20,
-          "weight": 60
+          "weight": 60,
+          "own": 21
         },
         "shape": {
           "weight": 35
@@ -903,7 +904,8 @@ export default {
           "mouth": 30,
           "lips": -45,
           "weight": 70,
-          "age": 70
+          "age": 70,
+          "own": -48
         },
         "shape": {
           "weight": 75
@@ -1198,7 +1200,8 @@ export default {
           "mouth": -5,
           "lips": -50,
           "weight": 75,
-          "age": 88
+          "age": 88,
+          "own": 64
         },
         "shape": {
           "weight": 70
@@ -1553,7 +1556,8 @@ export default {
           "bridge": 45,
           "mouth": 20,
           "weight": -10,
-          "age": 42
+          "age": 42,
+          "own": -5
         },
         "complexion": {
           "pores": 45,
@@ -1766,7 +1770,8 @@ export default {
           "bridge": 15,
           "mouth": 8,
           "lips": 40,
-          "weight": -20
+          "weight": -20,
+          "own": -74
         },
         "jacket": "leather",
         "jacketColour": "#9a6526",
@@ -1966,7 +1971,8 @@ export default {
           "bridge": -40,
           "mouth": -15,
           "lips": 70,
-          "weight": 20
+          "weight": 20,
+          "own": 37
         },
         "jacket": "coat",
         "jacketColour": "#5a2230",
@@ -2186,7 +2192,8 @@ export default {
           "mouth": 25,
           "lips": -30,
           "weight": -15,
-          "age": 18
+          "age": 18,
+          "own": -31
         },
         "jacket": "sheepskin",
         "jacketColour": "#7a4a28",
@@ -2365,7 +2372,8 @@ export default {
           "mouth": 20,
           "lips": -20,
           "weight": 45,
-          "age": 38
+          "age": 38,
+          "own": 80
         },
         "shape": {
           "weight": 50
@@ -2570,7 +2578,8 @@ export default {
           "noseDepth": 30,
           "bridge": 35,
           "lips": 25,
-          "weight": -30
+          "weight": -30,
+          "own": 11
         },
         "jacket": "leather",
         "jacketColour": "#1c1816",
@@ -2756,7 +2765,8 @@ export default {
           "noseDepth": 30,
           "bridge": 35,
           "lips": 25,
-          "weight": -30
+          "weight": -30,
+          "own": 11
         },
         "jacket": "leather",
         "jacketColour": "#1c1816",
@@ -2910,7 +2920,8 @@ export default {
           "bridge": 15,
           "mouth": 8,
           "lips": 40,
-          "weight": -20
+          "weight": -20,
+          "own": -74
         },
         "jacket": "leather",
         "jacketColour": "#9a6526",
@@ -3057,7 +3068,8 @@ export default {
           "bridge": 50,
           "lips": -60,
           "weight": -35,
-          "age": 95
+          "age": 95,
+          "own": -58
         },
         "jacket": "coat",
         "jacketColour": "#4a3b30",
@@ -3242,7 +3254,8 @@ export default {
           "mouth": -6,
           "lips": -45,
           "weight": -50,
-          "age": 74
+          "age": 74,
+          "own": 54
         },
         "jacket": "blazer",
         "top": "turtleneck",
@@ -3561,7 +3574,8 @@ export default {
           "mouth": 22,
           "lips": -30,
           "weight": 85,
-          "age": 50
+          "age": 50,
+          "own": -15
         },
         "shape": {
           "weight": 55
@@ -3905,7 +3919,8 @@ export default {
           "mouth": 15,
           "lips": 50,
           "weight": 35,
-          "age": 12
+          "age": 12,
+          "own": -84
         },
         "jacket": "padded",
         "jacketColour": "#6e1f2c",
@@ -4090,7 +4105,8 @@ export default {
           "mouth": 15,
           "lips": -15,
           "weight": -15,
-          "age": 30
+          "age": 30,
+          "own": 27
         },
         "jacket": "tracksuit",
         "jacketColour": "#26407c",
@@ -4533,7 +4549,8 @@ export default {
           "mouth": 40,
           "lips": -10,
           "weight": -45,
-          "age": 14
+          "age": 14,
+          "own": -41
         },
         "jacket": "denim",
         "jacketColour": "#7d8790",
@@ -4746,7 +4763,8 @@ export default {
           "mouth": -5,
           "lips": -50,
           "weight": 75,
-          "age": 88
+          "age": 88,
+          "own": 64
         },
         "shape": {
           "weight": 70
@@ -4958,7 +4976,8 @@ export default {
           "bridge": -60,
           "mouth": 45,
           "lips": 20,
-          "weight": 60
+          "weight": 60,
+          "own": 21
         },
         "shape": {
           "weight": 35
@@ -5157,7 +5176,8 @@ export default {
           "mouth": 22,
           "lips": -30,
           "weight": 85,
-          "age": 50
+          "age": 50,
+          "own": -15
         },
         "shape": {
           "weight": 55
@@ -5317,7 +5337,8 @@ export default {
           "bridge": 50,
           "lips": -60,
           "weight": -35,
-          "age": 95
+          "age": 95,
+          "own": -58
         },
         "jacket": "coat",
         "jacketColour": "#4a3b30",
@@ -5485,7 +5506,8 @@ export default {
           "mouth": 15,
           "lips": -15,
           "weight": -15,
-          "age": 30
+          "age": 30,
+          "own": 27
         },
         "jacket": "tracksuit",
         "jacketColour": "#26407c",
@@ -5603,7 +5625,8 @@ export default {
           "noseDepth": 30,
           "bridge": 35,
           "lips": 25,
-          "weight": -30
+          "weight": -30,
+          "own": 11
         },
         "jacket": "leather",
         "jacketColour": "#1c1816",
@@ -5736,7 +5759,8 @@ export default {
           "bridge": 15,
           "mouth": 8,
           "lips": 40,
-          "weight": -20
+          "weight": -20,
+          "own": -74
         },
         "jacket": "leather",
         "jacketColour": "#9a6526",
@@ -5812,7 +5836,8 @@ export default {
           "bridge": 15,
           "mouth": 8,
           "lips": 40,
-          "weight": -20
+          "weight": -20,
+          "own": -74
         },
         "jacket": "leather",
         "jacketColour": "#9a6526",
@@ -5946,7 +5971,8 @@ export default {
           "mouth": 30,
           "lips": -45,
           "weight": 70,
-          "age": 70
+          "age": 70,
+          "own": -48
         },
         "shape": {
           "weight": 75
@@ -6054,7 +6080,8 @@ export default {
           "mouth": 40,
           "lips": -10,
           "weight": -45,
-          "age": 14
+          "age": 14,
+          "own": -41
         },
         "jacket": "denim",
         "jacketColour": "#7d8790",
@@ -6156,7 +6183,8 @@ export default {
           "bridge": -40,
           "mouth": -15,
           "lips": 70,
-          "weight": 20
+          "weight": 20,
+          "own": 37
         },
         "jacket": "coat",
         "jacketColour": "#5a2230",
@@ -6267,7 +6295,8 @@ export default {
           "mouth": 25,
           "lips": -30,
           "weight": -15,
-          "age": 18
+          "age": 18,
+          "own": -31
         },
         "jacket": "sheepskin",
         "jacketColour": "#7a4a28",
@@ -6377,7 +6406,8 @@ export default {
           "mouth": 20,
           "lips": -20,
           "weight": 45,
-          "age": 38
+          "age": 38,
+          "own": 80
         },
         "shape": {
           "weight": 50
@@ -7087,7 +7117,8 @@ export default {
           "bridge": 45,
           "mouth": 20,
           "weight": -10,
-          "age": 42
+          "age": 42,
+          "own": -5
         },
         "complexion": {
           "pores": 45,
@@ -7181,7 +7212,8 @@ export default {
           "mouth": -6,
           "lips": -45,
           "weight": -50,
-          "age": 74
+          "age": 74,
+          "own": 54
         },
         "jacket": "blazer",
         "top": "turtleneck",
@@ -7266,7 +7298,8 @@ export default {
           "mouth": -5,
           "lips": -50,
           "weight": 75,
-          "age": 88
+          "age": 88,
+          "own": 64
         },
         "shape": {
           "weight": 70
@@ -7629,7 +7662,8 @@ export default {
           "mouth": 15,
           "lips": 50,
           "weight": 35,
-          "age": 12
+          "age": 12,
+          "own": -84
         },
         "jacket": "padded",
         "jacketColour": "#6e1f2c",
@@ -7755,7 +7789,8 @@ export default {
           "mouth": -10,
           "lips": -15,
           "weight": -55,
-          "age": 18
+          "age": 18,
+          "own": 70
         },
         "complexion": {
           "pores": 55,
@@ -8334,7 +8369,8 @@ export default {
           "mouth": 25,
           "lips": -10,
           "weight": 30,
-          "age": 24
+          "age": 24,
+          "own": 1
         },
         "complexion": {
           "pores": 70,
@@ -8394,7 +8430,8 @@ export default {
           "bridge": -60,
           "mouth": 45,
           "lips": 20,
-          "weight": 60
+          "weight": 60,
+          "own": 21
         },
         "shape": {
           "weight": 35
@@ -8448,7 +8485,8 @@ export default {
           "mouth": 30,
           "lips": -45,
           "weight": 70,
-          "age": 70
+          "age": 70,
+          "own": -48
         },
         "shape": {
           "weight": 75

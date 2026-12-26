@@ -11,31 +11,34 @@ const { smoothstep:smooth, lerp } = THREE.MathUtils;
 const CENTRE = [0,18,8], COLS = 120, ROWS = 80;
 
 // Distance from the middle of the head to the scalp in every direction.
-function scalpRadius(points) {
+// Or whatever else `value` tells about each point, but for those that `skip` names.
+function scalpRadius(points,value = (_,i,r) => r,skip) {
   let grid = new Float32Array(COLS*ROWS);
   const weight = new Float32Array(COLS*ROWS);
   const at = (dx,dy,dz,r) => [(Math.atan2(dx,-dz)/(2*Math.PI)+1)*COLS,Math.min(ROWS-1.001,Math.acos(dy/r)/Math.PI*(ROWS-1))];
-  for (const p of points) {
+  for (const [i,p] of points.entries()) {
+    if (skip?.(p)) continue;
     const [dx,dy,dz] = p.map((v,d)=>v-CENTRE[d]), r = Math.hypot(dx,dy,dz), [u,v] = at(dx,dy,dz,r);
     for (const a of [Math.floor(u),Math.floor(u)+1]) for (const b of [Math.floor(v),Math.floor(v)+1]) {
       const k = b*COLS+a%COLS, w = (1-Math.abs(u-a))*(1-Math.abs(v-b));
-      grid[k] += w*r; weight[k] += w;
+      grid[k] += w*value(p,i,r); weight[k] += w;
     }
   }
   grid = grid.map((r,k)=>weight[k]>0.05 ? r/weight[k] : 0);
+  let known = Uint8Array.from(weight,w=>w>0.05);
   // Fill the gaps, such as behind the ears, from the cells around them.
   for (let pass=0;pass<60;pass++) {
-    const next = grid.slice();
+    const next = grid.slice(), seen = known.slice();
     for (let j=0;j<ROWS;j++) for (let i=0;i<COLS;i++) {
       const k = j*COLS+i;
-      if (grid[k] && weight[k]>0.05) continue;
+      if (weight[k]>0.05) continue;
       let sum = 0, n = 0;
       for (const q of [j*COLS+(i+1)%COLS,j*COLS+(i+COLS-1)%COLS,Math.max(0,j-1)*COLS+i,Math.min(ROWS-1,j+1)*COLS+i]) {
-        if (grid[q]) { sum += grid[q]; n++; }
+        if (known[q]) { sum += grid[q]; n++; }
       }
-      if (n) next[k] = sum/n;
+      if (n) { next[k] = sum/n; seen[k] = 1; }
     }
-    grid = next;
+    grid = next; known = seen;
   }
   return (dx,dy,dz,r) => {
     const [u,v] = at(dx,dy,dz,r), i = Math.floor(u), j = Math.floor(v), q = (b,a)=>grid[b*COLS+a%COLS];
@@ -71,7 +74,17 @@ export function swayShapes(position) {
 
 // In steps, see human-model.js.
 export function* humanHair({ sex,L,face,rest,head,mesh,hair,trim }) {
-  const style = L.hairStyle, holder = { tail:null,loose:null };
+  const style = L.hairStyle, holder = { tail:null,loose:null,follow }, own = mesh, laid = [];
+  // Whatever lies on the head goes along when the face, and the skull with it, takes another shape. `move` is how far each point of `rest` goes, in metres.
+  mesh = (parent,geometry,material,...at) => { const one = own(parent,geometry,material,...at); if (parent===head) laid.push({ one,at:one.position.clone(),from:geometry.attributes.position.array.slice() }); return one; };
+  function follow(move) {
+    const field = [0,1,2].map(d=>scalpRadius(points,(_,i)=>1000*move[3*i+d],isEar)), by = (x,y,z) => { const p = [1000*x-CENTRE[0],Math.max(1000*y,-38)-CENTRE[1],1000*z-CENTRE[2]], r = Math.hypot(...p) || 1; return field.map(f=>f(...p,r)/1000); };
+    for (const { one,at,from } of laid) {
+      if (at.lengthSq()) { one.position.fromArray(by(at.x,at.y,at.z)).add(at); continue; }
+      const p = one.geometry.attributes.position; for (let i=0;i<from.length;i+=3) { const d = by(from[i],from[i+1],from[i+2]); for (let k=0;k<3;k++) p.array[i+k] = from[i+k]+d[k]; } p.needsUpdate = true; one.geometry.boundingSphere = null;
+    }
+    if (holder.tail) holder.tail.position.fromArray(by(...holder.from)).add(new THREE.Vector3(...holder.from));
+  }
   const points = [];
   for (let i=0;i<rest.length;i+=3) points.push([1000*rest[i],1000*rest[i+1],1000*rest[i+2]]);
   const isEar = ([x,y,z]) => Math.abs(x)>70 && y<16 && y>-52 && z>-30;
@@ -128,7 +141,7 @@ export function* humanHair({ sex,L,face,rest,head,mesh,hair,trim }) {
   }
   const at = fit(...piece.at).map(v=>v/1000);
   if (piece.swings) {
-    const tail = holder.tail = new THREE.Group(); head.add(tail); tail.position.set(...at);
+    const tail = holder.tail = new THREE.Group(); head.add(tail); tail.position.set(...at); holder.from = at;
     mesh(tail,piece.geometry,hair).name = 'hair';
     hairTie(mesh,tail,trim,style);
   } else {

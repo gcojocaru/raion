@@ -15,8 +15,8 @@ const TAU = 2*Math.PI, WAIST = 0.088;
 // longer goes on in a sheet down to `low`. `zip` closes it up to a height, `wide` is the sleeve above and below, `puff` the size of the quilting.
 export const CUTS = {
   anorak:{ hem:-0.055, zip:0.29, collar:'stand', stand:0.045, thick:0.022, rib:true, wide:[0.085,0.07], puff:0.028 },
-  cardigan:{ hem:-0.05, open:[0,0.08], collar:null, thick:0.018, rib:true, wide:[0.07,0.056] },
-  denim:{ hem:-0.045, open:[0.034,0.03], collar:'fold', lapel:0.062, thick:0.013, wide:[0.069,0.054] },
+  cardigan:{ hem:-0.05, open:[0,0.08], collar:null, thick:0.018, rib:true, wide:[0.064,0.052] },
+  denim:{ hem:-0.045, open:[0.034,0.03], collar:'fold', lapel:0.062, thick:0.013, wide:[0.064,0.052] },
   leather:{ hem:-0.03, open:[0.03,0.055], collar:'fold', lapel:0.075, thick:0.017, rib:true, pads:0.008 },
   tracksuit:{ hem:-0.055, zip:0.3, collar:'stand', thick:0.018, rib:true },
   padded:{ hem:-0.05, zip:0.33, collar:'stand', stand:0.056, thick:0.026, rib:true, wide:[0.088,0.072], puff:0.062 },
@@ -24,7 +24,7 @@ export const CUTS = {
   sheepskin:{ hem:-0.045, low:-0.2, zip:0.27, collar:'fold', fall:0.08, lapel:0.05, lift:0.02, thick:0.024, wide:[0.085,0.07], trim:'fleece' },
   'sheepskin vest':{ hem:-0.045, open:[0.028,0.03], collar:'fold', fall:0.026, lapel:0.05, lift:0.014, thick:0.017, sleeve:0.012, trim:'fleece' },
   coat:{ hem:-0.045, low:-0.39, zip:0.2, collar:'fold', fall:0.066, lapel:0.075, lift:0.013, thick:0.018, pads:0.008, flare:0.03 },
-  blazer:{ hem:-0.045, low:-0.12, zip:0.13, collar:'fold', fall:0.046, lapel:0.08, lift:0.012, thick:0.012, pads:0.01, wide:[0.07,0.055] },
+  blazer:{ hem:-0.045, low:-0.12, zip:0.13, collar:'fold', fall:0.046, lapel:0.08, lift:0.012, thick:0.012, pads:0.01, wide:[0.066,0.053] },
   housecoat:{ hem:-0.045, low:-0.42, zip:0.31, collar:'fold', fall:0.044, lapel:0.05, thick:0.01, wide:[0.068,0.056], flare:0.045 }
 };
 // Half the width of the opening at a height, or nothing where the jacket is zipped.
@@ -340,7 +340,7 @@ export function plain({ skin,parts }) {
 // body that a top, or trousers, may cover, as steps square to the cloth.
 export const FOLD_STEP = 0.0003;
 // Only a part of each fold is shown, or whoever stands still would look as if the wind was in their clothes.
-const SOFT = { trunk:0.22,arm:0.4,leg:0.35 };
+const SOFT = { trunk:0.22,arm:0.5,leg:0.55 };
 export const foldRegion = ({ arms,legs },P,low) => { const out = []; for (let i=0;i<arms.length;i++) if (low ? arms[i]<0.02 && P[3*i+1]<0.1 && (legs[i]>0 || P[3*i+1]>-0.2) : P[3*i+1]>-0.12 && P[3*i+1]<0.56 && legs[i]<0.9) out.push(i); return out; };
 const SAME = { 'cable sweater':'sweater',turtleneck:'sweater','checked shirt':'shirt','striped shirt':'shirt',camouflage:'trousers' }, bytes = {};
 // Which way is out, at every point of a garment, as it was cut or as it `hangs`. In the armpit the cut can cross itself and face
@@ -392,9 +392,12 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
     const leg = hangs ? null : hose(position,'leg',legs,0.12,legs2);
     if (!hangs) for (let i=0;i<count;i++) if (legs[i]>0.25) {
       const { r,out,dir,spin } = locate(position,i,'leg',way), t = along[i], k = smooth(legs[i],0.35,0.9)*smooth(t,0.1,0.3);
-      const wide = scale*(jeans ? lerp(0.082,0.067,smooth(t,0.08,0.44)) : lerp(0.092,bottom==='track pants' ? 0.071 : 0.078,smooth(t,0.1,0.6)));
+      const wide = scale*(jeans ? lerp(0.08,0.064,smooth(t,0.08,0.44)) : lerp(0.088,bottom==='track pants' ? 0.067 : 0.071,smooth(t,0.1,0.6)));
       const push = k*(Math.max(r,wide,leg(t,Math.atan2(spin[0],spin[1])))-r);
-      for (let d=0;d<3;d++) position[3*i+d] += out.getComponent(d)*push+dir.getComponent(d)*0.034*smooth(t,0.55*legs2,legs2);
+      // They are cut longer than the leg: the hem rests on the shoe, and just above it the front gives way.
+      const front = smooth(spin[1]/Math.hypot(...spin),-0.2,0.9), up = legs2-t, dent = Math.exp(-(((up-0.055)/0.018)**2)), bulge = Math.exp(-(((up-0.095)/0.022)**2));
+      const by = push+k*front*(0.006*bulge-0.011*dent), down = (0.06-0.016*front)*smooth(t,0.55*legs2,legs2);
+      for (let d=0;d<3;d++) position[3*i+d] += out.getComponent(d)*by+dir.getComponent(d)*down;
     }
     const cut = new Float32Array(count);
     for (let i=0;i<count;i++) cut[i] = arms[i]>0.02 ? -1 : Math.min(WAIST-P[3*i+1],legs[i]>0.4 ? legs2-0.006-along[i] : 1);
@@ -469,7 +472,7 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
   if (high) extras.push({ name:'collar',kind:top,...collar(upper,skin,J,{ kind:'stand',stand:0.064,gap:0 }) });
   yield; if (covered) {
     // On the shoulders even a thin jacket lies over what is worn under it.
-    const outer = { name:'jacket',kind:jacket,...bodice({ above:Math.max(0.8*cut.thick,knit ? 0.0155 : 0.011),wide:[0.077,0.06],sleeve:field.arm+0.004,cuff:cut.rib || jacket==='denim' ? 0.045 : 0.054,...cut,
+    const outer = { name:'jacket',kind:jacket,...bodice({ above:Math.max(0.8*cut.thick,knit ? 0.0155 : 0.011),wide:[0.068,0.055],sleeve:field.arm+0.004,cuff:cut.rib || jacket==='denim' ? 0.045 : 0.054,...cut,
       neck:{ ring:0.074,dip:0.012 },gap:y=>gapAt(cut,y) }) };
     over(outer); yield;
     if (cut.collar) extras.push({ name:'collar',kind:cut.trim ?? jacket,...collar(outer,skin,J,cut.collar==='fold' ? { kind:'fold',stand:0.026,fall:cut.fall ?? 0.054,gap:cut.lapel,lift:cut.lift,point:cut.low || cut.sleeve ? 0.006 : undefined } : { kind:'stand',stand:cut.stand ?? 0.046,gap:0.034 }) });
@@ -505,6 +508,7 @@ const shaped = [];
 // Dress the reference body. Each piece comes with a `reshape` that follows the proportions.
 export function dress({ outfit,base,L,compact }) {
   const { skin } = base, { layers,extras,field,skinIndex,chest } = outfit, count = field.count, made = [], way = new THREE.Vector3();
+  const sewnOn = field.shown ??= relax(field.arms,1,skin.rings,8); // the seam of a sleeve is one soft line
   const measures = { arm:field.arm,elbow:field.elbow,leg:field.leg,knee:field.knee,chest };
   const colour = kind => BOTTOMS.includes(kind) ? L.trousers : kind==='tights' ? '#17151b' : kind==='fleece' ? '#cbbd9d' : kind in CUTS ? L.jacketColour : L.shirt;
   const materials = {}, fabric = kind => materials[kind] ??= clothMaterial(kind,colour(kind),measures);
@@ -525,7 +529,7 @@ export function dress({ outfit,base,L,compact }) {
     for (const [j,i] of ids.entries()) {
       // Only trousers are painted along the leg. The hem of a jacket is all one piece.
       const arm = field.arms[i], leg = /top|jacket/.test(layer.name) ? 0 : field.legs[i];
-      cut[j] = layer.cut[i]; limb.set([arm,leg,field.along[i]],3*j);
+      cut[j] = layer.cut[i]; limb.set([sewnOn[i],leg,field.along[i]],3*j);
       if (arm>0.02 || leg>0.02) spin.set(field.locate(layer.flat,i,arm>leg ? 'arm' : 'leg',way).spin,2*j);
     }
     const rest = new Float32Array(3*n); for (const [j,i] of ids.entries()) for (let d=0;d<3;d++) rest[3*j+d] = layer.flat[3*i+d];
