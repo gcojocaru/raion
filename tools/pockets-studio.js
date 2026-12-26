@@ -12,6 +12,7 @@ import { DRAW as DRAWN, FINE as CLOSE, electricMaterials } from '../world/electr
 import { DRAW as SOLD, FINE_ATTIC, atticMaterials } from '../world/attic.js';
 import { FINE_FLOWERS, flowerMaterials, sprig, stem } from '../world/flowers.js';
 import { cornetMaterials, cornetOf } from '../world/seeds.js';
+import { allSausage, halfOf, ringOf, servedOf, sliceOf } from '../world/sausages.js';
 import { bulbOf, hammerOf, nailOf, oilerOf, toolMaterials } from '../world/tools.js';
 import { BRICK, ATTIC, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, TAPES, TOYS } from '../world/stall-goods.js';
 import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
@@ -193,6 +194,10 @@ THINGS.seeds_cornet = { from:[0.1,0.75,1],make() { const g = cornetOf(1,Stock,co
 for (const [id,good] of [['tools_bulb',false],['tools_good',true]]) THINGS[id] = { from:[0.1,0.45,1],make() { const g = bulbOf(Stock,toolMaterials(),good); g.rotation.set(0.2,0.4,good ? 2.5 : -2.4); return group(g); } };
 THINGS.tools_oil = { from:[0.1,0.5,1],make() { const g = oilerOf(Stock,toolMaterials()); g.rotation.set(0,0,-0.12); return group(g); } };
 THINGS.tools_hammer = { from:[0.1,1,0.55],make() { const kit = toolMaterials(), h = hammerOf(Stock,kit), nails = Array.from({ length:6 },(_,i)=>{ const n = nailOf(Stock,kit); n.position.set(-0.09+0.034*i,0.003,0.07+0.012*((i*7)%3)); n.rotation.y = 0.5*Math.sin(i*2.7); return n; }); h.rotation.y = 0.35; h.position.z = -0.02; return group(h,...nails); } };
+THINGS.sausage_hot = { from:[0.25,0.75,1],make() { const g = servedOf(Stock,allSausage()); g.rotation.set(0.05,0.35,0); return group(g); } };
+THINGS.sausage_ring = { from:[0.15,0.1,1],make() { const g = ringOf(Stock,allSausage()); g.rotation.set(0,0.12,0.05); return group(g); } };
+THINGS.sausage_bread = { from:[0.75,0.55,1],make() { const g = halfOf(Stock,allSausage()); g.rotation.set(0,-1.15,0); return group(g); } };
+THINGS.sausage_slice = { from:[0.2,0.8,1],make() { const g = sliceOf(Stock,allSausage()); g.rotation.set(0.35,0,0.12); return group(g); } };
 // Pieces torn along their edges, still bent the way they went round the seeds.
 THINGS.seeds_scrap = { from:[0.1,1,0.75],make() {
   const paper = cornetMaterials().gazeta; return group(...[0,1,2].map(n=>{ const g = new THREE.PlaneGeometry(0.2,0.145,60,44), p = g.attributes.position, u = g.attributes.uv; for (let i=0;i<u.count;i++) u.setXY(i,[0.02,0.28,0.1][n]+0.3*u.getX(i),[0.1,0.05,0.62][n]+0.36*u.getY(i)); for (let i=0;i<p.count;i++) { const x = p.getX(i), y = p.getY(i), out = Math.max(Math.abs(x)/0.1,Math.abs(y)/0.0725)>0.99, t = out ? 0.005*Math.sin(63*x+n*2)*Math.cos(71*y+n)+0.0016*Math.sin(230*(x-y)+n) : 0; p.setXYZ(i,x+t,y+t,0.016*Math.cos(17*(x+0.4*y)+n)+0.005*Math.abs(Math.sin(31*(x-0.7*y)+n))); } g.computeVertexNormals(); const m = new THREE.Mesh(g,paper); m.rotation.set(-Math.PI/2,0,[0.45,-0.35,0.06][n],'XYZ'); m.position.set([-0.03,0.035,0][n],0.022*n,[-0.03,-0.02,0.035][n]); return m; }));

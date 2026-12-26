@@ -72,11 +72,21 @@ export const TALKS = {
     { id:'3',says:'Castraveții-s ca la soacră-mea. Treizeci de ani ne-am sfădit, da’ la castraveți avea dreptate.',sound:'tanti-de-la-muraturi-castravetii-s-ca-la-soacra-mea-treizeci.mp3',tone:'wistful, amused',replies:[{ says:'Asta să-i zici ei.',sound:'player-asta-sa-i-zici-ei.mp3',tone:'gently',to:'4' }] },
     { id:'4',says:'Îi zic. Sîmbăta, la țintirim. Duc și un borcan.',sound:'tanti-de-la-muraturi-ii-zic-simbata-la-tintirim-duc-si-un.mp3',tone:'tender',replies:[{ says:'Se bucură, cred.',sound:'player-se-bucura-cred.mp3',tone:'warm' }] }
   ] },
-  sausages:{ name:'Bădia de la cîrnați',talk:[
+  sausages:{ name:'Bădia de la cîrnați',
+    // At the third piece from his knife, and once somebody has bought one for the old man (../sausages.js).
+    taste:{ id:'taste',says:'Al treilea gust nu mai îi gust. Al treilea îi masă.',tone:'amused' },
+    fed:{ id:'fed',says:'Lui i-ai luat? Ține banii. Pe ista trebuia să-l pun eu, demult.',tone:'quietly, ashamed' },
+    talk:[
     { id:'1',says:'Cîrnaț de casă! Gustă, că gustatu’ nu costă nică.',sound:'badia-de-la-cirnati-cirnat-de-casa-gusta-ca-gustatu-nu-co.mp3',tone:'cheerful, loud',replies:[{ says:'Da’ din ce-i?',sound:'player-da-din-ce-i.mp3',tone:'curious',to:'2' }],next:'4' },
     { id:'2',says:'Din inimă.',sound:'badia-de-la-cirnati-din-inima.mp3',tone:'proud',replies:[{ says:'A cui?',sound:'player-a-cui.mp3',tone:'suspicious',to:'3' }] },
     { id:'3',says:'Vot de asta nu le mai pun nume la porci.',sound:'badia-de-la-cirnati-vot-de-asta-nu-le-mai-pun-nume-la-porci.mp3',tone:'resigned',replies:[{ says:'Îmi pare rău pentru dînsu’.',sound:'player-imi-pare-rau-pentru-dinsu.mp3',tone:'sympathetic' }] },
     { id:'4',says:'Vine aici un moș cu pîinea de acasă și șede în fum. Nu cere nică. Eu numai suflu în partea lui.',sound:'badia-de-la-cirnati-vine-aici-un-mos-cu-piinea-de-acasa-si-s.mp3',tone:'warmly, quietly',replies:[{ says:'Suflă mai tare.',sound:'player-sufla-mai-tare.mp3',tone:'warm' }] }
+  ] },
+  // The old man of whom he speaks. He sells nothing: he stands in the smoke with his own bread.
+  smoke:{ name:'Moșu’ din fum',
+    bread:{ id:'bread',says:'Stai. Fără pîine nu se mănîncă. Ține jumate, îi de-acasă.',tone:'elderly, tender' },
+    talk:[
+    { id:'1',if:'!sausage_fed',says:'Eu numai după miros vin. Mirosu’ nu costă.',tone:'elderly, calm',replies:[] }
   ] },
   kitchen:{ name:'Tanti de la termosuri',talk:[
     { id:'1',says:'Termos chinezesc, cu păsări. Pui ceai azi, și mîine-i tăt fierbinte. Numai că-i de ieri.',sound:'tanti-de-la-termosuri-termos-chinezesc-cu-pasari-pui-ceai-az.mp3',tone:'friendly',replies:[{ says:'Da’ păsările ce păsări îs?',sound:'player-da-pasarile-ce-pasari-is.mp3',tone:'curious',to:'2' }],next:'3' },

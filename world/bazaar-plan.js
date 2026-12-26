@@ -36,7 +36,7 @@ export const STALLS = [
   { x:3.5,side:-1,w:3.3,kind:'counter',goods:'potatoes',sign:'BARABULE',seller:[1811,true,55,'stand',{ hat:'headscarf',jacket:'quilted',build:'classic',shape:{ weight:75 } }] },
   { x:7,side:-1,w:3.3,kind:'counter',goods:'cabbage',sign:'VARZĂ',seller:[1907,false,49,'talk',{ hat:'beanie',jacket:'quilted' }] },
   { x:10.5,side:-1,w:3.3,kind:'counter',goods:'jars',sign:'MURĂTURI · BRÎNZĂ',seller:[2003,true,60,'cross',{ hat:'headscarf',jacket:'housecoat' }] },
-  { x:15.6,side:-1,w:2.6,kind:'frame',goods:'sausages',sign:'CÎRNAȚI DE CASĂ',cover:'#a8392b',seller:[2111,false,44,'stand',{ hat:'none',jacket:'none',top:'checked shirt',build:'broad',shape:{ weight:70 } }] },
+  { x:15.6,side:-1,w:2.6,kind:'frame',goods:'sausages',sign:'CÎRNAȚI DE CASĂ',cover:'#a8392b',at:[0.22,-0.75],seller:[2111,false,44,'stand',{ hat:'none',jacket:'none',top:'checked shirt',build:'broad',shape:{ weight:70 } }] },
   { x:20,side:-1,w:3,kind:'frame',goods:'kitchen',sign:'TERMOSURI · OALE',cover:'#c79a2e',seller:[2203,true,39,'warm',{ hat:'beret',jacket:'coat' }] },
   { x:25,side:-1,w:2.5,kind:'container',goods:'boxes',sign:'ANGRO · ОПТ',at:[1.75,0.2],seller:[2309,false,29,'note',{ jacket:'tracksuit',bottom:'track pants',footwear:'sneakers',hat:'none' }] },
   { x:-27.2,side:1,w:2.6,kind:'frame',goods:'cassettes',sign:'CASETE · КАССЕТЫ',cover:'#4c7350',seller:[2411,false,22,'pockets',{ jacket:'denim',hairStyle:'mullet',hat:'none' }] },
@@ -111,9 +111,9 @@ export const CUSTOMERS = [
   person('buys-jeans',[4001,false,24,'scratch',{ jacket:'padded' }],before('jeans',1.25)),
   person('buys-apples',[4111,true,58,'point',{ jacket:'coat',hat:'beret' }],before('apples',-0.5)),
   person('buys-cassettes',[4211,true,19,'stand',{ jacket:'denim',bottom:'jeans' }],before('cassettes',0.3)),
-  // The man with the cart, one who eats his sausage standing, and one who waits for the trolleybus.
+  // The man with the cart, the old one who stands in the smoke of the grill with his own bread, and one who waits for the trolleybus.
   person('cart',[4603,false,64,'smoke',{ hat:'cushma',jacket:'sheepskin vest' }],{ x:-30.1,z:67.1,turn:Math.PI-0.4 }),
-  person('eats',[4703,false,38,'drink',{ jacket:'padded',hat:'beanie' }],{ x:17.7,z:61.45,turn:0 }),
+  { ...person('smoke',[4703,false,74,'plate',{ jacket:'coat',jacketColour:'#4b4a44',hat:'cushma',beard:'moustache',build:'classic',shape:{ weight:45 } }],{ x:17.3,z:61.2,turn:0.82 }),...TALKS.smoke },
   person('waits',[4801,true,52,'watch',{ jacket:'coat',hat:'headscarf' }],{ x:-41,z:52.9,turn:0.3 }),
   // These go from stall to stall and stay a while at each. They walk in straight lines, so from each stop they first step out to a line of their own in the middle of the street, or they would run into those who stand and buy.
   ...[['goes-1',[4303,true,45,'stand',{ jacket:'coat' }],'socks','cabbage','kitchen'],['goes-2',[4409,false,61,'behind',{ jacket:'sheepskin',hat:'cushma' }],'tools','sausages','attic'],['goes-3',[4507,true,28,'pockets',{ jacket:'leather' }],'tracksuits','sneakers','toys']]

@@ -11,6 +11,8 @@ export const WINDOWS = [[14.4,4.6],[24.8,4.6]], LOW = 1.05, TOP = 3.05;
 export const COUNTER = { x:44.3,z:15.45,w:0.62,d:7.7 }, FLAP = { x:44.3,z:19.8,w:0.62,d:1 }, TILL = { x:44.3,z:21.1,w:0.62,d:1.6 }, SHELF = { x:45.9,z:15.7,w:0.4,d:7 };
 // The scales on it (scales.js): their middle, and along the counter from there the tray, the neck of the head and the plate for the weights, whose top is so high above the board. The block is what the other weights stand in.
 export const SCALES = { x:44.3,z:18.57,tray:-0.1625,neck:0.1,plate:0.25,top:0.134,block:[0.555,0.08] };
+// Beside the paws of the cat that sleeps on the scales, in the world: where one leaves a slice of sausage (../sausages.js).
+export const SLICE_AT = [44.15,ROOM.height+0.98+SCALES.top+0.002,SCALES.z+SCALES.tray+0.12];
 // The two doors to the back, by their middle: the open one in the wall at `right`, and the shut one in the wall at `near`. Then the store, and the bulb in it.
 export const BACKDOOR = 19.82, WC = 40.6, STORE = { left:46.2,right:48.7,far:17.2,near:22.4,bulb:[47.5,SILL+2.2,20.6] };
 // Where the goods stand on it: the height of the board and z. Their names are on its edge (shop-clutter.js).

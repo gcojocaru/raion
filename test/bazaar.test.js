@@ -79,7 +79,7 @@ test('those who go round get to each of their stops, also when they meet',()=>{
 });
 
 test('every seller says everything they have, each line once, and then falls silent',()=>{
-  assert.deepEqual(Object.keys(TALKS).sort(),STALLS.filter(s=>s.seller).map(s=>s.goods).sort()); assert.equal(new Set(SELLERS.map(p=>p.name)).size,SELLERS.length);
+  assert.deepEqual(Object.keys(TALKS).sort(),['smoke',...STALLS.filter(s=>s.seller).map(s=>s.goods)].sort()); assert.equal(new Set(SELLERS.map(p=>p.name)).size,SELLERS.length);
   for (const who of SELLERS) {
     // Once with every way through a talk, to see that all of it can be heard, and once with the first reply each time.
     for (const all of [true,false]) {
@@ -92,5 +92,5 @@ test('every seller says everything they have, each line once, and then falls sil
 });
 
 test('every line of the sellers and every reply has its recording: nobody speaks in silence',()=>{
-  const silent = textsOf(SELLERS).filter(({ of })=>!of.sound || !existsSync('sounds/talk/'+of.sound)); assert.equal(silent.length,0,`${silent.length} texts of the bazaar are not recorded yet`);
+  const silent = textsOf(Object.values(TALKS)).filter(({ of })=>!of.sound || !existsSync('sounds/talk/'+of.sound)); assert.equal(silent.length,0,`${silent.length} texts of the bazaar are not recorded yet`);
 });

@@ -14,17 +14,19 @@ export const doing = act => act?.split?.(' ').at(-1), low = act => /^(sit|squat)
 // The hands can go on with these while the legs walk.
 // A `torch` is held in the right hand (../torch.js), and a `glance` at the watch is one look and no more (../watch.js).
 // On the way home: a `bag` in the right hand, with an arm for a lady besides (`escort`), an arm through his (`hooked`), and `telling` something with the other. `free` lets go of all that.
-export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free|torch|glance|bouquet|offer|cornet|munch|strew|reach)$/.test(act);
+export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free|torch|glance|bouquet|offer|cornet|munch|strew|reach|plate|bite|share)$/.test(act);
 // Flowers in the left hand (`bouquet`), and one of them held out with the right one (`offer`) to somebody who takes it (`take`), each once (../flowers.js).
 // How long a look at the watch takes.
 export const LOOK = 3.4, OFFER = 2.1, TAKE = 3;
 // Out of a `cornet` in the left hand he eats seeds (`munch`), one every CHEW seconds, or throws a handful (`strew`). Whoever sells them fills one with a glass (`scoop`): when she has the glass and the paper, when it is full, when she pours, when it is his, and when the glass is back (../seeds.js).
+// A `plate` is held like a cornet, and what lies on it goes to the mouth and back in one `bite`. Whoever sells it holds out a piece on his knife (`spear`) or the whole of it on paper (`serve`), and the old man takes what one gives him (`share`), lays it on his bread, breaks that and gives half of it away (../sausages.js).
+export const BITE = { takes:0.6,at:1.15,puts:1.6,ends:2.1 }, SPEAR = { grips:0.55,taken:1.75,back:2.3,ends:2.9 }, SHARE = { has:1,lays:1.95,breaks:3.05,out:3.95,gone:4.6,ends:5.5 };
 export const CHEW = 2.4, STREW = 1.9, SCOOP = { grips:0.6,takes:0.5,dips:1.2,pours:2.2,back:3.3,gives:3.9,ends:4.6 };
 // Another act begins where the last one left the hands, unless somebody sits down for it or gets up. `one` remembers them.
 // In a scene (`fresh`) what one does once, like a wave, begins when they begin with it. For everybody else it comes by the clock.
-const ONCE = /^(wave|scratch|watch)$|(^| )(take|scoop)$/, AHEAD = 0.8;
+const ONCE = /^(wave|scratch|watch)$|(^| )(take|scoop|spear|serve|share)$/, AHEAD = 0.8;
 export function changing(one,act,delta,fresh = false) {
-  if (one.does!==act) { one.did = low(act) || low(one.does) ? undefined : one.does; one.left = one.done; one.does = act; one.since = 0; one.done = fresh && ONCE.test(act) ? /take|scoop/.test(act) ? 0 : AHEAD : undefined; }
+  if (one.does!==act) { one.did = low(act) || low(one.does) ? undefined : one.does; one.left = one.done; one.does = act; one.since = 0; one.done = fresh && ONCE.test(act) ? /take|scoop|spear|serve|share/.test(act) ? 0 : AHEAD : undefined; }
   one.since += delta/0.7; if (one.done!==undefined) one.done += delta; if (one.left!==undefined) one.left += delta;
   const now = one.done===undefined ? act : { does:act,at:one.done }; return one.did && one.since<1 ? { from:one.left===undefined ? one.did : { does:one.did,at:one.left },to:now,t:one.since } : now;
 }
@@ -66,6 +68,7 @@ export const ARMS = {
   point:{ male:[1.5,0.05,0.1,0.12,0,0,0,0.2] },
   // Out to somebody a step away, and to the left of one's own chest.
   hand:{ male:[0.72,0.12,0.06,0.62,0.1,-0.5,0,0.4] },
+  counter:{ male:[0.444,-0.502,0.149,1.03,0.1,-0.55,0,0.5] },serves:{ male:[0.407,0.318,0.126,0.967,0.1,-0.55,0,0.5] },
   pin:{ male:[0.42,0.95,0.12,2.02,0.2,0.1,0.1,0.45],female:[0.5,0.95,0.12,1.9,0.2,0.1,0.1,0.45] },
   // Into a sack beside one's knees, over a cornet before the chest, and a handful from low behind to far ahead.
   dip:{ male:[0.75,-0.1,0.1,0.75,0,-0.2,0,0.6],female:[0.908,-0.189,0.209,0.001,0,-0.2,0,0.6] },
@@ -208,8 +211,15 @@ export function perform(act,seconds,sex) {
     play.right = pose('lamp'); play.loose = 0.3; play.yaw *= 0.4;
   } else if (act==='bouquet' || act==='offer') {
     play.left = pose('bottle'); play.loose = 0.25; if (act==='offer') { const from = eased(seconds,0,0.35)-eased(seconds,0.35,0.85), out = eased(seconds,0.4,0.95)-eased(seconds,1.45,2.05); play.right = mix(mix(pose('rest'),pose('pick'),from),pose('hand'),out); play.busy = 0.3; play.yaw *= 0.2; play.pitch *= 0.3; }
-  } else if (act==='cornet') {
+  } else if (act==='cornet' || act==='plate') {
     play.left = pose('bottle'); play.loose = 0.25;
+  } else if (act==='bite') {
+    const up = eased(seconds,BITE.takes,BITE.at)-eased(seconds,BITE.at+0.15,BITE.puts), there = eased(seconds,0.1,0.55)-eased(seconds,1.65,BITE.ends); play.left = pose('bottle'); play.loose = 0.25; play.right = mix(mix(pose('rest'),pose('nip'),there),pose('lips'),up); play.busy = 0.3; play.yaw *= 1-there; play.pitch += (-0.14*(1-up)+0.06*up-play.pitch)*there;
+  } else if (act==='spear' || act==='serve') {
+    const { grips,taken,back,ends } = SPEAR, at = eased(seconds,0,grips-0.05)-eased(seconds,back,ends), out = eased(seconds,grips,grips+0.55)-eased(seconds,taken+0.05,back); play.right = mix(mix(pose('rest'),pose('pour'),at),pose(act==='spear' ? 'counter' : 'serves'),out); play.busy = 0.5; play.yaw *= 1-at; play.pitch += (-0.25*(at-out)-play.pitch)*at; play.lean = -0.16*out;
+  } else if (act==='share') {
+    const { has,lays,breaks,out,gone,ends } = SHARE, take = eased(seconds,0.3,0.9)-eased(seconds,has+0.2,lays-0.1), at = eased(seconds,has+0.2,lays-0.1)-eased(seconds,ends-0.6,ends), give = eased(seconds,breaks+0.15,out)-eased(seconds,gone,ends-0.4), pull = during(seconds,lays+0.4,breaks+0.05,0.3); play.left = pose('bottle'); play.loose = 0.25;
+    play.right = mix(mix(mix(pose('rest'),pose('nip'),at),pose('hand'),Math.max(take,give)),pose('pick'),0.5*pull); play.busy = 0.5; play.yaw *= 1-at; play.pitch += (-0.3*(at-give)-play.pitch)*Math.max(at,take); play.lean = -0.03*pull;
   } else if (act==='munch') {
     // From the paper to the mouth, and every fourth time the shells go into the pocket.
     const t = seconds%CHEW, up = during(t,0.35,1.75,0.55); play.left = pose('bottle'); play.loose = 0.25; play.right = mix(pose('nip'),Math.floor(seconds/CHEW)%4===3 ? pose('pocket') : pose('lips'),up); play.busy = 0.3*up; play.yaw *= 1-0.7*up; play.pitch += (-0.12-play.pitch)*(1-up)*0.7;

@@ -13,10 +13,11 @@ import { ATTIC_SHAPES, layAttic } from './attic.js';
 import { FLOWER_SHAPES, layFlowers } from './flowers.js';
 import { SEED_SHAPES, laySeeds } from './seeds.js';
 import { TOOL_SHAPES, layTools } from './tools.js';
+import { SAUSAGE_SHAPES, laySausages } from './sausages.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
@@ -78,13 +79,7 @@ export const GOODS = {
     stock.add('tube','enamel',[1.4,y+0.12,-0.05],[0.32,0.24,0.32],'#4a6a8a'); stock.add('tube','enamel',[1.4,y+0.243,-0.05],[0.3,0.01,0.3],'#e3dfcc');
     for (const x of [-1,0.9]) { stock.add('tube','enamel',[x,0.3,0.75],[0.44,0.6,0.44],'#3a6a72'); stock.add('tube','fruit',[x,0.6,0.75],[0.4,0.02,0.4],'#6a7434'); }
   },
-  sausages(stock,{ w,d,y,back },pick) {
-    const meat = ['#6a2a1a','#7d3420','#582014']; for (let i=0;i<9;i++) stock.add('ring','fruit',[-1.05+0.26*i,1.86,0.12],[0.25,0.3,0.2],any(meat,pick),[0,0.5*(pick()-0.5),0]); stock.bar('metal',[-w/2,2,0.12],[w/2,2,0.12],0.02,'#6b675e');
-    for (let k=0;k<3;k++) for (let i=0;i<7-k;i++) stock.bar('fruit',[-1.15,y+0.03+0.045*k,-0.3+0.055*i+0.027*k],[-0.62,y+0.03+0.045*k,-0.3+0.055*i+0.027*k],0.05,any(meat,pick),'tube'); stock.box('fruit',[-0.35,y+0.05,0],[0.22,0.1,0.34],'#d8bfae'); stock.box('wood',[-0.35,y,0],[0.42,0.03,0.5],'#a5825a');
-    // The grill at the end, over coals.
-    stock.box('metal',[GRILL[0],y+0.02,0],[0.86,0.05,0.52],'#2c2a27'); for (const z of [-0.25,0.25]) stock.box('metal',[GRILL[0],y+0.1,z],[0.86,0.14,0.02],'#2c2a27'); for (const x of [-0.42,0.42]) stock.box('metal',[GRILL[0]+x,y+0.1,0],[0.02,0.14,0.52],'#2c2a27');
-    loose(stock,GRILL[0],y+0.06,0,0.8,0.46,0.06,['#26211e','#3a2a22'],pick); stock.box('ember',[GRILL[0],y+0.066,0],[0.8,0.01,0.46],'#ffffff'); for (let i=0;i<9;i++) { const x = GRILL[0]-0.36+0.09*i; stock.bar('metal',[x+0.045,y+0.17,-0.25],[x+0.045,y+0.17,0.25],0.006,'#8d8d86'); if (i<8) stock.bar('fruit',[x+0.02,y+0.195,-0.17],[x+0.02,y+0.195,0.15],0.042,any(meat,pick),'tube'); }
-  },
+  sausages:laySausages,
   kitchen(stock,{ w,d,y },pick) {
     for (let i=0;i<5;i++) thermos(stock,[-1.35+0.17*i,y,-0.22]); for (let i=0;i<3;i++) glasses(stock,[-1.3+0.16*i,y,0.2]);
     for (const [x,s,tone] of [[-0.35,0.3,'#2456a6'],[0.02,0.26,'#a3271c'],[0.35,0.22,'#d8d2c2']]) { stock.add('tube','enamel',[x,y+s*0.36,-0.1],[s,s*0.72,s],tone); stock.add('ball','enamel',[x,y+s*0.73,-0.1],[s*1.03,s*0.2,s*1.03],tone); stock.add('ball','metal',[x,y+s*0.86,-0.1],[0.04,0.04,0.04],'#1c1b1a'); for (const e of [-1,1]) stock.box('metal',[x+e*s*0.55,y+s*0.55,-0.1],[0.05,0.014,0.08],'#1c1b1a'); }
@@ -117,5 +112,3 @@ export const GOODS = {
   },
   boxes(stock,{ w },pick) { for (let i=0;i<4;i++) for (let k=0;k<4;k++) { const deep = -0.35-0.35*pick(); if (k<3 || pick()<0.6) box(stock,-0.84+0.56*i,0.16+0.46*k,deep,[0.54,0.44,0.46],0.08*(pick()-0.5)); } for (const [x,z,n] of [[-0.95,0.7,2],[-0.4,0.78,1]]) for (let k=0;k<n;k++) box(stock,x,0.42*k,z,[0.5,0.42,0.44],0.12*k); for (let k=0;k<3;k++) stock.box('linen',[0.45,0.1+0.17*k,0.75],[0.72,0.18,0.42],'#cfc8b6',[0.03,0.08*k,0]); }
 };
-// Where the sausages are grilled at their stall, along its counter: the smoke goes up from there (bazaar.js).
-export const GRILL = [0.75,1];
