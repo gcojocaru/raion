@@ -486,19 +486,208 @@ export default {
     },
     {
       "id": "depot_plan",
-      "name": "Vadic and Jora wait at the third garage",
+      "name": "Vadic and Jora wait at the stop",
       "quest": "Caseta",
-      "note": "Trei oameni, două casete, nici un magnitofon. La șapte, la garaje.",
+      "note": "Trei oameni, două casete, nici un magnitofon. La șapte, la garajele de la Macara, cu cliuciu’ de 13 de la bădia Vasile.",
       "chapter": 3
     },
     {
       "id": "depot_go",
       "name": "The third garage is open",
+      "quest": "Depozitu’",
+      "note": "Al treilea garaj. Cînd strigă la televizor, mergem. Cînd tac, stăm.",
+      "chapter": 3
+    },
+    {
+      "id": "key_again",
+      "name": "Vasile has lent the key once more",
+      "quest": "Cliuciu’ de 13, iară",
+      "note": "Cliuciu’ îi la mine, pînă la opt. Amu cu troleibuzu’ 7 la Macara: garajele de lîngă centrala termică, al treilea.",
+      "gives": "Cliuciu’ de 13. Iară. Pînă la opt.",
+      "chapter": 3
+    },
+    {
+      "id": "key_home",
+      "name": "Vasile has his key back the same day",
+      "quest": "Cliuciu’ de 13, iară",
+      "note": "Adus în aceeași zi. Bădia Vasile s-a uitat la ceas de două ori.",
+      "ends": true,
+      "takes": "key_again",
+      "chapter": 3
+    },
+    {
+      "id": "spotted",
+      "name": "The torch found the hero in the depot",
+      "chapter": 3
+    },
+    {
+      "id": "light_men",
+      "name": "Told the guard they are from the electricity",
+      "chapter": 3
+    },
+    {
+      "id": "galoshes",
+      "name": "Ran from the depot with a box of left galoshes",
+      "chapter": 3
+    },
+    {
+      "id": "galoshes_two",
+      "name": "Ran a second time",
+      "chapter": 3
+    },
+    {
+      "id": "galoshes_many",
+      "name": "Ran a third time",
+      "chapter": 3
+    },
+    {
+      "id": "box_shaken",
+      "name": "Found the box with the player",
+      "chapter": 3
+    },
+    {
+      "id": "tape_on",
+      "name": "The cassette is in, and the power goes",
+      "chapter": 3
+    },
+    {
+      "id": "guard_saw",
+      "name": "The guard saw nobody",
+      "quest": "Depozitu’",
+      "note": "Paznicu’ a zis că nu-i nimeni. Se uita drept la mine.",
+      "ends": true,
+      "chapter": 3
+    },
+    {
+      "id": "greedy",
+      "name": "Looks for more after the player is found",
+      "chapter": 3
+    },
+    {
+      "id": "enough",
+      "name": "Has enough, and comes back to the door",
+      "chapter": 3
+    },
+    {
+      "id": "grabbed",
+      "name": "The guard has taken the bag",
+      "chapter": 3
+    },
+    {
+      "id": "wares",
+      "name": "Something in the bag can be sold",
+      "chapter": 3
+    },
+    {
+      "id": "bag_full",
+      "name": "Three things in the bag, or the television",
+      "chapter": 3
+    },
+    {
+      "id": "loot_dura",
+      "name": "In the bag: batteries",
+      "gives": "Baterii «Dura». O cutie întreagă. Numai să nu citească cumpărătoru’.",
+      "worth": 15,
+      "chapter": 3
+    },
+    {
+      "id": "loot_blank",
+      "name": "In the bag: ten blank cassettes",
+      "gives": "Zece casete goale. Nouăzeci de minute fiecare.",
+      "worth": 20,
+      "chapter": 3
+    },
+    {
+      "id": "loot_calc",
+      "name": "In the bag: a calculator",
+      "gives": "Calculator. Cu soare. În noiembrie nu prea socoate.",
+      "worth": 12,
+      "chapter": 3
+    },
+    {
+      "id": "loot_game",
+      "name": "In the bag: an electronic game",
+      "gives": "Joc electronic. 999 de jocuri, și tăte aceleași.",
+      "worth": 30,
+      "chapter": 3
+    },
+    {
+      "id": "loot_karate",
+      "name": "In the bag: a video with karate",
+      "gives": "Casetă video cu karate. Fără început. Nu se simte.",
+      "worth": 10,
+      "chapter": 3
+    },
+    {
+      "id": "loot_walkman",
+      "name": "In the bag: a pocket cassette player",
+      "gives": "Pleier. Casetofon de buzunar, cu căști. În urechea dreaptă îi liniște.",
+      "worth": 45,
+      "chapter": 3
+    },
+    {
+      "id": "loot_dryer",
+      "name": "In the bag: a hair dryer",
+      "gives": "Uscător de păr. Pentru cine are și păr, și lumină.",
+      "worth": 35,
+      "chapter": 3
+    },
+    {
+      "id": "loot_telly",
+      "name": "In the bag: a small television",
+      "gives": "Televizor mic, alb-negru. Cu antenă, și cu loc pentru un mileu.",
+      "worth": 90,
+      "chapter": 3
+    },
+    {
+      "id": "loot_galoshes",
+      "name": "In the bag: a box of left galoshes",
+      "gives": "Galoși stîngi, o cutie. Undeva este omu’ lor.",
+      "chapter": 3
+    },
+    {
+      "id": "keep",
+      "name": "Goes home with the player",
+      "quest": "Caseta",
+      "note": "Magnitofonu’ îi la mine. Amu acasă, cu dînsu’ sub geacă.",
+      "gives": "Magnitofon „Panasonik”. Cu K. Cu tot cu baterii.",
+      "chapter": 3
+    },
+    {
+      "id": "knock",
+      "name": "Vadic and Jora knock at flat 79",
+      "chapter": 3
+    },
+    {
+      "id": "let_in",
+      "name": "The two are let into flat 79",
       "chapter": 3
     },
     {
       "id": "chapter_three",
-      "name": "Chapter 3 is over (nothing sets it yet)",
+      "name": "Chapter 3 is over: the three listen to the cassette",
+      "quest": "Caseta",
+      "note": "Trei oameni, două casete și un magnitofon. Amu știm și cum sună.",
+      "ends": true,
+      "chapter": 3
+    },
+    {
+      "id": "sold_dear",
+      "name": "Sold the bag at the bazaar and said where it is from",
+      "pays": 3,
+      "chapter": 3
+    },
+    {
+      "id": "sold_cheap",
+      "name": "Sold the bag at the bazaar for half, as imported",
+      "pays": 6,
+      "chapter": 3
+    },
+    {
+      "id": "galoshes_sold",
+      "name": "The man with the right galoshes has the left ones",
+      "takes": "loot_galoshes",
+      "lei": 60,
       "chapter": 3
     }
   ],
@@ -7808,11 +7997,11 @@ export default {
       "id": "35",
       "chapter": 3,
       "name": "Vadic",
-      "x": 7.3,
-      "z": -27.1,
-      "turn": 0.5,
+      "x": 9.5,
+      "z": -27,
+      "turn": 1.571,
       "height": 3.7,
-      "act": "cross",
+      "act": "lean smoke",
       "look": {
         "hairStyle": "crew cut",
         "hair": "#5a3a24",
@@ -7872,15 +8061,20 @@ export default {
           "replies": [
             {
               "says": "De aici. De la 79.",
-              "to": "S2"
+              "to": "S2",
+              "sound": "player-de-aici-de-la-79.mp3",
+              "tone": "calm"
             },
             {
               "says": "Din ista. Da’ voi din care?",
-              "to": "S4"
+              "to": "S4",
+              "sound": "player-din-ista-da-voi-din-care.mp3",
+              "tone": "dry"
             }
           ],
           "next": "S12",
-          "tone": "blocking the way, a tough street voice"
+          "tone": "blocking the way, a tough street voice",
+          "sound": "vadic-slis-patan-ia-vina-incoa-din-ce-raion.mp3"
         },
         {
           "id": "S2",
@@ -7888,7 +8082,8 @@ export default {
           "by": "Jora",
           "replies": [],
           "to": "S3",
-          "tone": "warm, pleased"
+          "tone": "warm, pleased",
+          "sound": "jora-a-vecinu-buna-seara.mp3"
         },
         {
           "id": "S4",
@@ -7896,22 +8091,25 @@ export default {
           "by": "Jora",
           "replies": [],
           "to": "S3",
-          "tone": "friendly, helpful"
+          "tone": "friendly, helpful",
+          "sound": "jora-tot-de-aisea-de-mai-sus.mp3"
         },
         {
           "id": "S3",
           "says": "Jora! Noi îl speriem!",
           "replies": [],
           "to": "S5",
-          "tone": "hissing"
+          "tone": "hissing",
+          "sound": "vadic-jora-noi-il-speriem.mp3"
         },
         {
           "id": "S5",
-          "says": "Scuze. … Noapte bună. Dacă ajungi pîn’ la dînsa.",
+          "says": "Scuze. … Amu îți rup mînile. Și îți duc eu sumca, pînă se prind la loc.",
           "by": "Jora",
           "replies": [],
           "to": "S6",
-          "tone": "sheepish, then a dark, deep voice"
+          "tone": "sheepish, then a dark, menacing growl",
+          "sound": "jora-scuze-amu-iti-rup-minile-si-iti-duc-eu-sumca-pina-se-pr.mp3"
         },
         {
           "id": "S6",
@@ -7919,14 +8117,19 @@ export default {
           "replies": [
             {
               "says": "Nu semeni.",
-              "to": "S7"
+              "to": "S7",
+              "sound": "player-nu-semeni.mp3",
+              "tone": "dry"
             },
             {
               "says": "Nu v-am mai văzut.",
-              "to": "S8"
+              "to": "S8",
+              "sound": "player-nu-v-am-mai-vazut.mp3",
+              "tone": "calm"
             }
           ],
-          "tone": "chest out"
+          "tone": "chest out",
+          "sound": "vadic-tu-stii-cine-s-eu-eu-s-taison.mp3"
         },
         {
           "id": "S7",
@@ -7934,14 +8137,16 @@ export default {
           "by": "Jora",
           "replies": [],
           "to": "S8",
-          "tone": "apologetic"
+          "tone": "apologetic",
+          "sound": "jora-da-tati-ii-zic-asa.mp3"
         },
         {
           "id": "S8",
           "says": "Noi două luni am fost plecați. Poneal? Plecați.",
           "replies": [],
           "to": "S9",
-          "tone": "hard, full of meaning"
+          "tone": "hard, full of meaning",
+          "sound": "vadic-noi-doua-luni-am-fost-plecati-poneal-p.mp3"
         },
         {
           "id": "S9",
@@ -7949,7 +8154,8 @@ export default {
           "by": "Jora",
           "replies": [],
           "to": "S10",
-          "tone": "friendly, helpful"
+          "tone": "friendly, helpful",
+          "sound": "jora-la-bunica-la-cartoafe.mp3"
         },
         {
           "id": "S10",
@@ -7957,14 +8163,16 @@ export default {
           "by": "Mama lu’ Vadic",
           "replies": [],
           "to": "S11",
-          "tone": "shouting down the stairwell"
+          "tone": "shouting down the stairwell",
+          "sound": "mama-lu-vadic-vadic-ti-ai-luat-fularu.mp3"
         },
         {
           "id": "S11",
-          "says": "Luat, mamă.",
+          "says": "Luat, mamă!",
           "replies": [],
           "to": "S12",
-          "tone": "very small"
+          "tone": "shouting up the stairwell to his mother, embarrassed",
+          "sound": "vadic-luat-mama.mp3"
         },
         {
           "id": "S12",
@@ -7972,26 +8180,34 @@ export default {
           "replies": [
             {
               "says": "Rap.",
-              "to": "S16"
+              "to": "S16",
+              "sound": "player-rap.mp3",
+              "tone": "firm"
             },
             {
               "says": "Rock.",
-              "to": "S19"
+              "to": "S19",
+              "sound": "player-rock.mp3",
+              "tone": "firm"
             },
             {
               "says": "Da’ Backstreet Boys?",
               "set": "boys_said",
-              "to": "S13"
+              "to": "S13",
+              "sound": "player-da-backstreet-boys.mp3",
+              "tone": "innocent"
             }
           ],
-          "tone": "menacing again, twice as hard"
+          "tone": "menacing again, twice as hard",
+          "sound": "vadic-o-intrebare-si-filtreaza-bazaru-rap-o.mp3"
         },
         {
           "id": "S13",
           "says": "Ne poneal! Cine ascultă așa ceva?!",
           "replies": [],
           "to": "S14",
-          "tone": "threatening"
+          "tone": "threatening",
+          "sound": "vadic-ne-poneal-cine-asculta-asa-ceva.mp3"
         },
         {
           "id": "S14",
@@ -7999,7 +8215,8 @@ export default {
           "by": "Jora",
           "replies": [],
           "to": "S15",
-          "tone": "friendly, helpful"
+          "tone": "friendly, helpful",
+          "sound": "jora-tu-ii-stii-pe-tati-cinci-pe-nume.mp3"
         },
         {
           "id": "S15",
@@ -8007,21 +8224,27 @@ export default {
           "replies": [
             {
               "says": "Rap.",
-              "to": "S16"
+              "to": "S16",
+              "sound": "player-rap.mp3",
+              "tone": "firm"
             },
             {
               "says": "Rock.",
-              "to": "S19"
+              "to": "S19",
+              "sound": "player-rock.mp3",
+              "tone": "firm"
             }
           ],
-          "tone": "through his teeth"
+          "tone": "through his teeth",
+          "sound": "vadic-noi-n-am-auzit-nica-zi-altceva.mp3"
         },
         {
           "id": "S16",
           "says": "Vot! Pațan de-al nostru! Jora, nu-l bate!",
           "replies": [],
           "to": "S17",
-          "tone": "shouting with joy"
+          "tone": "shouting with joy",
+          "sound": "vadic-vot-patan-de-al-nostru-jora-nu-l-bate.mp3"
         },
         {
           "id": "S17",
@@ -8029,7 +8252,8 @@ export default {
           "by": "Jora",
           "replies": [],
           "to": "S18",
-          "tone": "surprised"
+          "tone": "surprised",
+          "sound": "jora-da-eu-nici-nu-vroiam.mp3"
         },
         {
           "id": "S18",
@@ -8038,15 +8262,20 @@ export default {
             {
               "says": "Mersi. Da’ pe ce s-o ascult?",
               "set": "rap",
-              "to": "S23"
+              "to": "S23",
+              "sound": "player-mersi-da-pe-ce-s-o-ascult.mp3",
+              "tone": "puzzled"
             },
             {
               "says": "Eu am numai radio. Radiou’ n-are gaură.",
               "set": "rap",
-              "to": "S24"
+              "to": "S24",
+              "sound": "player-eu-am-numai-radio-radiou-n-are-gaura.mp3",
+              "tone": "dry"
             }
           ],
-          "tone": "threatening, then shy, then threatening"
+          "tone": "threatening, then shy, then threatening",
+          "sound": "vadic-na-bratan-o-pierzi-te-gasesc-pe-o-pa.mp3"
         },
         {
           "id": "S19",
@@ -8055,14 +8284,19 @@ export default {
           "replies": [
             {
               "says": "Nirvana.",
-              "to": "S20"
+              "to": "S20",
+              "sound": "player-nirvana.mp3",
+              "tone": "calm"
             },
             {
               "says": "Kino.",
-              "to": "S20"
+              "to": "S20",
+              "sound": "player-kino.mp3",
+              "tone": "calm"
             }
           ],
-          "tone": "a strict examiner"
+          "tone": "a strict examiner",
+          "sound": "jora-rock-ia-zi-zece-grupe.mp3"
         },
         {
           "id": "S20",
@@ -8070,14 +8304,16 @@ export default {
           "by": "Jora",
           "replies": [],
           "to": "S21",
-          "tone": "a slow nod, honest"
+          "tone": "a slow nod, honest",
+          "sound": "jora-haraso-eu-tot-numai-una-stiu.mp3"
         },
         {
           "id": "S21",
           "says": "Rock?! Strigă tăți, și nimeni nu zice ce s-a întîmplat! Ține-mă, Jora!",
           "replies": [],
           "to": "S22",
-          "tone": "exploding"
+          "tone": "exploding",
+          "sound": "vadic-rock-striga-tati-si-nimeni-nu-zice-ce.mp3"
         },
         {
           "id": "S22",
@@ -8087,22 +8323,28 @@ export default {
             {
               "says": "Mersi. Da’ pe ce s-o ascult?",
               "set": "rock",
-              "to": "S23"
+              "to": "S23",
+              "sound": "player-mersi-da-pe-ce-s-o-ascult.mp3",
+              "tone": "puzzled"
             },
             {
               "says": "Eu am numai radio. Radiou’ n-are gaură.",
               "set": "rock",
-              "to": "S24"
+              "to": "S24",
+              "sound": "player-eu-am-numai-radio-radiou-n-are-gaura.mp3",
+              "tone": "dry"
             }
           ],
-          "tone": "calm, then ashamed"
+          "tone": "calm, then ashamed",
+          "sound": "jora-te-tin-na-vecine-ii-furata-de-la-lec.mp3"
         },
         {
           "id": "S23",
           "says": "Cum pe ce?! Tu ce, borzîi? Pe mafon! Pe… Jora, da’ noi pe ce ascultăm?",
           "replies": [],
           "to": "S25",
-          "tone": "aggressive, then lost"
+          "tone": "aggressive, then lost",
+          "sound": "vadic-cum-pe-ce-tu-ce-borzii-pe-mafon-pe.mp3"
         },
         {
           "id": "S24",
@@ -8111,10 +8353,13 @@ export default {
           "replies": [
             {
               "says": "Nu, lasă. Îi de la Pavel Ivanovici.",
-              "to": "S25"
+              "to": "S25",
+              "sound": "player-nu-lasa-ii-de-la-pavel-ivanovici.mp3",
+              "tone": "quickly"
             }
           ],
-          "tone": "softly, looking at his fist"
+          "tone": "softly, looking at his fist",
+          "sound": "jora-gaura-pot-sa-fac.mp3"
         },
         {
           "id": "S25",
@@ -8122,7 +8367,8 @@ export default {
           "by": "Jora",
           "replies": [],
           "to": "S26",
-          "tone": "simply"
+          "tone": "simply",
+          "sound": "jora-noi-tot-n-avem-pe-ce-el-imi-povesteste.mp3"
         },
         {
           "id": "S26",
@@ -8130,90 +8376,103 @@ export default {
           "replies": [
             {
               "says": "Și ce facem?",
-              "to": "S27"
+              "to": "S27",
+              "sound": "player-si-ce-facem.mp3",
+              "tone": "curious"
             },
             {
-              "says": "Asta-i tătă țara. Noroc, băieți."
+              "says": "Asta-i tătă țara. Noroc, băieți.",
+              "sound": "player-asta-i-tata-tara-noroc-baieti.mp3",
+              "tone": "dry"
             }
           ],
-          "tone": "alarmed"
+          "tone": "alarmed",
+          "sound": "vadic-trei-patani-doua-casete-si-nici-un-mafo.mp3"
         },
         {
           "id": "S27",
-          "says": "Noi lucrăm cu Poreadocinîi. Ai auzit de Poreadocinîi?",
+          "says": "La bazar îi două sute de lei. Eu am patru.",
+          "replies": [],
+          "tone": "lowering his voice, important",
           "if": "rap&!depot_plan|rock&!depot_plan",
-          "replies": [
-            {
-              "says": "Da’ el știe?",
-              "to": "S28"
-            },
-            {
-              "says": "N-am auzit.",
-              "to": "S29"
-            }
-          ],
+          "to": "S28",
           "next": "S36",
-          "tone": "lowering his voice, important"
+          "sound": "vadic-la-bazar-ii-doua-sute-de-lei-eu-am-patru.mp3"
         },
         {
           "id": "S28",
-          "says": "Încă nu.",
-          "by": "Jora",
-          "replies": [],
-          "to": "S30",
-          "tone": "honest"
-        },
-        {
-          "id": "S29",
-          "says": "Cum n-ai auzit?! Mercedes negru, pidjac malinov! De dînsu’ se tem și cei de care mă tem eu!",
-          "replies": [],
-          "to": "S30",
-          "tone": "shocked, whispering"
-        },
-        {
-          "id": "S30",
-          "says": "Îi ducem un mafon, cadou. Vede că-s serios, și ne ia în brigadă.",
+          "says": "Doi. Doi îs ai mei.",
           "replies": [
             {
-              "says": "Costă bani.",
-              "to": "S31"
+              "says": "Și de unde luăm restu’?",
+              "to": "S31",
+              "tone": "curious",
+              "sound": "player-si-de-unde-luam-restu.mp3"
             },
             {
               "says": "Să-l furați, adică?",
-              "to": "S32"
+              "to": "S32",
+              "sound": "player-sa-l-furati-adica.mp3",
+              "tone": "suspicious"
             }
           ],
-          "tone": "a businessman"
+          "tone": "honest",
+          "by": "Jora",
+          "sound": "jora-doi-doi-is-ai-mei.mp3"
         },
         {
           "id": "S31",
           "says": "Cu bani poate orișicine.",
           "replies": [],
           "to": "S33",
-          "tone": "contemptuous"
+          "tone": "contemptuous",
+          "sound": "vadic-cu-bani-poate-orisicine.mp3"
         },
         {
           "id": "S32",
           "says": "Noi nu furăm! Noi lucrăm po poneatiam: luăm înainte să se piardă.",
           "replies": [],
           "to": "S33",
-          "tone": "laying down the law"
+          "tone": "laying down the law",
+          "sound": "vadic-noi-nu-furam-noi-lucram-po-poneatiam-l.mp3"
         },
         {
           "id": "S33",
           "says": "Eu noaptea nu dorm, îmi fac griji. La garaje, al treilea, tot descarcă cutii. Scrie «Panasonik», cu K. Va să zică-i firmă.",
           "by": "Jora",
+          "replies": [],
+          "tone": "low, worried",
+          "sound": "jora-eu-noaptea-nu-dorm-imi-fac-griji-la-ga.mp3",
+          "to": "S33a"
+        },
+        {
+          "id": "S33a",
+          "says": "Nu aicea. La Macara, cu troleibuzu’ 7. Acolo pe noi nu ne știe nimeni.",
+          "replies": [],
+          "to": "S33b",
+          "tone": "whispering, important",
+          "sound": "vadic-nu-aicea-la-macara-cu-troleibuzu-7-acolo-pe-noi-nu-ne.mp3"
+        },
+        {
+          "id": "S33b",
+          "says": "Da’ nici aici.",
+          "by": "Jora",
           "replies": [
             {
               "says": "Da’ a cui îs?",
-              "to": "S34"
+              "to": "S34",
+              "sound": "player-da-a-cui-is.mp3",
+              "tone": "curious"
             },
             {
               "says": "Eu nu fur, băieți.",
-              "to": "S35"
+              "to": "S35",
+              "sound": "player-eu-nu-fur-baieti.mp3",
+              "tone": "firm"
             }
           ],
-          "tone": "low, worried"
+          "tone": "honest",
+          "sound": "jora-da-nici-aici.mp3"
         },
         {
           "id": "S34",
@@ -8221,14 +8480,19 @@ export default {
           "replies": [
             {
               "says": "Eu nu fur, băieți.",
-              "to": "S35"
+              "to": "S35",
+              "sound": "player-eu-nu-fur-baieti.mp3",
+              "tone": "firm"
             },
             {
               "says": "Numai unu’. Pentru casetă.",
-              "to": "S36"
+              "to": "S36",
+              "sound": "player-numai-unu-pentru-caseta.mp3",
+              "tone": "quietly"
             }
           ],
-          "tone": "waving it away"
+          "tone": "waving it away",
+          "sound": "vadic-a-unui-loh-a-cui-sa-fie-nici-ciine-n-a.mp3"
         },
         {
           "id": "S35",
@@ -8236,26 +8500,34 @@ export default {
           "replies": [
             {
               "says": "Numai unu’. Pentru casetă.",
-              "to": "S36"
+              "to": "S36",
+              "sound": "player-numai-unu-pentru-caseta.mp3",
+              "tone": "quietly"
             }
           ],
-          "tone": "outraged, then quickly correcting himself"
+          "tone": "outraged, then quickly correcting himself",
+          "sound": "vadic-da-cine-fura-eu-in-viata-mea-n-am-lua.mp3"
         },
         {
           "id": "S36",
-          "says": "Unu’ ție, unu’ lu’ Poreadocinîi. Cine ia trei are strelcă cu mine.",
+          "says": "Mafonu’ îi al tău. Restu’ îl vindem la bazar, și împărțim drept la trei: două părți mie.",
           "replies": [
             {
               "says": "Da’ Jora ce face?",
-              "to": "S38"
+              "to": "S38",
+              "sound": "player-da-jora-ce-face.mp3",
+              "tone": "curious"
             },
             {
               "says": "Și cînd mergem?",
-              "to": "S37"
+              "to": "S37",
+              "sound": "player-si-cind-mergem.mp3",
+              "tone": "curious"
             }
           ],
+          "tone": "a boss dividing the loot",
           "next": "S37",
-          "tone": "a boss dividing the loot"
+          "sound": "vadic-mafonu-ii-al-tau-restu-il-vindem-la-bazar-si-impartim.mp3"
         },
         {
           "id": "S38",
@@ -8264,10 +8536,13 @@ export default {
           "replies": [
             {
               "says": "Și cînd mergem?",
-              "to": "S37"
+              "to": "S37",
+              "sound": "player-si-cind-mergem.mp3",
+              "tone": "curious"
             }
           ],
-          "tone": "modest"
+          "tone": "modest",
+          "sound": "jora-eu-is-transportu.mp3"
         },
         {
           "id": "S37",
@@ -8275,22 +8550,28 @@ export default {
           "replies": [
             {
               "says": "Da’ de ce nu la noapte?",
-              "to": "S39"
+              "to": "S39",
+              "sound": "player-da-de-ce-nu-la-noapte.mp3",
+              "tone": "puzzled"
             },
             {
               "says": "La șapte, atunci.",
-              "to": "S42"
+              "to": "S42",
+              "sound": "player-la-sapte-atunci.mp3",
+              "tone": "calm"
             }
           ],
           "next": "S42",
-          "tone": "whispering the plan"
+          "tone": "whispering the plan",
+          "sound": "vadic-azi-la-sapte-fix-la-sapte-i-santa-bar.mp3"
         },
         {
           "id": "S39",
           "says": "Noaptea lucrează amatorii.",
           "replies": [],
           "to": "S40",
-          "tone": "scornful, a professional"
+          "tone": "scornful, a professional",
+          "sound": "vadic-noaptea-lucreaza-amatorii.mp3"
         },
         {
           "id": "S40",
@@ -8298,14 +8579,16 @@ export default {
           "by": "Jora",
           "replies": [],
           "to": "S41",
-          "tone": "friendly, helpful"
+          "tone": "friendly, helpful",
+          "sound": "jora-la-opt-ii-incuie-mama-usa.mp3"
         },
         {
           "id": "S41",
           "says": "O încuie, da’ cu voia mea!",
           "replies": [],
           "to": "S42",
-          "tone": "wounded dignity"
+          "tone": "wounded dignity",
+          "sound": "vadic-o-incuie-da-cu-voia-mea.mp3"
         },
         {
           "id": "S42",
@@ -8313,7 +8596,8 @@ export default {
           "replies": [],
           "to": "S43",
           "next": "S43",
-          "tone": "a general"
+          "tone": "a general",
+          "sound": "vadic-usa-o-ia-jora-pe-umar-una-da-si-zboara.mp3"
         },
         {
           "id": "S43",
@@ -8322,11 +8606,14 @@ export default {
           "replies": [
             {
               "says": "De cît îs?",
-              "to": "S44"
+              "to": "S44",
+              "sound": "player-de-cit-is.mp3",
+              "tone": "resigned"
             }
           ],
           "next": "S44",
-          "tone": "worried"
+          "tone": "worried",
+          "sound": "jora-nu-pot-ii-pe-bolturi-si-i-pacat-de-usa.mp3"
         },
         {
           "id": "S44",
@@ -8335,15 +8622,20 @@ export default {
           "replies": [
             {
               "says": "Atunci cereți cliuciu’ de la bădia Vasile.",
-              "to": "S45"
+              "to": "S45",
+              "sound": "player-atunci-cereti-cliuciu-de-la-badia-vasil.mp3",
+              "tone": "calm"
             },
             {
               "says": "Nu. Numai nu iară.",
-              "to": "S45"
+              "to": "S45",
+              "sound": "player-nu-numai-nu-iara.mp3",
+              "tone": "tired"
             }
           ],
           "next": "S45",
-          "tone": "ashamed, very quietly"
+          "tone": "ashamed, very quietly",
+          "sound": "jora-de-13.mp3"
         },
         {
           "id": "S45",
@@ -8351,7 +8643,8 @@ export default {
           "replies": [],
           "to": "S46",
           "next": "S46",
-          "tone": "suddenly small"
+          "tone": "suddenly small",
+          "sound": "vadic-noua-nu-ne-da-i-am-spart-un-far-cu-min.mp3"
         },
         {
           "id": "S46",
@@ -8360,38 +8653,870 @@ export default {
           "replies": [
             {
               "says": "Mă duc eu.",
-              "set": "depot_plan"
+              "set": "depot_plan",
+              "sound": "player-ma-duc-eu.mp3"
             },
             {
               "says": "Îl iau eu. Pe-o oră.",
-              "set": "depot_plan"
+              "set": "depot_plan",
+              "sound": "player-il-iau-eu-pe-o-ora.mp3",
+              "tone": "giving in"
             }
           ],
-          "tone": "exact"
+          "tone": "exact",
+          "sound": "jora-doua-al-doilea-cu-capu.mp3"
         },
         {
           "id": "S47",
           "says": "Fără cliuci nu-i depozit. Îi numai ușă. Jora i-a dat una, și pe urmă și-a cerut scuze.",
-          "if": "depot_plan&!depot_go",
+          "if": "depot_plan&!key_again&!depot_go",
           "replies": [
             {
-              "says": "Acuș vin."
+              "says": "Acuș vin.",
+              "sound": "player-acus-vin.mp3"
             }
           ],
           "next": "S47",
-          "tone": "patient, a specialist"
+          "tone": "patient, a specialist",
+          "sound": "vadic-fara-cliuci-nu-i-depozit-ii-numai-usa.mp3"
+        },
+        {
+          "id": "G1",
+          "says": "Cliuciu’ îi? Harașo. Ascultă la geamuri: cînd strigă la televizor, mergem. Cînd tac, stai ca stîlpu’.",
+          "if": "key_again&!depot_go&!galoshes&!keep",
+          "replies": [
+            {
+              "says": "Da’ dacă vine cineva?",
+              "to": "G5",
+              "sound": "player-da-daca-vine-cineva.mp3"
+            },
+            {
+              "says": "Da’ dacă se stinge lumina?",
+              "to": "G7",
+              "sound": "player-da-daca-se-stinge-lumina.mp3"
+            },
+            {
+              "says": "Hai.",
+              "set": "depot_go",
+              "sound": "player-hai.mp3"
+            }
+          ],
+          "tone": "whispering, a general",
+          "sound": "vadic-cliuciu-ii-haraso-asculta-la-geamuri-cind-striga-la-te.mp3"
+        },
+        {
+          "id": "G5",
+          "says": "Fac ca cucuveaua.",
+          "by": "Jora",
+          "replies": [],
+          "to": "G6",
+          "tone": "proud",
+          "sound": "jora-fac-ca-cucuveaua.mp3"
+        },
+        {
+          "id": "G6",
+          "says": "În noiembrie? Ce, ea n-a plecat?",
+          "replies": [
+            {
+              "says": "Da’ dacă se stinge lumina?",
+              "to": "G7",
+              "sound": "player-da-daca-se-stinge-lumina.mp3"
+            },
+            {
+              "says": "Hai.",
+              "set": "depot_go",
+              "sound": "player-hai.mp3"
+            }
+          ],
+          "tone": "suspicious, whispering",
+          "sound": "vadic-in-noiembrie-ce-ea-n-a-plecat.mp3"
+        },
+        {
+          "id": "G7",
+          "says": "Atunci tace tăt raionu’. Și se aude tăt ce facem.",
+          "replies": [
+            {
+              "says": "Hai.",
+              "set": "depot_go",
+              "sound": "player-hai.mp3"
+            }
+          ],
+          "tone": "simply",
+          "sound": "vadic-atunci-tace-tat-raionu-si-se-aude-tat-ce-facem.mp3"
+        },
+        {
+          "id": "D1",
+          "says": "Șșș! Tac. Acuș află.",
+          "replies": [],
+          "tone": "tense, whispering",
+          "sound": "vadic-sss-tac-acus-afla.mp3"
+        },
+        {
+          "id": "D2",
+          "says": "Stai! Se uită unu’ la altu’.",
+          "replies": [],
+          "tone": "tense, whispering",
+          "sound": "vadic-stai-se-uita-unu-la-altu.mp3"
+        },
+        {
+          "id": "D3",
+          "says": "Nu mișca. Muzică tristă.",
+          "replies": [],
+          "tone": "moved, whispering",
+          "sound": "vadic-nu-misca-muzica-trista.mp3"
+        },
+        {
+          "id": "D4",
+          "says": "Amu! Plînge!",
+          "replies": [],
+          "tone": "urgent, whispering",
+          "sound": "vadic-amu-plinge.mp3"
+        },
+        {
+          "id": "D5",
+          "says": "Hai, hai, se sfădesc!",
+          "replies": [],
+          "tone": "urgent, whispering",
+          "sound": "vadic-hai-hai-se-sfadesc.mp3"
+        },
+        {
+          "id": "D6",
+          "says": "Reclamă! Avem două minute!",
+          "replies": [],
+          "tone": "overjoyed, whispering",
+          "sound": "vadic-reclama-avem-doua-minute.mp3"
+        },
+        {
+          "id": "D7",
+          "says": "U-hu. U-hu.",
+          "if": "spotted&depot_go&!light_men&!galoshes&!box_shaken",
+          "by": "Jora",
+          "replies": [],
+          "to": "D8",
+          "tone": "nervous, a bad owl, then a cough",
+          "sound": "jora-u-hu-u-hu.mp3"
+        },
+        {
+          "id": "D8",
+          "says": "Cucuveaua nu tușește. La pămînt!",
+          "replies": [],
+          "to": "D9",
+          "tone": "whispering, alarmed",
+          "sound": "vadic-cucuveaua-nu-tuseste-la-pamint.mp3"
+        },
+        {
+          "id": "D9",
+          "says": "Ăi.",
+          "by": "Paznicu’",
+          "replies": [
+            {
+              "says": "Noi sîntem de la lumină.",
+              "set": "light_men",
+              "to": "D10",
+              "sound": "player-noi-sintem-de-la-lumina.mp3"
+            },
+            {
+              "says": "Fugi!",
+              "to": "D12",
+              "sound": "player-fugi.mp3"
+            }
+          ],
+          "tone": "young, calm, not loud",
+          "sound": "paznicu-ai.mp3"
+        },
+        {
+          "id": "D10",
+          "says": "Aici lumină n-a fost niciodată.",
+          "by": "Paznicu’",
+          "replies": [
+            {
+              "says": "De asta și am venit.",
+              "to": "D11",
+              "sound": "player-de-asta-si-am-venit.mp3"
+            }
+          ],
+          "tone": "calm",
+          "sound": "paznicu-aici-lumina-n-a-fost-niciodata.mp3"
+        },
+        {
+          "id": "D11",
+          "says": "Logic.",
+          "by": "Paznicu’",
+          "replies": [
+            {
+              "says": "Spor la lucru.",
+              "sound": "player-spor-la-lucru.mp3"
+            }
+          ],
+          "tone": "calm, after a while",
+          "sound": "paznicu-logic.mp3"
+        },
+        {
+          "id": "D12",
+          "says": "Ia cutia! Orișicare!",
+          "replies": [
+            {
+              "says": "Am luat!",
+              "sound": "player-am-luat.mp3"
+            }
+          ],
+          "tone": "alarmed, shouting in a whisper",
+          "sound": "vadic-ia-cutia-orisicare.mp3"
+        },
+        {
+          "id": "D13",
+          "says": "Galoși.",
+          "if": "galoshes&!galoshes_two&!depot_go",
+          "by": "Jora",
+          "replies": [],
+          "to": "D14",
+          "tone": "matter-of-fact, looking into the box",
+          "sound": "jora-galosi.mp3"
+        },
+        {
+          "id": "D14",
+          "says": "Buni galoși.",
+          "replies": [],
+          "to": "D15",
+          "tone": "proud",
+          "sound": "vadic-buni-galosi.mp3"
+        },
+        {
+          "id": "D15",
+          "says": "Stîngi.",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Mai mergem o dată.",
+              "set": "depot_go",
+              "sound": "player-mai-mergem-o-data.mp3"
+            }
+          ],
+          "tone": "honest",
+          "sound": "jora-stingi.mp3"
+        },
+        {
+          "id": "D16",
+          "says": "Iară stîngi. Amu avem o pereche.",
+          "if": "galoshes_two&!galoshes_many&!depot_go",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Asta nu-i pereche.",
+              "to": "D17",
+              "sound": "player-asta-nu-i-pereche.mp3"
+            },
+            {
+              "says": "Mai mergem o dată.",
+              "set": "depot_go",
+              "sound": "player-mai-mergem-o-data.mp3"
+            }
+          ],
+          "tone": "content",
+          "sound": "jora-iara-stingi-amu-avem-o-pereche.mp3"
+        },
+        {
+          "id": "D17",
+          "says": "Depinde încotro mergi.",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Mai mergem o dată.",
+              "set": "depot_go",
+              "sound": "player-mai-mergem-o-data.mp3"
+            }
+          ],
+          "tone": "wise",
+          "sound": "jora-depinde-incotro-mergi.mp3"
+        },
+        {
+          "id": "D18",
+          "says": "Cu atîtea deschizi tarabă.",
+          "if": "galoshes_many&!depot_go",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Mai mergem o dată.",
+              "set": "depot_go",
+              "sound": "player-mai-mergem-o-data.mp3"
+            }
+          ],
+          "tone": "content",
+          "sound": "jora-cu-atitea-deschizi-taraba.mp3"
+        },
+        {
+          "id": "D19",
+          "says": "Ista-i! Da’ merge? Că la bazar tătdeauna zic că merge.",
+          "if": "box_shaken&!tape_on&!greedy",
+          "replies": [
+            {
+              "says": "Ajunge. Hai acasă.",
+              "if": "!wares&!loot_galoshes",
+              "to": "E1",
+              "tone": "calm",
+              "sound": "player-ajunge-hai-acasa.mp3"
+            },
+            {
+              "says": "Ajunge. Hai acasă.",
+              "if": "wares&!bag_full|loot_galoshes&!bag_full",
+              "to": "E2",
+              "tone": "calm",
+              "sound": "player-ajunge-hai-acasa.mp3"
+            },
+            {
+              "says": "Ajunge. Hai acasă.",
+              "if": "bag_full",
+              "to": "E3",
+              "tone": "calm",
+              "sound": "player-ajunge-hai-acasa.mp3"
+            },
+            {
+              "says": "Mai caut oleacă.",
+              "set": "greedy",
+              "tone": "whispering, tempted",
+              "sound": "player-mai-caut-oleaca.mp3"
+            }
+          ],
+          "tone": "excited, breathless",
+          "sound": "vadic-ista-i-da-merge-ca-la-bazar-tatdeauna-zic-ca-merge.mp3"
+        },
+        {
+          "id": "F1",
+          "says": "Vot! Numai ia ce se vinde. Galoși avem.",
+          "replies": [],
+          "tone": "greedy, whispering",
+          "sound": "vadic-vot-numai-ia-ce-se-vinde-galosi-avem.mp3"
+        },
+        {
+          "id": "F2",
+          "says": "Ultima parte! Acuș se pupă, și gata!",
+          "replies": [],
+          "tone": "urgent, whispering",
+          "sound": "vadic-ultima-parte-acus-se-pupa-si-gata.mp3"
+        },
+        {
+          "id": "F3",
+          "says": "Nu mai intră. Eu aș duce și dulapu’, da’ dulapu’ nu ne-a făcut nică.",
+          "replies": [],
+          "tone": "sorry, whispering",
+          "by": "Jora",
+          "sound": "jora-nu-mai-intra-eu-as-duce-si-dulapu-da-dulapu-nu-ne-a-fac.mp3"
+        },
+        {
+          "id": "E1",
+          "says": "Numai mafonu’. Atîta am și zis.",
+          "replies": [],
+          "tone": "content",
+          "by": "Jora",
+          "if": "enough&!tape_on&!wares&!loot_galoshes",
+          "to": "D21",
+          "sound": "jora-numai-mafonu-atita-am-si-zis.mp3"
+        },
+        {
+          "id": "E2",
+          "says": "Amu avem și de vîndut. Oleacă.",
+          "replies": [],
+          "tone": "content",
+          "by": "Jora",
+          "if": "enough&!tape_on&wares&!bag_full|enough&!tape_on&loot_galoshes&!bag_full",
+          "to": "D21",
+          "sound": "jora-amu-avem-si-de-vindut-oleaca.mp3"
+        },
+        {
+          "id": "E3",
+          "says": "Amu nu mai sîntem băieți. Amu sîntem magazin.",
+          "replies": [],
+          "tone": "worried",
+          "by": "Jora",
+          "if": "enough&!tape_on&bag_full",
+          "to": "D21",
+          "sound": "jora-amu-nu-mai-sintem-baieti-amu-sintem-magazin.mp3"
+        },
+        {
+          "id": "R1",
+          "says": "Îi grea sumca?",
+          "replies": [
+            {
+              "says": "Oleacă.",
+              "to": "R2",
+              "tone": "small, honest",
+              "sound": "player-oleaca.mp3"
+            }
+          ],
+          "tone": "calm, not loud",
+          "by": "Paznicu’",
+          "if": "grabbed&!tape_on",
+          "sound": "paznicu-ii-grea-sumca.mp3"
+        },
+        {
+          "id": "R2",
+          "says": "Las-o. Te ajut eu.",
+          "replies": [],
+          "tone": "calm, kind",
+          "by": "Paznicu’",
+          "to": "R3",
+          "sound": "paznicu-las-o-te-ajut-eu.mp3"
+        },
+        {
+          "id": "R3",
+          "says": "Om bun.",
+          "replies": [],
+          "tone": "moved",
+          "by": "Jora",
+          "to": "R4",
+          "sound": "jora-om-bun.mp3"
+        },
+        {
+          "id": "R4",
+          "says": "Mafonu’ îi? Îi! Restu’… restu’ nici n-a fost.",
+          "replies": [],
+          "tone": "alarmed, then dignified",
+          "to": "D21",
+          "sound": "vadic-mafonu-ii-ii-restu-restu-nici-n-a-fost.mp3"
+        },
+        {
+          "id": "D21",
+          "says": "Și dacă nu merge, unde-l aduci înapoi? Aici?",
+          "by": "Jora",
+          "replies": [
+            {
+              "says": "Am caseta la mine.",
+              "to": "D20",
+              "sound": "player-am-caseta-la-mine.mp3"
+            }
+          ],
+          "tone": "thoughtful",
+          "sound": "jora-si-daca-nu-merge-unde-l-aduci-inapoi-aici.mp3"
+        },
+        {
+          "id": "D20",
+          "says": "Dă încoa. Și baterii au pus! Vot îs oameni serioși. Numai încet…",
+          "replies": [
+            {
+              "says": "Încet, încet.",
+              "set": "tape_on",
+              "to": "D22",
+              "sound": "player-incet-incet.mp3"
+            }
+          ],
+          "tone": "tender, in awe",
+          "sound": "vadic-da-incoa-si-baterii-au-pus-vot-is-oameni-seriosi-numai.mp3"
+        },
+        {
+          "id": "D22",
+          "says": "Iară!",
+          "by": "Raionu’",
+          "replies": [],
+          "to": "D23",
+          "tone": "a whole block of flats at once, groaning, from outside",
+          "sound": "raionu-iara.mp3"
+        },
+        {
+          "id": "D23",
+          "says": "Io! Eu-s Taison! Tăt raionu’ tremură cînd… Bunico, închide ușa, că înregistrez!",
+          "if": "tape_on&rap&!guard_saw",
+          "by": "Caseta",
+          "replies": [],
+          "to": "D24",
+          "next": "D25",
+          "tone": "a home recording, a boy rapping badly, much too loud",
+          "sound": "caseta-io-eu-s-taison-tat-raionu-tremura-cind-bunico-inchide.mp3"
+        },
+        {
+          "id": "D24",
+          "says": "Ista nu-s eu.",
+          "replies": [],
+          "to": "D27",
+          "tone": "very small",
+          "sound": "vadic-ista-nu-s-eu.mp3"
+        },
+        {
+          "id": "D25",
+          "says": "London is the capital of Great Britain. Repeat, please.",
+          "by": "Caseta",
+          "replies": [],
+          "to": "D26",
+          "tone": "a strict lady on an old language tape, much too loud",
+          "sound": "caseta-london-is-the-capital-of-great-britain-repeat-please.mp3"
+        },
+        {
+          "id": "D26",
+          "says": "London is the capital…",
+          "by": "Jora",
+          "replies": [],
+          "to": "D27",
+          "tone": "honest, obedient",
+          "sound": "jora-london-is-the-capital.mp3"
+        },
+        {
+          "id": "D27",
+          "says": "Ei! Ce-i acolo?",
+          "if": "tape_on&!guard_saw",
+          "by": "Cineva din drum",
+          "replies": [],
+          "to": "D28",
+          "tone": "suspicious, shouting from the road",
+          "sound": "cineva-din-drum-ei-ce-i-acolo.mp3"
+        },
+        {
+          "id": "D28",
+          "says": "Nimeni.",
+          "by": "Paznicu’",
+          "replies": [],
+          "to": "D29",
+          "tone": "calm, after a long pause",
+          "sound": "paznicu-nimeni.mp3"
+        },
+        {
+          "id": "D29",
+          "says": "Da’ ce s-a auzit?",
+          "by": "Cineva din drum",
+          "replies": [],
+          "to": "D30",
+          "tone": "suspicious, shouting from the road",
+          "sound": "cineva-din-drum-da-ce-s-a-auzit.mp3"
+        },
+        {
+          "id": "D30",
+          "says": "Galoșii.",
+          "by": "Paznicu’",
+          "replies": [],
+          "to": "D31",
+          "tone": "flat, deadpan",
+          "sound": "paznicu-galosii.mp3"
+        },
+        {
+          "id": "D31",
+          "says": "Aici nu-i nimeni. Da’ nimeni să strîngă bolturile la loc.",
+          "by": "Paznicu’",
+          "replies": [
+            {
+              "says": "Mersi.",
+              "set": "guard_saw",
+              "to": "D32",
+              "sound": "player-mersi-2.mp3"
+            },
+            {
+              "says": "Da’ pe tine cum te cheamă?",
+              "set": "guard_saw",
+              "to": "D33",
+              "sound": "player-da-pe-tine-cum-te-cheama.mp3"
+            }
+          ],
+          "tone": "quietly, only to you",
+          "sound": "paznicu-aici-nu-i-nimeni-da-nimeni-sa-stringa-bolturile-la-l.mp3"
+        },
+        {
+          "id": "D32",
+          "says": "Cui? Nu-i nimeni.",
+          "by": "Paznicu’",
+          "replies": [],
+          "to": "C1",
+          "tone": "calm, already leaving",
+          "sound": "paznicu-cui-nu-i-nimeni.mp3"
+        },
+        {
+          "id": "D33",
+          "says": "Nici aici nu-i nimeni.",
+          "by": "Paznicu’",
+          "replies": [],
+          "to": "C1",
+          "tone": "calm, already leaving",
+          "sound": "paznicu-nici-aici-nu-i-nimeni.mp3"
+        },
+        {
+          "id": "C1",
+          "says": "Ne-a văzut. Drept la noi s-a uitat, și a zis că nu-i nimeni.",
+          "replies": [],
+          "tone": "whispering, shaken",
+          "if": "guard_saw&!keep",
+          "to": "C2",
+          "sound": "vadic-ne-a-vazut-drept-la-noi-s-a-uitat-si-a-zis-ca-nu-i-nim.mp3"
+        },
+        {
+          "id": "C2",
+          "says": "Da’ încălțările lui le-ai văzut? Îs ude tăte. Mîne îi duc niște galoși.",
+          "replies": [],
+          "tone": "softly, no joke in it",
+          "by": "Jora",
+          "to": "C3",
+          "sound": "jora-da-incaltarile-lui-le-ai-vazut-is-ude-tate-mine-ii-duc.mp3"
+        },
+        {
+          "id": "C3",
+          "says": "Stîngi?",
+          "replies": [],
+          "tone": "scornful",
+          "to": "C4",
+          "sound": "vadic-stingi.mp3"
+        },
+        {
+          "id": "C4",
+          "says": "Doi.",
+          "replies": [
+            {
+              "says": "Hai acasă.",
+              "if": "wares|loot_galoshes",
+              "set": "keep",
+              "to": "C5",
+              "tone": "calm",
+              "sound": "player-hai-acasa.mp3"
+            },
+            {
+              "says": "Hai acasă.",
+              "if": "!wares&!loot_galoshes",
+              "set": "keep",
+              "to": "C13",
+              "tone": "calm",
+              "sound": "player-hai-acasa.mp3"
+            }
+          ],
+          "tone": "simply",
+          "by": "Jora",
+          "sound": "jora-doi.mp3"
+        },
+        {
+          "id": "C5",
+          "says": "Marfa stă la tine. La mine mama numără și ciorapii.",
+          "replies": [],
+          "tone": "very small",
+          "to": "C13",
+          "sound": "vadic-marfa-sta-la-tine-la-mine-mama-numara-si-ciorapii.mp3"
+        },
+        {
+          "id": "C13",
+          "says": "Cît îi? Opt fără două?! Mama!",
+          "replies": [
+            {
+              "says": "Fugi, Taison.",
+              "sound": "player-fugi-taison.mp3"
+            }
+          ],
+          "tone": "alarmed, terrified",
+          "sound": "vadic-cit-ii-opt-fara-doua-mama.mp3"
+        },
+        {
+          "id": "H1",
+          "says": "Șșș! Deschide, că îs în tapoci!",
+          "replies": [
+            {
+              "says": "Da’ mama nu te-a încuiat?",
+              "to": "H2",
+              "tone": "puzzled",
+              "sound": "player-da-mama-nu-te-a-incuiat.mp3"
+            },
+            {
+              "says": "Intrați.",
+              "to": "H4",
+              "tone": "calm",
+              "sound": "player-intrati.mp3"
+            }
+          ],
+          "tone": "whispering through the door, urgent",
+          "if": "knock&!let_in",
+          "sound": "vadic-sss-deschide-ca-is-in-tapoci.mp3"
+        },
+        {
+          "id": "H2",
+          "says": "M-a încuiat. Jora a scos ușa din balamale.",
+          "replies": [],
+          "tone": "proud",
+          "to": "H3",
+          "sound": "vadic-m-a-incuiat-jora-a-scos-usa-din-balamale.mp3"
+        },
+        {
+          "id": "H3",
+          "says": "O pun la loc. I-am promis.",
+          "replies": [],
+          "tone": "serious",
+          "by": "Jora",
+          "to": "H4",
+          "sound": "jora-o-pun-la-loc-i-am-promis.mp3"
+        },
+        {
+          "id": "H4",
+          "says": "Noi numai o parte ascultăm. Și ne ducem.",
+          "replies": [
+            {
+              "says": "Care parte?",
+              "if": "rap",
+              "set": "let_in",
+              "to": "H5",
+              "tone": "curious",
+              "sound": "player-care-parte.mp3"
+            },
+            {
+              "says": "Care parte?",
+              "if": "rock",
+              "set": "let_in",
+              "to": "H7",
+              "tone": "curious",
+              "sound": "player-care-parte.mp3"
+            }
+          ],
+          "tone": "shy",
+          "by": "Jora",
+          "sound": "jora-noi-numai-o-parte-ascultam-si-ne-ducem.mp3"
+        },
+        {
+          "id": "H5",
+          "says": "Numai nu partea mea.",
+          "replies": [],
+          "tone": "very small",
+          "to": "H6",
+          "sound": "vadic-numai-nu-partea-mea.mp3"
+        },
+        {
+          "id": "H6",
+          "says": "Ba partea ta. Îi bună. Numai bunica strigă oleacă tare.",
+          "replies": [],
+          "tone": "warm, honest",
+          "by": "Jora",
+          "pause": true,
+          "sound": "jora-ba-partea-ta-ii-buna-numai-bunica-striga-oleaca-tare.mp3"
+        },
+        {
+          "id": "H7",
+          "says": "De la început. Eu la «repeat, please» tătdeauna răspund.",
+          "replies": [],
+          "tone": "shy, looking forward to it",
+          "by": "Jora",
+          "to": "H8",
+          "sound": "jora-de-la-inceput-eu-la-repeat-please-tatdeauna-raspund.mp3"
+        },
+        {
+          "id": "H8",
+          "says": "Lasă-l. Îi la lecția a treia.",
+          "replies": [],
+          "tone": "patient",
+          "pause": true,
+          "sound": "vadic-lasa-l-ii-la-lectia-a-treia.mp3"
+        },
+        {
+          "id": "H9",
+          "says": "Trei pațani, două casete și un mafon. Dacă află raionu’, vine tăt aicea.",
+          "replies": [],
+          "tone": "content, leaning back",
+          "if": "let_in&!chapter_three",
+          "to": "H10",
+          "sound": "vadic-trei-patani-doua-casete-si-un-mafon-daca-afla-raionu-v.mp3"
+        },
+        {
+          "id": "H10",
+          "says": "Eu pîn-amu muzica o știam numai cum o povestește Vadic.",
+          "replies": [],
+          "tone": "quiet, no joke in it",
+          "by": "Jora",
+          "to": "H11",
+          "sound": "jora-eu-pin-amu-muzica-o-stiam-numai-cum-o-povesteste-vadic.mp3"
+        },
+        {
+          "id": "H11",
+          "says": "Și cum îi mai bine?",
+          "replies": [],
+          "tone": "after a long silence, soft",
+          "to": "H12",
+          "sound": "vadic-si-cum-ii-mai-bine.mp3"
+        },
+        {
+          "id": "H12",
+          "says": "La tine îs mai multe împușcături.",
+          "replies": [
+            {
+              "says": "Încă o dată?",
+              "set": "chapter_three",
+              "tone": "warm",
+              "sound": "player-inca-o-data.mp3"
+            }
+          ],
+          "tone": "honest, warm",
+          "by": "Jora",
+          "sound": "jora-la-tine-is-mai-multe-impuscaturi.mp3"
+        },
+        {
+          "id": "Z1",
+          "says": "Marfă firmă! Din import! Nu întreba din care!",
+          "replies": [
+            {
+              "says": "Cum merge?",
+              "to": "Z2",
+              "tone": "curious",
+              "sound": "player-cum-merge.mp3"
+            }
+          ],
+          "tone": "a merchant, far too loud",
+          "if": "chapter_three&wares&!sold_dear&!sold_cheap",
+          "sound": "vadic-marfa-firma-din-import-nu-intreba-din-care.mp3"
+        },
+        {
+          "id": "Z2",
+          "says": "Marfa merge. Numai oamenii trec.",
+          "replies": [],
+          "tone": "honest",
+          "by": "Jora",
+          "to": "Z3",
+          "sound": "jora-marfa-merge-numai-oamenii-trec.mp3"
+        },
+        {
+          "id": "Z3",
+          "says": "Da’ de unde-i marfa asta?",
+          "replies": [
+            {
+              "says": "Din import.",
+              "set": "sold_cheap",
+              "to": "Z4",
+              "tone": "innocent",
+              "sound": "player-din-import.mp3"
+            },
+            {
+              "says": "Dintr-un garaj.",
+              "set": "sold_dear",
+              "to": "Z5",
+              "tone": "honest",
+              "sound": "player-dintr-un-garaj.mp3"
+            }
+          ],
+          "tone": "suspicious",
+          "by": "O femeie",
+          "sound": "o-femeie-da-de-unde-i-marfa-asta.mp3"
+        },
+        {
+          "id": "Z4",
+          "says": "Din import, cu glod pe cutie? Dau jumătate.",
+          "replies": [],
+          "tone": "dry",
+          "by": "O femeie",
+          "to": "Z6",
+          "sound": "o-femeie-din-import-cu-glod-pe-cutie-dau-jumatate.mp3"
+        },
+        {
+          "id": "Z5",
+          "says": "Vot! Primu’ om cinstit din tăt bazaru’. Dau cît ceri.",
+          "replies": [],
+          "tone": "surprised, warm",
+          "by": "O femeie",
+          "to": "Z6",
+          "sound": "o-femeie-vot-primu-om-cinstit-din-tat-bazaru-dau-cit-ceri.mp3"
+        },
+        {
+          "id": "Z6",
+          "says": "Două părți mie… Las’. Drept la trei. Da’ să nu afle raionu’.",
+          "replies": [],
+          "tone": "counting, moved",
+          "sound": "vadic-doua-parti-mie-las-drept-la-trei-da-sa-nu-afle-raionu.mp3"
         }
-      ]
+      ],
+      "voice": "mi9VH6tUBXzOLS3T4Zhl"
     },
     {
       "id": "36",
       "chapter": 3,
       "name": "Jora",
-      "x": 8.15,
-      "z": -25.75,
-      "turn": 0.3,
+      "x": 9.47,
+      "z": -26,
+      "turn": 1.571,
       "height": 3.7,
-      "act": "behind",
+      "act": "lean pockets",
       "look": {
         "hairStyle": "buzz",
         "hair": "#281f20",
@@ -8441,16 +9566,16 @@ export default {
         "shoes": "#1c1815",
         "hat": "none"
       },
-      "notes": "As big as a wardrobe and looks truly dangerous. Polite, slow and honest, and spoils every threat of Vadic’s by telling the truth. For rock, and knows one band."
+      "notes": "As big as a wardrobe and looks truly dangerous. Polite, slow and honest, and spoils every threat of Vadic’s by telling the truth. For rock, and knows one band.",
+      "voice": "flT7eoDJclYSobTEQL4e"
     },
     {
       "id": "37",
       "chapter": 3,
       "name": "Marcel",
-      "x": 8.4,
-      "z": -23.1,
-      "turn": 3.14,
-      "height": 0.9,
+      "x": 9.1,
+      "z": -21.6,
+      "turn": 0.6,
       "act": "pockets",
       "voice": "uDtgx2yETLvuBvy8O70B",
       "look": {
@@ -8493,16 +9618,94 @@ export default {
           "lines": 18,
           "shine": 42
         }
-      }
+      },
+      "talk": [
+        {
+          "id": "M1",
+          "says": "Unde te duci? La șapte-i «Santa Barbara». Azi află.",
+          "if": "depot_plan&!depot_go&!keep",
+          "replies": [
+            {
+              "says": "Ce află?",
+              "to": "M2",
+              "sound": "player-ce-afla.mp3"
+            },
+            {
+              "says": "Am treabă, Marcel.",
+              "to": "M3",
+              "sound": "player-am-treaba-marcel.mp3"
+            }
+          ],
+          "next": "M1",
+          "tone": "worried",
+          "sound": "marcel-unde-te-duci-la-sapte-i-santa-barbara-azi-afla.mp3"
+        },
+        {
+          "id": "M2",
+          "says": "Dacă știam, nu mă uitam.",
+          "replies": [
+            {
+              "says": "Am treabă, Marcel.",
+              "to": "M3",
+              "sound": "player-am-treaba-marcel.mp3"
+            },
+            {
+              "says": "Să-mi povestești și mie.",
+              "sound": "player-sa-mi-povestesti-si-mie.mp3"
+            }
+          ],
+          "tone": "excited, thrilled",
+          "sound": "marcel-daca-stiam-nu-ma-uitam.mp3"
+        },
+        {
+          "id": "M3",
+          "says": "Treabă? Miercuri, pe ploaie? Eu n-am văzut nică. Da’ mîne să-mi zici tăt.",
+          "replies": [
+            {
+              "says": "Nu-i nică de zis.",
+              "sound": "player-nu-i-nica-de-zis.mp3"
+            }
+          ],
+          "tone": "suspicious, delighted",
+          "sound": "marcel-treaba-miercuri-pe-ploaie-eu-n-am-vazut-nica-da-mine.mp3"
+        },
+        {
+          "id": "M4",
+          "says": "Da’ ce duci acolo, sub geacă?",
+          "if": "keep",
+          "replies": [
+            {
+              "says": "O cutie.",
+              "to": "M5",
+              "sound": "player-o-cutie.mp3"
+            }
+          ],
+          "next": "M4",
+          "tone": "curious, very interested",
+          "sound": "marcel-da-ce-duci-acolo-sub-geaca.mp3"
+        },
+        {
+          "id": "M5",
+          "says": "O cutie. Harașo. Eu n-am văzut nică. Da’ dacă mai ai una, eu pot să nu văd și mai bine.",
+          "replies": [
+            {
+              "says": "Noapte bună, Marcel.",
+              "sound": "player-noapte-buna-marcel.mp3"
+            }
+          ],
+          "tone": "grave, then hopeful",
+          "sound": "marcel-o-cutie-haraso-eu-n-am-vazut-nica-da-daca-mai-ai-una.mp3"
+        }
+      ]
     },
     {
       "id": "38",
       "chapter": 3,
       "name": "Bădia Vasile",
-      "x": -18.4,
-      "z": -17.75,
-      "turn": -3.04,
-      "act": "hips",
+      "x": -17.12,
+      "z": -15.54,
+      "turn": 1.571,
+      "act": "sit car",
       "voice": "OlBp4oyr3FBAGEAtJOnU",
       "look": {
         "hairStyle": "short",
@@ -8546,7 +9749,212 @@ export default {
         "shoes": "#1c1815",
         "jacketColour": "#4c5238",
         "iris": "brown"
-      }
+      },
+      "talk": [
+        {
+          "id": "B1",
+          "says": "Urcă, nu sta în ploaie. Nu mergem nicăieri, da’ îi uscat.",
+          "if": "depot_plan&!key_again",
+          "replies": [
+            {
+              "says": "Da’ de ce șezi în mașină?",
+              "to": "B2",
+              "sound": "player-da-de-ce-sezi-in-masina.mp3"
+            },
+            {
+              "says": "Bădie, îmi trebuie cliuciu’ de 13.",
+              "to": "B3",
+              "sound": "player-badie-imi-trebuie-cliuciu-de-13.mp3"
+            }
+          ],
+          "tone": "friendly, inviting",
+          "sound": "badia-vasile-urca-nu-sta-in-ploaie-nu-mergem-nicaieri-da-ii.mp3"
+        },
+        {
+          "id": "B2",
+          "says": "Acasă se pregătesc de «Santa Barbara». Eu acolo nu cunosc pe nimeni.",
+          "replies": [
+            {
+              "says": "Bădie, îmi trebuie cliuciu’ de 13.",
+              "to": "B3",
+              "sound": "player-badie-imi-trebuie-cliuciu-de-13.mp3"
+            }
+          ],
+          "tone": "grumbling",
+          "sound": "badia-vasile-acasa-se-pregatesc-de-santa-barbara-eu-acolo-nu.mp3"
+        },
+        {
+          "id": "B3",
+          "says": "Cliuciu’. Pe cît?",
+          "replies": [
+            {
+              "says": "Pe-o oră.",
+              "to": "B4",
+              "sound": "player-pe-o-ora.mp3"
+            },
+            {
+              "says": "Pînă la opt.",
+              "to": "B5",
+              "sound": "player-pina-la-opt.mp3"
+            }
+          ],
+          "tone": "grave, very still",
+          "sound": "badia-vasile-cliuciu-pe-cit.mp3"
+        },
+        {
+          "id": "B4",
+          "says": "Așa a zis și Sandu. În septembrie.",
+          "replies": [
+            {
+              "says": "Eu îl aduc azi.",
+              "to": "B6",
+              "sound": "player-eu-il-aduc-azi.mp3"
+            }
+          ],
+          "tone": "grave, after a long silence",
+          "sound": "badia-vasile-asa-a-zis-si-sandu-in-septembrie.mp3"
+        },
+        {
+          "id": "B5",
+          "says": "Pînă la opt. Om cu ceas. Sandu nici luna nu mi-a zis-o.",
+          "replies": [
+            {
+              "says": "Îl aduc, bădie.",
+              "to": "B6",
+              "sound": "player-il-aduc-badie.mp3"
+            }
+          ],
+          "tone": "surprised, respectful",
+          "sound": "badia-vasile-pina-la-opt-om-cu-ceas-sandu-nici-luna-nu-mi-a.mp3"
+        },
+        {
+          "id": "B6",
+          "says": "Și ce desfaci?",
+          "replies": [
+            {
+              "says": "Un bolt.",
+              "to": "B7",
+              "sound": "player-un-bolt.mp3"
+            },
+            {
+              "says": "O ușă.",
+              "to": "B8",
+              "sound": "player-o-usa.mp3"
+            }
+          ],
+          "tone": "suspicious, too casual",
+          "sound": "badia-vasile-si-ce-desfaci.mp3"
+        },
+        {
+          "id": "B7",
+          "says": "Un bolt. Și eu tăt așa zic, cînd nu vreau să zic.",
+          "replies": [],
+          "to": "B9",
+          "tone": "dry",
+          "sound": "badia-vasile-un-bolt-si-eu-tat-asa-zic-cind-nu-vreau-sa-zic.mp3"
+        },
+        {
+          "id": "B8",
+          "says": "A ta?",
+          "replies": [
+            {
+              "says": "Nu chiar.",
+              "to": "B10",
+              "sound": "player-nu-chiar.mp3"
+            }
+          ],
+          "tone": "suspicious, looking straight ahead",
+          "sound": "badia-vasile-a-ta.mp3"
+        },
+        {
+          "id": "B10",
+          "says": "Atunci n-am întrebat nică. Plouă, n-am auzit.",
+          "replies": [],
+          "to": "B9",
+          "tone": "calm, quiet",
+          "sound": "badia-vasile-atunci-n-am-intrebat-nica-ploua-n-am-auzit.mp3"
+        },
+        {
+          "id": "B9",
+          "says": "Na. Douăzeci de ani îl am. Pînă amu n-a desfăcut nică ce nu s-a putut strînge la loc.",
+          "replies": [
+            {
+              "says": "O să țin minte.",
+              "set": "key_again",
+              "sound": "player-o-sa-tin-minte-2.mp3"
+            },
+            {
+              "says": "Îl și șterg.",
+              "set": "key_again",
+              "sound": "player-il-si-sterg.mp3"
+            }
+          ],
+          "tone": "grave, handing it over",
+          "sound": "badia-vasile-na-douazeci-de-ani-il-am-pina-amu-n-a-desfacut.mp3"
+        },
+        {
+          "id": "B11",
+          "says": "Nu-i încă opt. Eu nu zic nică. Eu mă uit la ceas.",
+          "if": "key_again&!keep",
+          "replies": [
+            {
+              "says": "Acuș, bădie.",
+              "sound": "player-acus-badie.mp3"
+            }
+          ],
+          "next": "B11",
+          "tone": "patient, menacing",
+          "sound": "badia-vasile-nu-i-inca-opt-eu-nu-zic-nica-eu-ma-uit-la-ceas.mp3"
+        },
+        {
+          "id": "K1",
+          "says": "Stai să văd. Azi îi tăt azi?",
+          "if": "keep&!key_home",
+          "replies": [
+            {
+              "says": "Iaca cliuciu’, bădie.",
+              "set": "key_home",
+              "to": "K2",
+              "sound": "player-iaca-cliuciu-badie.mp3"
+            }
+          ],
+          "tone": "curious, looking at his watch",
+          "sound": "badia-vasile-stai-sa-vad-azi-ii-tat-azi.mp3"
+        },
+        {
+          "id": "K2",
+          "says": "În aceeași zi. Și șters. Să te vadă Sandu.",
+          "replies": [],
+          "to": "K3",
+          "tone": "moved, hiding it",
+          "sound": "badia-vasile-in-aceeasi-zi-si-sters-sa-te-vada-sandu.mp3"
+        },
+        {
+          "id": "K3",
+          "says": "Ai strîns la loc ce-ai desfăcut?",
+          "replies": [
+            {
+              "says": "Bolturile, da.",
+              "to": "K4",
+              "sound": "player-bolturile-da.mp3"
+            }
+          ],
+          "tone": "calm, but he means it",
+          "sound": "badia-vasile-ai-strins-la-loc-ce-ai-desfacut.mp3"
+        },
+        {
+          "id": "K4",
+          "says": "Bolturile… Harașo. Bolturile-s ușor.",
+          "replies": [
+            {
+              "says": "Noapte bună, bădie.",
+              "sound": "player-noapte-buna-badie.mp3"
+            }
+          ],
+          "tone": "grave, nods slowly",
+          "sound": "badia-vasile-bolturile-haraso-bolturile-s-usor.mp3"
+        }
+      ]
     },
     {
       "id": "39",
@@ -8560,7 +9968,165 @@ export default {
       "look": {
         "body": "female"
       },
-      "notes": "Only her voice, from the last floor."
+      "notes": "Only her voice, from the last floor.",
+      "voice": "VfYbXifNhVYN6kh7VFj5"
+    },
+    {
+      "id": "41",
+      "chapter": 3,
+      "name": "Paznicu’",
+      "unseen": true,
+      "x": -26.3,
+      "z": 37.2,
+      "turn": 0,
+      "height": 0,
+      "look": {},
+      "notes": "Only his voice and his torch. Young, calm, says little. Nobody sent him: he is only a guard, and his shoes are wet.",
+      "voice": "Fz5f9ouyMrCdFUEJGpA1"
+    },
+    {
+      "id": "42",
+      "chapter": 3,
+      "name": "Cineva din drum",
+      "unseen": true,
+      "x": -20,
+      "z": 52,
+      "turn": 0,
+      "height": 0,
+      "look": {},
+      "notes": "Shouts from the road and is never seen.",
+      "voice": "6s3k342K7mdx8JRT5o52"
+    },
+    {
+      "id": "43",
+      "chapter": 3,
+      "name": "Caseta",
+      "unseen": true,
+      "x": -25.5,
+      "z": 38.6,
+      "turn": 0,
+      "height": 0,
+      "look": {},
+      "notes": "What the cassette plays into the silence.",
+      "voice": "CpGtoGY8SdJ5zkY4HAjX"
+    },
+    {
+      "id": "44",
+      "chapter": 3,
+      "name": "Raionu’",
+      "unseen": true,
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "height": 0,
+      "look": {},
+      "notes": "Everybody at once, when the power goes.",
+      "voice": "kAL6nPEmY66BmMyyYceO"
+    },
+    {
+      "id": "45",
+      "chapter": 3,
+      "name": "O femeie",
+      "place": "bazaar",
+      "x": -33.95,
+      "z": 60.3,
+      "turn": 1.571,
+      "if": "chapter_three&wares&!sold_dear&!sold_cheap",
+      "act": "hips",
+      "notes": "Buys at the bazaar, after the chapter. Has been lied to by professionals.",
+      "look": {
+        "body": "female",
+        "hairStyle": "bun",
+        "hair": "#4a3424",
+        "skin": "#e3b08c",
+        "iris": "brown",
+        "build": "broad",
+        "height": 163,
+        "face": {
+          "cheeks": 35,
+          "jaw": 15,
+          "brow": -20,
+          "weight": 40,
+          "age": 52
+        },
+        "jacket": "coat",
+        "jacketColour": "#5a2230",
+        "top": "turtleneck",
+        "shirt": "#33343c",
+        "bottom": "skirt",
+        "trousers": "#1d1a1c",
+        "footwear": "boots",
+        "shoes": "#141111",
+        "hat": "beret",
+        "hatColour": "#5a2230"
+      },
+      "voice": "wEJjJg8SheKHTwm83mZY"
+    },
+    {
+      "id": "46",
+      "chapter": 3,
+      "name": "Un om cu galoși",
+      "place": "bazaar",
+      "x": -29.75,
+      "z": 58.1,
+      "turn": 1.2,
+      "if": "chapter_three&loot_galoshes&!galoshes_sold",
+      "act": "warm",
+      "notes": "The second shift: the factory paid him in right galoshes, and he has stood at the bazaar with them for two years.",
+      "look": {
+        "body": "male",
+        "hairStyle": "short",
+        "hair": "#8d877e",
+        "beard": "stubble",
+        "skin": "#d9a27c",
+        "iris": "grey",
+        "build": "lean",
+        "height": 171,
+        "face": {
+          "cheeks": -30,
+          "jaw": 10,
+          "brow": -10,
+          "noseWidth": 20,
+          "weight": -30,
+          "age": 61
+        },
+        "jacket": "padded",
+        "jacketColour": "#33343c",
+        "top": "checked shirt",
+        "shirt": "#6f5f49",
+        "bottom": "trousers",
+        "trousers": "#3b4350",
+        "footwear": "boots",
+        "shoes": "#1c1815",
+        "hat": "ushanka",
+        "hatColour": "#33343c"
+      },
+      "talk": [
+        {
+          "id": "Z7",
+          "says": "Stîngi?! Eu de doi ani stau aicea cu o ladă de drepți. La uzină cu dînșii ne-au dat leafa.",
+          "replies": [
+            {
+              "says": "Patruzeci și trei.",
+              "to": "Z8",
+              "set": "galoshes_sold",
+              "tone": "quietly",
+              "sound": "player-patruzeci-si-trei.mp3"
+            }
+          ],
+          "tone": "stunned, almost whispering",
+          "next": "Z7",
+          "sound": "un-om-cu-galosi-stingi-eu-de-doi-ani-stau-aicea-cu-o-lada-de.mp3"
+        },
+        {
+          "id": "Z8",
+          "says": "Dă mîna. Nu pentru tîrg. Așa, dă mîna.",
+          "replies": [],
+          "tone": "trembling, moved",
+          "sound": "un-om-cu-galosi-da-mina-nu-pentru-tirg-asa-da-mina.mp3"
+        }
+      ],
+      "voice": "MYNA0J46R3W2rmJRaxex"
     }
   ],
   "props": [

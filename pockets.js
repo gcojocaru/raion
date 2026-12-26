@@ -1,14 +1,15 @@
 // The inventory: what the hero carries and how much money they have. A flag in world/places.js may put something in the pockets (`gives`), take away
-// what another flag gave (`takes`, its id), and bring or cost money (`lei`). As with the journal, everything follows from the flags that are set.
+// what another flag gave (`takes`, its id), and bring or cost money (`lei`). What is only carried to be sold has a `worth`, and a flag that `pays` sells all of it and brings the hero one part in so many. As with the journal, everything follows from the flags that are set.
 // shortcut: a flag pays only once, so work that can be done again (the bottles) will need a sum of its own in the save.
 import { el, button } from './tools/dom.js';
 import { many } from './report.js';
 
 // The flags whose things are still there.
-export const pockets = (flags,set) => flags.filter(f=>f.gives && set.has(f.id) && !flags.some(o=>o.takes===f.id && set.has(o.id)));
+export const pockets = (flags,set) => flags.filter(f=>f.gives && set.has(f.id) && !flags.some(o=>set.has(o.id) && (o.takes===f.id || o.pays && f.worth)));
 // Never less than nothing: in a save from before the goods of chapter 2 had a price they are not paid for.
 export const purse = (flags,set) => Math.max(0,sumOf(flags,set));
-const sumOf = (flags,set) => flags.reduce((sum,f)=>sum+(set.has(f.id) ? f.lei ?? 0 : 0),0);
+const worthOf = (flags,set) => flags.reduce((sum,f)=>sum+(set.has(f.id) ? f.worth ?? 0 : 0),0);
+const sumOf = (flags,set) => flags.reduce((sum,f)=>sum+(set.has(f.id) ? (f.lei ?? 0)+(f.pays ? Math.round(worthOf(flags,set)/f.pays) : 0) : 0),0);
 // Whether there is money enough for a flag. One that is set is paid for already.
 export const affords = (flags,set,id) => set.has(id) || sumOf(flags,set)+(flags.find(f=>f.id===id)?.lei ?? 0)>=0;
 export const lei = n => many(n,'Un leu','lei');
@@ -16,7 +17,8 @@ export const lei = n => many(n,'Un leu','lei');
 export const nameOf = says => says.split(/\. (.*)/s,2);
 
 // The pictures in textures/pockets, by the id of the flag. What was bought at a kiosk or a stall (`ware`) has one by its own name, and a thing without either is a parcel. They are taken in tools/pockets-studio.js.
-export const DRAWN = { key_found:'spanner',seeds:'husks',radio:'radio',clothes:'jacket',sugar_wanted:'hanky',carpet:'carpet',kilo:'sugar',thermos:'thermos',blanket:'tiger',cloth:'oilcloth',runner:'runner',glasses:'glasses',cabbage:'seaweed',tin_taken:'condensed',sugar_got:'sugar',rap:'cassette',rock:'cassette' };
+export const DRAWN = { key_found:'spanner',seeds:'husks',radio:'radio',clothes:'jacket',sugar_wanted:'hanky',carpet:'carpet',kilo:'sugar',thermos:'thermos',blanket:'tiger',cloth:'oilcloth',runner:'runner',glasses:'glasses',cabbage:'seaweed',tin_taken:'condensed',sugar_got:'sugar',rap:'cassette',rock:'cassette',key_again:'spanner',keep:'player',
+  loot_dura:'batteries',loot_blank:'blanks',loot_calc:'calculator',loot_game:'game',loot_karate:'video',loot_walkman:'walkman',loot_dryer:'dryer',loot_telly:'telly',loot_galoshes:'galoshes' };
 const WIDE = 5, LEAST = 20;
 const picture = name => el('img',{ src:`textures/pockets/${name}.webp`,alt:'' });
 export const pictureOf = flag => flag.ware ? (flag.id.startsWith('kiosk_') ? 'kiosk_' : '')+flag.ware : DRAWN[flag.id] ?? 'parcel';

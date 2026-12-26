@@ -11,7 +11,10 @@ import { fileURLToPath } from 'node:url';
 import { PLAYABLE } from '../chapter.js';
 import { toWorld } from '../world/disco-plan.js';
 import { STREET } from '../world/bazaar-plan.js';
+import { BOXES } from '../world/search-plan.js';
+import { HOME } from '../world/stair-plan.js';
 import { STOPS } from '../world/stops.js';
+import { STOP } from '../world/timetable.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', noPaint = process.argv.includes('--no-paint'), [only,code] = process.argv.slice(2).filter(word=>word!=='--no-paint');
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
@@ -113,10 +116,36 @@ async function play(site,number) {
       // On the landing below flat 79 a talk begins by itself. The depot is built when one goes in, the first time behind a card that stays until it is done.
       if (number===3) {
         await until('!!document.body.dataset.residents',90);
-        await run(`Object.assign(raion.walker,{ x:6.6,z:-28.6,height:3.9,speed:0 });`); await until(`raion.talk.person?.name==='Vadic'`,5); await run(`raion.talk.end();`);
+        const tap = async (code,key,number) => { for (const type of ['rawKeyDown','keyUp']) await send('Input.dispatchKeyEvent',{ type,code,key,windowsVirtualKeyCode:number }); }, near = text => `document.getElementById('near').textContent.includes('${text}')`, posed = `document.body.classList.contains('posed')`;
+        await run(`Object.assign(raion.walker,{ x:7.5,z:-27.4,height:3.7,speed:0 });`); await until(`raion.talk.person?.name==='Vadic'`,5);
+        // Nothing goes on by itself, however long one waits.
+        const first = await run('return raion.talk.line.id;'); await sleep(8); if (await run('return raion.talk.line?.id;')!==first) wrong.push('the talk on the stairs goes on by itself'); await run(`raion.talk.end();`); await sleep(1);
+        // Out of the door on foot, and Marcel begins.
+        await run(`raion.story.set('rap'); raion.story.set('depot_plan'); Object.assign(raion.walker,{ x:7.5,z:-25,height:0.9,speed:0 }); `); await sleep(0.5); await run(`raion.view({ yaw:Math.PI });`); await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyW',key:'w',windowsVirtualKeyCode:87 }); await until(`raion.talk.person?.name==='Marcel'`,10); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyW',key:'w',windowsVirtualKeyCode:87 }); await run(`raion.talk.end();`);
+        // Without the key the trolleybus takes nobody, and with it only to La Macara, where the two are already waiting.
+        const ride = async to => {
+          await run(`Object.assign(raion.walker,{ x:${STOP-0.4},z:44.4,height:0,speed:0 });`);
+          // Once it has set out, the long straight way is skipped.
+          await until('!!raion.ride.place.trolley',40); await run('raion.ride.place.late += 14;'); await until(near('troleibuz'),45); await tap('KeyF','f',70); await until(`document.getElementById('route').open`,5);
+          const open = await run(`return [...document.querySelectorAll('#stops button:enabled')].map(b=>b.value).join();`); if (open!==to) wrong.push(`the board lets one go to ${open}, not only to ${to}`);
+          await run(`document.querySelector('#stops [value=${to}]').click();`); await until('raion.ride.on',5); await tap('KeyF','f',70); await until(posed,30); await sleep(0.5); await tap('KeyG','g',71); await until(`raion.ride.here==='${to}' && document.body.classList.contains('ready')`,40); await tap('KeyF','f',70); await until('!raion.ride.on',10);
+        };
+        await run(`raion.story.set('key_again');`); await ride('quarter'); await until(`['Vadic','Jora'].every(name=>[...raion.folk.all.values()].some(o=>o.here && o.person.name===name))`,20);
         await run(`raion.story.set('depot_go'); Object.assign(raion.walker,{ x:-26.32,z:36.75,height:0,speed:0 });`); await until(`document.getElementById('near').textContent.includes('garaj')`,5);
         await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyF',key:'f',windowsVirtualKeyCode:70 }); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyF',key:'f',windowsVirtualKeyCode:70 });
         await until(`!!raion.depot?.root.visible && document.body.classList.contains('ready')`,30); await sleep(1);
+        if (await run('let o = raion.depot.root; while (o.parent) o = o.parent; return o!==raion.scene;')) wrong.push('the depot is there but not in the picture');
+        // The search: whoever moves while the television is silent is caught, and the boxes are shaken until the player rattles. One other thing goes into the bag. Then the whole talk with its first answers, home, the two at the door, and the three round the player.
+        const press = async (code,key,number) => { for (const type of ['rawKeyDown','keyUp']) await send('Input.dispatchKeyEvent',{ type,code,key,windowsVirtualKeyCode:number }); }, answer = `document.querySelector('#talk button')?.click()`;
+        const talkTo = async (done,seconds) => { for (let n=0;n<4*seconds;n++) { if (await run(`if (${done}) return true; if (raion.talk.person) ${answer};`)) return; await sleep(0.25); } throw new Error(`the talk does not lead to ${done}`); };
+        await until('!!raion.cassette.search',10);
+        await run(`const { search } = raion.cassette; while (search.loud) search.step(0.1,false); for (let i=0;i<30;i++) search.step(0.05,false);`); await until(`document.body.dataset.telly==='quiet'`,3);
+        const [right,other] = await run(`const { right,holds } = raion.cassette.search; return [right,holds.findIndex(id=>id && id!=='loot_galoshes')];`), go = async (box,does) => { await run(`raion.cassette.search.calm(); Object.assign(raion.walker,{ x:${BOXES[box].x},z:${BOXES[box].z},speed:0 });`); await until(`document.getElementById('near').textContent.includes('${does}')`,5); await press('KeyF','f',70); };
+        await go(other,'scutură'); await go(other,'F – ia '); await until(`raion.story.has('wares')`,5); await go(right,'scutură'); await until(`raion.story.has('box_shaken')`,5);
+        await until(`raion.talk.person?.name==='Vadic'`,30); await talkTo(`raion.story.has('keep')`,40); await talkTo('!raion.talk.person',30); await until(`raion.walker.z<37 && document.body.classList.contains('ready')`,20);
+        await ride('yard');
+        await run(`raion.setMode('walk'); Object.assign(raion.walker,{ x:${HOME.door},z:${HOME.near-0.4},height:${HOME.height},speed:0 });`); await until(`raion.story.has('knock')`,40);
+        await until(`document.getElementById('near').textContent.includes('deschide')`,20); await press('KeyF','f',70); await until(`raion.talk.person?.name==='Vadic'`,20); await talkTo(`raion.story.has('let_in')`,40); await talkTo('!raion.talk.person',20); await until('raion.cassette.seated',20); await talkTo(`raion.story.has('chapter_three')`,60); await until(`!document.getElementById('report').hidden`,20); await sleep(1);
       }
     }
     if (noPaint) await run(PAINT);

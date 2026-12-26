@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
-import { boards, doorsAt, trolleyAt, lateness, CLOSING, LANE, OPENED, ROUND, SLOWS, STOP } from '../world/timetable.js';
+import { boards, doorsAt, trolleyAt, lateness, CLOSING, LANE, OPENED, REACH, ROUND, SETS, SLOWS, STOP } from '../world/timetable.js';
 import { STOPS, SIDES, across } from '../world/stops.js';
 import { SHOTS, TOUR, LASTS, filmed } from '../ride-shots.js';
 import { pushOut } from '../world/solid.js';
@@ -34,6 +34,8 @@ test('its doors are open only while it stands, and shut before it leaves',()=>{
   const at = stood => doorsAt(17+lateness(17,stood)); assert.equal(at(OPENED+0.01),1); assert.equal(at(CLOSING-0.01),1); assert.equal(at(0),0); assert.equal(at(8.9),0);
   // It can also be told to come just now.
   const [x,speed] = trolleyAt(17+lateness(17,-SLOWS-0.7)); assert.ok(x>STOP+24 && speed>0);
+  // Or to set out, where nobody sees it appear.
+  for (let t=0;t<2*ROUND;t+=5.3) assert.ok(trolleyAt(t+lateness(t,SETS))[0]>REACH-2);
 });
 
 test('at the bazaar and the disco one gets off in the open, can walk in and back to the stop, and no house stands on the road',()=>{

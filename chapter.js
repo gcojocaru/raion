@@ -1,5 +1,5 @@
 // The chapters in the order they are played. Each begins on its `day` at its `start`, after a card with a `view` of the neighbourhood behind it. Until its flag `done` is set it keeps its time of day and its weather,
-// and at the end come the report, headed by `end` and `sums`, and the `letter` home. One that is `soon` is only announced to players, with what `soon` says, and until there is something to play it needs no more than a `name` and a `day`. One that is `soon` and has a `start` is being built: only `npm run dev` opens it, and what its end and its card say may still be missing. In one with `mud` the yard is soaked, in one with a `queue` the raion stands at the shop until one is `inside`, and in one that is `steady` the power stays on until the story takes it. One that begins `asleep` wakes the hero in bed (wake.js). `clock` is the hour on the wall when it begins, and `at` says it on the card. In one that `fades` the light goes over from its `hour` `to` another one within so many `minutes` of play. `idle` stands in the corner before the first errand, and `thinks` is what the hero thinks there, each once: on waking, when he sees the queue, once he is `in_line`, at `eight`, `inside` the shop, and at `home` with what he bought: a `carpet` on the wall, the tin on the `shelf` or anything else. `later` is what the hour, the clock and the weather become once a flag is set. Nothing in a letter is a lie, and nothing is quite true: the player was there. A line with an `if` needs that condition (talk.js).
+// and at the end come the report, headed by `end` and `sums`, and the `letter` home. One that is `soon` is only announced to players, with what `soon` says, and until there is something to play it needs no more than a `name` and a `day`. One that is `soon` and has a `start` is being built: only `npm run dev` opens it, and what its end and its card say may still be missing. In one with `mud` the yard is soaked, in one with a `queue` the raion stands at the shop until one is `inside`, and in one that is `steady` the power stays on until the story takes it, which it does once the flag `out` is set. One that begins `asleep` wakes the hero in bed (wake.js). `clock` is the hour on the wall when it begins, and `at` says it on the card. In one that `fades` the light goes over from its `hour` `to` another one within so many `minutes` of play. `idle` stands in the corner before the first errand, and `thinks` is what the hero thinks there, each once: on waking, when he sees the queue, once he is `in_line`, at `eight`, `inside` the shop, and at `home` with what he bought: a `carpet` on the wall, the tin on the `shelf` or anything else. `later` is what the hour, the clock and the weather become once a flag is set. Nothing in a letter is a lie, and nothing is quite true: the player was there. A line with an `if` needs that condition (talk.js).
 import { BEDSIDE } from './world/flat-plan.js';
 import { holds } from './talk.js';
 
@@ -40,7 +40,25 @@ export const CHAPTERS = [
     { says:'Mă întrebi dacă-i mai bine. A plouat, și pe urmă a ieșit soarele.' },
     { says:'Mănînc. Cartoafe. Al matale, știi tu cine.' }
   ] },
-  { done:'chapter_three',name:'Capitolul 3',day:'Miercuri, 29 noiembrie',at:'șase și jumătate',hour:'evening',clock:18.5,later:[{ if:'depot_go',clock:19 }],weather:'rain',mud:true,steady:true,start:BEDSIDE,view:{ eye:[-3,1.6,6],aim:[-1,7,-24],fov:44 },letter:[],
+  { done:'chapter_three',name:'Capitolul 3: Caseta',day:'Miercuri, 29 noiembrie',at:'șase și jumătate',remark:'Plouă de luni, da’ luni n-a plecat nimeni.',hour:'evening',clock:18.5,later:[{ if:'key_again',clock:19 },{ if:'keep',clock:19.97 }],out:'tape_on',rides:{ once:'key_again',to:['yard','quarter'] },weather:'rain',mud:true,steady:true,start:BEDSIDE,view:{ eye:[-3,1.6,6],aim:[-1,7,-24],fov:44 },
+    thinks:{ bolts:'Patru bolturi. Tăte de 13. În viață tăt îi de 13.',search:'Cutii pînă la tavan. Întuneric. Rămîne de scuturat, pînă sună una a muzică.',
+      dud1:'Bufnește moale. Galoși.',dud2:'Tăt galoși. Tăți stîngi. Undeva îi un om cu tăți drepții.',dud3:'Zornăie. Ori îi sticlă, ori a fost.',dud4:'Nu se mișcă. Ori fier de călcat, ori caldarîm.',right:'Hodorogește, și ceva face «tac». Ista-i!',
+      bolts_keep:'Patru bolturi la loc. Din afară nu se vede nică. Din afară.',
+      tape:'Am pus caseta, încet, numai pentru mine. Amu o ascultă tăt podiezdu’.',knock:'Bate cineva. La ora asta vin numai vecinii și grijile.',bag:'Geanta stă la ușă. Bazaru’ îi pe linia lu’ 7.',
+      loot_dura:'Baterii «Dura». Pe românește țin mult. Pe rusește îs proaste.',loot_blank:'Zece casete goale. Tăcere, de nouăzeci de minute fiecare.',loot_calc:'Calculator cu soare. Noaptea nu știe nică.',loot_game:'999 de jocuri. Tăte cu cărămizi.',
+      loot_karate:'Karate. Tradus de unu’ răcit.',loot_walkman:'Un pleier. Muzică pentru un singur om. La noi pe scară așa ceva nu s-a auzit.',loot_dryer:'Uscător de păr. Cînd îl pornești, se stinge scara.',loot_telly:'Televizor mic. «Santa Barbara» încape, da’ numai în picioare.' },
+    end:'Sfîrșitul capitolului al treilea',sums:'S-a luat oleacă. Bolturile s-au strîns la loc.',letter:[
+    { says:'Dragă mamă. Îs bine. Am fost cu băieții la depozit, cu niște cutii.' },
+    { if:'rap',says:'Mi-au dat o casetă. Pe-o parte cîntă niște americani, pe cealaltă un vecin.' },
+    { if:'rock',says:'Mi-au dat o casetă. Învăț engleza.' },
+    { if:'keep',says:'Am magnitofon. N-am dat pe dînsu’ nici un leu.' },
+    { if:'wares',says:'Mai avem de dus niște lucruri la bazar. Îs ca noi.' },
+    { says:'Era acolo și un băiet, paznic. Nu l-am deranjat.' },
+    { says:'Seara au venit doi vecini. Am stat și am ascultat muzică, frumos.' },
+    { says:'Mă întrebi dacă-i mai bine. Plouă, da’ plouă la tăți.' },
+    { if:'galoshes',says:'Mănînc. Galoși nu trimite, am. Al matale, știi tu cine.' },
+    { if:'!galoshes',says:'Mănînc. Al matale, știi tu cine.' }
+  ],
     soon:'Miercuri încă n-a venit. Da’ la rînd amu știi să stai.' }
 ];
 // Those with something to play. One that is only announced has no place to begin.
