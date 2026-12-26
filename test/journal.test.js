@@ -52,6 +52,8 @@ test('a hint waits for its moment and goes once it is learned',()=>{
   seen.torch = true; assert.equal(now(),'torch'); seen.shone = true; assert.equal(now(),undefined); seen.squeezed = true; assert.equal(now(),'squeeze'); seen.pumped = true; assert.equal(now(),undefined); seen.torch = false; seen.watch = true; assert.equal(now(),'watch'); seen.looked = true; assert.equal(now(),undefined);
   seen.camera = true; assert.equal(now(),'camera'); seen.taken = true; assert.equal(now(),undefined);
   seen.flowers = true; assert.equal(now(),'flower'); seen.gave = true; assert.equal(now(),undefined);
+  // A hot sausage comes before the seeds, and is for outside too.
+  seen.home = false; seen.sausage = seen.seeds = true; assert.equal(now(),'sausage'); seen.bitten = true; assert.equal(now(),'seeds'); seen.sausage = seen.seeds = false; assert.equal(now(),undefined);
   // The seeds are for outside, and the paper they were in is there to be read.
   seen.home = true; seen.seeds = true; assert.equal(now(),undefined); seen.home = false; assert.equal(now(),'seeds'); seen.munched = true; assert.equal(now(),undefined); seen.scrap = true; assert.equal(now(),'scrap'); seen.read = true; assert.equal(now(),undefined);
   assert.equal(known.size,LESSONS.length);

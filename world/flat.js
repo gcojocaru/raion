@@ -20,11 +20,12 @@ import { toolMaterials } from './tools.js';
 import { LOOKS as SHELLS, works } from './cassettes.js';
 import { SILL } from '../toys-home.js';
 import { flowerJar } from './flowers.js';
+import { ringAtHome } from './sausages.js';
 import { createLaying } from './laying.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { PLAYER } from './depot-plan.js';
 import { makeTex } from './world-kit.js';
-import { ALARM_AT, JAR_AT, ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place } from './flat-plan.js';
+import { ALARM_AT, JAR_AT, RING_AT, ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place } from './flat-plan.js';
 
 const names = Object.keys(ROOMS), f = v => v.toFixed(3), vec = list => `vec${list.length}(${list.map(f)})`;
 const table = (type,name,rows) => `const ${type} ${name}[${rows.length}] = ${type}[](${rows.map(vec)});`;
@@ -492,7 +493,9 @@ export function buildFlat(heard) {
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
   // The switches are remembered by whoever built the flat, because it is built anew whenever one comes home. Until the player touches a switch its lamp is off, at any hour.
   const chosen = heard.chosen ?? {}, isOn = room => !!chosen[room];
-  return { root:group,door,bath,jar,pictures,radio,player,reels,laying,toys,alarm,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
+  // The smoked sausage, on its nail beside the stove (../sausages.js).
+  const ring = ringAtHome(own79,Stock), [ringX,ringZ] = place(RING_AT.a,RING_AT.b); ring.root.position.set(ringX,HOME.height+RING_AT.y,ringZ); ring.root.rotation.y = RING_AT.turn; group.add(ring.root);
+  return { root:group,door,bath,jar,ring,pictures,radio,player,reels,laying,toys,alarm,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
       const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);

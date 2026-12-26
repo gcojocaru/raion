@@ -73,6 +73,10 @@ export const posterAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] ? seenAt
 export const NAILS = [[6.1,3.1,LEFT,1.62],[6.1,3.58,LEFT,1.55],[6.1,4.06,LEFT,1.64],[4.72,0,IN,1.6],[5.15,0,IN,1.66],[5.58,0,IN,1.58]].map(([a,b,turn,y])=>({ a,b,turn,y }));
 export const nailAt = (who,yaw) => { const a = who.x-HOME.left; return a>ROOMS.living[0] && a<ROOMS.living[1] ? seenAt(NAILS,who,yaw,1.5,0.82) : null; };
 
+// The nail for the smoked sausage, in the corner of the kitchen beside the stove (../sausages.js).
+export const RING_AT = { a:0.95,b:ROOMS.kitchen[2],turn:IN,y:1.78 };
+export const ringNear = (who,yaw) => who.z<place(0,ROOMS.kitchen[2])[1] && !!seenAt([RING_AT],who,yaw,1.5,0.84);
+
 // The heights in pencil on the frame of the kitchen door, seen only from the hall. The switch of the kitchen is close behind them: what one looks at more directly counts.
 export const PENCIL = { a:2.68,b:2.8,turn:OUT };
 export const pencilAt = (who,yaw) => who.x<place(ROOMS.hall[1],0)[0] && seenAt([PENCIL,...SWITCHES],who,yaw,1.3,0.9)===PENCIL;
