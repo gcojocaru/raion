@@ -44,9 +44,9 @@ export function scatter(scene,geometry,material,list,{ name,full,axes,most }) {
   scene.add(all); return all;
 }
 
-// From how far a small piece is drawn as the plain one behind it in the same geometry, `userData.plain` as [start, count].
+// From how far a small piece is drawn as the plain one behind it in the same geometry, `userData.plain` as [start, count], or [start, count, from how far], and then its shadow is always the plain one's.
 export const PLAIN = 7;
 export function plainer(mesh) {
-  const { geometry:g } = mesh, [start,count] = g.userData.plain, choose = camera => g.setDrawRange(...away(mesh,camera)>PLAIN ? [start,count] : [0,start]);
-  mesh.onBeforeRender = (renderer,scene,camera) => choose(camera); mesh.onBeforeShadow = (renderer,object,camera) => choose(camera);
+  const { geometry:g } = mesh, [start,count,from] = g.userData.plain, choose = (camera,shadow) => g.setDrawRange(...(from && shadow || away(mesh,camera)>(from ?? PLAIN)) ? [start,count] : [0,start]);
+  mesh.onBeforeRender = (renderer,scene,camera) => choose(camera); mesh.onBeforeShadow = (renderer,object,camera) => choose(camera,true);
 }

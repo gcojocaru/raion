@@ -84,6 +84,13 @@ export const THINGS = [
   // On the pavement. Whoever dug it up has put a board before the hole and gone home.
   { kind:'posters',x:-28.85,z:F-0.32,turn:BACK },{ kind:'dug',x:PAVEMENT.right+1.6,z:53.85,turn:0 }
 ];
+// The cardboard one stands on in new shoes: how wide and deep it is, and how high. Whoever steps on it stands that much higher, from a hand's width before its edge.
+export const CARTON = [1.02,0.74,0.022];
+const carton = THINGS.find(t=>t.kind==='carton'), EDGE = 0.14;
+export function raised(x,z) {
+  const c = Math.cos(carton.turn), s = Math.sin(carton.turn), dx = x-carton.x, dz = z-carton.z, off = Math.max(Math.abs(dx*c-dz*s)-CARTON[0]/2,Math.abs(dx*s+dz*c)-CARTON[1]/2,0);
+  return CARTON[2]*Math.max(0,1-off/EDGE);
+}
 const takes = ({ kind,x,z,turn }) => { const size = TAKES[kind]; return size===null ? [] : [Array.isArray(size) ? { x,z,w:size[0],d:size[1],turn,...(['wc','fitting','furniture'].includes(kind) && { tall:true }) } : { x,z,r:size }]; };
 // The kiosk with the newspapers closes the pavement on the other side. It looks at the stop.
 export const PRESS = { x:PAVEMENT.left-0.42,z:53.65,w:3.3,turn:Math.PI/2,goods:'press',sign:'ZIARE · ГАЗЕТЫ',tone:'#7a3f34',ink:'#1f3f6a',ads:['novosti','makler'],notes:['read'],seed:313 };

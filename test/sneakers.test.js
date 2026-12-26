@@ -6,15 +6,15 @@ import { readFileSync } from 'node:fs';
 const { imports } = JSON.parse(readFileSync(new URL('../index.html',import.meta.url),'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
 globalThis.document = { createElement:() => ({ append() {},replaceChildren() {},style:{},dataset:{} }) };
-const { GOODS, GOODS_SHAPES } = await import('../world/bazaar-goods.js'), { STALLS, THINGS, BOUNDS, at, solids } = await import('../world/bazaar-plan.js'), { SNEAKERS } = await import('../world/stall-goods.js'), { TALKS } = await import('../world/bazaar-talk.js');
-const { createMirror } = await import('../mirror.js'), { createSoil } = await import('../soil.js'), { FOOTWEAR } = await import('../character/character.js'), { PAIRS } = await import('../character/kicks.js'), { putOn, BASIC } = await import('../closet.js'), { pushOut } = await import('../world/solid.js'), { step } = await import('../world/kiosk-goods.js');
+const { GOODS, GOODS_SHAPES } = await import('../world/bazaar-goods.js'), { CARTON, STALLS, THINGS, BOUNDS, at, raised, solids } = await import('../world/bazaar-plan.js'), { SNEAKERS } = await import('../world/stall-goods.js'), { TALKS } = await import('../world/bazaar-talk.js');
+const { createMirror } = await import('../mirror.js'), { createSoil } = await import('../soil.js'), { FOOTWEAR } = await import('../character/character.js'), { PAIRS } = await import('../character/kicks.js'), { soleShape, upperShape } = await import('../character/kick-shape.js'), { putOn, BASIC } = await import('../closet.js'), { pushOut } = await import('../world/solid.js'), { step } = await import('../world/kiosk-goods.js');
 const stall = STALLS.find(s=>s.goods==='sneakers'), of = id => SNEAKERS.find(s=>s.id==='sneakers_'+id);
 
 test('every pair stands on the counter once, beside the others of its row, and one gets to all of them',()=>{
   const used = new Set(), wares = GOODS.sneakers({ add:shape=>used.add(shape),box() {},bar() {} },{ w:stall.w,d:0.9,y:0.846,back:-1.58 },()=>0.5); assert.deepEqual(wares.map(s=>s.id),SNEAKERS.map(s=>s.id));
   for (const row of [0,1]) { const all = wares.filter(s=>s.row===row); assert.ok(all.length); all.reduce((a,b)=>{ assert.ok(b.x-b.w/2>=a.x+a.w/2,b.id); return b; }); } for (const s of wares) assert.ok(Math.abs(s.x)+s.w/2<=stall.w/2,s.id);
   const seen = new Set([0]); for (let k=0;k<9;k++) for (const n of [...seen]) for (const way of [[1,0],[-1,0],[0,1],[0,-1]]) seen.add(step(wares,n,...way)); assert.equal(seen.size,wares.length);
-  for (const shape of used) { const g = GOODS_SHAPES[shape](), p = g.attributes.position, n = g.attributes.normal; assert.ok((g.index?.count ?? p.count)/3<300,shape); for (let i=0;i<p.count;i++) assert.ok(Number.isFinite(p.getX(i)+p.getY(i)+p.getZ(i)+n.getX(i)),shape); }
+  for (const shape of used) { const g = GOODS_SHAPES[shape](), p = g.attributes.position, n = g.attributes.normal; const [near,far] = g.userData.plain ?? [0,g.index?.count ?? p.count]; assert.ok(near/3<1400 && far/3<300,shape); for (let i=0;i<p.count;i++) assert.ok(Number.isFinite(p.getX(i)+p.getY(i)+p.getZ(i)+n.getX(i)),shape); }
 });
 
 test('what one buys is what one wears: as many stripes as the name says, and the odd pair is odd',()=>{
@@ -22,7 +22,18 @@ test('what one buys is what one wears: as many stripes as the name says, and the
   for (const [id,...stripes] of [['two',2,2],['three',3,3],['five',5,5],['white',4,4],['odd',3,4]]) assert.deepEqual(PAIRS[of(id).wears[1]].map(s=>s.n),stripes);
 });
 
+test('a shoe is closed and shows its outer side, and stands on the ground',()=>{
+  for (const [shape,middle] of [[upperShape(),0.05],[upperShape({ high:true }),0.05],[upperShape({ plain:true }),0.05],[soleShape(),0.02],[soleShape({ plain:true }),0.02]]) {
+    const p = shape.attributes.position, n = shape.attributes.normal; let out = 0; for (let i=0;i<p.count;i++) out += p.getX(i)*n.getX(i)+(p.getY(i)-middle)*n.getY(i)>0; assert.ok(out/p.count>0.7); shape.computeBoundingBox(); assert.ok(shape.boundingBox.min.y>-1e-6);
+  }
+  const sole = soleShape(); sole.computeBoundingBox(); assert.ok(Math.abs(sole.boundingBox.min.y)<0.001);
+});
+
 const { x,z,turn } = THINGS.find(t=>t.kind==='carton');
+test('he stands on the cardboard and not in it, however he turns, and goes up to it little by little',()=>{
+  for (let a=0;a<6.28;a+=0.2) assert.equal(raised(x+0.3*Math.cos(a),z+0.3*Math.sin(a)),CARTON[2]); assert.equal(raised(x+1,z),0); assert.equal(raised(x,z-1),0); let last = 0; for (let d=1;d>0;d-=0.01) { const y = raised(x+d,z); assert.ok(y>=last && y-last<0.003); last = y; }
+});
+
 test('shoes are tried on standing on the cardboard, and she says so on the way',()=>{
   const log = [], state = { on:'own',saved:'own' }, root = { hidden:true,replaceChildren() {} }, walker = { ...at(stall,-0.2,1.05),height:0,heading:0,speed:0 };
   const game = { walker,solids,edges:BOUNDS,mode:'walk',talking:false,calm:{ matches:false },sound:{ rustle() {},click() {} },held:new Set(),place:{ carton:{ x,z,turn } },praise:(...what)=>log.push(what.join(' ')),lend:([,piece])=>{ state.on = piece; return ()=>{ state.on = state.saved; }; },wear:([,piece])=>{ state.on = state.saved = piece; } };

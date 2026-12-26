@@ -171,7 +171,7 @@ const KIND = {
   sheet:(w,h,d,map)=>paperOf(w,h,0.007,map,1,{}),magazine:(w,h,d,map)=>paperOf(w,h,0.006,map,0.35,{ clearcoat:0.5,clearcoatRoughness:0.3 })
 };
 // And so are the toys (../world/toys.js), only rounder. The chicken has its key.
-let kicks = null; for (const ware of SNEAKERS) THINGS[ware.id] = { from:[0.1,0.75,1],make() { kicks ??= sneakerMaterials(); return group(stocked(s=>drawPair(s,ware,[0,0,0]),kicks,{ ...FINER,...SNEAKER_SHAPES })); } };
+let kicks = null; for (const ware of SNEAKERS) THINGS[ware.id] = { from:[0.1,0.75,1],make() { kicks ??= { ...sneakerMaterials(),linen:new THREE.MeshStandardMaterial({ roughness:0.95 }) }; return group(stocked(s=>drawPair(s,ware,[0,0,0]),kicks,{ ...FINER,...SNEAKER_SHAPES })); } };
 let hides = null; for (const ware of LEATHER) THINGS[ware.id] = { from:ware.wears?.[0]==='hat' ? [0.55,0.6,1] : [-0.3,1.1,1],make() {
   hides ??= leatherMaterials(); const g = stocked(s=>ware.id==='leather_wallet' ? openWallet(s,ware,[0,0,0]) : ware.wears[0]==='hat' ? drawCap(s,ware,[0,0,0]) : foldJackets(s,ware,0,0,0,1,()=>0.5),hides,{ ...FINER,...LEATHER_SHAPES }); g.rotation.y = 0.12; return group(g); } };
 let toys = null; const VIEWS = { toy_chicken:[0.75,0.35,1],toy_ball:[-0.3,0.35,1],toy_car:[0.8,0.55,1],toy_roly:[-0.25,0.2,1],toy_doll:[-0.4,0.2,1],toy_brick:[-0.35,0.25,1] };

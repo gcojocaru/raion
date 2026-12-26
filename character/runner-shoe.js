@@ -1,7 +1,8 @@
 // Cross sections from toe to heel. All dimensions here are millimetres.
 import * as THREE from 'three';
 import { sharedTex } from './canvas-texture.js';
-import { paintSole, paintUpper, toneOn } from './kicks.js';
+import { paintRelief, paintSole, paintUpper, toneOn } from './kicks.js';
+import { laceShape, soleShape, upperShape } from './kick-shape.js';
 import { ANKLE, OUTSOLE } from './runner-stride.js';
 
 // Art direction for each pair. Width adjustments and heel extensions are
@@ -98,8 +99,7 @@ const leather = colour => sharedTex('leather '+colour,256,256,ctx=>{
 
 // Build one pair's shared geometry and materials. The foam follows the gear's
 // measured stack on the flat sections and rolls up at the toe and heel.
-// `striped` is a shoe of kicks.js, with stripes or of canvas. Such a pair can get dirty: `soil` of its materials says how much, 0 to 1.
-export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim },striped) {
+export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim }) {
   const { heel=27,drop=6,kind='daily' } = look, plain = look.footwear!=='sneakers';
   const profile = profiles[look.shoeId] ?? profiles.ghost18;
   const tread = [], foam = [], upper = [];
@@ -117,12 +117,9 @@ export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim },striped) 
   }
   if (!ghost) {
     const colour = '#'+shoes.color.getHexString();
-    if (striped) {
-      const tone = toneOn(colour,striped), wear = (material,name,w,h,paint) => { material.color.set('#fff'); (material.userData.soil = soil => { material.map = sharedTex([name,colour,tone,striped.sign ?? striped.n ?? (striped.high ? 'high' : 'low'),soil].join(' '),w,h,ctx=>paint(ctx,soil)); material.map.wrapT = THREE.ClampToEdgeWrapping; })(0); };
-      shoes.roughness = striped.canvas ? 0.9 : 0.55; wear(shoes,'striped',512,512,(ctx,soil)=>paintUpper(ctx,colour,striped,{ soil })); wear(midsole,'striped sole',128,256,(ctx,soil)=>paintSole(ctx,128,256,colour,striped,soil));
-    } else { shoes.map = plain ? leather(colour) : knit(colour,profile.design); if (plain) shoes.roughness = 0.34; shoes.color.set('#fff'); }
+    shoes.map = plain ? leather(colour) : knit(colour,profile.design); if (plain) shoes.roughness = 0.34; shoes.color.set('#fff');
     // A coloured wedge follows the flared foam instead of intersecting it.
-    if (!striped) midsole.map = sharedTex('midsole '+[kind,colour,trim.color.getHexString()],256,512,ctx => {
+    midsole.map = sharedTex('midsole '+[kind,colour,trim.color.getHexString()],256,512,ctx => {
       ctx.fillStyle = '#fff'; ctx.fillRect(0,0,256,512);
       for (let side=0;side<2;side++) {
         ctx.fillStyle = kind==='super' ? '#19293c' : colour;
@@ -166,4 +163,14 @@ export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim },striped) 
   g.scale(0.001,0.001,0.001); g.computeVertexNormals();
   parts.push([g,white]);
   return parts;
+}
+
+// A shoe from the bazaar (kicks.js), from its own shape (kick-shape.js). It can get dirty: `soil` of its materials says how much, 0 to 1.
+const shapes = new Map(), shapeOf = (name,make) => { if (!shapes.has(name)) shapes.set(name,make().translate(0,-ANKLE,0)); return shapes.get(name).clone(); };
+export function kickParts(colour,shoe,{ upper,sole,laces }) {
+  const high = !!shoe.high, tone = toneOn(colour,shoe), kind = shoe.sign ?? shoe.n ?? (high ? 'high' : 'low'), clamp = map => { map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; return map; };
+  const wear = (material,name,w,h,paint) => { material.color.set('#fff'); (material.userData.soil = soil => { material.map = clamp(sharedTex([name,colour,tone,kind,soil].join(' '),w,h,ctx=>paint(ctx,soil))); })(0); };
+  wear(upper,'kicks',1024,1024,(ctx,soil)=>{ ctx.scale(2,2); paintUpper(ctx,colour,shoe,{ soil }); }); wear(sole,'kick sole',256,512,(ctx,soil)=>paintSole(ctx,256,512,colour,shoe,soil));
+  Object.assign(upper,{ roughness:shoe.canvas ? 0.92 : 0.5,bumpMap:clamp(sharedTex('kick relief '+kind,1024,1024,ctx=>{ ctx.scale(2,2); paintRelief(ctx,shoe); },false)),bumpScale:2.4 }); sole.roughness = 0.7;
+  return [[shapeOf('upper'+high,()=>upperShape({ high })),upper],[shapeOf('sole',soleShape),sole],[shapeOf('laces'+high,()=>laceShape({ high })),laces]];
 }

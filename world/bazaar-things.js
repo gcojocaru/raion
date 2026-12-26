@@ -6,6 +6,7 @@ import { box, bucket, sack } from './bazaar-goods.js';
 import { Stock } from './stock.js';
 import { hang } from './jeans.js';
 import { STALL_WARES } from './stall-goods.js';
+import { CARTON } from './bazaar-plan.js';
 
 // Wheels: a tyre as thin as that of a bicycle, and one of wood.
 export const THINGS_SHAPES = { hoop:() => new THREE.TorusGeometry(0.48,0.02,5,26),wheel:() => new THREE.TorusGeometry(0.45,0.05,5,20) };
@@ -109,7 +110,7 @@ export const DRAW = {
   },
   mirror(kit,{ x,z,turn }) { const { stock } = kit; kit.mirror = { x,z,turn }; const lean = -0.16; stock.box('wood',[0,0.78,0],[0.56,1.5,0.03],'#6b412a',[lean,0,0]); stock.box('mirror',[0,0.783,0.018],[0.46,1.38,0.012],'#c4cccd',[lean,0,0]); stock.bar('wood',[0,1.3,-0.1],[0,0,-0.42],0.03,'#5a4630'); },
   // Two sides of a box on the wet asphalt, for whoever tries on shoes. Many have stood there today.
-  carton(kit,{ x,z,turn }) { const { stock } = kit; kit.carton = { x,z,turn }; stock.box('cardboard',[0,0.012,0],[0.78,0.012,0.66],'#a98a5c',[0,0.12,0]); stock.box('cardboard',[0.3,0.022,0.12],[0.5,0.01,0.5],'#8f7348',[0,-0.35,0]); },
+  carton(kit,{ x,z,turn }) { const { stock } = kit; kit.carton = { x,z,turn }; const [w,d,up] = CARTON; stock.box('cardboard',[0.1,0.005,0.05],[0.98,0.007,0.6],'#8f7348',[0,-0.3,0]); stock.box('cardboard',[0,up/2+0.004,0],[w,up-0.008,d],'#a98a5c'); },
   // One eats standing, from paper, with mustard.
   high({ stock }) { stock.add('tube','enamel',[0,1.06,0],[0.72,0.03,0.72],'#c9c2ac'); stock.bar('metal',[0,0.02,0],[0,1.05,0],0.06,'#8d8d86','tube'); stock.add('tube','metal',[0,0.02,0],[0.46,0.04,0.46],'#55524c'); for (const [x,z] of [[-0.12,0.16],[0.16,-0.1]]) { stock.box('newsprint',[x,1.08,z],[0.22,0.006,0.16],'#d6cfba',[0,0.4+x,0]); stock.bar('fruit',[x-0.07,1.1,z],[x+0.07,1.1,z+0.02],0.035,'#7d3420','tube'); stock.box('fruit',[x+0.02,1.1,z-0.05],[0.1,0.03,0.05],'#8a6a42',[0,0.5,0]); } stock.add('tube','jar',[-0.14,1.13,-0.14],[0.07,0.11,0.07],'#c99a2a'); for (const x of [0.02,0.2]) stock.add('tube','glassware',[x,1.12,0.2-0.3*x],[0.06,0.1,0.06],'#c9d2cc'); },
   // Two wheels, a frame that folds, and a bag tied to it: half the city lived from what came on such a thing.
