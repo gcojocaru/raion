@@ -9,6 +9,13 @@ const TROUSERS = { jeans:['#37424f','#566473','#23262d'],trousers:['#23262d','#4
 const SHOES = { sneakers:['#cfc9ba','#d8d3c6','#3d4148'],shoes:['#141111','#2a1c14'],boots:['#141111','#2a1c14','#5a3420'] };
 const HERS = ['denim','leather','leather','tracksuit','padded','padded','sheepskin','sheepskin vest','coat','coat','coat','blazer','housecoat','none'], HIS = ['denim','denim','leather','leather','tracksuit','tracksuit','padded','padded','quilted','sheepskin','sheepskin vest','coat','blazer','none'];
 
+// Grey hair goes with the years, dark skin with dark hair, and only women dye theirs red. A colour that is not one of `HAIR` was chosen for somebody and stays.
+const [,BROWN,AUBURN,FAIR,GREY,RED] = HAIR;
+export function credible(look) {
+  const { skin,face } = look, man = look.body==='male', age = face.age ?? (look.hair===GREY ? 62 : 0), tan = SKIN.indexOf(skin); let { hair } = look;
+  if (hair===GREY && age<45) hair = BROWN; else if (man && age>=60 && HAIR.includes(hair)) hair = GREY; else if (man && hair===RED) hair = AUBURN;
+  return { ...look,hair,skin:tan>1 && [AUBURN,FAIR,GREY,RED].includes(hair) ? SKIN[tan%2] : skin,face:age ? { ...face,age } : face };
+}
 // Someone new from the same decade.
 export function stranger(random = Math.random,her = random()<0.5) {
   const any = list => list[Math.floor(random()*list.length)], jacket = any(her ? HERS : HIS), village = ['coat','sheepskin vest','quilted','housecoat'].includes(jacket);
@@ -17,8 +24,8 @@ export function stranger(random = Math.random,her = random()<0.5) {
   const hat = any(['none','none','none','beanie',her ? 'beret' : 'flat cap',!village ? 'none' : her ? 'headscarf' : 'cushma',her ? 'none' : 'ushanka']);
   const face = {}; for (const key of ['length','cheeks','jaw','chin','spacing','size','tilt','brow','noseWidth','noseDepth','mouth','lips']) face[key] = slide(45);
   face.own = Math.abs(7*face.length+13*face.jaw+5*face.brow+3*face.lips)%201-100; // from the rest, so that everybody else stays who they were
-  return { body:her ? 'female' : 'male',build:any(BUILDS),height:Math.round((her ? 167 : 179)+slide(12)),skin:any(SKIN.slice(0,4)),iris:any(Object.keys(IRIS)),face,
+  return credible({ body:her ? 'female' : 'male',build:any(BUILDS),height:Math.round((her ? 167 : 179)+slide(12)),skin:any(SKIN.slice(0,4)),iris:any(Object.keys(IRIS)),face,
     hair:any(HAIR),hairStyle:any(her ? ['fringe','bob','long','wavy','ponytail','braid','bun'] : ['mullet','mullet','short','side part','crew cut','buzz','curls']),beard:her ? 'clean' : any(['clean','clean','shadow','stubble','moustache']),bodyHair:her ? 'smooth' : 'natural',
     hat,hatColour:any(HAT),jacket,jacketColour:any(JACKET[jacket]),top:any(['striped shirt','shirt','checked shirt','sweater','sweater','cable sweater','turtleneck','tee',her ? 'turtleneck' : 'sailor']),shirt:any(SHIRT),
-    bottom,trousers:any(TROUSERS[bottom]),footwear,shoes:any(SHOES[footwear]) };
+    bottom,trousers:any(TROUSERS[bottom]),footwear,shoes:any(SHOES[footwear]) });
 }

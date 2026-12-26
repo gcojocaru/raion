@@ -59,15 +59,15 @@ function unfold({ geometry:g,ids },places) {
   return { spots:out,twins:[...twin] };
 }
 
-// Which of the twelve pairs of brows on their picture, three in a row: the corner and the size of a cell.
-const BROWS = { male:[[7,0,3],[7,8,3],[8,11]],female:[[0,9,5],[9,5],[9,5]] };
+// Which of the twelve pairs of brows on their picture, three in a row: the corner and the size of a cell. On 3, 4 and 6 the inner ends hang, which on a woman is a scowl.
+const BROWS = { male:[[7,0,3],[7,8,3],[8,11]],female:[[0,9,5],[0,9],[9,0]] };
 function browOf(at,sex,age = 0,own = 0) {
   const fits = BROWS[sex][age<35 ? 0 : age<65 ? 1 : 2], n = fits[Math.abs(Math.round(own/13))%fits.length]; at.set(n%3/3,1-(Math.floor(n/3)+1)/4,1/3,1/4);
 }
 
 export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 0,skinned,compact,mesh,head,sweat,hair }) {
   const mm = p => [1000*(p[0]-origin[0]),1000*(p[1]-origin[1]),1000*(p[2]-origin[2])];
-  const layers = { from:{ value:null },to:{ value:null },fromCheeks:{ value:null },toCheeks:{ value:null },years:{ value:0 },brows:brows().map,browAt:{ value:new THREE.Vector4() },browLift:{ value:sex==='male' ? 0.05 : 0.08 },browColour:{ value:new THREE.Color(L.hair).lerp(new THREE.Color('#382522'),sex==='male' ? 0.45 : 0.3).multiplyScalar(sex==='male' ? 0.6 : 0.9) } };
+  const layers = { from:{ value:null },to:{ value:null },fromCheeks:{ value:null },toCheeks:{ value:null },years:{ value:0 },brows:brows().map,browAt:{ value:new THREE.Vector4() },browLift:{ value:sex==='male' ? 0.05 : 0.17 },browColour:{ value:new THREE.Color(L.hair).lerp(new THREE.Color('#382522'),sex==='male' ? 0.45 : 0.3).multiplyScalar(sex==='male' ? 0.6 : 0.9) } };
   const { face,beard,beardColour,setComplexion } = faceSkin(L,{ sweat,hair,photos:layers });
   // The ear and the corners of the mouth fold over, so their far side shows too. Shadows stay as they were.
   face.vertexColors = true; face.side = THREE.DoubleSide; face.shadowSide = THREE.BackSide;
@@ -119,7 +119,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 
     const touch = 0.55*Math.exp(-(((v+lipShift(sex,x,y)-lipLine(u))/0.9)**2))*(1-smooth(Math.abs(u),12,24))*(1-smooth(z,-75,-60));
     // The edges of the lids are wet and pink, and the upper one lies in the shade of its lashes.
     const [ex,ey,ez] = sockets[x<0 ? 0 : 1], wet = z<ez && w[0]+w[1]>0.02 ? 1-smooth(Math.hypot(x-ex,y-ey,z-ez),...calm.edge) : 0;
-    const light = root*cavity*(1-0.93*cave)*(1-touch)*(1-wet*(w[0]>w[1] ? 0.45 : 0.36));
+    const light = root*cavity*(1-0.93*cave)*(1-touch)*(1-wet*(w[0]>w[1] ? 0.36 : 0.24));
     tones.set([light,light*(1-0.45*cave)*(1-0.3*wet),light*(1-0.4*cave)*(1-0.3*wet)],3*i);
     blink.set(lids(p,w[0],w[1]).map(d=>d/1000),3*i);
     open.set(jaw(p,w[2]).map(d=>d/1000),3*i);

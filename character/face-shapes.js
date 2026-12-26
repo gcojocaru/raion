@@ -12,7 +12,7 @@ function shapesOf() {
 const SLIDERS = { length:['longer','shorter'],cheeks:['bones','flat'],jaw:['square','narrow'],chin:['chin','weak'],weight:['full','gaunt'],spacing:['apart','close'],size:['big','small'],tilt:['up','down'],
   brow:['high','low'],noseWidth:['wide','thin'],noseDepth:['long','snub'],bridge:['hump','scoop'],mouth:['broad','tight'],lips:['lips','thinner'] };
 // On a woman the slider of a strong jaw goes less far.
-const HER = { jaw:0.45,chin:0.6,noseWidth:0.7,noseDepth:0.7,weight:0.5 };
+const HER = { length:0.5,jaw:0.35,chin:0.6,noseWidth:0.7,noseDepth:0.7,weight:0.5 };
 // What makes a face somebody's own: [to one side, to the other, how much, how often it turns round along the slider].
 const OWN = [['bulb','point',0.55,1.3],['tipUp','tipDown',0.5,2.3],['fold','lid',0.55,1.7],['arch','level',0.6,2.9],['over','under',0.4,1.9],['hooded',null,0.6,3.1],['brows',null,0.6,2.1],['bow',null,0.7,1.1],['laugh',null,0.3,2.7],
   ['dimples',null,0.4,3.7],['cleft',null,0.6,1.4],['temples',null,0.5,2.2],['sloping','round',0.5,1.6],['ears',null,0.7,2.5],['bigEars',null,0.4,3.3],['asymEye',null,0.2,1.2],['asymBrow',null,0.25,2.6],['asymMouth',null,0.23,1.8],
@@ -24,7 +24,7 @@ export function recipe(sex,face,fat = 0) {
   for (const [a,b,much,turns] of OWN) { const v = much*Math.sin(turns*Math.PI*(face.own ?? 0)/100); add(b && v<0 ? b : a,b ? Math.abs(v) : a.startsWith('asym') ? v : Math.abs(v)); }
   const age = (face.age ?? 0)/100; add(sex+' old',age>0 ? age : 0.25*age); add('bags',0.5*Math.max(0,age-0.3)); add(sex+' fat',(her ? 0.4 : 0.5)*fat);
   // The corners of a resting mouth are not down, as they are on the reference head, nor do the years pull them down for good.
-  add('corners',her ? 0.28 : 0.2); if (her) add('narrow',0.42);
+  add('corners',her ? 0.28 : 0.2); add(her ? 'hers' : 'his',1);
   return mix;
 }
 // Metres that every point of the packed body moves. `size` is how far the game shrinks the body.

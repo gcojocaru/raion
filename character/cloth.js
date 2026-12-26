@@ -276,7 +276,9 @@ const KINDS = {
     ${SHOULDER}
     if (onArm && run>limbs.x-0.062 && run<limbs.x-0.02) button(vec2((turn-2.4)*0.05,mod(run-limbs.x+0.062,0.014)-0.007),0.0045,${HORN},0.0);`,
   housecoat:`
-    flowers(onArm ? vec2(turn*0.055,run) : q,0.074);
+    // Over the shoulder the print goes on along the cloth, not along the height.
+    float ridge = smoothstep(0.32,0.42,py);
+    flowers(onArm ? vec2(turn*0.055,run) : vec2(mix(q.x,front>0.5 ? vRest.x : sign(vRest.x)*0.44-vRest.x,ridge),q.y+0.9*max(0.0,0.12-abs(vRest.z))*ridge),0.074);
     float weave = (q.x+q.y)*4400.0; paint *= 0.84+0.14*cloud(q*38.0)+0.05*sin(weave)*fine(weave); gloss = 0.93;
     if (trunk>0.5 && front>0.5) {
       closed(vec2(vRest.x,vRest.y),-0.36,0.315,0.084,vec3(0.6,0.55,0.45)); vec2 b = abs(vec2(ax-0.108,vRest.y+0.06))-vec2(0.055,0.06); float d = max(b.x,b.y);

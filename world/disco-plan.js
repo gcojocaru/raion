@@ -1,6 +1,6 @@
 // The House of Culture on a Friday night in numbers: the square, the steps, the foyer and the hall, and who is where. No page or renderer here.
 // It is a place of its own, where the trolleybus goes (../ride.js) and which has a page (../discoteca.html). It lies beyond the road of the trolleybus and east of the bazaar, where nothing else is, so all of them can be in one world.
-import { stranger } from '../people.js';
+import { credible,stranger } from '../people.js';
 import { BENCH, TOP } from './seats.js';
 
 // Everything below is in metres as one sees the house from the square: x goes along its front, z comes out of it towards the square, and the front wall is at z = 0. `PLACE` puts that into the world.
@@ -81,8 +81,8 @@ const BRIGHT = ['#d8d3c6','#b5304a','#2f6fb0','#d9a52c','#3f8f6a','#7a3f9a','#d8
 function dressed(seed,her,age,more = {}) {
   const chance = seeded(seed); chance(); chance(); const look = stranger(chance,her), any = list => list[Math.floor(chance()*list.length)];
   const bottom = her ? any(['skirt','skirt','jeans','trousers','plaid skirt']) : any(['jeans','jeans','trousers','track pants']);
-  return { ...look,hat:'none',jacket:any(['none','none','none','none','denim',her ? 'cardigan' : 'leather']),jacketColour:any(['#4d6076','#26282e','#1c1816','#7d8790']),top:any(her ? ['tee','tee','turtleneck','striped shirt'] : ['tee','tee','shirt','striped shirt','checked shirt']),shirt:any(BRIGHT),
-    bottom,trousers:bottom==='track pants' ? '#1c2b45' : any(['#23262d','#37424f','#566473','#1d1a1c','#4a2c1a']),footwear:her ? any(['shoes','boots','sneakers']) : any(['sneakers','sneakers','shoes']),shoes:any(['#141111','#cfc9ba','#d8d3c6','#2a1c14']),...more,face:{ ...look.face,age } };
+  return credible({ ...look,hat:'none',jacket:any(['none','none','none','none','denim',her ? 'cardigan' : 'leather']),jacketColour:any(['#4d6076','#26282e','#1c1816','#7d8790']),top:any(her ? ['tee','tee','turtleneck','striped shirt'] : ['tee','tee','shirt','striped shirt','checked shirt']),shirt:any(BRIGHT),
+    bottom,trousers:bottom==='track pants' ? '#1c2b45' : any(['#23262d','#37424f','#566473','#1d1a1c','#4a2c1a']),footwear:her ? any(['shoes','boots','sneakers']) : any(['sneakers','sneakers','shoes']),shoes:any(['#141111','#cfc9ba','#d8d3c6','#2a1c14']),...more,face:{ ...look.face,age } });
 }
 const person = (id,seed,her,age,at,more) => ({ id:'disco-'+id,name:'disco-'+id,her,seed,look:dressed(seed,her,age,more),...at });
 // Friends dance in a ring and look at each other. The girls have put their bags down in the middle.

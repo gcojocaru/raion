@@ -1,5 +1,5 @@
 // „Pin spate”: the queue before the shop in chapter 2 in numbers, and its rules. One moves up while nobody looks back, and hides in a place of the queue while somebody does. Meanwhile more people come, and stand behind him. No page or renderer here.
-import { stranger } from '../people.js';
+import { credible,stranger } from '../people.js';
 
 // From the end of the queue, round the corner of the shop, to the door, each at a place of their own. The one with the notebook stands at the door and faces them all.
 export const LINE = ['Andrei','Baba Dunea','Petea','Sveta','Ghena','Zina','Nea Fedea','Lena','Colea','Bădia Vasile','Tamara','Marcel','Pavel Ivanovici','Galina, poștărița','Natașa','Vitalik','Tanti Valentina','bag'], KEEPER = 'Moș Grigore', PLACES = LINE.length;
@@ -71,8 +71,8 @@ export const STRANGERS = [
   ['Ghena',5101,M,face(58),{ hair:'#b9b3ab',hairStyle:'short',beard:'moustache',hat:'flat cap',hatColour:'#4e4a3f',jacket:'sheepskin',jacketColour:'#7a5a3a',top:'checked shirt',shirt:'#7a3b30',bottom:'trousers',trousers:'#23262d',footwear:'shoes',shoes:'#2a1c14',height:174,build:'broad',shape:{ weight:45 } }],
   ['Zina',6131,F,face(52),{ hair:'#a5652e',hairStyle:'bun',hat:'none',jacket:'coat',jacketColour:'#7a6a3a',top:'turtleneck',shirt:'#5a2230',bottom:'trousers',trousers:'#23262d',footwear:'shoes',shoes:'#141111' }],
   ['Nea Fedea',7173,M,face(82),{ hair:'#b9b3ab',beard:'moustache',hat:'ushanka',hatColour:'#4e4a3f',jacket:'quilted',jacketColour:'#4c5238',top:'striped shirt',shirt:'#4e5a66',bottom:'trousers',trousers:'#4a4036',footwear:'boots',shoes:'#141111',height:170 }]
-].map(([name,seed,her,face,more],i)=>{ const chance = seeded(seed); chance(); chance(); const look = stranger(chance,her); return { id:`queue-${i}`,name,chapter:2,...stood(name),if:'!inside',look:{ ...look,...more,face:{ ...look.face,...face } } }; });
-const come = ([name,seed,her,face,more],i) => { const chance = seeded(seed); chance(); chance(); const look = stranger(chance,her); return { id:`queue-late-${i}`,name,chapter:2,...along(PLACES+14+i),turn:Math.PI/2,act:HABITS[name].act,if:'eight&!inside',look:{ ...look,...more,face:{ ...look.face,...face } } }; };
+].map(([name,seed,her,face,more],i)=>{ const chance = seeded(seed); chance(); chance(); const look = stranger(chance,her); return { id:`queue-${i}`,name,chapter:2,...stood(name),if:'!inside',look:credible({ ...look,...more,face:{ ...look.face,...face } }) }; });
+const come = ([name,seed,her,face,more],i) => { const chance = seeded(seed); chance(); chance(); const look = stranger(chance,her); return { id:`queue-late-${i}`,name,chapter:2,...along(PLACES+14+i),turn:Math.PI/2,act:HABITS[name].act,if:'eight&!inside',look:credible({ ...look,...more,face:{ ...look.face,...face } }) }; };
 export const COMERS = [
   ['Tolea',8117,M,face(45),{ hair:'#4a3a2c',beard:'moustache',hat:'beanie',hatColour:'#2c3a4a',jacket:'padded',jacketColour:'#2f4a3a',top:'sweater',shirt:'#5a5248',bottom:'trousers',trousers:'#2a2c30',footwear:'boots',shoes:'#141111' }],
   ['Raia',9103,F,face(61),{ hair:'#8d8478',hat:'headscarf',hatColour:'#3c5a7a',jacket:'coat',jacketColour:'#4a2f3c',top:'turtleneck',shirt:'#33343c',bottom:'skirt',trousers:'#2b2a33',footwear:'boots',shoes:'#141111',height:160,build:'classic',shape:{ weight:65 } }],

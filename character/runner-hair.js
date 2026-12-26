@@ -323,7 +323,7 @@ export function bangs(length,section) {
   const random = seeded(97), points = [], uv = [], fade = [], colours = [], indices = [], rows = 9;
   for (let i=0;i<460;i++) {
     const a = 1.9*(random()+random()+random()-1.5)*0.72, start = 86+34*random(), lift = (9+9*random())*(1-0.7*THREE.MathUtils.smoothstep(Math.abs(a),0.6,1.15));
-    const end = 60-length*(19+30*random())*(1-0.42*(a/1.1)**2)+6*Math.sin(9*a), thick = 1.3+2.2*random(), tone = 0.86+0.26*random();
+    const end = 60-length*(27+15*random())*(1-0.3*(a/1.1)**2)+1.6*Math.sin(9*a), thick = 1.3+2.2*random(), tone = 0.86+0.26*random();
     const sweep = 0.16+0.16*random(), curl = 0.05*(random()-0.5), base = points.length/3, u = 2*random();
     for (let j=0;j<=rows;j++) {
       const t = j/rows, y = start+(end-start)*t**0.9, [w,front,back] = section(y);

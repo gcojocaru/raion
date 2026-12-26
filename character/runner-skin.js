@@ -14,7 +14,9 @@ void RE_Direct_Skin(IncidentLight source, vec3 p, vec3 n, vec3 viewDir,
   const vec3 w = vec3(0.71, 0.5, 0.38);
   vec3 edge = max(w - abs(cosine), 0.0);
   vec3 soft = (lambert + edge * edge / (4.0 * w)) / (1.0 + w * w / 3.0);
-  light.directDiffuse += (soft - lambert) * source.color * BRDF_Lambert(material.diffuseContribution);
+  // A lamp overhead also lights the chest and the ground, and from there the underside of the jaw, which would be as black as a beard.
+  vec3 bounce = vec3(0.16,0.13,0.11) * (0.5 - 0.5 * cosine) * smoothstep(0.3, -0.7, cosine);
+  light.directDiffuse += (soft - lambert + bounce) * source.color * BRDF_Lambert(material.diffuseContribution);
   #ifdef RUNNER_BODY
     // Only thin ear tissue transmits backlight. Use the same shadowed
     // radiance as the rest of the skin so the effect fades in shade.
@@ -59,7 +61,7 @@ const photoSkin = `
   float onPhoto = 1.0-vPhoto.z, carved = (dot(seen,vec3(0.3,0.6,0.1))-dot(wide,vec3(0.3,0.6,0.1)))*onPhoto;
   diffuseColor.rgb *= mix(vec3(1.0),max(seen,0.0),onPhoto);
   vec2 brow = (vPhoto.xy-vec2(0.39,0.41))/vec2(0.22,0.075); float browed = 0.0;
-  if (brow.x>0.0 && brow.x<1.0 && brow.y>0.0 && brow.y<1.0) browed = smoothstep(0.05,0.75,texture2D(browMap,browAt.xy+(brow-vec2(0.0,browLift*(1.0-smoothstep(0.05,0.24,abs(brow.x-0.5)))))*browAt.zw).r);
+  if (brow.x>0.0 && brow.x<1.0 && brow.y>0.0 && brow.y<1.0) browed = smoothstep(0.05,0.75,texture2D(browMap,browAt.xy+(brow-vec2(0.0,browLift*(1.0-smoothstep(0.0,0.42,abs(brow.x-0.5)))))*browAt.zw).r);
   diffuseColor.rgb = mix(diffuseColor.rgb,browColour,0.88*browed);
 `;
 
@@ -400,7 +402,7 @@ export function shadeEye(material) {
       diffuseColor *= texture2D(map,eyeUV);
       // The iris is darker than its paint, with a soft dark ring, and the white is never quite white.
       float inIris = 1.0-smoothstep(5.0,6.1,radius);
-      diffuseColor.rgb = mix(diffuseColor.rgb*vec3(0.88,0.84,0.79),mix(vec3(dot(diffuseColor.rgb,vec3(0.3,0.59,0.11))),diffuseColor.rgb,1.12)*0.95,inIris);
+      diffuseColor.rgb = mix(diffuseColor.rgb*vec3(1.06,1.02,0.98),mix(vec3(dot(diffuseColor.rgb,vec3(0.3,0.59,0.11))),diffuseColor.rgb,1.2)*1.35,inIris);
       diffuseColor.rgb *= 1.0-0.4*exp(-pow((radius-5.5)/0.75,2.0));
       // The pink fold in the inner corner curves around the white of
       // the eye. Its width stays fixed when the lids close.

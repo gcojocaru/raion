@@ -34,6 +34,7 @@ test('a stranger only wears things that exist',()=>{
     for (const key of ['hat','hatColour','jacket','jacketColour','top','shirt','bottom','trousers','footwear','shoes','hairStyle','beard','iris','height','skin']) assert.equal(read[key],look[key],key);
     assert.equal(stranger(random,false).body,'male');
     assert.deepEqual(Object.keys(look.face).filter(k=>read.face[k]!==look.face[k]),[]);
+    if (look.hair==='#b9b3ab') assert.ok(look.face.age>=45,'nobody is grey at twenty');
   }
   assert.ok(JACKETS.length && TOPS.length && BOTTOMS.length && FOOTWEAR.length);
 });

@@ -15,7 +15,7 @@ const face = {
   bones:[['cheek/l-cheek-bones-incr',1]],flat:[['cheek/l-cheek-bones-decr',1]],
   square:[['head/head-square',0.4],['chin/chin-width-incr',0.6]],narrow:[['head/head-invertedtriangular',0.55],['chin/chin-width-decr',0.6]],
   chin:[['chin/chin-prominent-incr',0.9],['chin/chin-height-incr',0.45]],weak:[['chin/chin-prominent-decr',0.9],['chin/chin-height-decr',0.4]],
-  full:[['head/head-fat-incr',0.6],['cheek/l-cheek-volume-incr',0.3]],gaunt:[['head/head-fat-decr',0.8],['cheek/l-cheek-volume-decr',0.9]],
+  full:[['head/head-fat-incr',0.38],['head/head-round',0.3],['cheek/l-cheek-volume-incr',0.2],['neck/neck-double-incr',0.6]],gaunt:[['head/head-fat-decr',0.8],['cheek/l-cheek-volume-decr',0.9]],
   apart:[['eyes/l-eye-trans-out',0.8]],close:[['eyes/l-eye-trans-in',0.8]],
   big:[['eyes/l-eye-scale-incr',0.75]],small:[['eyes/l-eye-scale-decr',0.75]],
   up:[['eyes/l-eye-corner2-up',0.9]],down:[['eyes/l-eye-corner2-down',0.9],['eyes/l-eye-eyefold-angle-down',0.6]],
@@ -26,6 +26,9 @@ const face = {
   broad:[['mouth/mouth-scale-horiz-incr',0.9]],tight:[['mouth/mouth-scale-horiz-decr',0.9]],
   lips:[['mouth/mouth-lowerlip-volume-incr',0.8],['mouth/mouth-upperlip-volume-incr',0.8],['mouth/mouth-lowerlip-height-incr',0.6],['mouth/mouth-upperlip-height-incr',0.6]],
   thinner:[['mouth/mouth-lowerlip-volume-decr',0.8],['mouth/mouth-upperlip-volume-decr',0.8],['mouth/mouth-lowerlip-height-decr',0.6],['mouth/mouth-upperlip-height-decr',0.6]],
+  // What every woman and every man has.
+  hers:[['head/head-oval',0.45],['chin/chin-width-decr',0.45],['chin/chin-height-decr',0.3],['nose/nose-scale-horiz-decr',0.3],['nose/nose-scale-vert-decr',0.2],['eyes/l-eye-scale-incr',0.4],['ears/l-ear-scale-decr',0.8],['mouth/mouth-lowerlip-volume-incr',0.3],['mouth/mouth-upperlip-volume-incr',0.35],['forehead/forehead-scale-vert-decr',0.25]],
+  his:[['head/head-oval',0.15],['eyes/l-eye-scale-incr',0.2],['ears/l-ear-scale-decr',0.4],['nose/nose-scale-vert-decr',0.1]],
   // What nobody chooses, but everybody has in their own way (`own` in face-shapes.js).
   bulb:[['nose/nose-point-width-incr',1]],point:[['nose/nose-point-width-decr',1]],tipUp:[['nose/nose-point-up',1]],tipDown:[['nose/nose-point-down',1]],
   fold:[['eyes/l-eye-eyefold-down',1]],lid:[['eyes/l-eye-eyefold-up',1]],hooded:[['eyes/l-eye-eyefold-convex',1]],bags:[['eyes/l-eye-bag-incr',1]],

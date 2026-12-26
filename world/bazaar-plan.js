@@ -1,6 +1,6 @@
 // The open-air bazaar in numbers: one street of stalls between two fences, from the small square behind the gate to the hall at its end, and who stands where. No page or renderer here.
 // It is a place of its own, where the trolleybus goes (../ride.js) and which has a page (../bazaar.html). It lies beyond the road of the trolleybus, where the yard, the stairs, the flat and the shop have nothing, so all of them can be in one world.
-import { stranger } from '../people.js';
+import { credible,stranger } from '../people.js';
 import { TALKS } from './bazaar-talk.js';
 
 // The street runs along x. The counters of both rows are `ROW` from its middle, and customers walk between them.
@@ -96,7 +96,7 @@ export const solids = [
 ];
 
 const seeded = n => () => (n = (n*16807)%2147483647)/2147483647;
-function person(id,[seed,her,age,act,more],where) { const chance = seeded(seed); chance(); chance(); const look = stranger(chance,her); return { id:'bazaar-'+id,name:'bazaar-'+id,act,...where,look:{ ...look,...more,face:{ ...look.face,age } } }; }
+function person(id,[seed,her,age,act,more],where) { const chance = seeded(seed); chance(); chance(); const look = stranger(chance,her); return { id:'bazaar-'+id,name:'bazaar-'+id,act,...where,look:credible({ ...look,...more,face:{ ...look.face,age } }) }; }
 // Whoever sits needs something to sit on, which bazaar.js puts there.
 export const SELLERS = STALLS.filter(s=>s.seller).map(s=>({ ...person(s.goods,s.seller,{ ...at(s,...s.at ?? [0,s.kind==='frame' || s.kind==='counter' ? -0.95 : -0.85]),turn:s.turn+Math.PI }),...TALKS[s.goods] }));
 const before = (goods,dx = 0) => { const s = STALLS.find(s=>s.goods===goods); return { ...at(s,dx,1.3),turn:s.turn }; };
