@@ -232,7 +232,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
   }
   skinned('skin',g,flesh); yield;
-  const { expression,setFace,setBody,setComplexion,face,rest } = humanHead({ sex,L,skin,position,part,joints:J,origin:crown,pack,fat:first.weight,
+  const { portrait,expression,setFace,setBody,setComplexion,face,rest } = humanHead({ sex,L,skin,position,part,joints:J,origin:crown,pack,fat:first.weight,
     skinned,compact,mesh,head,sweat,hair });
   const trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat('#293641');
   yield; const { tail,loose,follow } = yield* humanHair({ sex,L,face,rest,head,mesh,hair,trim:mat('#4a2027') }); setFace(L.face,follow);
@@ -391,5 +391,5 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   yield; setShape(first);
   pose(0,0);
   const joints = { head,chest:rig.ribs,hips:rig.pelvis,leftHand:rig.left.hand,rightHand:rig.right.hand };
-  return { root,joints,pose,setFace,setShape,setComplexion,outfit,dispose:()=>disposeModel(root) };
+  return { root,joints,portrait,pose,setFace,setShape,setComplexion,outfit,dispose:()=>disposeModel(root) };
 }

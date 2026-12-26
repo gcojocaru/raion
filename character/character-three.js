@@ -104,5 +104,5 @@ export function* growCharacter(initial = {},{ shadows = false } = {}) {
   }
   return { root,anchors,pose,advance,setAppearance,update:(patch,options)=>setAppearance(updateCharacter(value,patch),options),
     get motion() { return { ...frame }; },
-    get value() { return readCharacter(value); },dispose };
+    get portrait() { return model.portrait; },get value() { return readCharacter(value); },dispose };
 }
