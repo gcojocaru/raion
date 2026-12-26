@@ -11,6 +11,18 @@ export const toLocal = (x,z) => ({ x:C*(x-PLACE.x)-S*(z-PLACE.z),z:S*(x-PLACE.x)
 
 // The floor inside lies `FLOOR` above the square, five steps up.
 export const FLOOR = 0.75, STEPS = { count:5,run:0.36,from:3.2,half:9 }, PORCH = { half:10.2,deep:3.2 };
+// These treads face along the local Z axis of the hall.
+export function steps({ x,z,height,heading }) {
+  const at = toLocal(x,z), out = at.z-STEPS.from;
+  if (Math.abs(at.x)>STEPS.half || out < -0.9 || out>STEPS.run*STEPS.count+0.9) return;
+  const c = Math.cos(heading-PLACE.turn), s = Math.sin(heading-PLACE.turn);
+  return (across,behind) => {
+    const d = (out+c*behind-s*across)/STEPS.run, edge = Math.round(d);
+    const t = Math.max(0,Math.min(1,0.5+(d-edge)*STEPS.run/0.10));
+    const n = Math.max(0,Math.min(STEPS.count,edge+t*t*(3-2*t)));
+    return FLOOR*(1-n/STEPS.count)-height;
+  };
+}
 export const HOUSE = { half:11,back:-28.2,tall:8.1,wall:0.4 };
 export const FOYER = { half:9.6,near:-0.4,far:-6.4,tall:4.8 };
 export const HALL = { half:9.6,near:-6.8,far:-22.8,tall:6.7 };

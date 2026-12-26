@@ -12,8 +12,8 @@ export function makeWhiskers(head,mesh,face,style,colour) {
   // sections, sharing a pair of vertices at each bend.
   const sections = stubble ? [0] : waxed ? [0,0.17,0.34,0.5,0.67,0.84] : hang ? [0,0.25,0.5,0.75] : [0,1/3,2/3];
   const stride = (sections.length*2+1)*3;
-  // Only breathing and smiling affect beard roots.
-  const actions = face.morphAttributes.position.slice(0,2);
+  // The whiskers follow the jaw, smile and (on the full head) rounded lips.
+  const actions = [0,1,4].map(i=>face.morphAttributes.position[i]).filter(Boolean);
   const [ab,ac] = [0,1].map(()=>new THREE.Vector3()), at = face.attributes.position.array;
   const sample = (array,i,j,k,u,v)=>array[i]+u*(array[j]-array[i])+v*(array[k]-array[i]);
   const smooth = THREE.MathUtils.smoothstep;
@@ -123,9 +123,10 @@ export function makeWhiskers(head,mesh,face,style,colour) {
     position.needsUpdate = true;
     g.boundingSphere = null;
   }
-  function pose(effort,smile) {
+  function pose(effort,smile,round = 0) {
     hairs.morphTargetInfluences[0] = effort;
     hairs.morphTargetInfluences[1] = smile;
+    if (actions.length>2) hairs.morphTargetInfluences[2] = round;
   }
   return { fit,pose };
 }

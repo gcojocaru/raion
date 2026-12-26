@@ -144,7 +144,7 @@ export function createRide(game,stays) {
     // Who lives here: `folk` of the story, whoever is at the bazaar and at the disco, or nobody.
     get folk() { return lived() ? game.folk : places.get(here).folk ?? nobody; },get lived() { return lived(); },
     // The hero sits as long as one rides, and is seen in all shots but those that are their own eyes. The camera is `covered` in the cabin, where no rain falls on it.
-    get on() { return !!on; },get seen() { return !SHOTS[on.shot].eyes; },get covered() { return !!on && !!SHOTS[on.shot].inside; },get sits() { return on?.part==='ride' ? { sit:1,since:0,high:0.455 } : null; },
+    get on() { return !!on; },get seen() { return !SHOTS[on.shot].eyes; },get covered() { return !!on && !!SHOTS[on.shot].inside; },get sits() { return on?.part==='ride' ? { sit:1,since:0,high:0.455,looks:1 } : null; },
     // As long as the stop one rides to is being built, nothing ends the card.
     get building() { return making.size>0; },
     go,choose,step,

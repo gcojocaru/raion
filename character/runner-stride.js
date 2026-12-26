@@ -184,3 +184,32 @@ export function legTension(t,stance,blend) {
     hamstring:blend*pulse(0.968,0.105)
   };
 }
+
+// Fit the recorded stride to two different ground heights. Keep swing clearance,
+// lower the pelvis only as far as necessary and solve each knee with equal bones.
+export function fitSteps(gait,scale,ground) {
+  let shift = Infinity, load = 0, rise = 0;
+  for (const [name,side] of SIDES) {
+    const foot = gait[name], x = foot.foot?.x ?? side*0.075;
+    const floor = ground(x*scale,(foot.z-0.055)*scale)/scale;
+    const weight = 1-0.95*foot.lift;
+    rise += floor*weight; load += weight;
+    foot.ground = floor;
+    foot.y += floor;
+    const reach = Math.sqrt(Math.max(0,LEG**2-(foot.z-foot.hipZ)**2));
+    shift = Math.min(shift,foot.y+reach-foot.hipY);
+  }
+  if (!gait.left.ground && !gait.right.ground) return;
+  // A heel leaving a lower step can lift, instead of pulling the whole body down.
+  shift = Math.max(-0.12,Math.min(shift,rise/load));
+  gait.hip += shift;
+  for (const [name] of SIDES) {
+    const foot = gait[name], dz = foot.z-foot.hipZ;
+    foot.hipY += shift;
+    foot.y = Math.max(foot.y,foot.hipY-Math.sqrt(Math.max(0,LEG**2-dz*dz)));
+    const dy = foot.y-foot.hipY, distance = Math.hypot(dy,dz);
+    const bend = Math.sqrt(Math.max(0,LEG**2-distance**2))/(2*distance);
+    foot.kneeY = (foot.hipY+foot.y)/2-dz*bend;
+    foot.kneeZ = (foot.hipZ+foot.z)/2+dy*bend;
+  }
+}
