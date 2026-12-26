@@ -17,8 +17,8 @@ const blade = teeth => { const p = [[0.24,0.035],[-0.24,0.075],[-0.24,-0.035]]; 
 const grip = () => flat([[0,0.052],[0.05,0.062],[0.105,0.045],[0.118,0.012],[0.098,-0.012],[0.11,-0.045],[0.08,-0.05],[0.052,-0.038],[0,-0.032]],0.022,[[0.04,0.034],[0.078,0.026],[0.076,-0.008],[0.045,-0.012]]);
 const shackle = round => new THREE.TorusGeometry(0.02,0.0042,4,round,PI).rotateX(-PI/2);
 const curved = points => new THREE.SplineCurve(points.map(p=>new THREE.Vector2(...p))).getPoints(40).map(p=>[Math.max(0,p.x),p.y]);
-const SHAPE = (round,teeth) => ({ pear:() => lathe(teeth>20 ? curved(PEAR) : PEAR,round),thread:() => lathe(THREAD,round),oiler:() => lathe(OILER,round+2),spanner,blade:() => blade(teeth),grip,shackle:() => shackle(round),toolcard:() => new THREE.PlaneGeometry(1,1) });
-export const TOOL_SHAPES = SHAPE(8,18), FINE_TOOLS = SHAPE(28,46);
+const SHAPE = (round,teeth) => ({ pear:() => lathe(teeth>20 ? curved(PEAR) : PEAR,round),thread:() => lathe(teeth>20 ? THREAD : [THREAD[0],THREAD[5],THREAD[7],THREAD[8]],round),oiler:() => lathe(OILER,round+2),spanner,blade:() => blade(teeth),grip,shackle:() => shackle(round),toolcard:() => new THREE.PlaneGeometry(1,1) });
+export const TOOL_SHAPES = SHAPE(8,14), FINE_TOOLS = SHAPE(28,46);
 
 // What he has written on the two boxes, one above the other.
 function written() {
