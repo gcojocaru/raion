@@ -114,7 +114,7 @@ export function toysAtHome(materials,shapes,Stock,put,{ sill,high }) {
 
 // The whole stall. It answers with where each kind lies, and `live` puts the one in that moves (bazaar.js).
 export function layToys(stock,{ w,y },pick) {
-  const wide = w/TOYS.length, x = i => (i-2)*wide*0.97, turn = () => 0.5*(pick()-0.5), wares = TOYS.map((ware,i)=>({ id:ware.id,row:0,x:x(i),y:y+[0.09,0.15,0.09,0.11,0.17][i],z:0.24,w:wide*0.86,h:[0.17,0.27,0.17,0.2,0.32][i] }));
+  const wide = w/TOYS.length, x = i => (i-2)*wide*0.97, turn = () => 0.5*(pick()-0.5), wares = TOYS.map((ware,i)=>({ id:ware.id,row:0,x:x(i),y:y+[0.09,0.15,0.09,0.11,0.17][i],z:0.01,w:wide*0.9,h:[0.17,0.27,0.17,0.2,0.32][i],deep:0.64 }));
   for (const [a,b] of [[0.085,0.13],[0.01,-0.05],[-0.09,-0.14],[0.1,-0.17]]) DRAW.toy_chicken(stock,[x(0)+a,y,b],2*turn()); DRAW.toy_key(stock,[x(0)+0.112,y+0.046,0.13]);
   // The balls lie in a basin.
   stock.add('cone','enamel',[x(1),y+0.045,-0.02],[0.31,0.09,0.31],'#e9e6dc',[PI,0,0]); stock.add('ring','enamel',[x(1),y+0.09,-0.02],[0.325,0.325,0.05],'#2f5fa0',[PI/2,0,0]);
