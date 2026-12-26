@@ -66,15 +66,28 @@ export function swayShapes(position) {
   const side = new Float32Array(position.length), back = new Float32Array(position.length);
   for (let i=0;i<position.length;i+=3) {
     const drop = Math.max(0,-0.035-position[i+1]), k = drop*drop/(drop+0.07);
-    side[i] = 0.3*k; side[i+1] = 0.02*k;
-    back[i+1] = 0.1*k; back[i+2] = 0.34*k;
+    // The strands in front trail back more than they sway, or they would dip into the neck.
+    const near = 1-smooth(position[i+2],0.03,0.08);
+    side[i] = 0.3*k*(1-0.9*near); side[i+1] = 0.02*k;
+    back[i+1] = 0.1*k; back[i+2] = (0.34+0.6*near)*k;
   }
   return [side,back];
+}
+// A lock beside the face swings away from the cheek and never into it: half of the way goes by the side that the head
+// sways to, the other half always outwards, so on the inner side the two cancel. The third shape takes the size of the sway.
+export function lockShapes(position) {
+  const side = new Float32Array(position.length), back = new Float32Array(position.length), out = new Float32Array(position.length);
+  for (let i=0;i<position.length;i+=3) {
+    const drop = Math.max(0,-0.01-position[i+1]), k = drop*drop/(drop+0.07), away = Math.sign(position[i]);
+    side[i] = 0.19*k; out[i] = 0.19*k*away; out[i+1] = 0.02*k;
+    back[i] = 0.08*k*away; back[i+1] = 0.08*k; back[i+2] = 0.36*k;
+  }
+  return [side,back,out];
 }
 
 // In steps, see human-model.js.
 export function* humanHair({ sex,L,face,rest,head,mesh,hair,trim }) {
-  const style = L.hairStyle, holder = { tail:null,loose:null,follow }, own = mesh, laid = [];
+  const style = L.hairStyle, holder = { tail:null,loose:[],follow }, own = mesh, laid = [];
   // Whatever lies on the head goes along when the face, and the skull with it, takes another shape. `move` is how far each point of `rest` goes, in metres.
   mesh = (parent,geometry,material,...at) => { const one = own(parent,geometry,material,...at); if (parent===head) laid.push({ one,at:one.position.clone(),from:geometry.attributes.position.array.slice() }); return one; };
   function follow(move) {
@@ -133,14 +146,15 @@ export function* humanHair({ sex,L,face,rest,head,mesh,hair,trim }) {
   yield; const crown = hairGeometry(style,L.cap,216,40,tint,section,joinNormals); yield;
   mesh(head,refit(crown),hair).name = 'hair'; yield;
   if (CUTS[style].bangs && !L.cap) mesh(head,refit(bangs(CUTS[style].bangs,section)),hair).name = 'hair';
-  if (/long|wavy/.test(CUTS[style].falls) && !L.cap) mesh(head,refit(curtains(section),above),hair).name = 'hair';
+  function hang(g,shapes) {
+    g.morphTargetsRelative = true; g.morphAttributes.position = shapes(g.attributes.position.array).map(m=>new THREE.BufferAttribute(m,3));
+    const one = mesh(head,g,hair); one.name = 'hair'; holder.loose.push(one);
+  }
+  if (/long|wavy/.test(CUTS[style].falls) && !L.cap) hang(refit(curtains(section),above),lockShapes);
   const piece = hairPiece(style,L.cap,true);
   if (!piece) return holder;
   if (!piece.at) {
-    const g = refit(piece.geometry);
-    g.morphTargetsRelative = true;
-    g.morphAttributes.position = swayShapes(g.attributes.position.array).map(m=>new THREE.BufferAttribute(m,3));
-    holder.loose = mesh(head,g,hair); holder.loose.name = 'hair';
+    hang(refit(piece.geometry),swayShapes);
     return holder;
   }
   const at = fit(...piece.at).map(v=>v/1000);
