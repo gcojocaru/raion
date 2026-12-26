@@ -376,7 +376,7 @@ export function createSound(doors,failing) {
     },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
-    step(delta,{ camera,title,talking,cover = 0,home = false,iron = false,radio = null,telly:shouts,air,dusk,asleep,gust,strikes,trolley,power,caller }) {
+    step(delta,{ camera,title,talking,cover = 0,home = false,iron = false,radio = null,tape = false,telly:shouts,air,dusk,asleep,gust,strikes,trolley,power,caller }) {
       if (ctx?.state!=='running') { struck = strikes; return detune(); }
       if (strikes!==struck) { struck = strikes; thunder(); }
       const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
@@ -390,7 +390,7 @@ export function createSound(doors,failing) {
       // In the depot of chapter 3 the whole raion watches, and `shouts` says how loud that is through the door.
       const shows = shouts ?? near.telly; move(places.telly,shouts===undefined ? NEXT.telly.at : [ear.x,1.4,DEPOT.far]); ease(behind.telly.gain,(shouts===undefined ? 1 : 3)*NEAR.telly*shows,shows && shouts===undefined ? 0.4 : 0.05); ease(behind.plates.gain,NEAR.plates*near.plates,0.4);
       // With the power gone the radio stops, the relays drop and the hum of the city sinks.
-      mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 && asleep<0.4 && !title ? 0.6 : 0; mix.title = title ? 0.45 : 0;
+      mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 && asleep<0.4 && !title && !tape ? 0.6 : 0; mix.title = title ? 0.45 : 0;
       spots.forEach((spot,i)=>{ const live = power[STAIRS+i]>0; if (had[i] && !live) one('thud',place([spot[0],1,spot[2]],8),0.5); had[i] = live; });
       ease(buzz.gain,0.09*dusk*Math.max(0,power[FAILING])*(0.4+0.6*Math.random()),0.02);
       if (Math.random()<1/450) one('door',place(any(spots),9),0.7); if (Math.random()<1/800) one('cough',place(any(spots),5),0.3);

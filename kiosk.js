@@ -43,7 +43,7 @@ export function createKiosks(game,root) {
 
   function draw() {
     const s = spot(), { ware,next,can,tries,had,fits,on } = state(s), short = ware ? ware.lei-money() : 0, now = [s.id,next,can,on,money()].join(); root.hidden = !open; if (!open || now===drawn) return; drawn = now;
-    root.classList.toggle('dear',!!ware && !can && !had); root.classList.toggle('had',had || !ware); paint.color.set(!ware || had ? HAD : can ? CAN : CANNOT);
+    root.classList.toggle('dear',!!ware && !can && !had); root.classList.toggle('had',had || !ware); root.classList.toggle('low',!!at.wares.close); paint.color.set(!ware || had ? HAD : can ? CAN : CANNOT);
     // Of a series the card says how many one has.
     const { series } = ware ?? {}, many = series && `Surprize: ${boughtAs(ware).filter(story.has).length} din ${series.length}`;
     root.replaceChildren(el('h3',{ textContent:(ware ?? NOTE).name }),...(ware ? [el('strong',{ textContent:lei(ware.lei) })] : []),el('p',{ textContent:(ware ?? NOTE).says }),...(series ? [el('p',{ textContent:many })] : []),
@@ -64,7 +64,7 @@ export function createKiosks(game,root) {
 
   return {
     // `near`: how much whoever stands there is at the window, 0 to 1.
-    get on() { return open; },get near() { return Math.max(share,0.8*beside); },leave,
+    get on() { return open; },get chosen() { return open && at ? { goods:at.goods,id:spot().id } : null; },get near() { return Math.max(share,0.8*beside); },leave,
     // After a talk to its end with whoever sells there one looks at what there is.
     served() { const k = here(); if (k?.open && spoke==='bazaar-'+k.goods) lean(k); },
     offer:{ where:['quarter'],find:()=>{ const k = here(); return k && (k.open ? GOODS : LOOK); },act:()=>lean(here()) },
@@ -82,8 +82,8 @@ export function createKiosks(game,root) {
       share = calm.matches ? +open : Math.max(0,Math.min(1,share+(open ? 1.5 : -1.8)*delta)); frame.visible = open; root.hidden = !open; if (!share) { clear(); frame.removeFromParent(); at = null; return null; }
       draw(); mark(); const s = spot(), to = [s.x,s.y]; along = along ? along.map((v,i)=>v+(to[i]-v)*(1-Math.exp(-6*delta))) : to; const [x,y] = along;
       if (share>0.55) game.hero.root.visible = false;
-      // A stall is looked down at, and a low one from lower down.
-      const down = 0.84-at.top; if (at.open) return { eye:fromKiosk(at,[0.9*x+0.16,1.7-1.05*down,1.02]),aim:fromKiosk(at,[x+0.22,1.04-down,-0.08]),fov:56,share:glide(share) };
+      // A stall is looked down at, a low one from lower down, and one where there is much to read from `close` by.
+      const down = 0.84-at.top; if (at.wares.close) return { eye:fromKiosk(at,[0.9*x+0.12,1.46,0.93]),aim:fromKiosk(at,[x+0.18,0.965,-0.02]),fov:46,share:glide(share) }; if (at.open) return { eye:fromKiosk(at,[0.9*x+0.16,1.7-1.05*down,1.02]),aim:fromKiosk(at,[x+0.22,1.04-down,-0.08]),fov:56,share:glide(share) };
       return { eye:fromKiosk(at,[0.88*x+0.3,1.25+0.25*y,FRONT+1.2]),aim:fromKiosk(at,[x+0.26,0.42+0.72*y,FRONT-0.1]),fov:46,share:glide(share) };
     }
   };

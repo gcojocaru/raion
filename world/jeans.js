@@ -115,11 +115,17 @@ function pair() {
   const n = g.attributes.normal; for (let k=0;k<n.count;k+=ROUND+1) { const v = new THREE.Vector3().fromBufferAttribute(n,k).add(new THREE.Vector3().fromBufferAttribute(n,k+ROUND)).normalize(); for (const at of [k,k+ROUND]) n.setXYZ(at,...v); }
   const uv = []; for (let i=0;i<P.length;i+=3) uv.push(P[i]/PAIR[0]+0.5,P[i+1]/PAIR[1]+0.5); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); return g.scale(1/PAIR[0],1/PAIR[1],1/PAIR[2]);
 }
-// Half of a folded pair: round where the cloth turns, in front and at the back, and soft at the sides.
+// Half of a folded pair: round where the cloth turns, in front and at the back, and soft at the sides. From further off than the counter it has corners, because there are hundreds (`plainer`, squares.js).
+const CLOSE = 3.2;
 function folded() {
-  const [w,d,h] = FOLD, r = h/2-0.003, end = d/2-0.003-r, shape = new THREE.Shape(); shape.moveTo(-end,-r); shape.lineTo(end,-r); shape.absarc(end,0,r,-Math.PI/2,Math.PI/2); shape.lineTo(-end,r); shape.absarc(-end,0,r,Math.PI/2,1.5*Math.PI);
-  const g = new THREE.ExtrudeGeometry(shape,{ depth:w-0.012,curveSegments:4,bevelThickness:0.006,bevelSize:0.003,bevelSegments:2 }).translate(0,0,-(w-0.012)/2).rotateY(-Math.PI/2), p = g.attributes.position, uv = g.attributes.uv;
-  for (let i=0;i<p.count;i++) uv.setXY(i,p.getX(i)/w+0.5,0.5-p.getZ(i)/d); return g.scale(1/w,1/h,1/d);
+  const [w,d,h] = FOLD, r = h/2-0.003, end = d/2-0.003-r;
+  const half = plain => {
+    const shape = new THREE.Shape(); shape.moveTo(-end,-r); shape.lineTo(end,-r); shape.absarc(end,0,r,-Math.PI/2,Math.PI/2); shape.lineTo(-end,r); shape.absarc(-end,0,r,Math.PI/2,1.5*Math.PI);
+    const g = new THREE.ExtrudeGeometry(shape,{ depth:plain ? w : w-0.012,curveSegments:plain ? 1 : 4,bevelEnabled:!plain,bevelThickness:0.006,bevelSize:0.003,bevelSegments:2 }).translate(0,0,-(plain ? w : w-0.012)/2).rotateY(-Math.PI/2), p = g.attributes.position, uv = g.attributes.uv;
+    for (let i=0;i<p.count;i++) uv.setXY(i,p.getX(i)/w+0.5,0.5-p.getZ(i)/d); return g.scale(1/w,1/h,1/d);
+  };
+  const near = half(false), far = half(true), g = new THREE.BufferGeometry(), n = near.attributes.position.count; for (const name of ['position','normal','uv']) g.setAttribute(name,new THREE.Float32BufferAttribute([...near.attributes[name].array,...far.attributes[name].array],near.attributes[name].itemSize));
+  g.setDrawRange(0,n); g.userData.plain = [n,far.attributes.position.count,CLOSE]; return g;
 }
 export const JEANS_SHAPES = { pair,folded,front:() => new THREE.PlaneGeometry(1,1) };
 

@@ -7,7 +7,8 @@ import { weave } from '../world/weaves.js';
 import { JEANS_SHAPES, foldedPair, jeansMaterials } from '../world/jeans.js';
 import { LEATHER_SHAPES, drawCap, foldJackets, leatherMaterials, openWallet } from '../world/leather.js';
 import { SNEAKER_SHAPES, drawPair, sneakerMaterials } from '../world/sneakers.js';
-import { BRICK, LEATHER, SNEAKERS, STALL_WARES, TOYS } from '../world/stall-goods.js';
+import { TAPE_SHAPES, drawCase, drawCassette, tapeMaterials } from '../world/cassettes.js';
+import { BRICK, LEATHER, SNEAKERS, STALL_WARES, TAPES, TOYS } from '../world/stall-goods.js';
 import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
 import { thermos, portable } from '../world/wares.js';
 import { WARES } from '../world/kiosk-goods.js';
@@ -174,6 +175,8 @@ const KIND = {
 let kicks = null; for (const ware of SNEAKERS) THINGS[ware.id] = { from:[0.1,0.75,1],make() { kicks ??= { ...sneakerMaterials(),linen:new THREE.MeshStandardMaterial({ roughness:0.95 }) }; return group(stocked(s=>drawPair(s,ware,[0,0,0]),kicks,{ ...FINER,...SNEAKER_SHAPES })); } };
 let hides = null; for (const ware of LEATHER) THINGS[ware.id] = { from:ware.wears?.[0]==='hat' ? [0.55,0.6,1] : [-0.3,1.1,1],make() {
   hides ??= leatherMaterials(); const g = stocked(s=>ware.id==='leather_wallet' ? openWallet(s,ware,[0,0,0]) : ware.wears[0]==='hat' ? drawCap(s,ware,[0,0,0]) : foldJackets(s,ware,0,0,0,1,()=>0.5),hides,{ ...FINER,...LEATHER_SHAPES }); g.rotation.y = 0.12; return group(g); } };
+// A cassette leans on its case.
+let tapes = null; for (const ware of TAPES) THINGS[ware.id] = { from:[0.28,0.42,1],async make() { if (!tapes) { tapes = { ...tapeMaterials(),enamel:made('#ffffff',0.25) }; await new Promise(r=>setTimeout(r,1500)); } return group(stocked(s=>{ drawCase(s,ware,[-0.012,0,0],0.16,-0.12); drawCassette(s,ware,[0.022,0.001,0.05],-0.12,-0.62); },tapes,{ ...FINER,...TAPE_SHAPES })); } };
 let toys = null; const VIEWS = { toy_chicken:[0.75,0.35,1],toy_ball:[-0.3,0.35,1],toy_car:[0.8,0.55,1],toy_roly:[-0.25,0.2,1],toy_doll:[-0.4,0.2,1],toy_brick:[-0.35,0.25,1] };
 for (const { id } of [...TOYS,BRICK]) THINGS[id] = { from:VIEWS[id],make() { toys ??= { ...toyMaterials(),metal:metal('#ffffff',0.3) }; return group(stocked(s=>{ DRAW[id](s,undefined,0,0); if (id==='toy_chicken') DRAW.toy_key(s,[0.027,0.046,-0.004]); },toys,{ ...FINER,...TOY_SHAPES,globe:() => new THREE.SphereGeometry(0.5,96,64) })); } };
 // The label goes over the whole front of a shape that is not flat, as a wrapper does.
@@ -196,7 +199,7 @@ const ALONE = {
 // --- The camera ---
 // Near enough to fill the picture: once from afar to see how large it is, and then cut to that.
 async function shoot(name) {
-  seed = 7; const { from,make } = THINGS[name], scene = new THREE.Scene(), thing = make(); await Promise.all(waiting); await photosReady(); await new Promise(r=>setTimeout(r,60)); scene.add(thing); scene.environment = around; scene.environmentIntensity = 0.75;
+  seed = 7; const { from,make } = THINGS[name], scene = new THREE.Scene(), thing = await make(); await Promise.all(waiting); await photosReady(); await new Promise(r=>setTimeout(r,60)); scene.add(thing); scene.environment = around; scene.environmentIntensity = 0.75;
   const box = new THREE.Box3().setFromObject(thing), mid = box.getCenter(V()), r = box.getSize(V()).length()/2, light = (tone,much,at,shade) => { const l = new THREE.DirectionalLight(tone,much); l.position.copy(mid).addScaledVector(V(...at).normalize(),4*r); l.target.position.copy(mid); scene.add(l,l.target); if (shade) { l.castShadow = true; l.shadow.mapSize.set(2048,2048); l.shadow.radius = 5; l.shadow.bias = -0.0004; l.shadow.normalBias = 0.004*r; Object.assign(l.shadow.camera,{ left:-1.2*r,right:1.2*r,top:1.2*r,bottom:-1.2*r,near:r,far:7*r }); } };
   light('#fff1dc',2.7,[-0.8,1.5,0.9],true); light('#a9c4ea',0.8,[1.4,0.5,-0.5]); const camera = new THREE.PerspectiveCamera(22,1,0.1*r,40*r); camera.position.copy(mid).addScaledVector(V(...from).normalize(),r/Math.sin(11*PI/180)); camera.lookAt(mid);
   const shot = () => { renderer.render(scene,camera); const c = document.createElement('canvas'); c.width = c.height = FINE; const ctx = c.getContext('2d',{ willReadFrequently:true }); ctx.drawImage(renderer.domElement,0,0); const { data } = ctx.getImageData(0,0,FINE,FINE); let a = FINE, b = FINE, x = 0, y = 0; for (let j=0;j<FINE;j+=2) for (let i=0;i<FINE;i+=2) if (data[4*(j*FINE+i)+3]>8) { a = Math.min(a,i); x = Math.max(x,i); b = Math.min(b,j); y = Math.max(y,j); } return { c,at:[a,b,x-a+2,y-b+2] }; };
