@@ -57,6 +57,7 @@ import { createCassette } from './cassette.js';
 import { createUnpacking } from './unpacking.js';
 import { createBench } from './bench.js';
 import { createFitting } from './fitting.js';
+import { createToys } from './toys-home.js';
 import { LEGS } from './tap.js';
 import { waking, YAWN, LONG, UP } from './wake.js';
 import { firm, onward, sill } from './world/race-plan.js';
@@ -148,7 +149,7 @@ const cast = () => !ride.peopled ? [] : [...peopleOf(chapter,places.people).map(
 function restage(walk = false) {
   stage = new Map(peopleOf(chapter,places.people).map(p=>[p.id,posted(placed(p,story),story)]));
   // Whoever sits in a car has wound the window down and has the light on, or nobody would find them behind the dark glass.
-  cabin = null; for (const { id,kind,x,z } of places.props) if (kind==='car') { const window = district.props.objects.get(id)?.getObjectByName('window'), driver = [...stage.values()].find(p=>p.act==='sit car' && Math.hypot(p.x-x,p.z-z)<1); window?.userData.live(!!driver); if (driver) cabin = driver; }
+  cabin = null; for (const { id,kind,x,z } of places.props) if (kind==='car') { const car = district.props.objects.get(id)?.getObjectByName('car'), driver = [...stage.values()].some(p=>p.act==='sit car' && Math.hypot(p.x-x,p.z-z)<1); car?.userData.live(driver); if (driver) cabin = car?.getObjectByName('dome'); }
   const names = new Set(Array.from(folk.all.values(),o=>o.person.name)); folk.show(cast().filter(p=>folk.all.has(p.id) || names.has(p.name)),mode==='build',walk);
 }
 async function breather() { worked = 2; do await new Promise(done=>setTimeout(done,40)); while (worked && !document.hidden); }
@@ -182,7 +183,7 @@ const game = { renderer,scene,camera,look,ruled,folk,sound,hero,walker,story,dis
   get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering || !ride.peopled; },get chapter() { return chapter; },get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },get talking() { return !!talk.person; },get homeward() { return shopping.way.on; },get talk() { return talk; },get shop() { return shop; },get depot() { return depot; },get flat() { return flat; },get yaw() { return yaw; },get pitch() { return pitch; },get dragging() { return !!drag; },get partner() { return speaker(); },
   get cues() { return cues; },set cues(list) { cues = list; },
   say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; cut = 0; },turn(yaw,pitch) { glance = { yaw,pitch }; },quit() { show(); talk.end(); play.stop(); bench.stop(); fitting.stop(); },clear() { race.stop(); queue.stop(); bench.stop(); fitting.stop(); kiosks.leave(); ride.home(); },opens:place=>shopping.opens(place),lineUp:()=>queue.start(),visit:inside=>shopping.visit(inside),stockShop:()=>stockShop(),stockDepot:()=>stockDepot() };
-const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), ambush = createAmbush(game), cassette = createCassette(game,()=>breakIn.visit(false)), shelf = createShelf(game,$('shelf')), kiosks = createKiosks(game,$('ware')), unpacking = createUnpacking(game), bench = createBench(game,()=>shopping.loaded), fitting = createFitting(game,()=>(Object.fromEntries(owned(own,flags)).bottom ?? []).map(piece=>['bottom',...piece])), { race,taps } = sprint, { line } = queue;
+const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), ambush = createAmbush(game), cassette = createCassette(game,()=>breakIn.visit(false)), shelf = createShelf(game,$('shelf')), kiosks = createKiosks(game,$('ware')), unpacking = createUnpacking(game), toys = createToys(game), bench = createBench(game,()=>shopping.loaded), fitting = createFitting(game,()=>(Object.fromEntries(owned(own,flags)).bottom ?? []).map(piece=>['bottom',...piece])), { race,taps } = sprint, { line } = queue;
 // A word or two flies up in the middle, and is gone.
 function cheer(text,bad = false) {
   const word = $('cheer'); word.textContent = text; word.classList.toggle('bad',bad); word.getAnimations().forEach(a=>a.cancel());
@@ -268,9 +269,9 @@ function frameTalk(delta) {
     const head = ride.folk.all.get(person.id).character.anchors.head.getWorldPosition(a); if (both) { head.set(0,0,0); for (const one of both) head.addScaledVector(one.character.anchors.head.getWorldPosition(b),0.5); }
     if (shot?.key!==key || !cut) {
       if (cut && !calm.matches) { was = { eye:camera.position.clone(),aim:focal.clone(),far:camera.position.distanceTo(face),fov:shot.fov }; pan = 0; } else pan = 1;
-      // Whoever sits stays as they are, and turns only the head.
-      const at = ride.folk.where(person), toward = Math.atan2(at.x-walker.x,at.z-walker.z), facing = low(person.act) ? turnTo(person.turn,toward,0.8) : toward;
-      shot = both ? { key,fov:PAIR,...twoShot(both[0].at,both[1].at,walker,around(),across(PAIR)) } : { key,fov:CLOSE,...closeUp(at,facing,around(),across(CLOSE)) }; face.copy(head);
+      // Whoever sits stays as they are, and turns only the head. Whoever sits in a car is seen through the window beside them, from outside, so their car is not in the way.
+      const at = ride.folk.where(person), toward = Math.atan2(at.x-walker.x,at.z-walker.z), drives = person.act==='sit car', facing = drives ? person.turn+0.8 : low(person.act) ? turnTo(person.turn,toward,0.8) : toward;
+      shot = both ? { key,fov:PAIR,...twoShot(both[0].at,both[1].at,walker,around(),across(PAIR)) } : { key,fov:CLOSE,...closeUp(at,facing,drives ? around().filter(s=>s.w===undefined || Math.hypot(s.x-at.x,s.z-at.z)>1) : around(),across(CLOSE)) }; if (drives) shot.eye[1] = -0.04; face.copy(head);
       // The way from the hero to them, and which side of the hero the camera passes on.
       const x = Math.sin(toward), z = Math.cos(toward), right = (at.z+shot.eye[2]-walker.z)*x-(at.x+shot.eye[0]-walker.x)*z>0;
       shot.way = [x,z]; shot.past = right ? [-z,x] : [z,-x];
@@ -474,6 +475,7 @@ const offers = [
   { ...bench.offer,where:['flat'],find:()=>pitch>0.25 && bench.offer.find() },
   { where:['flat'],find:()=>pencilAt(walker,yaw) && HEIGHTS,act:find },
   { where:['flat'],find:()=>switchAt(walker,yaw),says:({ room })=>flat.isOn(room) ? 'stinge lumina' : 'aprinde lumina',act({ room }) { flat.flip(room); sound.click(flat.isOn(room)); meet(null); } },
+  toys.offer,
   { where:['flat'],find:()=>radioNow(yaw),says:how=>how.does+(how===RADIO.off ? `, R – ${RADIO.next.does} (${STATIONS[station].name})` : ''),act(how) { touchRadio(how); meet(null); } },
   { where:['flat'],find:()=>pinupAt(walker,yaw),act:find },
   { where:['flat'],find:()=>!flat.bath.busy && washAt(walker,yaw,flat.bath.dirty),act:find },
@@ -608,8 +610,8 @@ function lightLamps(delta,stairs,spot) {
   evening = hour==='evening' && !ride.place.hour && flow.dusk.value>0.95 && mode==='walk' && !(chapter.steady && ruled()) ? evening+delta : 0; flow.power.value = powerAt(chapter.out && ruled() && story.has(chapter.out) ? OUTAGE : evening,calm.matches);
   const out = flow.power.value[STREET]<=0; if (out!==dark) { dark = out; if (evening) { sound.crowd(!out); if (out) find(BLACKOUT); else say(BLACKOUT.back); } }
   portrait.position.set(walker.x-1.5,stairs.height+2.1,walker.z+1.9); portrait.intensity = mode==='build' || mode==='start' ? 0 : (stairs.home ? 10 : 4.2)*flow.dusk.value*(1-k);
-  // While one walks about nobody needs that lamp, and it is the small one under the roof of the car.
-  if (cabin && !ride.there && !stairs.floor && k>0.9) { portrait.position.set(cabin.x-0.25,1.28,cabin.z-0.25); portrait.intensity = 3*flow.dusk.value; } district.lamp.intensity = ride.there ? 0 : 4.2*lit(ENTRY.line);
+  // While one walks about nobody needs that lamp, and it is the small one under the roof of the car, which reaches no further than its seats.
+  portrait.distance = 9; if (cabin && !ride.there && !stairs.floor && k>0.9) { cabin.getWorldPosition(portrait.position); portrait.intensity = 0.85*flow.dusk.value; portrait.distance = 1.35; } district.lamp.intensity = ride.there ? 0 : 4.2*lit(ENTRY.line);
   if (ride.place.illuminate) { rim.intensity = 0; return ride.place.illuminate(light,scene,bulbs,walker); }
   const near = ride.place.lamps.map(p=>({ p,d:Math.hypot(p[0]-spot.x,p[2]-spot.z) })).sort((x,y)=>x.d-y.d), weigh = rankFade(near.map(n=>n.d),bulbs.length);
   bulbs.forEach((bulb,i)=>{ bulb.position.set(...near[i].p); bulb.distance = 26; bulb.intensity = (stairs.home ? 0 : 34)*flow.dusk.value*weigh[i]*lit(near[i].p[3])*(near[i].p[1]<4 ? 0.35 : 1); });
@@ -752,7 +754,7 @@ function frame(delta) {
   sound.traffic(delta,{ cars:ride.place.cars,ear:eye,rain:light.air.rain });
   if (sound.lost && !waltz) say(RADIO.on.lost,{ wait:1.5 }); waltz = sound.lost;
   camera.layers[stairs.home || stairs.room ? 'disable' : 'enable'](YARD_SIDE); camera.layers[stairs.home ? 'enable' : 'disable'](HOME_SIDE);
-  shopping.step(); ambush.step(delta); cassette.step(delta); unpacking.step(delta);
+  shopping.step(); ambush.step(delta); cassette.step(delta); unpacking.step(delta); toys.step(delta);
   // While walking and on the start screen, the shadows are drawn on every second frame.
   renderer.shadowMap.autoUpdate = !stairs.floor && (!starting && k<1 || (odd = !odd)); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(cut),soft),rain:stairs.floor || ride.covered ? 0 : 0.16*light.air.rain*glide(k)*(1-stairs.close),vivid:ride.place.vivid,flash:light.flash,now:flow.now.value,
     // The static swells where the flight goes through the window, and is gone inside.
@@ -762,7 +764,7 @@ function frame(delta) {
 addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ăi! Unde te-ai dus?' : TITLE; });
 
 // For looking around from the console and for checks.
-window.raion = { restage,ride,kiosks,fitting,bench,through,get shop() { return shop; },stockShop,get depot() { return depot; },stockDepot,visitDepot:breakIn.visit,cassette,renderer,scene,camera,look,light,sound,flow,walker,hero,prints,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
+window.raion = { restage,ride,kiosks,fitting,toys,bench,through,get shop() { return shop; },stockShop,get depot() { return depot; },stockDepot,visitDepot:breakIn.visit,cassette,renderer,scene,camera,look,light,sound,flow,walker,hero,prints,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
 const meter = createMeter(renderer.info);
 let last = 0, worked = 0, asking = false, capped = false;
 // To save the battery some browsers draw only 30 times a second, and fewer pixels do not help against that. If frames come no faster while nothing is drawn, it is not the drawing.

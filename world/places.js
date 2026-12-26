@@ -421,6 +421,36 @@ export default {
       "chapter": 2
     },
     {
+      "id": "tamara_toy_chicken",
+      "name": "Gave Tamara’s children: a clockwork chicken",
+      "chapter": 2,
+      "takes": "stall_toy_chicken"
+    },
+    {
+      "id": "tamara_toy_ball",
+      "name": "Gave Tamara’s children: a ball",
+      "chapter": 2,
+      "takes": "stall_toy_ball"
+    },
+    {
+      "id": "tamara_toy_car",
+      "name": "Gave Tamara’s children: a toy car",
+      "chapter": 2,
+      "takes": "stall_toy_car"
+    },
+    {
+      "id": "tamara_toy_roly",
+      "name": "Gave Tamara’s children: a roly-poly",
+      "chapter": 2,
+      "takes": "stall_toy_roly"
+    },
+    {
+      "id": "tamara_toy_doll",
+      "name": "Gave Tamara’s children: a doll",
+      "chapter": 2,
+      "takes": "stall_toy_doll"
+    },
+    {
       "id": "chapter_two",
       "name": "Chapter 2 is over: all is in its place (sets itself)",
       "quest": "Acasă",
@@ -7888,6 +7918,78 @@ export default {
           "replies": [],
           "tone": "calm",
           "sound": "tamara-frig.mp3"
+        },
+        {
+          "id": "T1",
+          "says": "Da’ acolo ce ai?",
+          "replies": [
+            {
+              "says": "O găinușă, pentru copii.",
+              "to": "T2",
+              "set": "tamara_toy_chicken",
+              "if": "stall_toy_chicken&!home_toy_chicken",
+              "tone": "warm"
+            },
+            {
+              "says": "O minge, pentru copii.",
+              "to": "T2",
+              "set": "tamara_toy_ball",
+              "if": "stall_toy_ball&!home_toy_ball",
+              "tone": "warm"
+            },
+            {
+              "says": "O mașinuță, pentru copii.",
+              "to": "T2",
+              "set": "tamara_toy_car",
+              "if": "stall_toy_car&!home_toy_car",
+              "tone": "warm"
+            },
+            {
+              "says": "O nevaleașcă, pentru copii.",
+              "to": "T2",
+              "set": "tamara_toy_roly",
+              "if": "stall_toy_roly&!home_toy_roly",
+              "tone": "warm"
+            },
+            {
+              "says": "O păpușă, pentru copii.",
+              "to": "T2",
+              "set": "tamara_toy_doll",
+              "if": "stall_toy_doll&!home_toy_doll",
+              "tone": "warm"
+            },
+            {
+              "says": "Nică. Mă duc acasă.",
+              "tone": "casually"
+            }
+          ],
+          "if": "chapter_two&stall_toy_chicken&!home_toy_chicken&!tamara_toy_chicken&!tamara_toy_ball&!tamara_toy_car&!tamara_toy_roly&!tamara_toy_doll|chapter_two&stall_toy_ball&!home_toy_ball&!tamara_toy_chicken&!tamara_toy_ball&!tamara_toy_car&!tamara_toy_roly&!tamara_toy_doll|chapter_two&stall_toy_car&!home_toy_car&!tamara_toy_chicken&!tamara_toy_ball&!tamara_toy_car&!tamara_toy_roly&!tamara_toy_doll|chapter_two&stall_toy_roly&!home_toy_roly&!tamara_toy_chicken&!tamara_toy_ball&!tamara_toy_car&!tamara_toy_roly&!tamara_toy_doll|chapter_two&stall_toy_doll&!home_toy_doll&!tamara_toy_chicken&!tamara_toy_ball&!tamara_toy_car&!tamara_toy_roly&!tamara_toy_doll",
+          "tone": "curious, amused",
+          "next": "T1",
+          "once": true
+        },
+        {
+          "id": "T2",
+          "says": "Una la cinci copii? Amu o să fie război.",
+          "replies": [
+            {
+              "says": "Atunci o iau înapoi.",
+              "to": "T3",
+              "tone": "teasing"
+            }
+          ],
+          "tone": "laughing, tired"
+        },
+        {
+          "id": "T3",
+          "says": "Ad-o-ncoa. Măcar o să știu pentru ce se bat.",
+          "replies": [
+            {
+              "says": "N-ai pentru ce.",
+              "sound": "player-n-ai-pentru-ce.mp3"
+            }
+          ],
+          "tone": "warm, deadpan"
         }
       ]
     },
@@ -9600,8 +9702,8 @@ export default {
       "id": "38",
       "chapter": 3,
       "name": "Bădia Vasile",
-      "x": -16.95,
-      "z": -15.52,
+      "x": -17.12,
+      "z": -15.54,
       "turn": 1.571,
       "act": "sit car",
       "voice": "OlBp4oyr3FBAGEAtJOnU",

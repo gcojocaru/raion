@@ -59,7 +59,7 @@ export function createRide(game,stays) {
     if (to==='yard') { scene.add(...left); left = []; } else scene.add(place.root);
     // What both have is spared, so this comes last. Everything in the game knows the yard, so only the graphics card lets go of it, and it keeps the materials, or one could not be back at once.
     if (here==='yard') letGo(game.renderer,left,scene,true); else { places.delete(here); close(from); }
-    here = to; bound = null; if (lived()) people(); sound.settle(place.doors,place.lamps.find(p=>p[3]===FAILING) ?? place.lamps[0]); game.shine();
+    here = to; bound = null; if (lived()) people(); sound.moved(place.doors,place.lamps.find(p=>p[3]===FAILING) ?? place.lamps[0]); game.shine();
   }
   // Nobody gets there after all, so nobody needs what was built for them.
   function stay() { bound = null; for (const [id,place] of [...places]) if (id!=='yard' && id!==here) { places.delete(id); close(place); } if (lived()) people(); }

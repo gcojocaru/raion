@@ -11,6 +11,8 @@ import { DOORWAY, LEAF, GLASS_AT, TACKS } from './doors.js';
 import { tin as condensed } from './shop.js';
 import { thermos, glasses, portable } from './wares.js';
 import { weave } from './weaves.js';
+import { TOY_SHAPES, toyMaterials, toysAtHome } from './toys.js';
+import { SILL } from '../toys-home.js';
 import { createLaying } from './laying.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { PLAYER } from './depot-plan.js';
@@ -461,11 +463,14 @@ export function buildFlat(heard) {
     // Over the back of the sofa and down to the floor, as steep as its cushions.
     blanket:bring([sa,sb,sturn,0],w=>{ w.box('tiger',[0,0.636,-0.207],[1.5,0.5,0.014],undefined,[-0.16,0,0]); w.box('fur',[0,0.879,-0.34],[1.5,0.014,0.2],undefined,[-0.16,0,0]); w.box('fur',[0,0.453,0.11],[1.5,0.014,0.68]); w.box('fur',[0,0.33,0.449],[1.5,0.25,0.014]); })
   }, laying = createLaying(group,wares,cuts,{ ...s.materials,enamel:s.materials.cloth });
+  // The toys from the bazaar, on the sill of the living room and on its floor. Along the plan b is towards the windows.
+  const toys = toysAtHome({ ...s.materials,...toyMaterials(o=>inside({ ...o,declare:DECLARE+o.declare,uniforms:{ ...LIVE,...o.uniforms } })) },{ ...FITTINGS,...TOY_SHAPES },Stock,({ a,b },y)=>{ const [x,z] = place(a,b); return [x,HOME.height+y,z]; },
+    { sill:Object.fromEntries(Object.entries(SILL).map(([id,a])=>[id,{ a,b:DEEP-0.07 }])),high:GLASS.sill+0.0125 }); group.add(toys.root);
   s.build(group); group.name = 'flat 79'; const door = own.hang(group,[HOME.door+0.5,HOME.height,HOME.near-0.036],[HOME.door,HOME.height+1.045,HOME.near-0.004],[1,2.05]);
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
   // The switches are remembered by whoever built the flat, because it is built anew whenever one comes home. Until the player touches a switch its lamp is off, at any hour.
   const chosen = heard.chosen ?? {}, isOn = room => !!chosen[room];
-  return { root:group,door,bath,radio,player,laying,isOn,flip(room) { chosen[room] = !isOn(room); },
+  return { root:group,door,bath,radio,player,laying,toys,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
       const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);

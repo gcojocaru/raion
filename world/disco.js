@@ -7,7 +7,7 @@ import { makeMaterials, groundMaterial } from './materials.js';
 import { DOORWAY } from './doors.js';
 import { board, font } from './board.js';
 import { bin, PROPS } from './props.js';
-import { saloon } from './street.js';
+import { saloon } from './car.js';
 import { seeded } from './geom.js';
 import { STREET as LINE, SHOP } from './power.js';
 import { hall, HALL_SHAPES, hallMaterials } from './disco-hall.js';

@@ -6,7 +6,7 @@ import { DOORWAY } from './doors.js';
 import { block, painted, chimneys, FAR, FACING } from './blocks.js';
 import { PROPS, garages } from './props.js';
 import { SKYLINE_AT } from './materials.js';
-import { saloon } from './street.js';
+import { saloon } from './car.js';
 import { seeded } from './geom.js';
 import { flow } from './light.js';
 import { CITY, LINES } from './power.js';
@@ -88,7 +88,7 @@ function gable() {
 // All the parked cars are one saloon, drawn as often as needed.
 function cars() {
   const all = new THREE.Group(), m = new THREE.Matrix4(), tint = new THREE.Color();
-  saloon('#ffffff').children.forEach((part,k)=>{
+  saloon('#ffffff',{ far:true }).children.forEach((part,k)=>{
     const mesh = new THREE.InstancedMesh(part.geometry,part.material,CARS.length); mesh.receiveShadow = true; all.add(mesh);
     CARS.forEach(([x,z,turn,colour],i)=>{ mesh.setMatrixAt(i,m.makeRotationY(turn).setPosition(x,0,z)); if (!k) mesh.setColorAt(i,tint.set(colour)); }); mesh.computeBoundingSphere();
   });

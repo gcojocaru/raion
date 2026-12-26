@@ -2,6 +2,7 @@
 import { gesture } from './recorded-hands.js';
 import { down, up, over, back } from './recorded-sit.js';
 import { DANCES } from './recorded-dance.js';
+import { waited } from './recorded-wait.js';
 
 export const ACTS = { stand:'Standing',note:'Writing in a notebook',smoke:'Smoking',warm:'Keeping warm',cross:'Arms crossed',hips:'Hands on hips',behind:'Hands behind the back',
   pockets:'Hands in pockets',talk:'Talking with the hands',scold:'Scolding',wave:'Waving',watch:'Checking a watch',scratch:'Scratching the head',point:'Pointing the way',
@@ -73,10 +74,13 @@ const ARMS = {
   lap:{ male:[-0.11,0.25,0.09,1.25,0.4,1.26,-0.05,0.05],female:[0.33,0.65,-0.04,0.42,0.17,1.04,0.54,0.05] },
   // On the raised knee and on the shin of a leg that is laid over.
   raised:{ male:[-0.513,0.034,0.577,2.241,0.372,1.502,-0.071,0.05] },
-  shin:{ male:[0.233,0.816,0.338,0.986,0.201,0.421,-0.002,0.05] }
+  shin:{ male:[0.233,0.816,0.338,0.986,0.201,0.421,-0.002,0.05] },
+  // On the top of a steering wheel, and with the elbow on the door where the window is wound down.
+  wheel:{ male:[1.203,0.831,-0.072,1.017,-0.575,0.954,0.261,0.62] },
+  sill:{ male:[-0.143,0.391,1.6,1.424,-0.19,-0.054,-0.164,0.18] }
 };
 // Those that only hold still, the right arm and the left.
-const STILL = { cross:['over','under'],hips:['hip','hip'],behind:['behind','clasp'],pockets:['pocket','pocket'],read:['read','read'],squat:['knee','knee'],sit:['lap','lap'],car:['lap','lap'] };
+const STILL = { cross:['over','under'],hips:['hip','hip'],behind:['behind','clasp'],pockets:['pocket','pocket'],read:['read','read'],squat:['knee','knee'],sit:['lap','lap'],car:['wheel','sill'] };
 // What the hands do by themselves while somebody waits in the cold.
 const HABITS = ['pockets','cross','behind','hips','pockets'];
 // Numbers that a pose does not have are 0.
@@ -214,7 +218,8 @@ export function perform(act,seconds,sex) {
   if (/^squat/.test(whole)) { play.low = { hip:0.33,foot:0.15,open:0.35 }; play.lean = -0.5; }
   // With the back to a wall behind them, the feet away from it. Whoever smokes has a sole against the wall (`back`: how high, how far behind the hips, and the toes). They are never quite still: a little of the recorded sway of whoever waits stays in it.
   if (/^lean/.test(whole)) { play.low = { wall:true,part:0.95,...(act==='smoke' ? { hip:0.945,foot:0.2,open:0.03,back:[0.27,0.05,-1] } : { hip:0.93,foot:0.27,open:0.06 }) }; play.lean = 0.13; play.yaw *= 0.7; }
-  // The seat of a car is low, and the feet are out in front on its floor.
-  if (/^sit/.test(whole)) play.low = act==='car' ? { seat:0.44,foot:0.62,open:0.12,lift:0.3 } : { seat:SEAT,foot:0.42,open:0.12 };
+  if (/^sit/.test(whole)) play.low = { seat:SEAT,foot:0.42,open:0.12 };
+  // The seat of a car is low, the feet are out in front on its floor, and the back leans against it, turned a little to the window (DRIVER in world/car-plan.js). A little of the recorded sway of whoever waits stays in it.
+  if (act==='car') Object.assign(play,{ low:{ seat:0.515,foot:0.72,open:0.15,lift:0.285 },lean:0.2+0.15*waited('lean',seconds),turn:0.12,roll:0.15*waited('roll',seconds) });
   return play;
 }

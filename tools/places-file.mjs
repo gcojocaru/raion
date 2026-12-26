@@ -1,4 +1,5 @@
 import { ACTS, low } from '../character/acts.js';
+import { withKiosks } from '../world/kiosk-goods.js';
 
 // What the editor may save: who and what stands in the yard, what people say, and the flags of the story. Written as a module the page can import.
 const need = (ok,what) => { if (!ok) throw new TypeError(what); };
@@ -20,7 +21,7 @@ export function soundName(file) {
 export function checkPlaces(data) {
   need(list(data?.people) && list(data.props) && list(data.flags ?? []),'needs people, props and flags');
   need(data.lore===undefined || text(data.lore),'the lore is a text'); voiceOf('the player',data.voice);
-  const { flags = [] } = data, known = id => id===undefined || flags.some(f=>f.id===id), condition = c => c===undefined || (text(c) && c.split(/[|&]/).every(one=>known(one.replace(/^!/,''))));
+  const { flags = [] } = data, known = id => id===undefined || withKiosks(flags).some(f=>f.id===id), condition = c => c===undefined || (text(c) && c.split(/[|&]/).every(one=>known(one.replace(/^!/,''))));
   for (const [kind,items] of [['person',data.people],['prop',data.props],['flag',flags]]) {
     need(items.every(i=>text(i?.id) && i.id) && new Set(items.map(i=>i.id)).size===items.length,`every ${kind} needs its own id`);
     if (kind==='flag') {
