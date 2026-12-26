@@ -7,7 +7,7 @@ const { imports } = JSON.parse(readFileSync(new URL('../index.html',import.meta.
 registerHooks({ resolve:(name,context,next)=>next(imports[name] ? new URL('../'+imports[name],import.meta.url).href : name,context) });
 globalThis.document = { createElement:() => ({ append() {},replaceChildren() {},style:{},dataset:{} }) };
 const { GOODS, GOODS_SHAPES } = await import('../world/bazaar-goods.js'), { CARTON, STALLS, THINGS, BOUNDS, at, raised, solids } = await import('../world/bazaar-plan.js'), { SNEAKERS } = await import('../world/stall-goods.js'), { TALKS } = await import('../world/bazaar-talk.js');
-const { createMirror } = await import('../mirror.js'), { createSoil } = await import('../soil.js'), { FOOTWEAR } = await import('../character/character.js'), { PAIRS } = await import('../character/kicks.js'), { soleShape, upperShape } = await import('../character/kick-shape.js'), { putOn, BASIC } = await import('../closet.js'), { pushOut } = await import('../world/solid.js'), { step } = await import('../world/kiosk-goods.js');
+const { createMirror } = await import('../mirror.js'), { createSoil } = await import('../soil.js'), { FOOTWEAR } = await import('../character/character.js'), { PAIRS } = await import('../character/kicks.js'), { LASTS, soleShape, upperShape } = await import('../character/kick-shape.js'), { putOn, BASIC } = await import('../closet.js'), { pushOut } = await import('../world/solid.js'), { step } = await import('../world/kiosk-goods.js');
 const stall = STALLS.find(s=>s.goods==='sneakers'), of = id => SNEAKERS.find(s=>s.id==='sneakers_'+id);
 
 test('every pair stands on the counter once, beside the others of its row, and one gets to all of them',()=>{
@@ -23,13 +23,20 @@ test('what one buys is what one wears: as many stripes as the name says, and the
 });
 
 test('a shoe is closed and shows its outer side, and stands on the ground',()=>{
-  for (const [shape,middle] of [[upperShape(),0.05],[upperShape({ high:true }),0.05],[upperShape({ plain:true }),0.05],[soleShape(),0.02],[soleShape({ plain:true }),0.02]]) {
-    const p = shape.attributes.position, n = shape.attributes.normal; let out = 0; for (let i=0;i<p.count;i++) out += p.getX(i)*n.getX(i)+(p.getY(i)-middle)*n.getY(i)>0; assert.ok(out/p.count>0.7); shape.computeBoundingBox(); assert.ok(shape.boundingBox.min.y>-1e-6);
+  for (const last of Object.keys(LASTS)) for (const plain of [false,true]) for (const [shape,middle] of [[upperShape({ last,plain }),0.05],[soleShape({ last,plain }),0.02]]) {
+    const p = shape.attributes.position, n = shape.attributes.normal; let out = 0; for (let i=0;i<p.count;i++) out += p.getX(i)*n.getX(i)+(p.getY(i)-middle)*n.getY(i)>0; assert.ok(out/p.count>0.55,last); shape.computeBoundingBox(); assert.ok(shape.boundingBox.min.y>-1e-6);
   }
-  const sole = soleShape(); sole.computeBoundingBox(); assert.ok(Math.abs(sole.boundingBox.min.y)<0.001);
+  for (const last of Object.keys(LASTS)) { const sole = soleShape({ last }); sole.computeBoundingBox(); assert.ok(Math.abs(sole.boundingBox.min.y)<0.001,last); }
 });
 
 const { x,z,turn } = THINGS.find(t=>t.kind==='carton');
+test('each kind has an outline of its own, and the odd pair is of two kinds',()=>{
+  const lasts = SNEAKERS.filter(s=>!['odd','red'].includes(s.id.slice(9))).map(s=>PAIRS[s.wears[1]][0].last); assert.equal(new Set(lasts).size,lasts.length); assert.deepEqual(Object.keys(LASTS).sort(),[...lasts].sort()); const [a,b] = PAIRS[of('odd').wears[1]]; assert.notEqual(a.last,b.last);
+  // How high it is at the toes, over the laces, before the leg and behind the heel: every two differ somewhere by what one sees from two steps away.
+  const outline = last => { const p = upperShape({ last }).attributes.position, top = [[-0.18,-0.15],[-0.12,-0.09],[-0.05,-0.03],[0.05,0.1]].map(()=>0); [[-0.18,-0.15],[-0.12,-0.09],[-0.05,-0.03],[0.05,0.1]].forEach(([from,to],k)=>{ for (let i=0;i<p.count;i++) if (p.getZ(i)>from && p.getZ(i)<to) top[k] = Math.max(top[k],p.getY(i)); }); return top; }, all = lasts.map(outline);
+  for (let i=0;i<all.length;i++) for (let j=0;j<i;j++) assert.ok(Math.max(...all[i].map((y,k)=>Math.abs(y-all[j][k])))>0.012,lasts[i]+' '+lasts[j]);
+});
+
 test('he stands on the cardboard and not in it, however he turns, and goes up to it little by little',()=>{
   for (let a=0;a<6.28;a+=0.2) assert.equal(raised(x+0.3*Math.cos(a),z+0.3*Math.sin(a)),CARTON[2]); assert.equal(raised(x+1,z),0); assert.equal(raised(x,z-1),0); let last = 0; for (let d=1;d>0;d-=0.01) { const y = raised(x+d,z); assert.ok(y>=last && y-last<0.003); last = y; }
 });

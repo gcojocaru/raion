@@ -4,7 +4,7 @@ import { surface } from './stock.js';
 import { font } from './board.js';
 import { SNEAKERS } from './stall-goods.js';
 import { PAIRS, paintRelief, paintSole, paintUpper } from '../character/kicks.js';
-import { both, laceShape, soleShape, upperShape } from '../character/kick-shape.js';
+import { LASTS, both, laceShape, soleShape, upperShape } from '../character/kick-shape.js';
 
 // The picture: the uppers, the sides of the soles, the prices, and what is glued to the boxes.
 const WIDE = 2048, HIGH = 1536, SIZE = 408, shoes = SNEAKERS.flatMap(w=>[...new Set(PAIRS[w.wears[1]])].map((shoe,i)=>({ id:w.id+i,ware:w,shoe }))), cells = new Map();
@@ -29,12 +29,12 @@ function painted() {
 export const sneakerMaterials = () => ({ kicks:surface({ rough:0.52,extra:true,uniforms:{ kinds:{ value:painted() } },declare:'uniform sampler2D kinds;',age:'paint = pow(texture2D(kinds,vExtra.xy+vFace*vExtra.zw).rgb,vec3(2.2))*(0.88+0.16*cloud(at*17.0));' }) });
 
 // The shapes, in metres: the toe to -z, and the sole on the ground.
-export const SNEAKER_SHAPES = { upper:() => both(upperShape),high:() => both(upperShape,{ high:true }),bottom:() => both(soleShape),laces:() => both(laceShape),highlaces:() => both(laceShape,{ high:true }),face:() => new THREE.PlaneGeometry(1,1) };
+export const SNEAKER_SHAPES = { face:() => new THREE.PlaneGeometry(1,1) }; for (const last of Object.keys(LASTS)) for (const [part,make] of [['upper',upperShape],['sole',soleShape],['laces',laceShape]]) SNEAKER_SHAPES[part+'-'+last] = () => both(make,{ last });
 
 // One shoe, the left one or the right one, its sole at `at`.
 export function drawShoe(stock,ware,right,[x,y,z],turn = [0,0,0]) {
-  const all = shoes.filter(s=>s.ware===ware), { id,shoe } = all[right ? all.length-1 : 0], high = !!shoe.high;
-  for (const [shape,cell] of [[high ? 'high' : 'upper',id],['bottom','sole-'+id]]) stock.add(shape,'kicks',[x,y,z],[1,1,1],'#ffffff',turn,part(cell)); stock.add(high ? 'highlaces' : 'laces','linen',[x,y,z],[1,1,1],'#e6e2d6',turn);
+  const all = shoes.filter(s=>s.ware===ware), { id,shoe } = all[right ? all.length-1 : 0];
+  for (const [shape,cell] of [['upper-',id],['sole-','sole-'+id]]) stock.add(shape+shoe.last,'kicks',[x,y,z],[1,1,1],'#ffffff',turn,part(cell)); stock.add('laces-'+shoe.last,'linen',[x,y,z],[1,1,1],'#e6e2d6',turn);
 }
 const label = (stock,id,at,[w,h],turn) => stock.add('face','kicks',at,[w,h,1],'#ffffff',turn,part(id));
 // The left one with its side to whoever looks, and the right one across its heel.
