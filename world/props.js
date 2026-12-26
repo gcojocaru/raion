@@ -2,7 +2,7 @@
 // and the editor (tools/editor.js) offers whatever is listed here.
 import * as THREE from 'three';
 import { Stock, surface } from './stock.js';
-import { saloon } from './street.js';
+import { saloon } from './car.js';
 import { seeded } from './geom.js';
 import { ROW } from './depot-plan.js';
 import { BENCH, plank } from './seats.js';

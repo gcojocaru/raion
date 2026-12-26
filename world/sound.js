@@ -4,6 +4,7 @@ import { LANE } from './timetable.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { RADIO, earshot } from './flat-plan.js';
 import { NEXT, nextDoor, plates, telly } from './next-door.js';
+import { DEPOT } from './depot-plan.js';
 import { STAIRS, CITY, FAILING } from './power.js';
 
 const FILES = ['title','rain','gutter','street','children','crow','sparrow','pigeon','thunder-1','thunder-2','thunder-3','thunder-4','thunder-5','waltz','step-leaves','step-earth','step-stone','door','cough','thud','key','hinge','shut','pee','splatter','tap','flush','pipes','bell','yawn','ah'];
@@ -125,7 +126,7 @@ export function createSound(doors,failing) {
     // Behind the doors on the stairs, made here. What comes through is dull, and the stairwell throws it back.
     for (const [name,make] of [['telly',telly],['plates',plates]]) {
       const { at,bright,rate } = NEXT[name], samples = make(), buffer = new AudioBuffer({ length:samples.length,sampleRate:rate }), s = new AudioBufferSourceNode(ctx,{ buffer,loop:true }); buffer.copyToChannel(samples,0);
-      chain(s,filter('lowpass',bright),behind[name] = new GainNode(ctx,{ gain:0 }),place(at,1.5),steps); s.start(0,buffer.duration*Math.random());
+      chain(s,filter('lowpass',bright),behind[name] = new GainNode(ctx,{ gain:0 }),places[name] = place(at,1.5),steps); s.start(0,buffer.duration*Math.random());
     }
     for (const name of FILES) load(name);
   }
@@ -287,6 +288,16 @@ export function createSound(doors,failing) {
     const amp = new WaveShaperNode(ctx,{ curve:Float32Array.from({ length:257 },(_,i)=>Math.tanh((i/128-1)*7)),oversample:'2x' }); chain(amp,filter('highpass',90),filter('lowpass',2400),new GainNode(ctx,{ gain:0.13 }),out);
     for (const [at,root,long] of [[0,82.4,0.55],[0.6,82.4,0.25],[0.9,110,1.7]]) for (const [i,k] of [1,1.498,2].entries()) { const t = at+0.012*i; tone('sawtooth',[[0,root*k],[at+long,root*k]],[[0,0],[t,0],[t+0.006,0.3],[at+0.7*long,0.16],[at+long,0]],amp); }
   });
+  // What the cassette of chapter 3 plays on its small loudspeaker, both made up for it: a drum and a bass for Vadic, and for Jora a guitar that has only just been picked up.
+  const TUNES = { rap:[0,0,3,0,-2,-2,0,3],rock:[0,7,12,15,-4,3,8,12,3,10,15,19,-2,5,10,14] };
+  const cassette = awake((kind,at)=>{
+    const speaker = filter('highpass',kind==='rap' ? 90 : 180); chain(speaker,filter('lowpass',3400),new GainNode(ctx,{ gain:0.8 }),place(at,2.5),out); const list = TUNES[kind], note = n => 110*2**(n/12);
+    const ring = (type,t,hz,long,loud) => tone(type,[[0,hz],[t+long,hz]],[[0,0],[t,0],[t+0.006,loud],[t+0.4*long,0.45*loud],[t+long,0]],speaker);
+    if (kind==='rap') for (let i=0;i<32;i++) {
+      const t = 0.34*i; if (i%2===0) ring('triangle',t,note(list[i/2%8]-12),0.6,0.3); ring('square',t,6200,0.03,0.02);
+      if (i%8===0 || i%8===3 || i%8===6) tone('sine',[[0,130],[t,130],[t+0.09,46]],[[0,0],[t,0],[t+0.004,0.4],[t+0.16,0]],speaker); if (i%4===2) tone('triangle',[[0,240],[t,240],[t+0.1,150]],[[0,0],[t,0],[t+0.003,0.25],[t+0.12,0]],speaker);
+    } else for (let i=0;i<48;i++) for (const [type,k,loud] of [['triangle',2,0.2],['sawtooth',2,0.025],['sine',4,0.04]]) ring(type,0.29*i+0.02*(i%3),k*note(list[i%16]),1.3,loud);
+  });
   // Water that runs for as long as it is told to, `much` of it from 0 to 1.
   const runs = {}, pour = awake((much,what)=>{
     const [wanted,loud,bright] = much ? LANDS[what] : [];
@@ -351,7 +362,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,ratchet,whirr,jingle,clack,beep,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,ratchet,whirr,jingle,clack,beep,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },
@@ -365,7 +376,7 @@ export function createSound(doors,failing) {
     },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
-    step(delta,{ camera,title,talking,cover = 0,home = false,iron = false,radio = null,air,dusk,asleep,gust,strikes,trolley,power,caller }) {
+    step(delta,{ camera,title,talking,cover = 0,home = false,iron = false,radio = null,telly:shouts,air,dusk,asleep,gust,strikes,trolley,power,caller }) {
       if (ctx?.state!=='running') { struck = strikes; return detune(); }
       if (strikes!==struck) { struck = strikes; thunder(); }
       const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
@@ -375,7 +386,9 @@ export function createSound(doors,failing) {
       const mix = mixOf(air,dusk,gust,asleep), room = shelter(cover,talking,home,iron);
       ease(walls.frequency,room.cutoff,0.1); ease(yard.gain,room.level*(title ? 0.4 : 1),0.3); ease(echo.gain,home ? 0 : 0.23*cover,0.08);
       mix.gutter *= room.gutter;
-      const near = nextDoor({ cover:title ? 0 : cover,home,asleep,power:power[ENTRY.line],talking }); ease(behind.telly.gain,NEAR.telly*near.telly,near.telly ? 0.4 : 0.05); ease(behind.plates.gain,NEAR.plates*near.plates,0.4);
+      const near = nextDoor({ cover:title ? 0 : cover,home,asleep,power:power[ENTRY.line],talking });
+      // In the depot of chapter 3 the whole raion watches, and `shouts` says how loud that is through the door.
+      const shows = shouts ?? near.telly; move(places.telly,shouts===undefined ? NEXT.telly.at : [ear.x,1.4,DEPOT.far]); ease(behind.telly.gain,(shouts===undefined ? 1 : 3)*NEAR.telly*shows,shows && shouts===undefined ? 0.4 : 0.05); ease(behind.plates.gain,NEAR.plates*near.plates,0.4);
       // With the power gone the radio stops, the relays drop and the hum of the city sinks.
       mix.street *= power[CITY]>0 ? 1 : 0.4; mix.waltz = power[STAIRS+1]>0.5 && asleep<0.4 && !title ? 0.6 : 0; mix.title = title ? 0.45 : 0;
       spots.forEach((spot,i)=>{ const live = power[STAIRS+i]>0; if (had[i] && !live) one('thud',place([spot[0],1,spot[2]],8),0.5); had[i] = live; });

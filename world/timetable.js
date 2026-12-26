@@ -4,6 +4,8 @@ const SLOW = 24, WAIT = 9, PAUSE = 26, RUN = REACH-STOP-SLOW, OUT = REACH+STOP-S
 export const ROUND = RUN/FAST+EASE+WAIT+EASE+OUT/FAST+PAUSE;
 // How much later a timetable must be so that after so many seconds the trolleybus has `stood` at the stop for some. Below nought it is still coming.
 export const lateness = (seconds,stood = 2) => (((RUN/FAST+EASE+stood-seconds)%ROUND)+ROUND)%ROUND;
+// The same for one that has just set out at the end of the street.
+export const SETS = 0.1-RUN/FAST-EASE;
 // How far its doors are open, 0 to 1. They open once it stands and close before it leaves: `CLOSING` is how long it has stood when they begin to, and `SLOWS` how long it takes to stop.
 const LEAF = 1.1; export const CLOSING = WAIT-LEAF-0.6, SLOWS = EASE, OPENED = 0.4+LEAF;
 export function doorsAt(seconds) { const stood = seconds%ROUND-RUN/FAST-EASE, t = Math.max(0,Math.min(1,(stood-0.4)/LEAF,(WAIT-0.6-stood)/LEAF)); return t*t*(3-2*t); }

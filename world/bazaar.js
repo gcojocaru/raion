@@ -7,7 +7,7 @@ import { DOORWAY, streetFrame, streetLeaf } from './doors.js';
 import { board, font } from './board.js';
 import { kiosk } from './kiosk.js';
 import { crate, garages } from './props.js';
-import { saloon } from './street.js';
+import { saloon } from './car.js';
 import { weave } from './weaves.js';
 import { createPuffs } from './breath.js';
 import { seeded } from './geom.js';
@@ -50,13 +50,14 @@ const SHAPES = { ...DOORWAY,...GOODS_SHAPES,...THINGS_SHAPES,
   // A sheet on a slope that hangs through between its pipes.
   sag:() => { const g = new THREE.PlaneGeometry(1,1,12,8).rotateX(-Math.PI/2), p = g.attributes.position; for (let i=0;i<p.count;i++) p.setY(i,-0.09*(1-4*p.getX(i)**2)*(1-4*p.getZ(i)**2)-0.03*Math.abs(Math.sin(p.getX(i)*9))); g.computeVertexNormals(); return g; } };
 
-export function buildBazaar(materials = makeMaterials()) {
+// `brought` is what stands there besides THINGS, because the story has brought it (bazaar-place.js).
+export function buildBazaar(materials = makeMaterials(),brought = []) {
   const root = new THREE.Group(); root.name = 'bazaar';
   const stock = new Stock({ ...materials,...more() },SHAPES), kit = { scene:root,stock,kiosks:[] }, moving = [], pick = seeded(1995), plan = ways();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,FENCE.near+0.2-PAVEMENT.far).rotateX(-Math.PI/2).translate(0,0.004,(FENCE.near+0.2+PAVEMENT.far)/2),groundMaterial(plan.texture,SIZE)); ground.name = 'bazaar-ground'; ground.receiveShadow = true; root.add(ground);
   fences(kit); pavement(kit,pick); hall(kit); shed(stock); lights(stock);
   STALLS.forEach((s,i)=>{ stock.at(s.x,s.z,s.turn); const lay = KINDS[s.kind](kit,s,pick,i); const wares = GOODS[s.goods]?.(stock,{ w:s.w,...lay },pick); if (!wares) return; kit.kiosks.push({ x:s.x,z:s.z,turn:s.turn,w:s.w,goods:s.goods,wares,stock,open:true,top:lay.y }); if (wares.live) moving.push(wares.live(root,Stock)); });
-  THINGS.forEach(t=>{ stock.at(t.x,t.z,t.turn); DRAW[t.kind](kit,t,pick); });
+  [...THINGS,...brought].forEach(t=>{ stock.at(t.x,t.z,t.turn); DRAW[t.kind](kit,t,pick); });
   litter(stock,pick); stock.build(root);
   const smoke = fires(root);
   // `step` is for every frame. `ground` tells how a point is paved, like that of the yard.

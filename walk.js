@@ -94,6 +94,18 @@ export function closeUp({ x,z },facing,solids,width) {
   return { eye:[ex,0.1,ez],target:[Math.cos(best.a)*aside,-0.08,-Math.sin(best.a)*aside] };
 }
 
+// A point ahead of whoever stands between two others and turns more to the first.
+export function ahead(at,to,from) { const way = o => { const dx = o.x-at.x, dz = o.z-at.z, d = Math.hypot(dx,dz) || 1; return [dx/d,dz/d]; }, [x,z] = way(to), [u,v] = way(from); return { x:at.x+1.6*x+u,z:at.z+1.6*z+v }; }
+
+// The shot of two who talk to each other, relative to the middle between their heads: from the side on which the hero is, so far that both are in it, right of the middle like above.
+export function twoShot(p,q,hero,solids,width) {
+  const x = (p.x+q.x)/2, z = (p.z+q.z)/2, apart = Math.hypot(p.x-q.x,p.z-q.z), along = Math.atan2(q.x-p.x,q.z-p.z), side = Math.sin(along+Math.PI/2)*(hero.x-x)+Math.cos(along+Math.PI/2)*(hero.z-z)<0 ? -1 : 1, want = (apart+0.9)/(0.62*width);
+  const room = a => freeWay(solids.filter(s=>[p,q].every(o=>Math.hypot(s.x-o.x,s.z-o.z)>0.01)),x+0.5*Math.sin(a),z+0.5*Math.cos(a),x+want*Math.sin(a),z+want*Math.cos(a),0.12);
+  const [best] = [0.25,-0.25,0.5,-0.5,0].map(turn=>({ a:along+side*Math.PI/2+turn,free:room(along+side*Math.PI/2+turn) })).sort((a,b)=>b.free-a.free), d = Math.max(1,0.5+(want-0.5)*best.free), aside = 0.16*width*d;
+  // From the left of the camera to its right is (cos, -sin) of the way to it.
+  return { eye:[Math.sin(best.a)*d,0.08,Math.cos(best.a)*d],target:[-Math.cos(best.a)*aside,-0.12,Math.sin(best.a)*aside] };
+}
+
 // Behind the shoulder, closer when a wall is in the way.
 export function chase({ x,z },yaw,pitch,distance,solids,scale = 1,{ height = 0,close = 0 } = {}) {
   const reach = distance*Math.cos(pitch), side = 0.42, cx = Math.cos(yaw), sx = Math.sin(yaw);

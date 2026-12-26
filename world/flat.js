@@ -15,6 +15,7 @@ import { TOY_SHAPES, toyMaterials, toysAtHome } from './toys.js';
 import { SILL } from '../toys-home.js';
 import { createLaying } from './laying.js';
 import { ENTRY, HOME } from './stair-plan.js';
+import { PLAYER } from './depot-plan.js';
 import { makeTex } from './world-kit.js';
 import { ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place } from './flat-plan.js';
 
@@ -437,6 +438,15 @@ export function buildFlat(heard) {
   // The radio that Pavel Ivanovici gives away.
   const set = new Stock(s.materials,FITTINGS), radio = new THREE.Group(), [radioX,radioZ] = place(RADIO.a,RADIO.b); portable(set.at(radioX,radioZ,RADIO.turn,HOME.height+RADIO.y));
   set.build(radio); radio.visible = false; group.add(radio);
+  // The player from the depot, on the bare floor, because there is nothing to put it on. Silver, as wide as a suitcase: two loudspeakers in chrome rings and two small ones above them, the scale between those, the door of the cassette with a vent below, knobs and keys on top, and a black handle.
+  const boom = new Stock(s.materials,FITTINGS), player = new THREE.Group(), silver = '#b9bbbc', black = '#0d0e10', round = (x,y,s,ring) => { boom.add('dial','metal',[x,y,0.061],[s*1.14,0.35,s*1.14],chrome,[Math.PI/2,0,0]); boom.add('dial','enamel',[x,y,0.064],[s,0.35,s],ring ?? black,[Math.PI/2,0,0]); };
+  boom.at(PLAYER.x,PLAYER.z,-2.5,HOME.height).box('enamel',[0,0.155,0],[0.5,0.28,0.12],silver); boom.box('enamel',[0,0.0,0],[0.44,0.03,0.09],black); boom.box('enamel',[0,0.296,0],[0.492,0.006,0.112],'#d2d3d2');
+  for (const e of [-1,1]) { round(e*0.157,0.108,3.45); round(e*0.157,0.108,1.1,'#26282c'); round(e*0.207,0.243,1.15); boom.box('metal',[e*0.238,0.35,-0.01],[0.012,0.12,0.02],chrome); }
+  boom.box('metal',[0,0.243,0.06],[0.336,0.064,0.006],chrome); boom.box('enamel',[0,0.243,0.062],[0.322,0.052,0.006],black); boom.box('scale',[0,0.243,0.0655],[0.31,0.04,0.002]);
+  boom.box('metal',[0,0.157,0.06],[0.13,0.094,0.006],'#a4a6a7'); boom.box('enamel',[0,0.166,0.0635],[0.094,0.052,0.003],'#3a3532'); for (const e of [-1,1]) boom.add('dial','enamel',[e*0.024,0.166,0.0645],[0.42,0.06,0.42],'#e2ded2',[Math.PI/2,0,0]);
+  boom.box('metal',[0,0.065,0.06],[0.13,0.06,0.006],chrome); boom.box('enamel',[0,0.065,0.062],[0.12,0.05,0.006],black); for (let k=0;k<7;k++) boom.box('enamel',[-0.045+0.015*k,0.065,0.0655],[0.004,0.04,0.002],'#33353a');
+  for (const x of [-0.2,-0.16,-0.12,0.2]) boom.add('dial','metal',[x,0.297,0.01],[0.55,0.8,0.55],chrome); for (let k=0;k<6;k++) boom.box('metal',[-0.06+0.021*k,0.306,0.02],[0.017,0.014,0.024],chrome); boom.box('enamel',[0,0.41,-0.01],[0.488,0.022,0.024],black);
+  boom.build(player); player.visible = false; group.add(player);
   // The one shelf in the flat, over the place of the fridge, and the tin that may come to stand on it.
   at(0,3.21,Math.PI/2).box('polish',[0,1.5,0.095],[0.62,0.022,0.19],'#9a7350'); for (const e of [-1,1]) { s.box('metal',[e*0.22,1.44,0.006],[0.02,0.13,0.008],'#5d5a52'); s.box('metal',[e*0.22,1.485,0.08],[0.02,0.008,0.15],'#5d5a52'); }
   const milk = new Stock(s.materials), can = new THREE.Group(), [canX,canZ] = place(0.1,3.17); milk.at(canX,canZ,0,HOME.height); condensed(milk,[0,1.511,0]); milk.build(can); can.visible = false; group.add(can);
@@ -460,7 +470,7 @@ export function buildFlat(heard) {
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
   // The switches are remembered by whoever built the flat, because it is built anew whenever one comes home. Until the player touches a switch its lamp is off, at any hour.
   const chosen = heard.chosen ?? {}, isOn = room => !!chosen[room];
-  return { root:group,door,bath,radio,laying,toys,isOn,flip(room) { chosen[room] = !isOn(room); },
+  return { root:group,door,bath,radio,player,laying,toys,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
       const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
