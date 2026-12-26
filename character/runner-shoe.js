@@ -1,6 +1,7 @@
 // Cross sections from toe to heel. All dimensions here are millimetres.
 import * as THREE from 'three';
 import { sharedTex } from './canvas-texture.js';
+import { paintSole, paintUpper, toneOn } from './kicks.js';
 import { ANKLE, OUTSOLE } from './runner-stride.js';
 
 // Art direction for each pair. Width adjustments and heel extensions are
@@ -97,7 +98,8 @@ const leather = colour => sharedTex('leather '+colour,256,256,ctx=>{
 
 // Build one pair's shared geometry and materials. The foam follows the gear's
 // measured stack on the flat sections and rolls up at the toe and heel.
-export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim }) {
+// `striped` is a shoe of kicks.js, with stripes or of canvas. Such a pair can get dirty: `soil` of its materials says how much, 0 to 1.
+export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim },striped) {
   const { heel=27,drop=6,kind='daily' } = look, plain = look.footwear!=='sneakers';
   const profile = profiles[look.shoeId] ?? profiles.ghost18;
   const tread = [], foam = [], upper = [];
@@ -115,9 +117,12 @@ export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim }) {
   }
   if (!ghost) {
     const colour = '#'+shoes.color.getHexString();
-    shoes.map = plain ? leather(colour) : knit(colour,profile.design); if (plain) shoes.roughness = 0.34; shoes.color.set('#fff');
+    if (striped) {
+      const tone = toneOn(colour,striped), wear = (material,name,w,h,paint) => { material.color.set('#fff'); (material.userData.soil = soil => { material.map = sharedTex([name,colour,tone,striped.sign ?? striped.n ?? (striped.high ? 'high' : 'low'),soil].join(' '),w,h,ctx=>paint(ctx,soil)); material.map.wrapT = THREE.ClampToEdgeWrapping; })(0); };
+      shoes.roughness = striped.canvas ? 0.9 : 0.55; wear(shoes,'striped',512,512,(ctx,soil)=>paintUpper(ctx,colour,striped,{ soil })); wear(midsole,'striped sole',128,256,(ctx,soil)=>paintSole(ctx,128,256,colour,striped,soil));
+    } else { shoes.map = plain ? leather(colour) : knit(colour,profile.design); if (plain) shoes.roughness = 0.34; shoes.color.set('#fff'); }
     // A coloured wedge follows the flared foam instead of intersecting it.
-    midsole.map = sharedTex('midsole '+[kind,colour,trim.color.getHexString()],256,512,ctx => {
+    if (!striped) midsole.map = sharedTex('midsole '+[kind,colour,trim.color.getHexString()],256,512,ctx => {
       ctx.fillStyle = '#fff'; ctx.fillRect(0,0,256,512);
       for (let side=0;side<2;side++) {
         ctx.fillStyle = kind==='super' ? '#19293c' : colour;

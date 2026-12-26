@@ -66,14 +66,14 @@ export const hangs = (a,b,sag,t) => a.map((v,d)=>v+(b[d]-v)*t-(d===1 ? 4*sag*t*(
 export const WIRES = [[GATE.x,3.75,FENCE.far],...LAMPS.map(({ x,z })=>[x,5.9,z]),[HALL.x-HALL.w/2,4.9,STREET.z]], SAG = 0.6;
 
 // What else stands around: drawn by bazaar-things.js, each looking along +z before it is turned. The footprint of each kind is [across, deep] in metres, or the radius of something round. Without one it is in nobody's way.
-const TAKES = { cart:[3.3,1.5],shafts:[1.9,1],weigh:[1.2,0.7],pump:0.3,bales:[1.5,0.8],boxes:[1.6,0.8],pallet:[1.3,1.1],rail:[1.7,0.6],bottles:[1.5,0.9],sacks:[1.6,0.8],barrels:[1.7,0.8],crates:[1.5,0.9],wood:[1.5,0.7],drum:0.32,fitting:[1.05,0.95],mirror:[0.55,0.3],high:0.36,handcart:[0.5,0.5],bin:0.22,wc:[1.4,1.5],dumpster:[2,1.25],radiators:[1.5,0.6],furniture:[2.9,0.7],bicycle:[1.7,0.45],rolls:[1.4,0.6],dug:[3.2,3.5],notices:null,posters:null };
+const TAKES = { cart:[3.3,1.5],shafts:[1.9,1],weigh:[1.2,0.7],pump:0.3,bales:[1.5,0.8],boxes:[1.6,0.8],pallet:[1.3,1.1],rail:[1.7,0.6],bottles:[1.5,0.9],sacks:[1.6,0.8],barrels:[1.7,0.8],crates:[1.5,0.9],wood:[1.5,0.7],drum:0.32,fitting:[1.05,0.95],mirror:[0.55,0.3],high:0.36,handcart:[0.5,0.5],bin:0.22,carton:null,wc:[1.4,1.5],dumpster:[2,1.25],radiators:[1.5,0.6],furniture:[2.9,0.7],bicycle:[1.7,0.45],rolls:[1.4,0.6],dug:[3.2,3.5],notices:null,posters:null };
 const F = FENCE.far, N = FENCE.near, W = FENCE.left, BACK = Math.PI;
 export const THINGS = [
   // The square behind the gate. Right across from it a cart from a village, its shafts on the ground, because the horse is somewhere behind the hall.
   { kind:'cart',x:-32.4,z:67.9,turn:BACK-0.06,sign:'BOSTANI' },{ kind:'shafts',x:-35,z:67.75,turn:BACK-0.06 },
   { kind:'weigh',x:W+0.75,z:58.3,turn:Math.PI/2,sign:'CÎNTAR DE CONTROL' },{ kind:'notices',x:W+0.12,z:61.6,turn:Math.PI/2,sign:'ANUNȚURI · ОБЪЯВЛЕНИЯ' },{ kind:'pump',x:W+0.8,z:64.7,turn:Math.PI/2 },{ kind:'bin',x:W+0.45,z:66,turn:0 },{ kind:'sacks',x:W+1.3,z:N-0.7,turn:BACK },
-  // Between the stalls: where one tries on jeans, sees oneself in leather, and eats standing.
-  { kind:'fitting',x:-20.35,z:59.7,turn:0 },{ kind:'mirror',x:-16.75,z:60.1,turn:0.15 },{ kind:'high',x:17.75,z:60.7,turn:0 },
+  // Between the stalls: where one tries on jeans, sees oneself in leather, stands in new shoes, and eats standing.
+  { kind:'fitting',x:-20.35,z:59.7,turn:0 },{ kind:'mirror',x:-16.75,z:60.1,turn:0.15 },{ kind:'carton',x:-23.95,z:64.75,turn:0 },{ kind:'high',x:17.75,z:60.7,turn:0 },
   { kind:'handcart',x:-24.2,z:61.45,turn:0.4 },{ kind:'handcart',x:-12.1,z:66,turn:BACK-0.3 },{ kind:'handcart',x:13.4,z:65.8,turn:BACK+0.4 },
   // Behind the far row, against the fence: what does not fit on a counter.
   { kind:'bales',x:-26.4,z:F+0.7,turn:0.05 },{ kind:'boxes',x:-23.4,z:F+0.65,turn:0 },{ kind:'pallet',x:-18.6,z:F+0.9,turn:0.08 },{ kind:'rail',x:-14.6,z:F+0.75,turn:0 },{ kind:'bales',x:-11.9,z:F+0.7,turn:-0.1 },{ kind:'bottles',x:-9.2,z:F+0.7,turn:0 },{ kind:'crates',x:-5.4,z:F+0.75,turn:0.06 },

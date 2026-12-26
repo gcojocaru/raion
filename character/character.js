@@ -27,7 +27,7 @@ export function bodyShape(values) {
 export const JACKETS = ['denim','leather','tracksuit','padded','quilted','sheepskin','sheepskin vest','coat','blazer','housecoat','none','anorak','cardigan'];
 export const TOPS = ['striped shirt','shirt','checked shirt','sweater','cable sweater','turtleneck','sailor','tee'];
 export const BOTTOMS = ['jeans','trousers','track pants','camouflage','skirt','plaid skirt','boiled jeans'];
-export const FOOTWEAR = ['sneakers','shoes','boots'];
+export const FOOTWEAR = ['sneakers','shoes','boots','two stripes','three stripes','four stripes','five stripes','odd stripes','high canvas','canvas','air window','side flag'];
 export const HATS = ['none','flat cap','beanie','beret','cushma','ushanka','headscarf','leather cap'];
 // What reaches down to the knees keeps them together: no squatting in it.
 export const isLong = ({ jacket,bottom }) => /skirt/.test(bottom) || jacket==='coat' || jacket==='housecoat';

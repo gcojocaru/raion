@@ -14,6 +14,7 @@ import { growth, hairField } from './runner-grooming.js';
 import { makeRig } from './runner-rig.js';
 import { sunglasses } from './runner-shades.js';
 import { shoeParts } from './runner-shoe.js';
+import { PAIRS } from './kicks.js';
 import { clothMaterial } from './cloth.js';
 import { smoothSock, sockKnit, SOCK } from './runner-sock.js';
 import { shadeSkin, bodySurfaceMap } from './runner-skin.js';
@@ -275,13 +276,15 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   }
   if (groundShadow) shadow(blobTex(0.08,0.32),0.82,1.05);
   const contact = footShadows && blobTex(0.24,0.68);
-  const footwear = bare ? [] : shoeParts(L,false,{ shoes:mat(L.shoes),sole,midsole:L.footwear==='sneakers' ? white : sole,white:L.footwear==='sneakers' ? white : mat('#16120f'),trim });
-  const boots = L.footwear==='boots';
-  const wool = boots ? Object.assign(mat(L.shoes),{ roughness:0.42 }) : tights ? clothMaterial('tights','#17151b',{ arm:0,elbow:0,leg:0,knee:0,chest:1 }) : sockKnit('#8d8a84','#3d3b40');
+  // From the bazaar the left shoe need not be the same as the right one.
+  const pair = PAIRS[L.footwear], sporty = L.footwear==='sneakers' || pair, shod = shoe => bare ? [] : shoeParts(L,false,{ shoes:mat(L.shoes),sole,midsole:shoe ? mat('#fff') : sporty ? white : sole,white:sporty ? white : mat('#16120f'),trim },shoe);
+  const footwear = shod(pair?.[0]), other = pair && pair[1]!==pair[0] ? shod(pair[1]) : footwear;
+  const high = pair?.[0].high, boots = L.footwear==='boots' || high;
+  const wool = boots ? Object.assign(mat(L.shoes),{ roughness:high ? 0.95 : 0.42 }) : tights ? clothMaterial('tights','#17151b',{ arm:0,elbow:0,leg:0,knee:0,chest:1 }) : sockKnit('#8d8a84','#3d3b40');
   for (const limb of limbs) {
     if (wool) limb.sock = sock(limb);
     limb.shoe = new THREE.Group(); figure.add(limb.shoe);
-    for (const [shape,m] of footwear) mesh(limb.shoe,shape,m);
+    for (const [shape,m] of limb===limbs[1] ? other : footwear) mesh(limb.shoe,shape,m);
     if (contact) limb.shade = shadow(contact,0.24,0.47);
   }
 
