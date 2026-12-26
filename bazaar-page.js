@@ -12,11 +12,11 @@ import { createBreath } from './world/breath.js';
 import { createSound, footing } from './world/sound.js';
 import { flowUniforms } from './world/world-kit.js';
 import { createLook } from './look.js';
-import { steer, isWalkKey, stepWalker, chase, closeUp, trail, turnTo } from './walk.js';
+import { steer, isWalkKey, stepWalker, chase, trail, turnTo } from './walk.js';
 import { mountTalk } from './talk.js';
 import { reply } from './character/acting.js';
 import { plainly, lookAt, attend, speaking } from './mood.js';
-import { low } from './character/acts.js';
+import { createConversation } from './conversation.js';
 import { FIRST } from './people.js';
 
 const canvas = document.getElementById('view'), read = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -35,9 +35,9 @@ const bazaar = buildMarket(scene,story), { solids,folk } = bazaar, sound = creat
 let look0 = FIRST; try { const json = read('raion-character-v1'); if (json) look0 = parseCharacter(json); } catch { /* an unreadable save is no reason to stay at home */ }
 const hero = createCharacter(look0,{ shadows:true }), walker = { ...ARRIVE }, held = new Set(), breath = createBreath(scene); scene.add(hero.root);
 // The hero is heard first, close by, and then the seller from behind the stall, as in main.js.
-const mine = plainly(); let answered = '';
+const mine = plainly(), conversation = createConversation(camera,hero); let answered = '';
 const talk = mountTalk(document.getElementById('talk'),story,()=>canvas.focus({ preventScroll:true }),(line,reply)=>{
-  if (line) said.add(talk.person.id+':'+line.id); answered = reply?.tone; const at = line && folk.where(talk.person);
+  if (line) said.add(talk.person.id+':'+line.id); answered = reply?.tone; conversation.turn.begin(line,reply); const at = line && folk.where(talk.person);
   return sound.say([[reply?.sound,null,false,false,true],[line?.sound,line && [at.x,at.height+1.6,at.z]]].filter(([name])=>name));
 });
 
@@ -52,26 +52,7 @@ canvas.onpointermove = e => { if (!drag) return; yaw -= (e.clientX-drag[0])*0.00
 function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth,innerHeight,false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); look.resize(innerWidth,innerHeight,ratio); }
 addEventListener('resize',resize); resize();
 
-// The shot of whoever one talks with, and `cut` to glide there and back past the hero's shoulder, as in main.js.
-const calm = matchMedia('(prefers-reduced-motion:reduce)'), face = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), a = new THREE.Vector3(); let shot = null, cut = 0;
-function frameTalk(delta) {
-  const { person } = talk;
-  if (person) {
-    const head = folk.all.get(person.id).character.anchors.head.getWorldPosition(a);
-    if (shot?.person!==person || !cut) {
-      const at = folk.where(person), toward = Math.atan2(at.x-walker.x,at.z-walker.z), x = Math.sin(toward), z = Math.cos(toward);
-      shot = { person,...closeUp(at,low(person.act) ? turnTo(person.turn,toward,0.8) : toward,solids,2*Math.tan(THREE.MathUtils.degToRad(14))*camera.aspect) }; face.copy(head);
-      shot.way = [x,z]; shot.past = (at.z+shot.eye[2]-walker.z)*x-(at.x+shot.eye[0]-walker.x)*z>0 ? [-z,x] : [z,-x];
-    }
-    face.lerp(head,1-Math.exp(-3*delta));
-  }
-  cut = calm.matches ? +!!person : Math.max(0,Math.min(1,cut+(person ? delta/1.1 : -delta/0.8))); hero.root.visible = true; camera.fov = 48;
-  if (cut) {
-    const t = cut*cut*(3-2*cut), out = 0.6*Math.sin(Math.PI*t); eye.lerp(a.set(...shot.eye).add(face),t); aim.lerp(a.set(...shot.target).add(face),t); camera.fov -= 20*t; eye.x += shot.past[0]*out; eye.z += shot.past[1]*out;
-    if ((eye.x-walker.x)*shot.way[0]+(eye.z-walker.z)*shot.way[1]>-0.15 || cut>0.75) hero.root.visible = false;
-  }
-  camera.updateProjectionMatrix();
-}
+const calm = matchMedia('(prefers-reduced-motion:reduce)'), eye = new THREE.Vector3(), aim = new THREE.Vector3(), a = new THREE.Vector3();
 const sight = new THREE.Frustum(), seen = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(),2.5);
 function frame(delta) {
   stepWalker(walker,delta,{ aim:talk.person ? [0,0] : steer(held),yaw,jog:held.has('Shift'),solids,yard:BOUNDS }); if (!drag) yaw = trail(yaw,walker,delta);
@@ -79,22 +60,25 @@ function frame(delta) {
   hero.root.position.set(walker.x,0,walker.z); hero.root.rotation.y = walker.heading;
   const partner = talk.person && folk.all.get(talk.person.id);
   const facing = partner && lookAt(hero.anchors.head.getWorldPosition(a),partner.character.anchors.head.getWorldPosition(aim),walker.heading);
-  const { face:mien,hands,says } = reply(mine,delta,sound,answered);
+  const answer = conversation.turn.step(delta,sound); talk.caption(conversation.turn.pending);
+  const { face:mien,hands,says } = reply(mine,delta,sound,answered,0,conversation.turn.answering);
   const heed = attend(mine,facing,delta,partner && !says && talk.line);
   hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:hands,heed,sneak:0,...mien });
   const foot = Math.floor(hero.motion.phase*2); if (foot!==stepped) { stepped = foot; if (walker.speed>0.3) sound.foot(footing(bazaar.ground(walker.x,walker.z),false,light.air.snow),walker.speed); }
-  const view = chase(walker,yaw,pitch,3.3,solids,hero.value.height/176); eye.set(...view.eye); aim.set(...view.target); frameTalk(delta); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
+  const view = chase(walker,yaw,pitch,3.3,solids,hero.value.height/176); eye.set(...view.eye); aim.set(...view.target); hero.root.visible = true; camera.fov = 48;
+  const focus = conversation.frame(delta,{ one:partner,walker,line:talk.line,solids:()=>solids,calm:calm.matches,ordinary:true,answer,eye,aim,focus:eye.distanceTo(hero.root.position) });
+  camera.updateProjectionMatrix(); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
   // Only those in view are drawn, and from far away with fewer triangles, as in main.js.
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for (const one of folk.all.values()) {
     folk.go(one,delta,walker,talk.person===one.person); const { root } = one.character; ball.center.copy(root.position); ball.center.y += 0.9;
-    if (root.visible = sight.intersectsSphere(ball)) { folk.live(one,delta,hero,partner===one && speaking(talk.line,sound),partner); detail(root,camera.position.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))); }
+    if (root.visible = sight.intersectsSphere(ball)) { folk.live(one,delta,hero,partner===one && speaking(talk.line,sound,conversation.turn.answering),partner); detail(root,camera.position.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))); }
   }
   const height = innerHeight*ratio, wind = flowUniforms.flowWind; light.step(delta,walker.x,walker.z,30);
   bazaar.step(delta,camera,height); bazaar.birds.step(delta,{ people:[walker],here:about(light.air,flow.dusk.value,flow.asleep.value),watched:true }); light.fall(delta,camera,height);
-  breath(delta,[hero,...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:0,height,share:1-0.8*cut,lamps:0 });
+  breath(delta,[hero,...Array.from(folk.all.values(),one=>one.character)],{ camera,air:light.air,cover:0,height,share:1-0.8*conversation.cut,lamps:0 });
   sound.step(delta,{ camera,title:false,talking:!!talk.person,cover:0,home:false,radio:null,air:light.air,dusk:flow.dusk.value,asleep:flow.asleep.value,gust:wind.value,strikes:light.strikes,trolley:bazaar.trolley,power:flow.power.value,caller:bazaar.birds.caller }); sound.traffic(delta,{ cars:bazaar.cars,ear:camera.position,rain:light.air.rain });
-  renderer.shadowMap.autoUpdate = odd = !odd; renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus:camera.position.distanceTo(cut>0.5 ? face : hero.root.position),lens:0,rain:0.16*light.air.rain,flash:light.flash,now:flow.now.value });
+  renderer.shadowMap.autoUpdate = odd = !odd; renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:conversation.cut,rain:0.16*light.air.rain,flash:light.flash,now:flow.now.value });
 }
 
 // For looking around from the console and for checks, as in the game.

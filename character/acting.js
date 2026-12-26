@@ -63,8 +63,8 @@ export function activity(one,saying,exchange,near = false) {
 
 // The hero's spoken reply eases back into listening. Other tasks (sitting,
 // holding a bag, keeping warm) can still take precedence over the hands.
-export function reply(mine,delta,sound,tone,happy = 0) {
-  const says = sound.speaking==='me';
+export function reply(mine,delta,sound,tone,happy = 0,answering = false) {
+  const says = answering || sound.speaking==='me';
   const face = express(mine,delta,says && { tone,lips:sound.mouth(true) });
   mine.hands = Math.min(1,Math.max(0,(mine.hands ?? 0)+(says ? delta : -delta)/0.55));
   const hands = mine.hands ? { from:'stand',to:'talk',t:mine.hands } : null;

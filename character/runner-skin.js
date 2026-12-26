@@ -178,6 +178,15 @@ export function shadeSkin(material,sweat,ear = false,hair = null,complexion = nu
         skinBlend = normal * normal;
       `);
       if (photos) {
+        // A broad reflected light just above the lens. Keep the existing
+        // night colour and let the fill disappear in complete darkness.
+        shader.uniforms.portrait = photos.portrait;
+        shader.fragmentShader = 'uniform float portrait;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+          float bounce = max(0.0,dot(normal,vec3(-0.35,0.42,0.83)));
+          float lit = smoothstep(0.002,0.09,dot(outgoingLight,vec3(0.21,0.72,0.07)));
+          outgoingLight += portrait*lit*bounce*diffuseColor.rgb*vec3(0.13,0.115,0.10);
+          #include <opaque_fragment>
+        `);
         Object.assign(shader.uniforms,{ photoFrom:photos.from,photoTo:photos.to,fromCheeks:photos.fromCheeks,toCheeks:photos.toCheeks,photoYears:photos.years,browMap:photos.brows,browAt:photos.browAt,browColour:photos.browColour,browLift:photos.browLift });
         shader.vertexShader = 'attribute vec3 photoAt; varying vec3 vPhoto;'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vPhoto = photoAt;');
         shader.fragmentShader = '\n#define ON_PHOTO\nvarying vec3 vPhoto; uniform sampler2D photoFrom, photoTo, browMap; uniform vec3 fromCheeks, toCheeks, browColour; uniform float photoYears, browLift; uniform vec4 browAt;\n'+shader.fragmentShader.replace('#include <color_fragment>',photoSkin);
@@ -378,12 +387,13 @@ export function restingGaze(seconds=0) {
 // Stretch the original pupil and iris fibres together, keeping the outer
 // ring fixed. Use the brightest directional source so the pupil responds
 // to the preview lights and the course sun without repainting the atlas.
-export function shadeEye(material) {
+export function shadeEye(material,portrait = { value:0 }) {
   material.onBeforeCompile = shader => {
     // These coordinates follow the lids even as the iris looks around.
     shader.vertexShader = 'attribute vec2 lidCoord; varying vec2 vLid;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLid = lidCoord;');
-    shader.fragmentShader = 'varying vec2 vLid;\n' + shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.uniforms.portrait = portrait;
+    shader.fragmentShader = 'uniform float portrait; varying vec2 vLid;\n' + shader.fragmentShader.replace('#include <map_fragment>',`
       float brightness = 0.0;
       #if NUM_DIR_LIGHTS > 0
         for (int i=0; i<NUM_DIR_LIGHTS; i++) {
@@ -423,6 +433,9 @@ export function shadeEye(material) {
         vec3 ray = reflect(-geometryViewDir,normal);
         float sky = smoothstep(-0.06,0.36,dot(ray,hemisphereLights[0].direction));
         float wet = (1.0-smoothstep(5.8,9.0,radius)) * (1.0-step(0.9,vMapUv.y));
+        // Small soft reflection of the same window of light as on the face.
+        float spot = max(0.0,dot(ray,normalize(vec3(-0.35,0.42,0.83))));
+        outgoingLight += hemisphereLights[0].skyColor * (portrait*wet*0.42*pow(spot,100.0));
         // A narrow meniscus reflects the sky just above the lower lid.
         float rim = 1.0-smoothstep(0.0,0.031,abs(vLid.y-0.043));
         float film = rim * smoothstep(0.025,0.16,vLid.x) * (1.0-smoothstep(0.76,0.97,vLid.x));

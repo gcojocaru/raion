@@ -143,3 +143,21 @@ test('from every line on no more recordings are fetched ahead than are kept, and
   // `recording` in world/sound.js keeps 64.
   for (const person of places.people) for (const line of person.talk ?? []) { const names = soon(person,line); assert.ok(new Set(names).size<=64,`${person.name} ${line.id}: ${names.length}`); if (line.sound) assert.equal(names[0],line.sound); }
 });
+
+test('the subtitle follows a reply without replacing the next choices or repeating a line',t=>{
+  t.after(()=>delete globalThis.document);
+  const element = () => ({ children:[],dataset:{},appendChild(e) { this.children.push(e); return e; },replaceChildren(...all) { this.children = all; },get firstChild() { return this.children[0]; },focus() {},animate() {},click() { this.onclick(); } });
+  globalThis.document = { createElement:element };
+  const el = element(), lines = [], story = { has:()=>false,heard:()=>false,over:()=>false,affords:()=>true };
+  const talk = mountTalk(el,story,null,line=>lines.push(line?.id));
+  talk.start({ id:'1',name:'Ira',talk:[{ id:'a',says:'A',replies:[{ says:'Da.',to:'b' }] },{ id:'b',by:'Andrei',says:'B',replies:[{ says:'Pa.' }] }] });
+  talk.choose(0);
+  const [name,words,buttons] = el.children, button = buttons.firstChild;
+  assert.equal(name.textContent,'Eu'); assert.equal(words.textContent,'Da.');
+  assert.equal(talk.line.id,'b');
+  talk.caption(false);
+  assert.equal(name.textContent,'Andrei'); assert.equal(words.textContent,'B');
+  assert.equal(buttons.firstChild,button);
+  talk.choose(0); talk.caption(false);
+  assert.ok(el.hidden); assert.deepEqual(lines,['a','b',undefined]);
+});

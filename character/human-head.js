@@ -67,7 +67,7 @@ function browOf(at,sex,age = 0,own = 0) {
 
 export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 0,skinned,compact,mesh,head,sweat,hair }) {
   const mm = p => [1000*(p[0]-origin[0]),1000*(p[1]-origin[1]),1000*(p[2]-origin[2])];
-  const layers = { from:{ value:null },to:{ value:null },fromCheeks:{ value:null },toCheeks:{ value:null },years:{ value:0 },brows:brows().map,browAt:{ value:new THREE.Vector4() },browLift:{ value:sex==='male' ? 0.05 : 0.17 },browColour:{ value:new THREE.Color(L.hair).lerp(new THREE.Color('#382522'),sex==='male' ? 0.45 : 0.3).multiplyScalar(sex==='male' ? 0.6 : 0.9) } };
+  const layers = { portrait:{ value:0 },from:{ value:null },to:{ value:null },fromCheeks:{ value:null },toCheeks:{ value:null },years:{ value:0 },brows:brows().map,browAt:{ value:new THREE.Vector4() },browLift:{ value:sex==='male' ? 0.05 : 0.17 },browColour:{ value:new THREE.Color(L.hair).lerp(new THREE.Color('#382522'),sex==='male' ? 0.45 : 0.3).multiplyScalar(sex==='male' ? 0.6 : 0.9) } };
   const { face,beard,beardColour,setComplexion } = faceSkin(L,{ sweat,hair,photos:layers });
   // The ear and the corners of the mouth fold over, so their far side shows too. Shadows stay as they were.
   face.vertexColors = true; face.side = THREE.DoubleSide; face.shadowSide = THREE.BackSide;
@@ -175,7 +175,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 
     ball.setIndex(triangles(data.quads)); ball.userData.coarse = coarseTriangles(data.quads);
     return ball;
   });
-  const eyes = eyeSurface(irisPalette(L.iris));
+  const eyes = eyeSurface(irisPalette(L.iris),layers.portrait);
   // Share the iris image, but keep each pair of eyes' UV transform independent.
   eyes.map = eyes.map.clone();
   const globes = balls.map((ball,k)=>{
@@ -309,5 +309,5 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 
     const [,care = 0,,eye = 0,up = 0] = heed ?? [];
     eyes.map.offset.set((eye-restingGaze(seconds)*(1-0.7*care))/36,-up/18);
   }
-  return { expression,setFace,setBody,setComplexion,face:g,rest };
+  return { portrait:layers.portrait,expression,setFace,setBody,setComplexion,face:g,rest };
 }

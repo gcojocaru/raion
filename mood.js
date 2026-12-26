@@ -19,7 +19,7 @@ export const moodOf = tone => tone?.toLowerCase().match(/[a-z-]+/g)?.map(word=>F
 
 // The face of `one` a moment later, as the options of `advance`. `saying` is for whoever is in a talk: the `tone` of their line, and what their `lips` do right now, if they can be heard.
 export function express(one,delta,saying) {
-  const [smile,brow] = moodOf(saying?.tone) ?? [0,0], [open,wide] = saying?.lips ?? [0,0.5], slow = 1-Math.exp(-5*delta), quick = 1-Math.exp(-24*delta);
+  const [smile,brow] = saying?.listening ? [0.06,-0.25] : moodOf(saying?.tone) ?? [0,0], [open,wide] = saying?.lips ?? [0,0.5], slow = 1-Math.exp(-5*delta), quick = 1-Math.exp(-24*delta);
   one.smile += (smile-one.smile)*slow; one.brow += (brow-one.brow)*slow; one.open += (open-one.open)*quick; one.wide += (wide-one.wide)*quick;
   // An open mouth smiles less, or the two together would tear it wide.
   const vowel = (one.wide-0.5)*Math.min(1,3*one.open);
@@ -50,6 +50,6 @@ export function lookAt(eyes,theirs,heading,limit = 1.3) {
   return null;
 }
 
-export function speaking(line,sound) {
-  return { line,tone:line.tone,lips:sound.mouth(),voiced:sound.on && !!line.sound,listening:sound.speaking==='me' };
+export function speaking(line,sound,answering = false) {
+  return { line,tone:line.tone,lips:sound.mouth(),voiced:sound.on && !!line.sound,listening:answering || sound.speaking==='me' };
 }
