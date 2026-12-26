@@ -41,7 +41,7 @@ export function createMirror(game,root) {
     // As the mirror sees him, from a little beside it.
     view(delta) {
       const goal = +(now?.part==='look' || now?.part==='come' && now.t>0.7); share = calm.matches ? goal : Math.max(0,Math.min(1,share+(goal ? 1 : -1.4)*delta)); if (!share || !shown) return null;
-      const eye = from(shown,0.3,0.14), aim = from(shown,-0.2,BEFORE); return { eye:[eye.x,1.52,eye.z],aim:[aim.x,1.14,aim.z],fov:50,share:glide(share) };
+      const eye = from(shown,0.3,0.14), aim = from(shown,-0.2,BEFORE); return { eye:[eye.x,1.52,eye.z],aim:[aim.x,1.32,aim.z],fov:50,share:glide(share) };
     }
   };
 }
