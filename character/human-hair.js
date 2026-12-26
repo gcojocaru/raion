@@ -2,7 +2,7 @@
 // Move them to this scalp, keeping each strand's height above the skin. Millimetres from eye level.
 import * as THREE from 'three';
 import { hairline, CUTS } from './runner-grooming.js';
-import { hairGeometry, bangs } from './runner-hair.js';
+import { hairGeometry, bangs, curtains } from './runner-hair.js';
 import { hairMaterial, hairPiece, hairTie, joinNormals, rootTint, section } from './runner-head.js';
 import { atlas, drawnToMesh } from './human-head.js';
 import { wearHat } from './hats.js';
@@ -101,8 +101,11 @@ export function* humanHair({ sex,L,face,rest,head,mesh,hair,trim }) {
   if (style==='shaved' && !L.cap) return holder;
 
   const from = drawnScalp(), to = scalps[sex] ??= scalpRadius(points.filter(p=>!isEar(p)));
+  // Long hair stands off the crown. At its edge it still grows out of the skin.
+  const full = CUTS[style].falls && !L.cap ? (style==='mullet' ? 4 : 9) : CUTS[style].tied && !L.cap ? 3 : 0;
   function onScalp(x,y,z) {
-    const d = [x,y,z].map((v,k)=>v-CENTRE[k]), r = Math.hypot(...d) || 1, rise = r-from(...d,r)+0.7;
+    const d = [x,y,z].map((v,k)=>v-CENTRE[k]), r = Math.hypot(...d) || 1, flat = r-from(...d,r)+0.7;
+    const rise = flat+full*smooth(flat,1.2,5)*smooth(y,-40,62)*(1-0.35*smooth(-z,20,75));
     const [mx,my] = drawnToMesh(sex,x,y), e = [mx-CENTRE[0],my-CENTRE[1],d[2]], l = Math.hypot(...e) || 1;
     const k = (to(...e,l)+rise)/l;
     return e.map((v,i)=>CENTRE[i]+v*k);
@@ -130,6 +133,7 @@ export function* humanHair({ sex,L,face,rest,head,mesh,hair,trim }) {
   yield; const crown = hairGeometry(style,L.cap,216,40,tint,section,joinNormals); yield;
   mesh(head,refit(crown),hair).name = 'hair'; yield;
   if (CUTS[style].bangs && !L.cap) mesh(head,refit(bangs(CUTS[style].bangs,section)),hair).name = 'hair';
+  if (/long|wavy/.test(CUTS[style].falls) && !L.cap) mesh(head,refit(curtains(section),above),hair).name = 'hair';
   const piece = hairPiece(style,L.cap,true);
   if (!piece) return holder;
   if (!piece.at) {

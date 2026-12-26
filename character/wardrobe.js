@@ -239,7 +239,7 @@ function sheet(rows,columns,point,under,{ closed,flip } = {}) {
 }
 
 // The collar rises from the cut around the neck and, unless it stands, folds down over the jacket.
-function collar(layer,skin,J,{ kind,stand,fall,gap,lift = 0.008,point = 0.034 }) {
+function collar(layer,skin,J,{ kind,stand,fall,gap,opening,seen,lift = 0.008,point = 0.034 }) {
   const { position:P,cut } = layer, zc = J.neck[2], bins = 72, base = Array(bins).fill(null), top = J['r-clavicle'][1];
   const angle = (x,z) => (Math.atan2(x,z-zc)/TAU+1.5)%1*bins; // the nape in the middle
   // Where the cut crosses the edges of the mesh.
@@ -252,7 +252,10 @@ function collar(layer,skin,J,{ kind,stand,fall,gap,lift = 0.008,point = 0.034 })
       if (!base[b] || p[1]>base[b][1]) base[b] = [r,p[1]];
     }
   });
-  const reach = Math.round(bins/2-(gap/0.09)*bins/TAU);
+  // It ends where the neck meets the opening, whose half width at a height is `opening`, or at a set width `gap` where a lapel goes on from it.
+  let reach = Math.round(bins/2-(gap/0.09)*bins/TAU);
+  const inOpening = d => { const q = base[(bins/2+d+bins)%bins]; return !q || q[0]*Math.sin(Math.abs(d)/bins*TAU)<opening(q[1])+0.001; };
+  if (opening) while (reach>bins/4 && inOpening(reach) && inOpening(-reach)) reach--;
   const line = [];
   for (let b=0;b<bins;b++) {
     let sum = [0,0], n = 0;
@@ -292,22 +295,29 @@ function collar(layer,skin,J,{ kind,stand,fall,gap,lift = 0.008,point = 0.034 })
     return [at,low,steep];
   };
   const laid = (b,r0,length) => { const sum = [0,0,0]; for (let d=-4;d<=4;d++) walk(b+d,r0,length).forEach((v,k)=>{ sum[k] += v*(5-Math.abs(d))/25; }); sum[1] = Math.max(sum[1],ground(b,sum[0])); return sum; };
+  // A turtleneck hugs the neck, and its top is level, not higher where the shoulders begin.
+  const N = skin.position, throat = []; if (!gap) for (let i=0;i<N.length/3;i++) if (N[3*i+1]>top-0.02 && N[3*i+1]<top+0.13 && Math.hypot(N[3*i],N[3*i+2]-zc)<(N[3*i+1]>top+0.03 && N[3*i+2]<zc ? 0.105 : 0.085)) throat.push([Math.atan2(N[3*i],N[3*i+2]-zc),N[3*i+1],Math.hypot(N[3*i],N[3*i+2]-zc)]);
+  const neckAt = (a,y) => { let sum = 0, n = 1e-9; for (const [b,h,r] of throat) { const d = Math.abs(((a-b)/TAU+1.5)%1-0.5)*TAU, w = Math.exp(-((d/0.2)**2)-((h-y)/0.009)**2); sum += w*r; n += w; } return sum/n; };
+  const level = a => lerp(line[0][1],line[bins/2][1],(1+Math.cos(a))/2);
   const columns = 73, rows = kind==='stand' ? 9 : 15;
   return sheet(rows,columns,(u,v)=>{
     // Without a gap it goes all the way round, as on a turtleneck.
-    const b = bins/2+(2*u-1)*reach, i = Math.max(0,Math.min(bins-2,Math.floor(b))), f = b-i, end = gap ? Math.abs(2*u-1) : 0;
+    const b = bins/2+(2*u-1)*reach, i = Math.max(0,Math.min(bins-2,Math.floor(b))), f = Math.min(1,b-i), end = gap ? Math.abs(2*u-1) : 0;
     const r0 = lerp(line[i][0],line[i+1][0],f)+0.001, y0 = lerp(line[i][1],line[i+1][1],f)-(gap ? 0.006 : 0.02);
-    const a = (b/bins-0.5)*TAU, tall = stand*(1-0.88*smooth(end,0.74,1));
+    const a = (b/bins-0.5)*TAU, tall = stand*(kind==='stand' ? 1-0.45*smooth(end,0.8,1) : 1-smooth(end,0.72,0.99)), flat = gap ? 1-0.75*smooth(end,0.8,1) : 1;
     const edge = Math.min((1-end)*reach/bins*TAU*0.08,kind==='stand' ? (1-v)*tall : (1-v)*fall)+0.0004;
     let r = r0, y = y0;
-    if (kind==='stand') { r = r0+0.004*Math.sin(Math.PI*v)-0.006*v; y = y0+tall*v; }
+    if (!gap) { const h = lerp(y0,level(a)+tall*(0.84+0.16*Math.cos(a)),v), loose = lerp(r0,neckAt(a,h)+0.0075+0.003*Math.sin(Math.PI*v),smooth(v,0,0.45)); r = Math.min(r0+0.002,loose); y = h; }
+    else if (kind==='stand') { r = r0+0.004*Math.sin(Math.PI*v)-0.006*v; y = y0+tall*v; }
     else if (v<0.35) { const t = v/0.35; r = r0-0.002+0.004*t*t; y = y0+tall*Math.sin(t*Math.PI/2); }
     else {
       // The points at the front hang longer.
       const t = (v-0.35)/0.65, [at,low,steep] = laid(b,r0,t*(fall+point*smooth(end,0.62,0.97))), over = 1-smooth(t,0,0.42);
-      r = Math.max(r0+0.006+Math.min(0.008,0.27*fall)*Math.sin(Math.min(1,2.2*t)*Math.PI/2),at+0.004+0.7*lift*steep); y = lerp(low+lift,y0+tall,over);
+      r = Math.max(r0+0.006+Math.min(0.008,0.27*fall)*Math.sin(Math.min(1,2.2*t)*Math.PI/2),at+0.004+0.7*lift*steep); y = lerp(low+lift*flat,y0+tall,over);
     }
-    return [r*Math.sin(a),y,zc+r*Math.cos(a),edge];
+    // What a jacket covers is cut away, or a point of the collar would come through it.
+    const x = r*Math.sin(a), z = zc+r*Math.cos(a), hidden = seen && z<zc-0.02 && y<top+0.012 ? seen(y)+0.003-Math.abs(x) : 1;
+    return [x,y,z,Math.min(edge,hidden)];
   },{ position:P,use:Uint8Array.from(cut,c=>c>-0.006 ? 1 : 0) },{ flip:kind==='stand' });
 }
 
@@ -367,6 +377,18 @@ function fold(layer,sex,field,skin,under,outer,skirted) {
   // Light does not get into the bottom of a fold.
   const wide = relax(deep,1,skin.rings,8); layer.deep = skin.even(deep.map((v,i)=>v-wide[i]),1,60);
   return out;
+}
+// The fronts of an open jacket hang free: they stand off the belly, sway a little, each its own way, and fall in soft folds from the chest. Its edge keeps the light from what is worn under it.
+function openFront(jacket,top,skin,chest,{ open }) {
+  const P = skin.position, n = outward(jacket.flat,skin), out = jacket.position = Float32Array.from(jacket.position);
+  for (let i=0;i<jacket.cut.length;i++) {
+    const y = P[3*i+1]/chest, d = jacket.cut[i]; if (P[3*i+2]>0) continue;
+    if (top.deep) top.deep[i] -= 0.0055*smooth(d,-0.032,0.002)*smooth(y,-0.05,0);
+    if (!open || jacket.aside[i] || y>0.36) continue;
+    const side = Math.sign(P[3*i]), x = Math.abs(jacket.flat[3*i])-gapAt({ open },y), free = (1-smooth(y,0.16,0.35))*(1-smooth(x,0.01,0.095)), wave = Math.sin(105*x+5*y+side);
+    const by = free*(0.013+0.0045*wave); for (let k=0;k<3;k++) out[3*i+k] += by*n[3*i+k];
+    out[3*i] += side*free*0.007*Math.sin(13*y+1.7*side); if (jacket.deep) jacket.deep[i] += 0.0025*free*wave;
+  }
 }
 
 // Each combination on a reference body, layer by layer. Independent of colours and proportions. In steps, see human-model.js.
@@ -468,14 +490,14 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
       neck:shirt ? { ring:0.064,dip:-0.012,vee:0.062 } : { ring:0.066,dip:-0.006 } }) };
   over(upper); yield;
   // Under a jacket the points of the collar are short enough to stay inside.
-  if (shirt) extras.push({ name:'collar',kind:top,...collar(upper,skin,J,{ kind:'fold',stand:0.026,fall:covered ? 0.012 : 0.042,gap:0.025,...covered && { point:0.05,lift:0.003 } }) });
+  if (shirt) extras.push({ name:'collar',kind:top,...collar(upper,skin,J,{ kind:'fold',stand:0.026,fall:covered ? 0.012 : 0.042,gap:0.025,opening:y=>0.46*(y-J['r-clavicle'][1]+0.062),...covered && { point:sex==='male' ? 0.05 : 0.028,lift:0.003,seen:y=>gapAt(cut,y/chest) } }) });
   if (high) extras.push({ name:'collar',kind:top,...collar(upper,skin,J,{ kind:'stand',stand:0.064,gap:0 }) });
   yield; if (covered) {
     // On the shoulders even a thin jacket lies over what is worn under it.
     const outer = { name:'jacket',kind:jacket,...bodice({ above:Math.max(0.8*cut.thick,knit ? 0.0155 : 0.011),wide:[0.068,0.055],sleeve:field.arm+0.004,cuff:cut.rib || jacket==='denim' ? 0.045 : 0.054,...cut,
       neck:{ ring:0.074,dip:0.012 },gap:y=>gapAt(cut,y) }) };
     over(outer); yield;
-    if (cut.collar) extras.push({ name:'collar',kind:cut.trim ?? jacket,...collar(outer,skin,J,cut.collar==='fold' ? { kind:'fold',stand:0.026,fall:cut.fall ?? 0.054,gap:cut.lapel,lift:cut.lift,point:cut.low || cut.sleeve ? 0.006 : undefined } : { kind:'stand',stand:cut.stand ?? 0.046,gap:0.034 }) });
+    if (cut.collar) extras.push({ name:'collar',kind:cut.trim ?? jacket,...collar(outer,skin,J,cut.collar==='fold' ? { kind:'fold',stand:0.026,fall:cut.fall ?? 0.054,gap:cut.lapel,lift:cut.lift,point:cut.low || cut.sleeve ? 0.006 : undefined } : { kind:'stand',stand:cut.stand ?? 0.046,gap:0.034,opening:y=>gapAt(cut,y/chest) }) });
     if (cut.low) extras.push({ name:'skirt',kind:jacket,from:cut.hem,...skirt(seat,hips,outer.outline,{ top:cut.hem+0.04,low:cut.low,flare:cut.flare ?? 0.02,soft:0.004,
       ease:y=>cut.thick-0.0015-0.009*smooth(y,cut.hem+0.01,cut.hem+0.035),over:worn && worn.low<=cut.low ? worn.radius : null }) });
   }
@@ -488,6 +510,7 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
     // Neither half of a garment reaches over the middle of the body, or it would cross itself behind.
     for (let i=0;i<3*count;i+=3) if (layer.position[i]*P[i]<0) layer.position[i] = 0;
     layer.flat = layer.position; layer.position = fold(layer,sex,field,skin,under,layer.name==='top' && outer,hangs && layer.name!=='tights' && !(layer.name==='top' && tucked));
+    if (layer.name==='jacket') { layer.aside = arms.map(a=>a>0.1 ? 1 : 0); openFront(layer,upper,skin,chest,cut); }
     for (let i=0;i<count;i++) if (layer.cut[i]>0) for (let d=0;d<3;d++) under[3*i+d] = layer.position[3*i+d];
     // A belt, a knit hem and whatever is worn under a jacket keep the cloth close to the body. The rest falls straight from the belly.
     const slack = layer.name==='trousers' || layer.name==='tights' || layer.name==='top' && tucked ? undefined : !hangs && (layer.name==='top' ? covered || knit : cut.rib) ? 0.45 : FALL;

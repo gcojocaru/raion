@@ -12,7 +12,7 @@ function shapesOf() {
 const SLIDERS = { length:['longer','shorter'],cheeks:['bones','flat'],jaw:['square','narrow'],chin:['chin','weak'],weight:['full','gaunt'],spacing:['apart','close'],size:['big','small'],tilt:['up','down'],
   brow:['high','low'],noseWidth:['wide','thin'],noseDepth:['long','snub'],bridge:['hump','scoop'],mouth:['broad','tight'],lips:['lips','thinner'] };
 // On a woman the slider of a strong jaw goes less far.
-const HER = { length:0.5,jaw:0.35,chin:0.6,noseWidth:0.7,noseDepth:0.7,weight:0.5 };
+const HER = { length:0.5,jaw:0.35,chin:0.6,noseWidth:0.7,noseDepth:0.7,lips:0.35,weight:0.5 };
 // What makes a face somebody's own: [to one side, to the other, how much, how often it turns round along the slider].
 const OWN = [['bulb','point',0.55,1.3],['tipUp','tipDown',0.5,2.3],['fold','lid',0.55,1.7],['arch','level',0.6,2.9],['over','under',0.4,1.9],['hooded',null,0.6,3.1],['brows',null,0.6,2.1],['bow',null,0.7,1.1],['laugh',null,0.3,2.7],
   ['dimples',null,0.4,3.7],['cleft',null,0.6,1.4],['temples',null,0.5,2.2],['sloping','round',0.5,1.6],['ears',null,0.7,2.5],['bigEars',null,0.4,3.3],['asymEye',null,0.2,1.2],['asymBrow',null,0.25,2.6],['asymMouth',null,0.23,1.8],
