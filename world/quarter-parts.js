@@ -88,7 +88,7 @@ export function fence({ stock,solids },[x0,z0],[x1,z1],gaps = [],lies = false) {
 }
 
 // The boiler house. The heating is on “only in the newspaper”, so nothing comes out of its chimney.
-export const BOILER = { x:-34,z:33,w:11,d:8 };
+export const BOILER = { x:-34,z:29.5,w:11,d:8 };
 export function boiler(kit) {
   const { stock,solids,lamps } = kit, { x,z,w,d } = BOILER, H = 5, f = d/2; stock.at(x,z); solids.push({ x,z,w,d,turn:0,tall:true });
   stock.box('brick',[0,H/2,0],[w,H,d],'#a9694c'); stock.box('concrete',[0,H+0.08,0],[w+0.5,0.18,d+0.5],'#8f897d'); stock.box('roof',[0,H+0.19,0],[w+0.4,0.04,d+0.4],'#2e2c2a'); stock.box('plaster',[0,0.3,0],[w+0.08,0.6,d+0.08],'#777168');

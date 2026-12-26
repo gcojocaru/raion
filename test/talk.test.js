@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
-import { goesOn, holds, known, leads, lineAt, offered, opening } from '../talk.js';
+import { goesOn, holds, known, leads, lineAt, mountTalk, offered, opening, soon } from '../talk.js';
 import { affords, purse } from '../pockets.js';
 import { finished, settled } from '../journal.js';
 import { CHAPTERS, flagsOf, peopleOf } from '../chapter.js';
@@ -130,4 +130,16 @@ test('a line passes on to its next only once it was heard, past those that do no
 test('a line that comes by itself passes on to the next one while it does not fit',()=>{
   const talk = [{ id:'1',to:'2' },{ id:'2',if:'f',next:'3' },{ id:'3' }], id = (...set) => goesOn(talk,talk[0],{ has:f=>set.includes(f) }).id;
   assert.deepEqual([id(),id('f'),goesOn(talk,talk[2],{ has:()=>true })],['3','2',undefined]);
+});
+
+test('a talk waits for F or a choice, however long that takes, and F never answers for the player',t=>{
+  const waits = []; t.mock.method(globalThis,'setTimeout',(...what)=>waits.push(what)); t.after(()=>delete globalThis.document);
+  const element = () => ({ children:[],dataset:{},append() {},appendChild(e) { this.children.push(e); return e; },replaceChildren(...all) { this.children = all; },get firstChild() { return this.children[0]; },focus() {},animate() {},click() { this.onclick(); } }); globalThis.document = { createElement:element };
+  const story = { has:()=>false,heard:()=>false,over:()=>false,affords:()=>true,set() {} }, person = { id:'1',name:'Ira',talk:[{ id:'a',says:'A',replies:[],to:'b' },{ id:'b',says:'B',replies:[{ says:'Da.' }] }] }, talk = mountTalk(element(),story), press = (code,more) => talk.key({ code,key:code.at(-1).toLowerCase(),...more });
+  talk.start(person); assert.equal(talk.line.id,'a'); assert.deepEqual(waits,[]); press('KeyF',{ repeat:true }); assert.equal(talk.line.id,'a','a key held down'); press('KeyF'); assert.equal(talk.line.id,'b'); press('KeyF'); assert.equal(talk.line.id,'b','F picks no answer'); press('Digit1'); assert.equal(talk.person,null);
+});
+
+test('from every line on no more recordings are fetched ahead than are kept, and the next ones are among them',()=>{
+  // `recording` in world/sound.js keeps 64.
+  for (const person of places.people) for (const line of person.talk ?? []) { const names = soon(person,line); assert.ok(new Set(names).size<=64,`${person.name} ${line.id}: ${names.length}`); if (line.sound) assert.equal(names[0],line.sound); }
 });

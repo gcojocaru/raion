@@ -128,12 +128,13 @@ function pose({ recorded,full,down,ahead,high:above,ease,most },phase,speed,scal
 }
 
 // Legs folded under hips at this height, the feet flat and this far ahead of them. They may also hang: `lift` off the ground, the
-// toes up by `toes`, and only partly there while somebody sits down (`part`).
-export function foldLegs(gait,hip,foot,open,{ lift = 0,toes = 0,part = 1 } = {}) {
+// toes up by `toes`, and only partly there while somebody sits down (`part`). The right one may be up against a wall `back` there: how high, how far behind the hips, and its toes.
+export function foldLegs(gait,hip,foot,open,{ lift = 0,toes = 0,part = 1,back } = {}) {
   const y = ANKLE+lift, dy = y-hip, length = Math.hypot(dy,foot), bend = Math.sqrt(Math.max(0,LEG**2-length**2))/(2*length), to = (from,v) => from+(v-from)*part;
   Object.assign(gait,{ hip:to(gait.hip,hip),sway:to(gait.sway,0),tilt:to(gait.tilt,0) });
   const legs = { y,z:-foot,pitch:toes,hipY:hip,hipZ:0,kneeZ:-foot/2+dy*bend,kneeY:(hip+y)/2+foot*bend,open };
-  for (const step of [gait.left,gait.right]) for (const key in legs) step[key] = to(step[key] ?? 0,legs[key]);
+  const bent = back && (([up,z,pitch]) => { const y = ANKLE+up, dy = y-hip, length = Math.hypot(dy,z), bend = Math.sqrt(LEG**2-length**2)/(2*length); return { ...legs,y,z,pitch,kneeZ:z/2+dy*bend,kneeY:(hip+y)/2-z*bend }; })(back);
+  for (const step of [gait.left,gait.right]) { const leg = bent && step===gait.right ? bent : legs; for (const key in leg) step[key] = to(step[key] ?? 0,leg[key]); }
 }
 
 // Standing with the feet anywhere, each [x,z,yaw,lift] and perhaps how far the toes are up, and the hips over them as far as both legs reach. The hips may be `ahead`, in metres, and `drop` below somebody upright.
