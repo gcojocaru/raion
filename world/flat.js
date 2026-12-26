@@ -12,6 +12,7 @@ import { tin as condensed } from './shop.js';
 import { thermos, glasses, portable } from './wares.js';
 import { weave } from './weaves.js';
 import { TOY_SHAPES, toyMaterials, toysAtHome } from './toys.js';
+import { LOOKS as SHELLS, works } from './cassettes.js';
 import { SILL } from '../toys-home.js';
 import { createLaying } from './laying.js';
 import { ENTRY, HOME } from './stair-plan.js';
@@ -447,6 +448,10 @@ export function buildFlat(heard) {
   boom.box('metal',[0,0.065,0.06],[0.13,0.06,0.006],chrome); boom.box('enamel',[0,0.065,0.062],[0.12,0.05,0.006],black); for (let k=0;k<7;k++) boom.box('enamel',[-0.045+0.015*k,0.065,0.0655],[0.004,0.04,0.002],'#33353a');
   for (const x of [-0.2,-0.16,-0.12,0.2]) boom.add('dial','metal',[x,0.297,0.01],[0.55,0.8,0.55],chrome); for (let k=0;k<6;k++) boom.box('metal',[-0.06+0.021*k,0.306,0.02],[0.017,0.014,0.024],chrome); boom.box('enamel',[0,0.41,-0.01],[0.488,0.022,0.024],black);
   boom.build(player); player.visible = false; group.add(player);
+  // What turns in it once there is a cassette from the bazaar (../tape-deck.js).
+  const reels = works(s.materials,{ tube:() => new THREE.CylinderGeometry(0.5,0.5,1,20) },Stock,{ hub:0.0055,hubs:[-1,1].map(e=>[e*0.021,0.168,0.0676]),cones:[-1,1].map(e=>[e*0.157,0.108,0.07]),cone:c=>c.add('ball','metal',[0,0,0],[0.05,0.05,0.02],'#8d8f92'),
+    face(c,ware) { const [tone,stripe] = SHELLS[ware.id]; c.box('enamel',[0,0.166,0.0655],[0.09,0.05,0.002],tone); c.box('enamel',[0,0.17,0.0664],[0.08,0.034,0.001],stripe); c.box('enamel',[0,0.181,0.067],[0.07,0.01,0.0006],'#cfc4a4'); c.box('enamel',[0,0.168,0.067],[0.055,0.013,0.0006],'#17171a'); } });
+  reels.root.position.set(PLAYER.x,HOME.height,PLAYER.z); reels.root.rotation.y = -2.5; reels.step(0); player.add(reels.root);
   // The one shelf in the flat, over the place of the fridge, and the tin that may come to stand on it.
   at(0,3.21,Math.PI/2).box('polish',[0,1.5,0.095],[0.62,0.022,0.19],'#9a7350'); for (const e of [-1,1]) { s.box('metal',[e*0.22,1.44,0.006],[0.02,0.13,0.008],'#5d5a52'); s.box('metal',[e*0.22,1.485,0.08],[0.02,0.008,0.15],'#5d5a52'); }
   const milk = new Stock(s.materials), can = new THREE.Group(), [canX,canZ] = place(0.1,3.17); milk.at(canX,canZ,0,HOME.height); condensed(milk,[0,1.511,0]); milk.build(can); can.visible = false; group.add(can);
@@ -470,7 +475,7 @@ export function buildFlat(heard) {
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
   // The switches are remembered by whoever built the flat, because it is built anew whenever one comes home. Until the player touches a switch its lamp is off, at any hour.
   const chosen = heard.chosen ?? {}, isOn = room => !!chosen[room];
-  return { root:group,door,bath,radio,player,laying,toys,isOn,flip(room) { chosen[room] = !isOn(room); },
+  return { root:group,door,bath,radio,player,reels,laying,toys,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
       const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);

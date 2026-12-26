@@ -1,4 +1,4 @@
-// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather and the sneakers; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js and sneakers.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
+// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers and the cassettes; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js and cassettes.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
 // `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on.
 // Of the cloth itself `dye` is the colour on the stall, `thread` how much the stitches show in it, 0 to 1, `worn` how far it is rubbed pale, 0 to 1, and `boiled` how blotched.
 const jeans = (id,lei,name,says,piece,dye,more) => ({ id:'jeans_'+id,from:'stall',goods:'jeans',lei,name,says,wears:['bottom',piece,dye],dye,thread:1,worn:0.5,boiled:0,...more });
@@ -49,7 +49,17 @@ export const SNEAKERS = [
   sneakers('air',33,'Adidași Nice','Cu pernă de aer. Aeru’ îi din Istanbul.','air window','#c9c6bd'),
   sneakers('flag',31,'Adidași Reebook','Cu doi de o. Unu-i de rezervă.','side flag','#24503f')
 ];
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS];
+// The cassettes. `plays` is what is really on it (tapes.js), and the seller puts it in as soon as one looks at it (../tape-deck.js). `title` is what stands on the cover.
+const tape = (id,lei,name,says,plays,more) => ({ id:'tape_'+id,from:'stall',goods:'cassettes',lei,name,says,plays,...more });
+export const TAPES = [
+  tape('metal',6,'Metal 95','Pe copertă-i un craniu. Înăuntru-i un vals.','waltz'),
+  tape('techno',8,'Techno Ibiza','Ibiza-i după Ialoveni.','techno'),
+  tape('italia',7,'Italia Hituri','Scrie Italia. Cu un singur l, de data asta.','italia'),
+  tape('popsa',8,'Popsa 95','Trasă de la televizor. La refren sună telefonu’.','popsa'),
+  tape('rap',9,'Rap','Cea mai cerută. Nimeni nu știe de ce.','rap'),
+  tape('blank',3,'Casetă fără nume','Nu scrie nică și nu-i nică. Singura cinstită.','blank',{ brings:'honest' })
+];
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
 export const HOME_FLAGS = TOYS.map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) }));

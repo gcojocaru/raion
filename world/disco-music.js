@@ -66,7 +66,7 @@ export function score(song) {
   return all;
 }
 
-// How loud each part is in the mix.
+// How loud each part is in the mix, unless a song has a `mix` of its own on top of it.
 const MIX = { kick:1,clap:0.42,snare:0.34,rim:0.3,hat:0.17,open:0.2,bass:0.5,piano:0.13,pad:0.05,arp:0.085,hook:0.2 };
 const RATE = 32000, DRUMS = new Set(['kick','clap','snare','rim','hat','open']), chain = (...nodes) => { nodes.reduce((a,b)=>(a.connect(b),b)); return nodes[0]; };
 
@@ -91,6 +91,8 @@ async function kit(song,notes,beat) {
     hook(t,long,f) {
       const g = gain(0), kind = song.lead; if (kind==='saw') { const low = filter('lowpass',6500); for (const d of [-14,-6,0,7,15]) wave('sawtooth',f,t,long,low,d); wave('square',f/2,t,long,low); low.connect(g); hold(g.gain,t,0.34,long,0.006,0.04); }
       else if (kind==='organ') { for (const [k,much] of [[1,0.8],[2,0.45],[3,0.3],[0.5,0.5]]) { const part = gain(much); wave('sine',f*k,t,long,part); part.connect(g); } hold(g.gain,t,0.75,long,0.004,0.05); }
+      // Two strings struck over and over, faster than one can count.
+      else if (kind==='mandolin') { const body = filter('peaking',1900,0.9); body.gain.value = 6; wave('triangle',f,t,long,body,-5); wave('sawtooth',f,t,long,body,6); chain(body,filter('lowpass',4200),g); g.gain.setValueAtTime(0,t); for (let at=0,i=0;at<long-0.03;at+=0.072,i++) { g.gain.linearRampToValueAtTime(i ? 0.44+0.08*Math.sin(37*at) : 0.7,t+at+0.003); g.gain.exponentialRampToValueAtTime(0.07,t+Math.min(long,at+0.066)); } g.gain.linearRampToValueAtTime(0,t+long+0.02); }
       // Two reeds a little apart, as in every accordion.
       else { const low = filter('lowpass',3400), reed = filter('peaking',1300,1); reed.gain.value = 7; for (const d of [-9,9]) wave('sawtooth',f,t,long,low,d); wave('square',2*f,t,long,low,3); chain(low,reed,g); hold(g.gain,t,0.3,long,0.02,0.05); }
       g.connect(out);
@@ -104,7 +106,7 @@ export async function perform(song,rest = () => new Promise(done=>setTimeout(don
   const beat = 60/song.bpm, notes = score(song).map(o=>({ ...o,key:[o.part,o.midi,o.long].join() })), { sounds,tape } = await kit(song,notes,beat), size = Math.ceil((seconds(song)+1.2)*RATE), start = 0.05*RATE;
   const ctx = new OfflineAudioContext(2,size,RATE), rolls = Array.from({ length:3 },()=>ctx.createBuffer(1,size,RATE)), [drums,bed,tune] = rolls.map(r=>r.getChannelData(0)); let since = performance.now(); const pause = async () => { if (performance.now()-since>7) { await rest(); since = performance.now(); } };
   for (const { key,part,at,loud } of notes) {
-    const { from,lasts } = sounds.get(key), to = DRUMS.has(part) ? drums : part==='hook' || part==='arp' ? tune : bed, first = Math.round(start+at*beat*RATE), v = MIX[part]*loud;
+    const { from,lasts } = sounds.get(key), to = DRUMS.has(part) ? drums : part==='hook' || part==='arp' ? tune : bed, first = Math.round(start+at*beat*RATE), v = MIX[part]*loud*(song.mix?.[part] ?? 1);
     for (let i=0,n=Math.min(lasts,size-first);i<n;i++) to[first+i] += v*tape[from+i]; await pause();
   }
   // Everything else makes room for the drum, which is what makes it breathe.

@@ -60,6 +60,7 @@ import { createFitting } from './fitting.js';
 import { createMirror } from './mirror.js';
 import { createSoil } from './soil.js';
 import { createToys } from './toys-home.js';
+import { createTapeDeck } from './tape-deck.js';
 import { createBrick } from './brick.js';
 import { BRICK, bought } from './world/stall-goods.js';
 import { LEGS } from './tap.js';
@@ -189,7 +190,7 @@ const game = { renderer,scene,camera,look,ruled,folk,sound,hero,walker,story,dis
   get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering || !ride.peopled; },get chapter() { return chapter; },get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },get talking() { return !!talk.person; },get homeward() { return shopping.way.on; },get talk() { return talk; },get shop() { return shop; },get depot() { return depot; },get flat() { return flat; },get yaw() { return yaw; },get pitch() { return pitch; },get dragging() { return !!drag; },get partner() { return speaker(); },
   get cues() { return cues; },set cues(list) { cues = list; },
   say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; cut = 0; },turn(yaw,pitch) { glance = { yaw,pitch }; },quit() { show(); talk.end(); play.stop(); bench.stop(); fitting.stop(); mirror.stop(); },clear() { race.stop(); queue.stop(); bench.stop(); fitting.stop(); mirror.stop(); kiosks.leave(); ride.home(); },opens:place=>shopping.opens(place),lineUp:()=>queue.start(),visit:inside=>shopping.visit(inside),stockShop:()=>stockShop(),stockDepot:()=>stockDepot() };
-const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), ambush = createAmbush(game), cassette = createCassette(game,()=>breakIn.visit(false)), shelf = createShelf(game,$('shelf')), kiosks = createKiosks(game,$('ware')), unpacking = createUnpacking(game), toys = createToys(game), brick = createBrick(game,$('brick')), bench = createBench(game,()=>shopping.loaded), fitting = createFitting(game,()=>(Object.fromEntries(owned(own,flags)).bottom ?? []).map(piece=>['bottom',...piece])), mirror = createMirror(game,$('worn')), soil = createSoil(hero,store), { race,taps } = sprint, { line } = queue;
+const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), ambush = createAmbush(game), cassette = createCassette(game,()=>breakIn.visit(false)), shelf = createShelf(game,$('shelf')), kiosks = createKiosks(game,$('ware')), unpacking = createUnpacking(game), toys = createToys(game), tapes = createTapeDeck(game,kiosks,()=>{ tuned = false; }), brick = createBrick(game,$('brick')), bench = createBench(game,()=>shopping.loaded), fitting = createFitting(game,()=>(Object.fromEntries(owned(own,flags)).bottom ?? []).map(piece=>['bottom',...piece])), mirror = createMirror(game,$('worn')), soil = createSoil(hero,store), { race,taps } = sprint, { line } = queue;
 // A word or two flies up in the middle, and is gone.
 function cheer(text,bad = false) {
   const word = $('cheer'); word.textContent = text; word.classList.toggle('bad',bad); word.getAnimations().forEach(a=>a.cancel());
@@ -222,10 +223,10 @@ function call(name,id) {
   const all = [...folk.all.values()].filter(o=>o.here), line = all.find(o=>o.person.name===name && o.person.talk?.some(l=>l.id===id)).person.talk.find(l=>l.id===id); remarks(all.find(o=>o.person.name===(line.by ?? name)),line);
 }
 function remarks({ person,at },{ says,sound:file }) { remark = { says:`${person.name}: „${says}”`,left:1.8+0.06*says.length,list:file ? [[file,[at.x,at.height+1.6,at.z]]] : [],wait:0 }; }
-// What whoever sells the clothes says about them while one tries them on, or when one gives them back or has bought them (`tries`, `returned` and `sister` in world/bazaar-talk.js), each once. `goods` is what they sell.
+// What whoever sells the clothes says about them while one tries them on, or when one gives them back or has bought them (`tries`, `returned` and `sister` in world/bazaar-talk.js), each once. At the cassettes it is what he says once one has heard what is on them, and his mother is on one of them (`by`). `goods` is what they sell.
 function praise(goods,what = 'tries') {
-  const one = [...ride.folk.all.values()].find(o=>o.here && o.person.id==='bazaar-'+goods && o.person[what]), key = one && one.person.id+':'+one.person[what].id; if (!one || said.has(key)) return;
-  said.add(key); store.set(HEARD,JSON.stringify([...said])); remarks(one,one.person[what]);
+  const one = [...ride.folk.all.values()].find(o=>o.here && o.person.id==='bazaar-'+goods && o.person[what]), key = one && one.person.id+':'+one.person[what].id; if (!one || said.has(key)) return false;
+  said.add(key); store.set(HEARD,JSON.stringify([...said])); const line = one.person[what]; remarks({ person:{ name:line.by ?? one.person.name },at:one.at },line); return true;
 }
 // What two neighbours say to each other while one passes.
 const chatter = createChatter({ find:id=>folk.all.get(id),story,heard:id=>said.has('chat:'+id),keep(id) { said.add('chat:'+id); store.set(HEARD,JSON.stringify([...said])); },files:VOICED,say:(file,at)=>sound.say([[file,[at.x,at.height+1.6,at.z]]]),prepare:files=>sound.prepare(files) });
@@ -239,7 +240,7 @@ function touchRadio(how) {
   const [x,z] = place(TABLE.a,TABLE.b); held.clear(); glance = { yaw:Math.atan2(walker.x-x,walker.z-z),pitch:0.6 };
   if (how===RADIO.put) { sound.stamp(); return story.set('radio_home'); }
   if (how===RADIO.next) return station = (station+1)%STATIONS.length;
-  tuned = how===RADIO.on; sound.click(tuned); if (tuned) say(how.says[tunings++%how.says.length],{ wait:1.5 });
+  tuned = how===RADIO.on; if (tuned) tapes.stop(); sound.click(tuned); if (tuned) say(how.says[tunings++%how.says.length],{ wait:1.5 });
 }
 function find(egg) {
   const times = stats.found[egg.id] ?? 0, n = times%egg.says.length, noise = Array.isArray(egg.sound) ? egg.sound[n] : egg.sound;
@@ -481,7 +482,7 @@ const offers = [
   { ...bench.offer,where:['flat'],find:()=>pitch>0.25 && bench.offer.find() },
   { where:['flat'],find:()=>pencilAt(walker,yaw) && HEIGHTS,act:find },
   { where:['flat'],find:()=>switchAt(walker,yaw),says:({ room })=>flat.isOn(room) ? 'stinge lumina' : 'aprinde lumina',act({ room }) { flat.flip(room); sound.click(flat.isOn(room)); meet(null); } },
-  toys.offer,
+  toys.offer,tapes.offer,
   { where:['flat'],find:()=>radioNow(yaw),says:how=>how.does+(how===RADIO.off ? `, R – ${RADIO.next.does} (${STATIONS[station].name})` : ''),act(how) { touchRadio(how); meet(null); } },
   { where:['flat'],find:()=>pinupAt(walker,yaw),act:find },
   { where:['flat'],find:()=>!flat.bath.busy && washAt(walker,yaw,flat.bath.dirty),act:find },
@@ -574,6 +575,7 @@ addEventListener('keydown',e=>{
   }
   if (mode==='create' || mode==='start') return;
   if (e.code==='KeyF' && near) return offer.act(near);
+  if (e.code==='KeyR' && tapes.skip(near)) return meet(null);
   if (e.code==='KeyR' && near===RADIO.off) { touchRadio(RADIO.next); return meet(null); }
   if (e.code==='KeyR' && line.staged) return queue.start(true);
   if (e.code==='KeyR' && local && chapter.queue && mode==='walk') return debug.race();
@@ -757,11 +759,11 @@ function frame(delta) {
   flutter(delta,!building && !posed && !starting);
   if (prints.group.visible = !!chapter.mud && !ride.there) prints.step([{ id:'hero',root:hero.root,motion:hero.motion,home:stairs.home },...Array.from(folk.all.values(),one=>({ id:one.person.id,root:one.character.root,motion:one.character.motion }))]);
   breath(delta,[...(stairs.home || stairs.floor ? [] : [hero]),...Array.from(ride.folk.all.values()).filter(one=>!ride.place.warm?.(one.at)).map(one=>one.character)],{ camera,air:light.air,cover:stairs.cover,height:innerHeight*ratio,share:(0.5+0.5*k)*(1-0.8*cut),lamps:lit(STREET) });
-  sound.step(delta,{ camera,title:music,talking:!!talk.person,cover:stairs.cover,home:stairs.home,iron:stairs.room==='depot',telly:cassette.telly,radio:tuned ? station : null,air:light.air,dusk:flow.dusk.value,asleep:flow.asleep.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:ride.place.trolley,power:flow.power.value,caller:(ride.there ? ride.place.birds : birds).caller });
+  sound.step(delta,{ camera,title:music,talking:!!talk.person,cover:stairs.cover,home:stairs.home,iron:stairs.room==='depot',telly:cassette.telly,radio:tuned ? station : null,tape:tapes.on,air:light.air,dusk:flow.dusk.value,asleep:flow.asleep.value,gust:flowUniforms.flowWind.value,strikes:light.strikes,trolley:ride.place.trolley,power:flow.power.value,caller:(ride.there ? ride.place.birds : birds).caller });
   sound.traffic(delta,{ cars:ride.place.cars,ear:eye,rain:light.air.rain });
   if (sound.lost && !waltz) say(RADIO.on.lost,{ wait:1.5 }); waltz = sound.lost;
   camera.layers[stairs.home || stairs.room ? 'disable' : 'enable'](YARD_SIDE); camera.layers[stairs.home ? 'enable' : 'disable'](HOME_SIDE);
-  shopping.step(); ambush.step(delta); cassette.step(delta); unpacking.step(delta); toys.step(delta); brick.step(delta);
+  shopping.step(); ambush.step(delta); cassette.step(delta); unpacking.step(delta); toys.step(delta); tapes.step(delta); brick.step(delta);
   // While walking and on the start screen, the shadows are drawn on every second frame.
   renderer.shadowMap.autoUpdate = !stairs.floor && (!starting && k<1 || (odd = !odd)); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(cut),soft),rain:stairs.floor || ride.covered ? 0 : 0.16*light.air.rain*glide(k)*(1-stairs.close),vivid:ride.place.vivid,flash:light.flash,now:flow.now.value,
     // The static swells where the flight goes through the window, and is gone inside.
@@ -771,7 +773,7 @@ function frame(delta) {
 addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ăi! Unde te-ai dus?' : TITLE; });
 
 // For looking around from the console and for checks.
-window.raion = { restage,ride,kiosks,fitting,mirror,soil,toys,brick,bench,through,get shop() { return shop; },stockShop,get depot() { return depot; },stockDepot,visitDepot:breakIn.visit,cassette,renderer,scene,camera,look,light,sound,flow,walker,hero,prints,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
+window.raion = { restage,ride,kiosks,fitting,mirror,soil,toys,tapes,brick,bench,through,get shop() { return shop; },stockShop,get depot() { return depot; },stockDepot,visitDepot:breakIn.visit,cassette,renderer,scene,camera,look,light,sound,flow,walker,hero,prints,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
 const meter = createMeter(renderer.info);
 let last = 0, worked = 0, asking = false, capped = false;
 // To save the battery some browsers draw only 30 times a second, and fewer pixels do not help against that. If frames come no faster while nothing is drawn, it is not the drawing.
