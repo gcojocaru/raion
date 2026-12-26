@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 // Where it may sit in the first yard, [x, z], and to which side it runs. It is always the nearest place that the light comes near to, and never the same twice in a row.
-export const LAIRS = [[-13.4,35.6,1],[26.8,30.4,-1],[-32,34.2,1],[3.8,24.9,1],[-25,8.6,-1],[32.6,36.6,-1],[12.2,17,1],[-9.2,9.6,1]];
+export const LAIRS = [[-13.4,35.6,1],[26.8,30.4,-1],[-32,34.2,1],[2.5,24,1],[-24,8,-1],[-7,19.5,1],[32.6,36.6,-1],[12.2,17,1],[-9.2,9.6,1]];
 const APART = 0.034, HIGH = 0.24, REST = 25, NEAR = 3.2, FAR = 17;
 // How wide open they are `t` seconds after the light has found them, and how far whoever they belong to has run. Nothing after `GONE`.
 export const GONE = 3.1;

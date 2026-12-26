@@ -11,7 +11,7 @@ import { createEyes } from './world/eyes.js';
 
 const SAVED = 'raion-torch-v1', DURACELL = WARES.find(w=>w.id==='duracell');
 // How far they reach and how wide, the colour of full batteries and of empty ones, and how strong they are out in the yard, at home, where a wall is near, and in the face of who sells them.
-const KINDS = { elec_torch:{ much:130,far:44,angle:0.27 },elec_dynamo:{ much:30,far:22,angle:0.42 } }, FULL = new THREE.Color('#ffe9c4'), EMPTY = new THREE.Color('#ff8a2c'), INDOORS = 0.4, COUNTER = 0.17, BRIGHT = 21;
+const KINDS = { elec_torch:{ much:95,far:44,angle:0.27 },elec_dynamo:{ much:30,far:22,angle:0.42 } }, FULL = new THREE.Color('#ffe9c4'), EMPTY = new THREE.Color('#ff8a2c'), INDOORS = 0.4, COUNTER = 0.23, BRIGHT = 14;
 const RISE = 0.35, SQUEEZE = 0.36, MIDDLE = 0.062, NEAR = 0.17;
 
 // The seconds of light in every packet he has, in the order in which they go into the torch: those that came with it, the cheap ones, and the good ones last.
@@ -98,7 +98,7 @@ export function createTorch(game,kiosks) {
       // Near a wall or a trunk the eyes get used to it, or there would only be a white spot.
       if (much && (looked -= delta)<0) { looked = 0.08; const flat = Math.hypot(way.x,way.z) || 1, d = Math.max(0.35,reach(hand,[way.x/flat,way.z/flat],game.solids)); reach.last = Math.min(1,BRIGHT*d**0.9*Math.min(1,0.25+d/4)/k.much); } used += ((reach.last ?? 1)-used)*(1-Math.exp(-delta*6));
       shine(k.much*much*used*(outside ? 1 : INDOORS),tone.lerpColors(FULL,EMPTY,yellow),k,hand,way,much>0 && !game.place.there); haze.visible = much>0.02 && outside && night>0.3;
-      if (haze.visible) { haze.position.copy(hand).addScaledVector(way,0.13); haze.quaternion.setFromUnitVectors(FORTH,way); haze.scale.set(Math.tan(k.angle)*8,Math.tan(k.angle)*8,8); haze.material.uniforms.much.value = (0.05+0.08*rain)*used*much*night*(dynamo ? 0.6 : 1); haze.material.uniforms.tone.value.copy(tone); }
+      if (haze.visible) { haze.position.copy(hand).addScaledVector(way,0.13); haze.quaternion.setFromUnitVectors(FORTH,way); haze.scale.set(Math.tan(k.angle)*8,Math.tan(k.angle)*8,8); haze.material.uniforms.much.value = (0.03+0.07*rain)*used*much*night*(dynamo ? 0.6 : 1); haze.material.uniforms.tone.value.copy(tone); }
       torchLight.value.set(hand.x,hand.y,hand.z,outside ? much*night*(dynamo ? 0.6 : 1) : 0); torchLight.way.set(way.x,way.y,way.z,Math.cos(k.angle)); torchLight.tone.copy(tone);
       eyes.step(delta,much>0.15 && outside && night>0.6 && !game.place.there ? { from:hand,way,wide:Math.cos(k.angle*0.9),walker } : null);
       if (dark && much>0.3) { const one = [...game.people.all.values()].find(o=>o.here && o.person.name==='Sandu' && lights(o)); if (one) game.once(one,TALKS.batteries.lit); }
