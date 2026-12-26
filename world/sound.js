@@ -253,6 +253,9 @@ export function createSound(doors,failing) {
   const whirr = awake((long,wait)=>{ const list = []; for (let t=0;t<long;t+=1/(24+150*(1-t/long))) list.push([wait+t,0.0025,(0.5+0.3*Math.random())*Math.min(1,8*t)*(1-t/long)**0.6]); grains(wait+long+0.1,list,filter('bandpass',1500),filter('lowpass',4200),new GainNode(ctx,{ gain:0.5 })); });
   const jingle = awake(()=>chime([[0.12,2093,0.3],[0.5,2637,0.24],[0.98,2093,0.18],[1.5,2637,0.12],[2,2093,0.08]]));
   const clack = awake(loud=>once('thud',filter('lowpass',1500),{ long:0.18,loud:0.6*loud,rate:2,destination:steps }));
+  // The Brick Game: a small loudspeaker that can only be on or off. What it plays for each thing, as [when, how high, how long].
+  const BEEPS = { move:[[0,880,0.025]],shot:[[0,1568,0.02],[0.03,1175,0.03]],point:[[0,1319,0.04],[0.05,1760,0.05]],level:[[0,1047,0.07],[0.09,1319,0.07],[0.18,1568,0.07],[0.27,2093,0.13]],crash:[[0,220,0.09],[0.1,165,0.1],[0.21,110,0.24]],start:[[0,784,0.08],[0.1,988,0.08],[0.2,784,0.08],[0.3,1319,0.16]] };
+  const beep = awake(what=>{ for (const [at,hz,long] of BEEPS[what]) tone('square',[[at,hz],[at+long,hz]],[[0,0],[at,0],[at+0.002,0.035],[at+long,0.035],[at+long+0.004,0]],out); });
   const sit = awake(()=>{ once('thud',filter('lowpass',520),{ long:0.35,loud:0.3,rate:1.35,destination:steps }); rustle(); });
   const splash = awake(()=>{ once('splatter',filter('lowpass',2400),{ from:0.4,long:0.7,loud:0.9,rate:0.75,destination:steps }); once('thud',filter('lowpass',700),{ long:0.4,loud:0.5,rate:1.2,destination:steps }); });
   const kick = awake(()=>once('thud',filter('lowpass',900),{ long:0.6,loud:0.7,rate:0.95,destination:steps }));
@@ -348,7 +351,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,ratchet,whirr,jingle,clack,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,ratchet,whirr,jingle,clack,beep,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },

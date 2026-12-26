@@ -8,7 +8,7 @@ import { holds, offered, opening } from '../talk.js';
 import { pockets } from '../pockets.js';
 import { CHAPTERS, peopleOf } from '../chapter.js';
 import { withKiosks } from '../world/kiosk-goods.js';
-import { TOYS, atHome, bought, given } from '../world/stall-goods.js';
+import { BRICK, TOYS, atHome, bought, given } from '../world/stall-goods.js';
 import { DEEP, ROOMS, WINDOWS, GLASS, flatSolids, place } from '../world/flat-plan.js';
 
 const { imports } = JSON.parse(readFileSync('index.html','utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
@@ -18,7 +18,7 @@ const { LANE, REST, SILL, createToys, drive, drives, rock, roll } = await import
 const flags = withKiosks(places.flags), [A0,A1,B0,B1] = ROOMS.living;
 
 test('each toy lies on the stall once, beside the others, at a height from which one sees it, and every shape is there',()=>{
-  const { w } = STALLS.find(s=>s.goods==='toys'), stock = new Stock({},GOODS_SHAPES), wares = layToys(stock,{ w,y:0.426 },()=>0.5); assert.deepEqual(wares.map(s=>s.id),TOYS.map(t=>t.id));
+  const { w } = STALLS.find(s=>s.goods==='toys'), stock = new Stock({},GOODS_SHAPES), wares = layToys(stock,{ w,y:0.426 },()=>0.5); assert.deepEqual(wares.map(s=>s.id),[...TOYS,BRICK].map(t=>t.id));
   wares.reduce((a,b)=>{ assert.ok(b.x-b.w/2>=a.x+a.w/2,b.id); return b; }); for (const s of wares) assert.ok(Math.abs(s.x)+s.w/2<=w/2 && s.y-s.h/2>=0.42,s.id);
   for (const key of stock.batches.keys()) assert.equal(typeof stock.shapes[key.split(' ')[0]],'function',key);
 });
