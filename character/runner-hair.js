@@ -323,31 +323,60 @@ export function bangs(length,section) {
   const random = seeded(97), points = [], uv = [], fade = [], colours = [], indices = [], rows = 9;
   for (let i=0;i<460;i++) {
     const a = 1.9*(random()+random()+random()-1.5)*0.72, start = 86+34*random(), lift = (9+9*random())*(1-0.7*THREE.MathUtils.smoothstep(Math.abs(a),0.6,1.15));
-    const end = 60-length*(19+30*random())*(1-0.42*(a/1.1)**2)+6*Math.sin(9*a), thick = 1.3+2.2*random(), tone = 0.86+0.26*random();
-    const sweep = 0.16+0.16*random(), curl = 0.05*(random()-0.5), base = points.length/3, u = 2*random();
+    const end = 60-length*(27+15*random())*(1-0.3*(a/1.1)**2)+1.6*Math.sin(9*a), thick = 1.3+2.2*random(), tone = 0.86+0.26*random();
+    const sweep = 0.16+0.16*random(), curl = 0.05*(random()-0.5), u = 2*random();
     for (let j=0;j<=rows;j++) {
       const t = j/rows, y = start+(end-start)*t**0.9, [w,front,back] = section(y);
       // The root lies under the hair of the crown, so the fringe grows out of it without an edge.
       const pad = 2+lift*Math.sin(Math.PI*Math.min(1,0.05+0.86*t))*(1-0.35*t), angle = a+sweep*t*t+curl*Math.sin(5*t);
-      for (const s of [-1,0,1]) {
-        const at = angle+s*thick*(1-0.72*t)/w, out = pad+(s ? 0 : 0.7*(1-t));
+      for (const s of [-1,1]) {
+        const at = angle+s*thick*(1-0.72*t)/w, out = pad;
         points.push((w+out)*Math.sin(at)/1000,y/1000,((back-front)/2-((front+back)/2+out)*Math.cos(at))/1000);
         const light = tone*(0.62+0.45*Math.sin(Math.PI*Math.min(1,t*1.15)));
         colours.push(light,light,light); uv.push(u+0.009*s*thick/2,0.2+0.35*t); fade.push(0.16*i+0.002*s,1-THREE.MathUtils.smoothstep(t,0.5,1));
         const k = points.length/3-1;
-        if (j && s>-1) indices.push(k-4,k-3,k-1,k-3,k,k-1);
+        if (j && s>0) indices.push(k-3,k-2,k-1,k-2,k,k-1);
       }
     }
   }
+  // Light the locks as one soft fringe that faces out from the forehead.
+  return blades({ points,uv,fade,colours,indices },(x,y,z)=>[x,y*0.35+0.012+0.01*(random()-0.5),z-0.02]);
+}
+
+// Long hair that falls beside the face, from under the crown over the ears to the jaw.
+export function curtains(section) {
+  const random = seeded(163), points = [], uv = [], fade = [], colours = [], indices = [], rows = 7;
+  for (let i=0;i<220;i++) {
+    const side = i%2 ? 1 : -1, k = random(), root = 0.62+0.95*k+0.1*random(), hangs = 1.2+0.72*k+0.1*(random()-0.5), start = 84+20*random()-8*k, end = -58-34*random()-78*k*k;
+    const lift = 5+6*random(), thick = 2.8+3.8*random(), tone = 0.84+0.26*random(), phase = 6*random(), u = 2*random();
+    for (let j=0;j<=rows;j++) {
+      const t = j/rows, y = start+(end-start)*t**0.92, [w,front,back] = section(Math.max(-12,y));
+      // Off the temple, over the ear, and in again under the jaw.
+      const over = THREE.MathUtils.smoothstep(-y,-52,2), pad = 2+lift*Math.sin(Math.PI*Math.min(0.5,0.05+1.6*t))+(8+5*k)*over-(9-6*k)*THREE.MathUtils.smoothstep(-y,35,110);
+      const angle = root+(hangs-root)*THREE.MathUtils.smoothstep(-y,-75,8)+0.02*Math.sin(y/17+phase)*over;
+      for (const s of [-1,1]) {
+        const at = side*angle+s*thick*(1-0.6*t)/w, out = pad;
+        points.push((w+out)*Math.sin(at)/1000,y/1000,((back-front)/2-((front+back)/2+out)*Math.cos(at))/1000);
+        const light = tone*(0.66+0.4*Math.sin(Math.PI*Math.min(1,0.1+t)));
+        colours.push(light,light,light); uv.push(u+0.009*s*thick/2,0.1+0.6*t); fade.push(0.16*i+0.002*s,1-THREE.MathUtils.smoothstep(t,0.55,1));
+        const k = points.length/3-1;
+        if (j && s>0) indices.push(k-3,k-2,k-1,k-2,k,k-1);
+      }
+    }
+  }
+  return blades({ points,uv,fade,colours,indices },(x,y,z)=>[1.4*x,Math.max(0,y)*0.6+0.01*(random()-0.5),z-0.012]);
+}
+
+// Flat locks as one geometry, lit by where they are on the head and not each for itself.
+function blades({ points,uv,fade,colours,indices },facing) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setAttribute('uv1',new THREE.Float32BufferAttribute(fade,2));
   g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
   g.setIndex(indices);
-  // Light the locks as one soft fringe that faces out from the forehead.
   const normal = new Float32Array(points.length), v = new THREE.Vector3();
-  for (let i=0;i<points.length;i+=3) v.set(points[i],points[i+1]*0.35+0.012+0.01*(random()-0.5),points[i+2]-0.02).normalize().toArray(normal,i);
+  for (let i=0;i<points.length;i+=3) v.set(...facing(points[i],points[i+1],points[i+2])).normalize().toArray(normal,i);
   g.setAttribute('normal',new THREE.BufferAttribute(normal,3));
   combHair(g);
   return g;

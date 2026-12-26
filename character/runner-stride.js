@@ -122,7 +122,7 @@ function pose({ recorded,full,down,ahead,high:above,ease,most },phase,speed,scal
     // Hardly anyone swings both arms alike. The person recorded bent the elbows more than most.
     const swing = Math.cos(TAU*(t-0.02)), drive = 0.45*much*swing, arm = key => blend*recorded(key,t);
     return { z,y,pitch,t,lift,hipY,hipZ,kneeZ,kneeY,swing,drive,shoulderZ:0.03*drive-0.012*Math.abs(rest),shoulderY:-0.007*Math.abs(rest)-0.01*blend,
-      arm:side*rest*0.048-0.1*still+(1-0.08*side)*arm('arm'),armYaw:side*(0.16*still+arm('armYaw')),armSpread:side*(0.07*still+arm('armSpread')),elbow:0.036*side*rest+0.24*still+0.8*arm('elbow') };
+      arm:side*rest*0.048-0.1*still+(1-0.08*side)*arm('arm'),armYaw:side*(0.16*still+arm('armYaw')),armSpread:side*(0.035*still+arm('armSpread')),elbow:0.036*side*rest+0.24*still+0.8*arm('elbow') };
   }
   return { hip:hipAt(phase),blend:0.34*blend,sprint:0,sway:rest*0.028*width+blend*recorded('sway',phase),pelvis:pelvisAt(phase),tilt:tiltAt(phase),rate,stance,left:step(0,-1),right:step(0.5,1) };
 }

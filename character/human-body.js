@@ -19,7 +19,7 @@ export function unpack(base64) {
 
 // The stride needs longer legs than the reference body. Take most of the difference
 // in the legs and share the rest with the trunk. `size` brings the total back to 1.76 m.
-const TRUNK = { male:0.98, female:1.11 };
+export const TRUNK = { male:0.98, female:1.11 };
 // The packed bodies have the wrists and the waist of a doll. These bring them to the girths of a slim adult: the means of
 // ANSUR II (6068 people, NATICK/TR-15/007) less about 0.8 of a deviation, and make the chest as deep
 // as it should be instead of wide. Fractions to widen by, at heights over the hip
@@ -32,7 +32,7 @@ const FLESH = {
 };
 function at(knots,t) {
   if (t<=knots[0][0]) return knots[0][1];
-  const k = knots.findIndex(([x])=>x>t); if (k<0) return knots.at(-1)[1];
+  let k = 1; while (k<knots.length && knots[k][0]<=t) k++; if (k===knots.length) return knots[k-1][1];
   const [a,u] = knots[k-1], [b,v] = knots[k]; return u+(v-u)*smooth(t,a,b);
 }
 function flesh(position,J,parts,{ side,front,back,neck,inward,upper,fore,thigh,shin,hand }) {
@@ -82,6 +82,7 @@ const topFour = totals => {
 
 // One Catmull-Clark step. Open edges stay on their own curve. `extra` holds arrays of
 // per-vertex values that are averaged without smoothing.
+// `refine` does the same to other places of the same points.
 export function subdivide({ position,quads,skinIndex,skinWeight,extra = [] }) {
   const n = position.length/3, faces = quads.length/4, edges = new Map();
   const ends = [], around = [];
@@ -94,34 +95,38 @@ export function subdivide({ position,quads,skinIndex,skinWeight,extra = [] }) {
     around[e].push(f);
     corner[4*f+k] = e;
   }
-  const count = n+faces+ends.length, out = new Float32Array(3*count);
+  const count = n+faces+ends.length;
   const face = f=>n+f, edge = e=>n+faces+e;
   const parents = Array(count);
   for (let i=0;i<n;i++) parents[i] = [i];
   for (let f=0;f<faces;f++) {
     parents[face(f)] = [...quads.subarray(4*f,4*f+4)];
-    for (const i of parents[face(f)]) for (let d=0;d<3;d++) out[3*face(f)+d] += position[3*i+d]/4;
   }
-  const valence = new Uint16Array(n), sum = new Float32Array(3*n), rim = new Uint8Array(n), rimSum = new Float32Array(3*n);
-  for (let e=0;e<ends.length;e++) {
-    const [a,b] = ends[e], open = around[e].length<2;
-    parents[edge(e)] = [a,b];
-    for (let d=0;d<3;d++) {
-      const mid = (position[3*a+d]+position[3*b+d])/2;
-      out[3*edge(e)+d] = open ? mid : (mid+(out[3*face(around[e][0])+d]+out[3*face(around[e][1])+d])/2)/2;
-      sum[3*a+d] += 2*mid; sum[3*b+d] += 2*mid;
-      if (open) { rimSum[3*a+d] += mid; rimSum[3*b+d] += mid; }
+  for (let e=0;e<ends.length;e++) parents[edge(e)] = ends[e];
+  function refine(position) {
+    const out = new Float32Array(3*count);
+    for (let f=0;f<faces;f++) for (let k=4*f;k<4*f+4;k++) for (let d=0;d<3;d++) out[3*face(f)+d] += position[3*quads[k]+d]/4;
+    const valence = new Uint16Array(n), sum = new Float32Array(3*n), rim = new Uint8Array(n), rimSum = new Float32Array(3*n);
+    for (let e=0;e<ends.length;e++) {
+      const [a,b] = ends[e], open = around[e].length<2;
+      for (let d=0;d<3;d++) {
+        const mid = (position[3*a+d]+position[3*b+d])/2;
+        out[3*edge(e)+d] = open ? mid : (mid+(out[3*face(around[e][0])+d]+out[3*face(around[e][1])+d])/2)/2;
+        sum[3*a+d] += 2*mid; sum[3*b+d] += 2*mid;
+        if (open) { rimSum[3*a+d] += mid; rimSum[3*b+d] += mid; }
+      }
+      valence[a]++; valence[b]++;
+      if (open) { rim[a]++; rim[b]++; }
     }
-    valence[a]++; valence[b]++;
-    if (open) { rim[a]++; rim[b]++; }
-  }
-  for (let f=0;f<faces;f++) for (let k=0;k<4;k++) {
-    for (let d=0;d<3;d++) sum[3*quads[4*f+k]+d] += out[3*face(f)+d];
-  }
-  for (let i=0;i<n;i++) for (let d=0;d<3;d++) {
-    const v = valence[i], p = position[3*i+d];
-    out[3*i+d] = !v ? p : rim[i]===2 ? p/2+rimSum[3*i+d]/4 : rim[i] ? p
-      : p*(v-3)/v+sum[3*i+d]/(v*v);
+    for (let f=0;f<faces;f++) for (let k=0;k<4;k++) {
+      for (let d=0;d<3;d++) sum[3*quads[4*f+k]+d] += out[3*face(f)+d];
+    }
+    for (let i=0;i<n;i++) for (let d=0;d<3;d++) {
+      const v = valence[i], p = position[3*i+d];
+      out[3*i+d] = !v ? p : rim[i]===2 ? p/2+rimSum[3*i+d]/4 : rim[i] ? p
+        : p*(v-3)/v+sum[3*i+d]/(v*v);
+    }
+    return out;
   }
   const cells = new Uint32Array(16*faces);
   for (let f=0;f<faces;f++) for (let k=0;k<4;k++) {
@@ -135,7 +140,7 @@ export function subdivide({ position,quads,skinIndex,skinWeight,extra = [] }) {
     }
     for (const [k,[bone,w]] of topFour(totals).entries()) { index[4*i+k] = bone; weight[4*i+k] = w; }
   }
-  return { position:out,quads:cells,skinIndex:index,skinWeight:weight,extra:extra.map(values=>{
+  return { refine,position:refine(position),quads:cells,skinIndex:index,skinWeight:weight,extra:extra.map(values=>{
     const size = values.length/n, next = new Float32Array(size*count);
     for (let i=0;i<count;i++) for (const p of parents[i]) {
       for (let d=0;d<size;d++) next[size*i+d] += values[size*p+d]/parents[i].length;
@@ -242,7 +247,7 @@ export function partWeights({ skinIndex,skinWeight },bones) {
   return out;
 }
 
-const NEUTRAL = { shoulders:0,chest:0,waist:0,hips:0,arms:0,thighs:0,calves:0,definition:0 };
+const NEUTRAL = { shoulders:0,chest:0,waist:0,hips:0,arms:0,thighs:0,calves:0,definition:0,weight:0 };
 const BUILD = {
   lean:{ shoulders:-3,chest:-7,waist:-7,hips:-5,arms:-12,thighs:-9,calves:-7 },
   broad:{ shoulders:6,chest:9,waist:10,hips:6,arms:15,thighs:10,calves:9 }
@@ -254,8 +259,35 @@ export function bodyFit(build,shape = {}) {
   return fit;
 }
 
+// What a `weight` of 1 lays over the body, in metres: at heights over the hip joint for the trunk and at shares of the length for the
+// limbs. It is added and not multiplied, so a belly grows to the front only and every layer of cloth keeps its distance from the next.
+const FAT = {
+  male:{ front:[[-0.1,0],[-0.02,0.045],[0.05,0.1],[0.12,0.125],[0.19,0.105],[0.27,0.06],[0.36,0.03],[0.46,0]],
+    side:[[-0.14,0],[-0.02,0.03],[0.07,0.05],[0.14,0.054],[0.21,0.045],[0.3,0.03],[0.4,0.014],[0.48,0]],
+    back:[[-0.16,0],[-0.05,0.01],[0.04,0.022],[0.12,0.046],[0.2,0.046],[0.3,0.032],[0.4,0.018],[0.47,0]],
+    neck:0.014,upper:[[0,0.012],[0.4,0.017],[1,0.01]],fore:[[0,0.01],[0.3,0.011],[1,0.002]],thigh:[[0,0.026],[0.3,0.028],[0.7,0.016],[1,0.008]],shin:[[0,0.008],[0.3,0.012],[0.7,0.006],[1,0.002]] },
+  female:{ front:[[-0.12,0],[-0.03,0.045],[0.04,0.08],[0.11,0.095],[0.19,0.085],[0.28,0.065],[0.36,0.03],[0.46,0]],
+    side:[[-0.16,0],[-0.04,0.045],[0.05,0.056],[0.14,0.056],[0.21,0.047],[0.3,0.03],[0.4,0.014],[0.48,0]],
+    back:[[-0.18,0],[-0.06,0.026],[0.04,0.03],[0.12,0.044],[0.2,0.044],[0.3,0.034],[0.4,0.018],[0.47,0]],
+    neck:0.012,upper:[[0,0.014],[0.4,0.022],[1,0.013]],fore:[[0,0.013],[0.3,0.012],[1,0.002]],thigh:[[0,0.036],[0.3,0.036],[0.7,0.02],[1,0.01]],shin:[[0,0.01],[0.3,0.015],[0.7,0.008],[1,0.003]] }
+};
+// The same around the trunk for cloth that is not held: from where the body stands out furthest it hangs down, and falls back in by `slack` metres for each metre. `APART`: how much further out the legs stand.
+// Straight from knot to knot, because `at` stands still at every one of them, and that would be a ripple.
+const line = (knots,t) => { let k = 1; while (k<knots.length-1 && knots[k][0]<=t) k++; const [a,u] = knots[k-1], [b,v] = knots[k]; return u+(v-u)*Math.min(1,Math.max(0,(t-a)/(b-a))); };
+const APART = 0.012, LOW = -0.45, HIGH = 0.5, STEP = 0.01, hung = {};
+// What a waistband holds hangs only from there, at the height `from`.
+function around(sex,slack,from = HIGH) {
+  return hung[sex+slack+from] ??= ['front','side','back'].map(way=>{
+    // Lower down it still has to go around the thighs.
+    const legs = FAT[sex].thigh[1][1]+(way==='side' ? APART : 0), rows = Math.round((HIGH-LOW)/STEP)+1; let out = new Float32Array(rows), far = 0;
+    for (let j=rows-1;j>=0;j--) { const y = LOW+j*STEP; out[j] = far = Math.max(y+STEP>from ? 0 : far-slack*STEP,line(FAT[sex][way],y),slack<1 && y<0.08 ? legs*smooth(-y,-0.08,0) : 0); }
+    for (let pass=0;pass<14;pass++) out = out.map((v,j)=>0.5*v+0.25*(out[Math.max(0,j-1)]+out[Math.min(rows-1,j+1)]));
+    return y=>{ const t = Math.min(rows-1.001,Math.max(0,(y-LOW)/STEP)), j = Math.floor(t); return out[j]+(out[j+1]-out[j])*(t-j); };
+  });
+}
+
 const shifts = (joints,fit) => ({
-  arm:joints['r-shoulder'][0]*(fit.shoulders+0.3*fit.chest),leg:joints['r-upper-leg'][0]*fit.hips
+  arm:joints['r-shoulder'][0]*(fit.shoulders+0.3*fit.chest)+0.018*fit.weight,leg:joints['r-upper-leg'][0]*fit.hips+APART*fit.weight
 });
 export function shapeJoints(joints,fit) {
   const shift = shifts(joints,fit);
@@ -267,8 +299,9 @@ export function shapeJoints(joints,fit) {
 
 // Move the surface of the reference body, or a garment on the same vertices, to the
 // chosen proportions. Each limb widens about its own bone and the skin weights blend
-// the parts, so joints stay where shapeJoints puts them.
-export function shapeSurface(source,{ joints:J,parts,normal,relief },fit,out = new Float32Array(source.length)) {
+// the parts, so joints stay where shapeJoints puts them. Skin and whatever is tight has no `slack`. Loose cloth does (`around`), and is one
+// tube over the hips. Trousers hang down from the `thigh` and do not show where the calf begins, nor does whatever is `sleeved` show the elbow.
+export function shapeSurface(source,{ sex,joints:J,parts,normal,relief,slack,from,thigh:straight,sleeved },fit,out = new Float32Array(source.length)) {
   out.set(source); const shift = shifts(J,fit), n = PARTS.length;
   if (Object.values(fit).every(v=>v===0)) return out;
   const limb = (from,to) => {
@@ -277,30 +310,39 @@ export function shapeSurface(source,{ joints:J,parts,normal,relief },fit,out = n
   };
   const sides = ['l-','r-'].map(s=>({ upper:limb(s+'shoulder',s+'elbow'),fore:limb(s+'elbow',s+'hand'),
     thigh:limb(s+'upper-leg',s+'knee'),shin:limb(s+'knee',s+'ankle') }));
-  const reach = Math.abs(J['r-shoulder'][0]);
+  const reach = Math.abs(J['r-shoulder'][0]), loose = slack!==undefined, fat = fit.weight, on = FAT[sex], [front,flank,back] = around(sex,slack ?? 99,from);
+  const seats = loose ? Math.max(fit.hips,fit.hips+0.5*fit.thighs) : fit.hips, throat = 0.5*(0.5*fit.chest+0.3*fit.shoulders), calves = straight ? Math.max(fit.calves,0.7*fit.thighs) : fit.calves;
   for (let i=0;i<out.length;i+=3) {
-    const x = source[i], y = source[i+1], z = source[i+2], side = x<0 ? -1 : 1, at = n*i/3;
+    const x = source[i], y = source[i+1], z = source[i+2], side = x<0 ? -1 : 1, own = n*i/3;
     const chain = sides[x<0 ? 0 : 1];
-    const clavicle = parts[at], upper = parts[at+1], fore = parts[at+2], hand = parts[at+3], thigh = parts[at+4], shin = parts[at+5], foot = parts[at+6], head = parts[at+7];
+    const clavicle = parts[own], upper = parts[own+1], fore = parts[own+2], hand = parts[own+3], thigh = loose ? 0 : parts[own+4], shin = loose ? 0 : parts[own+5], foot = parts[own+6], head = parts[own+7];
     let dx = 0, dy = 0, dz = 0;
     const trunk = Math.max(0,1-clavicle-upper-fore-hand-thigh-shin-foot-head);
     if (trunk+clavicle>0) {
       const ribs = smooth(y,0.13,0.26)*(1-smooth(y,0.36,0.47)), belly = smooth(y,-0.02,0.08)*(1-smooth(y,0.14,0.25));
       const seat = 1-smooth(y,0,0.12), top = smooth(y,0.25,0.4);
-      dx += trunk*x*(0.6*fit.chest*ribs+0.8*fit.waist*belly+fit.hips*seat+0.8*fit.shoulders*top);
-      dz += (trunk+0.5*clavicle)*(z-0.01)*(fit.chest*ribs+fit.waist*belly+0.8*fit.hips*seat);
+      dx += trunk*x*(0.6*fit.chest*ribs+0.8*fit.waist*belly+seats*seat+0.8*fit.shoulders*top);
+      dz += (trunk+0.5*clavicle)*(z-0.01)*(fit.chest*ribs+(z>0.01 ? 0.4 : 1.1)*fit.waist*belly+0.8*seats*seat);
       dx += clavicle*side*shift.arm*Math.min(1,Math.abs(x)/reach);
+      const r = fat && Math.sqrt(x*x+(z-0.01)**2);
+      if (r>0.001) { const k = fat*(trunk+0.6*clavicle)*smooth(r,0,0.06)/r; dx += k*x*flank(y); dz += k*(z-0.01)*(z<0.01 ? front(y) : back(y)); }
+    }
+    // The neck, up to where the face begins.
+    if (head && (fat || throat) && y<J.head[1]+0.01) {
+      const zc = J.neck[2]+0.4*(J.head[2]-J.neck[2]), r = Math.sqrt(x*x+(z-zc)**2) || 1, k = head*(1-smooth(y,J.head[1]-0.05,J.head[1]+0.01))*(throat+fat*on.neck/r);
+      dx += k*x; dz += k*(z-zc);
     }
     dx += side*(shift.arm*(upper+fore+hand)+shift.leg*(thigh+shin+foot));
-    const widen = (weight,{ a,d,length },grow) => {
+    const widen = (weight,{ a,d,length },grow,lay) => {
       if (!weight) return;
-      const px = x-a[0], py = y-a[1], pz = z-a[2], along = px*d[0]+py*d[1]+pz*d[2], k = weight*grow(along/length);
-      dx += k*(px-along*d[0]); dy += k*(py-along*d[1]); dz += k*(pz-along*d[2]);
+      const px = x-a[0], py = y-a[1], pz = z-a[2], along = px*d[0]+py*d[1]+pz*d[2], t = along/length;
+      const u = px-along*d[0], v = py-along*d[1], w = pz-along*d[2], k = weight*(grow(t)+(fat ? fat*lay(t)/Math.max(0.02,Math.sqrt(u*u+v*v+w*w)) : 0));
+      dx += k*u; dy += k*v; dz += k*w;
     };
-    widen(upper,chain.upper,t=>fit.arms*(0.35+0.65*smooth(t,-0.1,0.35))*(1-0.5*smooth(t,0.75,1)));
-    widen(fore,chain.fore,t=>fit.arms*(0.5+0.4*smooth(t,0,0.2))*(1-smooth(t,0.45,0.95)));
-    widen(thigh,chain.thigh,t=>fit.thighs*(1-0.8*smooth(t,0.6,1)));
-    widen(shin,chain.shin,t=>fit.calves*smooth(t,-0.05,0.2)*(1-smooth(t,0.5,0.95))+0.2*fit.thighs*(1-smooth(t,0,0.2)));
+    widen(upper,chain.upper,t=>sleeved ? 0.75*fit.arms : fit.arms*(0.35+0.65*smooth(t,-0.1,0.35))*(1-0.5*smooth(t,0.75,1)),t=>line(on.upper,t));
+    widen(fore,chain.fore,t=>sleeved ? 0.75*fit.arms*(1-smooth(t,0.1,1)) : fit.arms*(0.5+0.4*smooth(t,0,0.2))*(1-smooth(t,0.45,0.95)),t=>line(on.fore,t));
+    widen(thigh,chain.thigh,t=>fit.thighs*(1-(straight ? 0.3 : 0.8)*smooth(t,0.6,1)),t=>straight ? Math.max(0.6*on.thigh[1][1],line(on.thigh,t)) : line(on.thigh,t));
+    widen(shin,chain.shin,t=>straight ? 0.7*fit.thighs+(calves-0.7*fit.thighs)*smooth(t,0,0.2)-0.4*calves*smooth(t,0.5,1) : fit.calves*smooth(t,-0.05,0.2)*(1-smooth(t,0.5,0.95))+0.2*fit.thighs*(1-smooth(t,0,0.2)),t=>straight ? 0.6*on.thigh[1][1]*(1-0.4*smooth(t,0.2,1)) : line(on.shin,t));
     // Deepen or soften the hollows between the muscles.
     const muscle = fit.definition*relief[i/3]*(1-head-hand-foot);
     out[i] += dx+muscle*normal[i]; out[i+1] += dy+muscle*normal[i+1]; out[i+2] += dz+muscle*normal[i+2];

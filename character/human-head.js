@@ -5,9 +5,11 @@ import { faceSkin, irisPalette } from './runner-head.js';
 import { corneaNormal, restingGaze } from './runner-skin.js';
 import { eyeSurface } from './runner-eyes.js';
 import { beardU, hairline, hairShadow } from './runner-grooming.js';
-import { browWeight, focusMotion, lipLine, sculptFace, smileMotion } from './runner-face.js';
+import { browWeight, lipLine } from './runner-face.js';
+import { moveFace, recipe } from './face-shapes.js';
+import { brows, skinAt } from './skins.js';
 import { makeWhiskers } from './runner-beard.js';
-import { subdivide, normals, triangles, coarseTriangles } from './human-body.js';
+import { subdivide, normals, triangles, coarseTriangles, TRUNK } from './human-body.js';
 import { seeded } from './seeded.js';
 
 const smooth = THREE.MathUtils.smoothstep;
@@ -46,45 +48,31 @@ export function drawnToMesh(sex,u,v) {
   return [u/(a[2]+s*(b[2]-a[2])),a[0]+t*(b[0]-a[0])];
 }
 
-// The sliders and expressions are defined on the drawn face. Carry a list of points in
-// metres from eye level there, apply them, and return each point's displacement.
-// `hold` (0–1 a point) keeps the join at the neck still.
-export function faceMover(sex,points,hold) {
-  const count = points.length/3, flat = new Float32Array(points.length), out = new Float32Array(points.length);
-  const from = Float32Array.from(points);
-  for (let i=0;i<count;i++) {
-    const [u,v] = place(sex,1000*points[3*i],1000*points[3*i+1]);
-    flat.set([u/1000,v/1000,points[3*i+2]],3*i);
-  }
-  // Return to the mesh through the same map, which has no steps between its landmarks.
-  const back = (i,dx,dy,dz) => {
-    const k = hold ? hold[i] : 1, [x,y] = drawnToMesh(sex,1000*(flat[3*i]+dx),1000*(flat[3*i+1]+dy));
-    return [k*(x/1000-from[3*i]),k*(y/1000-from[3*i+1]),k*dz];
-  };
-  return {
-    sculpt(face) {
-      sculptFace(flat,out,face);
-      for (let i=0;i<count;i++) out.set(back(i,out[3*i]-flat[3*i],out[3*i+1]-flat[3*i+1],out[3*i+2]-flat[3*i+2]),3*i);
-      return out;
-    },
-    motion(move) {
-      const moved = new Float32Array(points.length);
-      for (let i=0;i<count;i++) {
-        const [u,v,z] = [0,1,2].map(d=>1000*flat[3*i+d]), depth = smooth(-z,0,65);
-        if (depth) moved.set(back(i,...move(u,v).map(d=>depth*d/1000)),3*i);
-      }
-      return moved;
-    }
-  };
+// The photo of the skin is cut open along the middle of the back of the head: the points there get a copy for the right half. `places` holds five
+// numbers a point, `skinPlaces` in face-shapes.js. Returns those of each point here, and the pairs of a point and its copy.
+function unfold({ geometry:g,ids },places) {
+  const { array:p } = g.attributes.position, n = ids.length, twin = new Map(), at = i => 5*ids[i], cut = i => Math.abs(places[at(i)]-places[at(i)+2])>0.01;
+  const right = list => { for (let k=0;k<list.length;k+=3) if (p[3*list[k]]+p[3*list[k+1]]+p[3*list[k+2]]>0) for (let c=k;c<k+3;c++) if (cut(list[c])) { if (!twin.has(list[c])) twin.set(list[c],n+twin.size); list[c] = twin.get(list[c]); } };
+  right(g.index.array); right(g.userData.coarse); ids.push(...Array.from(twin.keys(),i=>ids[i]));
+  for (const [name,{ array,itemSize:d }] of Object.entries(g.attributes)) { const more = new array.constructor(d*ids.length); more.set(array); for (const [i,j] of twin) more.copyWithin(d*j,d*i,d*i+d); g.setAttribute(name,new THREE.BufferAttribute(more,d)); }
+  const out = new Float32Array(3*ids.length); for (let i=0;i<ids.length;i++) { const from = at(i)+(i>=n ? 0 : 2); out.set([places[from],places[from+1],places[at(i)+4]],3*i); }
+  return { spots:out,twins:[...twin] };
 }
 
-export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinned,compact,mesh,head,sweat,hair }) {
+// Which of the twelve pairs of brows on their picture, three in a row: the corner and the size of a cell. On 3, 4 and 6 the inner ends hang, which on a woman is a scowl.
+const BROWS = { male:[[7,0,3],[7,8,3],[8,11]],female:[[0,9,5],[0,9],[9,0]] };
+function browOf(at,sex,age = 0,own = 0) {
+  const fits = BROWS[sex][age<35 ? 0 : age<65 ? 1 : 2], n = fits[Math.abs(Math.round(own/13))%fits.length]; at.set(n%3/3,1-(Math.floor(n/3)+1)/4,1/3,1/4);
+}
+
+export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 0,skinned,compact,mesh,head,sweat,hair }) {
   const mm = p => [1000*(p[0]-origin[0]),1000*(p[1]-origin[1]),1000*(p[2]-origin[2])];
-  const { face,beard,beardColour,setComplexion,repaint } = faceSkin(L,{ detailed:true,separateEyes:true,sweat,hair });
+  const layers = { from:{ value:null },to:{ value:null },fromCheeks:{ value:null },toCheeks:{ value:null },years:{ value:0 },brows:brows().map,browAt:{ value:new THREE.Vector4() },browLift:{ value:sex==='male' ? 0.05 : 0.17 },browColour:{ value:new THREE.Color(L.hair).lerp(new THREE.Color('#382522'),sex==='male' ? 0.45 : 0.3).multiplyScalar(sex==='male' ? 0.6 : 0.9) } };
+  const { face,beard,beardColour,setComplexion } = faceSkin(L,{ sweat,hair,photos:layers });
   // The ear and the corners of the mouth fold over, so their far side shows too. Shadows stay as they were.
   face.vertexColors = true; face.side = THREE.DoubleSide; face.shadowSide = THREE.BackSide;
   // Where the wet edge of the lids ends, in mm beyond the eyeball, how high the upper lid sits, and how the face rests.
-  const calm = sex==='male' ? { edge:[16.1,17],lid:2.3,close:0.06,smile:0.1 } : { edge:[17.3,18],lid:4.8,close:0.17,smile:0.17 };
+  const calm = sex==='male' ? { edge:[16.1,17],lid:2.3,close:0.02,smile:0.12 } : { edge:[17.3,18],lid:4.8,close:0.06,smile:0.18 };
   const [sockets,hinge] = [['l-eye','r-eye'].map(j=>mm(J[j])),mm(J.mouth)];
 
   // Roll the lids over the eyeballs and swing the jaw about a hinge below the ears.
@@ -98,7 +86,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
     return [0,y*Math.cos(a)+z*Math.sin(a)-y,z*Math.cos(a)-y*Math.sin(a)-z];
   }
 
-  const { geometry:g,ids } = compact(skin,skin.headFaces);
+  const cutOut = compact(skin,skin.headFaces), { geometry:g,ids } = cutOut, { spots,twins } = unfold(cutOut,skin.extra[1]);
   const pos = g.attributes.position, count = pos.count;
   const uv = new Float32Array(2*count), stubble = new Float32Array(2*count), tones = new Float32Array(3*count), plain = new Float32Array(count);
   const blink = new Float32Array(3*count), open = new Float32Array(3*count);
@@ -131,19 +119,26 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
     const touch = 0.55*Math.exp(-(((v+lipShift(sex,x,y)-lipLine(u))/0.9)**2))*(1-smooth(Math.abs(u),12,24))*(1-smooth(z,-75,-60));
     // The edges of the lids are wet and pink, and the upper one lies in the shade of its lashes.
     const [ex,ey,ez] = sockets[x<0 ? 0 : 1], wet = z<ez && w[0]+w[1]>0.02 ? 1-smooth(Math.hypot(x-ex,y-ey,z-ez),...calm.edge) : 0;
-    const light = root*cavity*(1-0.93*cave)*(1-touch)*(1-wet*(w[0]>w[1] ? 0.45 : 0.36));
+    const light = root*cavity*(1-0.93*cave)*(1-touch)*(1-wet*(w[0]>w[1] ? 0.36 : 0.24));
     tones.set([light,light*(1-0.45*cave)*(1-0.3*wet),light*(1-0.4*cave)*(1-0.3*wet)],3*i);
     blink.set(lids(p,w[0],w[1]).map(d=>d/1000),3*i);
     open.set(jaw(p,w[2]).map(d=>d/1000),3*i);
   }
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  g.setAttribute('photoAt',new THREE.BufferAttribute(spots,3));
   g.setAttribute('plain',new THREE.BufferAttribute(plain,1));
   g.setAttribute('beardUV',new THREE.BufferAttribute(stubble,2));
   g.setAttribute('color',new THREE.BufferAttribute(tones,3));
-  const rest = Float32Array.from(points.flat(),v=>v/1000), mover = faceMover(sex,rest,Float32Array.from(ids,i=>smooth(skin.headWeight[i],0.55,0.95)));
+  const rest = Float32Array.from(points.flat(),v=>v/1000), hold = Float32Array.from(ids,i=>smooth(skin.headWeight[i],0.55,0.95)), size = TRUNK[sex]/10;
+  // How far the points of the face go for these shapes, in metres, and those of the packed body.
+  const moved = new Float32Array(3*pack.n);
+  function shift(mix,out = new Float32Array(3*count)) {
+    const all = skin.refine(moveFace(mix,pack.n,size,moved)); for (let i=0;i<count;i++) for (let d=0;d<3;d++) out[3*i+d] = hold[i]*all[3*ids[i]+d];
+    return out;
+  }
   // The whiskers read breath and smile from the first two targets.
   g.morphTargetsRelative = true;
-  g.morphAttributes.position = [open,mover.motion(smileMotion),mover.motion(focusMotion),blink].map(m=>new THREE.BufferAttribute(m,3));
+  g.morphAttributes.position = [open,shift({ smile:1 }),shift({ frown:1 }),blink].map(m=>new THREE.BufferAttribute(m,3));
   const features = skinned('face',g,face);
   // The same surface in the head's own frame, for hairs that hang from the head bone.
   const local = new THREE.BufferGeometry().setIndex(g.index).setAttribute('position',new THREE.BufferAttribute(rest.slice(),3));
@@ -164,7 +159,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
       eyeUV.set([0.5+0.96*dx/36,0.5+Math.max(-7.4,Math.min(8.6,0.96*dy+0.95))/18],2*i);
       if (z<cz) corneaNormal(dx,dy,normal,3*i);
       // The upper lid and lashes shade the top of the eye, and both corners darken.
-      const light = (1-0.60*smooth(dy,calm.lid-3,calm.lid+1))*(1-0.4*smooth(-dy,2.5,6))*(1-0.42*smooth(Math.abs(dx),7,13));
+      const light = (1-0.45*smooth(dy,calm.lid-2,calm.lid+1.5))*(1-0.4*smooth(-dy,2.5,6))*(1-0.42*smooth(Math.abs(dx),7,13));
       const duct = smooth(-side*dx,8,12);
       shade.set([light,light*(1-0.4*duct),light*(1-0.36*duct)],3*i);
     }
@@ -185,9 +180,9 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
   });
 
   // Replace each cell of the reference lash strip with a few tapered hairs, over a thin dark line where they grow.
-  const lashQuads = part('lashes'), random = seeded(1007), hairs = [], shut = [], lashIndex = [];
+  const lashQuads = part('lashes'), random = seeded(1007), hairs = [], shut = [], lashIndex = [], grown = []; // `grown`: the two points that each hair stands between, and where
   for (let f=0;f<lashQuads.length;f+=4) {
-    const corners = [0,1,2,3].map(k=>{ const i = lashQuads[f+k]; return { p:mm(position.subarray(3*i,3*i+3)),w:[pack.face[3*i]/255,pack.face[3*i+1]/255] }; });
+    const corners = [0,1,2,3].map(k=>{ const i = lashQuads[f+k]; return { i,p:mm(position.subarray(3*i,3*i+3)),w:[pack.face[3*i]/255,pack.face[3*i+1]/255] }; });
     const eye = sockets[corners[0].p[0]<0 ? 0 : 1];
     const far = ({ p })=>Math.hypot(...p.map((v,k)=>v-eye[k]));
     corners.sort((a,b)=>far(a)-far(b));
@@ -199,7 +194,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
       const base = hairs.length/3, thick = sex==='male' ? 0.28 : 0.45;
       for (const [p,q,h] of [[a,c,0],[b,d,0],[a,c,1],[b,d,1]]) {
         const l = Math.hypot(...p.p.map((v,k)=>q.p[k]-v)) || 1, at = p.p.map((v,k)=>v+(h ? thick : -0.25)*(q.p[k]-v)/l-(k===2 ? 0.12 : 0));
-        hairs.push(...at.map(v=>v/1000)); shut.push(...lids(at,...p.w).map(v=>v/1000));
+        hairs.push(...at.map(v=>v/1000)); shut.push(...lids(at,...p.w).map(v=>v/1000)); grown.push(p.i,p.i,0);
       }
       lashIndex.push(...[0,1,2,1,3,2].map(k=>base+k));
     }
@@ -212,7 +207,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
       const mid = root.map((v,k)=>v+0.55*reach[k]-(k===1 ? 0.35*Math.sign(reach[1])*(upper ? 1 : 0.4) : 0));
       const line = [[root[0]-wide,root[1],root[2]],[root[0]+wide,root[1],root[2]],[mid[0]-0.6*wide,mid[1],mid[2]],
         [mid[0]+0.6*wide,mid[1],mid[2]],root.map((v,k)=>v+reach[k])];
-      for (const p of line) { hairs.push(...p.map(v=>v/1000)); shut.push(...lids(p,...w).map(v=>v/1000)); }
+      for (const p of line) { hairs.push(...p.map(v=>v/1000)); shut.push(...lids(p,...w).map(v=>v/1000)); grown.push(a.i,b.i,t); }
       lashIndex.push(...[0,1,2,1,3,2,2,3,4].map(k=>base+k));
     }
   }
@@ -244,8 +239,9 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
   const jaws = mesh(head,teeth,new THREE.MeshStandardMaterial({ color:'#8d8274',roughness:0.6,vertexColors:true }));
   jaws.castShadow = false;
 
-  const bind = pos.array.slice(), restNormal = g.attributes.normal.array.slice(), lashRest = lash.attributes.position.array.slice();
-  const lashMover = faceMover(sex,lashRest), eyeMover = faceMover(sex,Float32Array.from(sockets.flatMap(([x,y])=>[x/1000,y/1000,-0.09])));
+  const biteRest = bitePoints.slice(), bind = pos.array.slice(), restNormal = g.attributes.normal.array.slice(), lashRest = lash.attributes.position.array.slice();
+  const looking = [0,1].map(k=>[...new Set(part('eyes').slice(k*280,(k+1)*280))]), wide = (points,middle) => points.reduce((sum,p)=>sum+Math.hypot(...p.map((v,d)=>v-middle[d])),0);
+  const middleOf = points => [0,1,2].map(d=>points.reduce((sum,p)=>sum+p[d],0)/points.length);
   const faces = g.index.array;
   function facets(p) {
     const out = new Float32Array(p.length), u = new THREE.Vector3(), v = new THREE.Vector3(), o = new THREE.Vector3();
@@ -260,36 +256,40 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,skinne
     }
     return out;
   }
-  const years = ({ age = 0 }) => Math.round(age/10); let shape = L.face, flat, painted = years(shape);
-  function setFace(settings) {
-    shape = settings; if (years(shape)!==painted) { painted = years(shape); repaint({ ...L,face:shape }); }
-    const move = mover.sculpt(shape), near = local.attributes.position, normal = g.attributes.normal;
+  const twinned = p => { for (const [i,j] of twins) for (let d=0;d<3;d++) p[3*i+d] = p[3*j+d] = (p[3*i+d]+p[3*j+d])/2; return p; };
+  const move = new Float32Array(3*count); let shape = L.face, flat, follow;
+  function setFace(settings,also = follow) {
+    shape = settings; follow = also; if (!flat) return; const photo = skinAt(sex,shape.age ?? 0,(shape.own ?? 0)>0);
+    layers.from.value = photo.from.map.value; layers.to.value = photo.to.map.value; layers.fromCheeks.value = photo.from.cheeks.value; layers.toCheeks.value = photo.to.cheeks.value; layers.years.value = photo.part;
+    const style = sex==='male' ? ['male',shape.age] : ['female',shape.age]; browOf(layers.browAt.value,...style,shape.own ?? 0);
+    shift(recipe(sex,shape,fat),move); const near = local.attributes.position, normal = g.attributes.normal;
     for (let i=0;i<bind.length;i++) { pos.array[i] = bind[i]+move[i]; near.array[i] = rest[i]+move[i]; }
     // Add only the change to the normals, which leaves the join at the neck alone.
-    const next = facets(pos.array);
+    const next = twinned(facets(pos.array));
     for (let i=0;i<bind.length;i+=3) {
       const x = restNormal[i]+next[i]-flat[i], y = restNormal[i+1]+next[i+1]-flat[i+1], z = restNormal[i+2]+next[i+2]-flat[i+2];
       const l = Math.hypot(x,y,z) || 1;
       normal.array[i] = x/l; normal.array[i+1] = y/l; normal.array[i+2] = z/l;
     }
     pos.needsUpdate = normal.needsUpdate = true;
-    const lashMove = lashMover.sculpt(shape), hairs = lash.attributes.position;
-    for (let i=0;i<lashRest.length;i++) hairs.array[i] = lashRest[i]+lashMove[i];
+    const hairs = lash.attributes.position;
+    for (let i=0;i<lashRest.length;i+=3) { const a = 3*grown[i], b = 3*grown[i+1], t = grown[i+2]; for (let d=0;d<3;d++) hairs.array[i+d] = lashRest[i+d]+moved[a+d]+t*(moved[b+d]-moved[a+d]); }
     hairs.needsUpdate = true;
-    const eyeMove = eyeMover.sculpt(shape);
     globes.forEach((globe,k)=>{
-      globe.position.set(...sockets[k].map((v,d)=>v/1000+eyeMove[3*k+d]));
-      globe.scale.setScalar(1+0.0013*shape.size);
+      const before = looking[k].map(i=>[...position.subarray(3*i,3*i+3)]), after = before.map((p,j)=>p.map((v,d)=>v+moved[3*looking[k][j]+d])), a = middleOf(before), b = middleOf(after);
+      globe.position.set(...sockets[k].map((v,d)=>v/1000+b[d]-a[d])); globe.scale.setScalar(wide(after,b)/wide(before,a));
     });
-    whiskers?.fit();
+    const chew = teeth.attributes.position; bite.forEach((i,j)=>{ for (let d=0;d<3;d++) chew.array[3*j+d] = biteRest[3*j+d]+moved[3*i+d]; }); chew.needsUpdate = true;
+    whiskers?.fit(); follow?.(move);
   }
   // The neck widens with the body. Takes the points and normals of the whole skin.
-  function setBody(points,directions) {
+  function setBody(points,directions,weight = fat) {
+    fat = weight;
     for (let j=0;j<ids.length;j++) for (let d=0;d<3;d++) {
       bind[3*j+d] = points[3*ids[j]+d]; restNormal[3*j+d] = directions[3*ids[j]+d];
       rest[3*j+d] = bind[3*j+d]-origin[d];
     }
-    flat = facets(bind);
+    flat = twinned(facets(bind));
     setFace(shape);
   }
 

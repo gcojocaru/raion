@@ -1,7 +1,7 @@
 // Signed slider values are relative to the original sculpt. Each preset
-// fills in the same controls that are available for fine tuning, but for the age, the weight and the bridge.
+// fills in the same controls that are available for fine tuning, but for the age, the weight, the bridge and what makes a face somebody's own.
 export const FACE_GROUPS = {
-  shape:{ length:'Lungimea feței', cheeks:'Pomeți', jaw:'Lățimea maxilarului', chin:'Bărbie', weight:'Obraji plini', age:'Vîrstă' },
+  shape:{ length:'Lungimea feței', cheeks:'Pomeți', jaw:'Lățimea maxilarului', chin:'Bărbie', weight:'Obraji plini', age:'Vîrstă', own:'Trăsături proprii' },
   eyes:{ spacing:'Distanța dintre ochi', size:'Mărimea ochilor', tilt:'Înclinarea ochilor', brow:'Înălțimea sprîncenelor' },
   features:{ noseWidth:'Lățimea nasului', noseDepth:'Lungimea nasului', bridge:'Cocoașa nasului', mouth:'Lățimea gurii', lips:'Grosimea buzelor' }
 };

@@ -34,6 +34,7 @@ test('a stranger only wears things that exist',()=>{
     for (const key of ['hat','hatColour','jacket','jacketColour','top','shirt','bottom','trousers','footwear','shoes','hairStyle','beard','iris','height','skin']) assert.equal(read[key],look[key],key);
     assert.equal(stranger(random,false).body,'male');
     assert.deepEqual(Object.keys(look.face).filter(k=>read.face[k]!==look.face[k]),[]);
+    if (look.hair==='#b9b3ab') assert.ok(look.face.age>=45,'nobody is grey at twenty');
   }
   assert.ok(JACKETS.length && TOPS.length && BOTTOMS.length && FOOTWEAR.length);
 });
@@ -388,3 +389,13 @@ test('idle blinks and breathing stay bounded',()=>{
 
   }
 })
+
+test('a face is mixed from sculpted shapes: nothing moves by itself, each slider does something, and nobody is torn apart',async ()=>{
+  const { moveFace,recipe,skinPlaces } = await import('../character/face-shapes.js'), { unpack } = await import('../character/human-body.js'), { default:data } = await import('../character/human-data.js'), { FACE_GROUPS } = await import('../character/runner-face.js');
+  const body = unpack(data), most = mix => moveFace(mix,body.n,0.1).reduce((a,v)=>Math.max(a,Math.abs(v)),0);
+  assert.equal(most({}),0);
+  for (const sex of ['male','female']) for (const key of Object.values(FACE_GROUPS).flatMap(Object.keys)) for (const v of [-100,100]) {
+    const mix = recipe(sex,{ [key]:v }), plain = recipe(sex,{}); assert.notDeepEqual(mix,plain,`${sex} ${key} ${v}`); assert.ok(most(mix)<0.06,`${sex} ${key} ${v}: ${most(mix)}`);
+  }
+  assert.ok(skinPlaces(body).every(v=>v>=0 && v<=1));
+});

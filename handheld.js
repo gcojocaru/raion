@@ -3,7 +3,7 @@ import { LEAD, SLOT, FIRST, HIT } from './tap.js';
 
 const W = 540, H = 300, INK = '#20261c', RED = '#d4512c', LANES = [156,384,270], NAMES = ['A','D','SPACE'], LINE = 178, SKY = 20, FLOOR = 212, SPLASH = 0.4;
 // The seven strokes of a digit, and which of them each digit lights.
-const LIT = [0x77,0x24,0x5d,0x6d,0x2e,0x6b,0x7b,0x25,0x7f,0x6f], BARS = [[1,0,9,0],[0,1,0,9],[10,1,10,9],[1,10,9,10],[0,11,0,19],[10,11,10,19],[1,20,9,20]];
+export const LIT = [0x77,0x24,0x5d,0x6d,0x2e,0x6b,0x7b,0x25,0x7f,0x6f], BARS = [[1,0,9,0],[0,1,0,9],[10,1,10,9],[1,10,9,10],[0,11,0,19],[10,11,10,19],[1,20,9,20]];
 
 export function createHandheld(canvas) {
   const x = canvas.getContext('2d'), down = [0,0,0], caught = []; let slip = 0, clock = 0;

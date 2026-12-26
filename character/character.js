@@ -13,12 +13,14 @@ export const HAIR_STYLES = ['short','side part','slick back','crew cut','buzz','
 export const BODIES = ['male','female'];
 export const BUILDS = ['lean','classic','broad'];
 // Percentage adjustments around each build. Older cards use the neutral fit.
-export const SHAPE_LIMITS = { shoulders:12, chest:15, waist:14, hips:10, arms:18, thighs:14, calves:18, definition:100 };
+export const SHAPE_LIMITS = { shoulders:12, chest:15, waist:14, hips:10, arms:18, thighs:14, calves:18, definition:100, weight:100 };
+// Everything goes both ways but the weight, which is only what somebody has too much of.
+export const shapeLeast = key => key==='weight' ? 0 : -SHAPE_LIMITS[key];
 export function bodyShape(values) {
   const shape = {};
   for (const [key,limit] of Object.entries(SHAPE_LIMITS)) {
     const value = values?.[key];
-    shape[key] = Number.isFinite(value) ? Math.round(Math.max(-limit,Math.min(value,limit))) : 0;
+    shape[key] = Number.isFinite(value) ? Math.round(Math.max(shapeLeast(key),Math.min(value,limit))) : 0;
   }
   return shape;
 }

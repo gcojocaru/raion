@@ -3,12 +3,15 @@
 import * as THREE from 'three';
 import { surface } from './stock.js';
 import { font } from './board.js';
-import { TOYS } from './stall-goods.js';
+import { BRICK, TOYS } from './stall-goods.js';
+import { CASE, drawCase, drawScreen } from '../brick-case.js';
+import { GAMES } from '../brick-rules.js';
 
+const GOODS = [...TOYS,BRICK]; // What lies on the stall, from the left.
 export const BALL = 0.14, CAR = [0.16,0.062,0.064];
 const WIDE = 2048, HIGH = 1024, cells = new Map(), PI = Math.PI;
 // In rows: name, width, height. The corner at the lower left stays white, for what is plain.
-{ let x = 8, y = 8, high = 0; for (const [id,w,h] of [['ball',512,256],['chick',512,256],['roly',496,256],['hen',384,192],['hood',512,256],['girl',384,192],['tin',512,256],['back',200,400],['side',88,400],['brand',256,96],['load',256,160],...TOYS.map(t=>[t.id,176,120])]) { if (x+w+8>WIDE) { x = 8; y += high+8; high = 0; } cells.set(id,[x,y,w,h]); x += w+8; high = Math.max(high,h); } if (y+high>HIGH-24) throw new Error('the picture of the toys is full'); }
+{ let x = 8, y = 8, high = 0; for (const [id,w,h] of [['ball',512,256],['chick',512,256],['roly',496,256],['hen',384,192],['hood',512,256],['girl',384,192],['tin',512,256],['brick',250,450],['back',200,400],['side',88,400],['brand',256,96],['load',256,160],...GOODS.map(t=>[t.id,176,120])]) { if (x+w+8>WIDE) { x = 8; y += high+8; high = 0; } cells.set(id,[x,y,w,h]); x += w+8; high = Math.max(high,h); } if (y+high>HIGH-24) throw new Error('the picture of the toys is full'); }
 const part = id => { const [x,y,w,h] = cells.get(id); return [x/WIDE,1-(y+h)/HIGH,w/WIDE,h/HIGH]; };
 
 function painted() {
@@ -39,8 +42,9 @@ function painted() {
   at('side',(w,h)=>{ pink(w,h); c.translate(w/2,h/2); c.rotate(-PI/2); c.fillStyle = '#ffffff'; c.font = `italic 700 74px Georgia,"Liberation Serif",serif`; c.fillText('Barby',0,4); });
   at('brand',(w,h)=>{ fill('#d92f86',-3,-3,w+6,h+6); c.font = `italic 700 78px Georgia,"Liberation Serif",serif`; c.lineWidth = 8; c.strokeStyle = '#8c1250'; c.strokeText('Barby',w/2-6,h*0.44); c.fillStyle = '#ffffff'; c.fillText('Barby',w/2-6,h*0.44); c.font = font(15,700); c.fillText('FASHION DOL · MADE IN CHINA',w/2,h*0.87); });
   at('load',(w,h)=>{ fill('#1f4f93',-3,-3,w+6,h+6); fill('#f2c230',-3,h*0.72,w+6,h); c.save(); c.translate(w*0.5,h*0.44); for (let i=0;i<6;i++) line('#ffffff66',5,[-w*0.46,-40+15*i],[-w*0.2,-40+15*i]); c.fillStyle = '#d3261f'; c.beginPath(); for (const [i,[x,y]] of [[-74,18],[-74,-6],[-48,-10],[-32,-34],[18,-34],[42,-8],[78,0],[80,18]].entries()) c[i ? 'lineTo' : 'moveTo'](x,y); c.fill(); fill('#cfe3ee',-28,-27,22,17); fill('#cfe3ee',0,-27,20,17); for (const x of [-46,46]) { spot('#1b1a1a',x,20,15); spot('#d8d8d2',x,20,7); } c.restore(); c.fillStyle = '#b01f1a'; c.font = font(30,900); c.fillText('SUPER CAR',w/2,h*0.87); });
+  at('brick',(w,h)=>{ c.scale(w/CASE[0],h/CASE[1]); drawCase(c); const [race] = GAMES; drawScreen(c,{ cells:race.cells(race.still()),name:race.name,number:1,best:9999 }); });
   // The price, with a felt pen on the lid of a box, as at the jeans.
-  TOYS.forEach(({ id,lei })=>at(id,(w,h)=>{ fill('#b99a68',-3,-3,w+6,h+6); for (let x=0;x<w;x+=7) fill('#0000000e',x,0,2,h); c.translate(w/2,h/2); c.rotate(0.08*(random()-0.5)); c.fillStyle = '#1b1a22'; c.font = font(92,900); c.fillText(lei,-26,4); c.font = font(40,800); c.fillText('lei',38,20); }));
+  GOODS.forEach(({ id,lei })=>at(id,(w,h)=>{ fill('#b99a68',-3,-3,w+6,h+6); for (let x=0;x<w;x+=7) fill('#0000000e',x,0,2,h); c.translate(w/2,h/2); c.rotate(0.08*(random()-0.5)); c.fillStyle = '#1b1a22'; c.font = font(lei>9 ? 76 : 92,900); c.fillText(lei,lei>9 ? -30 : -26,4); c.font = font(lei>9 ? 34 : 40,800); c.fillText('lei',lei>9 ? 48 : 38,20); }));
   const map = new THREE.CanvasTexture(canvas); map.anisotropy = 8; return map;
 }
 
@@ -56,13 +60,13 @@ function tin() {
   for (let i=0;i<p.count;i++) uv.setXY(i,p.getX(i)/L+0.5,Math.abs(n.getZ(i))>0.75 ? 0.5*p.getY(i)/H : 0.5+0.5*(p.getZ(i)/W+0.5)); return g;
 }
 const skirt = around => () => new THREE.LatheGeometry([[0.13,0.5],[0.17,0.36],[0.3,0.05],[0.44,-0.32],[0.5,-0.5],[0.42,-0.47]].reverse().map(p=>new THREE.Vector2(...p)),around);
-export const TOY_SHAPES = { tin,globe:() => new THREE.SphereGeometry(0.5,18,12),skirt:skirt(18) };
+export const TOY_SHAPES = { tin,globe:() => new THREE.SphereGeometry(0.5,18,12),skirt:skirt(18),hoop:() => new THREE.TorusGeometry(0.36,0.14,8,22) };
 // On the stall there are dozens of them, and nobody sees one from as close as at home.
-export const STALL_SHAPES = { tin,globe:() => new THREE.SphereGeometry(0.5,13,8),skirt:skirt(10),net:() => new THREE.CylinderGeometry(0.5,0.5,1,3,1,true) };
+export const STALL_SHAPES = { tin,globe:() => new THREE.SphereGeometry(0.5,13,8),skirt:skirt(10),hoop:() => new THREE.TorusGeometry(0.36,0.14,4,14),net:() => new THREE.CylinderGeometry(0.5,0.5,1,3,1,true) };
 
 const RED = '#c4201c', WHITE = '#ffffff', INK = '#1c1b1a', SKIN = '#eec09a', GOLD = '#e0b13a';
-// How something is drawn at x, y, z, turned about its own middle. `stock` is put back where it was.
-const seated = draw => (stock,[x,y,z] = [0,0,0],turn = 0,look = 0) => { const was = stock.base.clone(); stock.base.multiply(new THREE.Matrix4().makeRotationY(turn).setPosition(x,y,z)); draw(stock,look); stock.base.copy(was); };
+// How something is drawn at x, y, z, turned about its own middle, and leaning back by `tilt`. `stock` is put back where it was.
+const seated = draw => (stock,[x,y,z] = [0,0,0],turn = 0,look = 0,tilt = 0) => { const was = stock.base.clone(); stock.base.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tilt,turn,0,'YXZ')).setPosition(x,y,z)); draw(stock,look); stock.base.copy(was); };
 const DRESSES = ['#e0468f','#4f86c9','#f2e6c8','#a83a9c'], PAINTS = ['#d6261f','#f0b72a','#2f6fc0','#2f8f4e'];
 
 export const DRAW = {
@@ -72,7 +76,7 @@ export const DRAW = {
     for (const [y,z,r] of [[0.1,0.034,0.012],[0.103,0.025,0.014],[0.099,0.016,0.012]]) s.add('ball','toy',[0,y,z],[0.006,r,r],RED); s.add('ball','toy',[0,0.065,0.043],[0.006,0.012,0.008],RED); for (const e of [-1,0,1]) s.add('ball','toy',[0.007*e,0.068,-0.044],[0.008,0.034,0.016],e ? '#e58a1e' : RED,[-0.7,0,0]);
     for (const e of [-1,1]) { s.bar('toy',[0.012*e,0.004,0.004],[0.012*e,0.025,0],0.005,'#e0641c'); s.box('toy',[0.013*e,0.003,0.01],[0.014,0.006,0.03],'#e0641c'); }
   }),
-  toy_key:seated(s=>{ s.bar('metal',[0,0,0],[0.02,0,0],0.005,'#b4b4ad'); for (const e of [-1,1]) s.add('ring','metal',[0.024,0.008*e,0],[0.016,0.019,0.012],'#b4b4ad',[0,PI/2,0]); }),
+  toy_key:seated(s=>{ s.bar('metal',[0,0,0],[0.02,0,0],0.005,'#b4b4ad'); for (const e of [-1,1]) s.add('hoop','metal',[0.024,0.008*e,0],[0.016,0.019,0.012],'#b4b4ad',[0,PI/2,0]); }),
   toy_ball:seated(s=>s.add('globe','toy',[0,BALL/2,0],[BALL,BALL,BALL],WHITE,[0.35,0,0.42],part('ball'))),
   // It drives along +z.
   toy_car:seated((s,look)=>{
@@ -88,7 +92,9 @@ export const DRAW = {
     for (const e of [-1,1]) { s.bar('toy',[0.011*e,0.012,0.004],[0.013*e,0.12,0],0.013,SKIN); s.box('toy',[0.011*e,0.012,0.009],[0.012,0.01,0.026],box); s.bar('toy',[0.02*e,0.202,0],[0.04*e,0.165,0.006],0.0095,SKIN); s.bar('toy',[0.04*e,0.165,0.006],[0.034*e,0.13,0.016],0.0085,SKIN); }
     s.add('skirt','plush',[0,0.12,0],[0.096,0.104,0.056],dress); s.add('skirt','plush',[0,0.185,0],[0.042,-0.036,0.028],dress); s.box('toy',[0,0.169,0],[0.03,0.006,0.024],GOLD); s.bar('toy',[0,0.2,0],[0,0.222,0],0.012,SKIN); s.add('globe','toy',[0,0.236,0.002],[0.036,0.043,0.037],WHITE,undefined,part('girl'));
     const hair = ['#f0cf6a','#f0cf6a','#7a4a22','#f0cf6a'][look%4]; s.add('ball','plush',[0,0.243,-0.005],[0.046,0.044,0.036],hair); s.add('ball','plush',[0,0.21,-0.016],[0.058,0.094,0.024],hair); for (const e of [-1,1]) s.add('ball','plush',[0.02*e,0.225,0],[0.014,0.062,0.018],hair);
-  })
+  }),
+  // Its buttons and its screen are printed on it.
+  toy_brick:seated(s=>{ const [w,h,d] = [0.088,0.158,0.022]; s.box('toy',[0,h/2,-0.001],[w,h,d],'#1c5f5c'); s.box('toy',[0,h/2,d/2],[w-0.002,h-0.002,0.002],WHITE,undefined,part('brick')); })
 };
 // The box in which a car comes.
 const carton = seated(s=>s.box('toy',[0,0.045,0],[0.18,0.09,0.09],WHITE,undefined,part('load')));
@@ -117,15 +123,17 @@ export function toysAtHome(materials,shapes,Stock,put,{ sill,high }) {
 
 // The whole stall. It answers with where each kind lies, and `live` puts the one in that moves (bazaar.js).
 export function layToys(stock,{ w,y },pick) {
-  const wide = w/TOYS.length, x = i => (i-2)*wide*0.97, turn = () => 0.5*(pick()-0.5), wares = TOYS.map((ware,i)=>({ id:ware.id,row:0,x:x(i),y:y+[0.09,0.15,0.09,0.11,0.17][i],z:0.01,w:wide*0.9,h:[0.17,0.27,0.17,0.2,0.32][i],deep:0.64 }));
+  const wide = w/GOODS.length, x = i => (i-2.5)*wide*0.97, turn = () => 0.5*(pick()-0.5), wares = GOODS.map((ware,i)=>({ id:ware.id,row:0,x:x(i),y:y+[0.09,0.15,0.09,0.11,0.17,0.1][i],z:0.01,w:wide*0.9,h:[0.17,0.27,0.17,0.2,0.32,0.18][i],deep:0.64 }));
   for (const [a,b] of [[0.085,0.13],[0.01,-0.05],[-0.09,-0.14],[0.1,-0.17]]) DRAW.toy_chicken(stock,[x(0)+a,y,b],2*turn()); DRAW.toy_key(stock,[x(0)+0.112,y+0.046,0.13]);
   // The balls lie in a basin.
-  stock.add('cone','enamel',[x(1),y+0.045,-0.02],[0.31,0.09,0.31],'#e9e6dc',[PI,0,0]); stock.add('ring','enamel',[x(1),y+0.09,-0.02],[0.325,0.325,0.05],'#2f5fa0',[PI/2,0,0]);
-  for (const [a,b,up] of [[-0.072,-0.06,0.062],[0.072,-0.055,0.062],[0.002,0.062,0.062],[0.002,-0.02,0.174]]) stock.add('globe','toy',[x(1)+a,y+up+BALL/2,b-0.01],[BALL,BALL,BALL],WHITE,[3*pick(),6*pick(),pick()],part('ball'));
-  for (let i=0;i<6;i++) DRAW.toy_car(stock,[x(2)+(i%3-1)*0.1,y,i<3 ? 0.13 : -0.05],0.4+0.25*turn(),i); for (const [a,up] of [[-0.05,0],[0.055,0.09]]) carton(stock,[x(2)+a,y+up,-0.22],0.3*turn()); carton(stock,[x(2)+0.13,y,-0.22],0.3*turn());
-  for (const [a,b] of [[-0.075,0.1],[0.06,0.13],[-0.02,-0.05],[0.11,-0.1],[-0.12,-0.15]]) DRAW.toy_roly(stock,[x(3)+a,y,b],turn());
-  for (const [i,[a,b]] of [[-0.085,-0.12],[0.085,-0.13],[0,0.05]].entries()) DRAW.toy_doll(stock,[x(4)+a,y,b],0.3*turn(),i);
-  TOYS.forEach(({ id },i)=>{ stock.box('cardboard',[x(i),y+0.034,0.3],[0.1,0.068,0.004],'#a98a5c',[-0.45,0,0]); stock.box('toy',[x(i),y+0.0352,0.3032],[0.096,0.065,0.001],WHITE,[-0.45,0,0],part(id)); });
+  stock.add('cone','enamel',[x(1),y+0.045,-0.02],[0.275,0.09,0.275],'#e9e6dc',[PI,0,0]); stock.add('hoop','enamel',[x(1),y+0.09,-0.02],[0.285,0.285,0.05],'#2f5fa0',[PI/2,0,0]);
+  for (const [a,b,up] of [[-0.069,-0.058,0.066],[0.071,-0.055,0.066],[0.002,0.062,0.066],[0.002,-0.02,0.178]]) stock.add('globe','toy',[x(1)+a,y+up+BALL/2,b-0.01],[BALL,BALL,BALL],WHITE,[3*pick(),6*pick(),pick()],part('ball'));
+  for (let i=0;i<6;i++) DRAW.toy_car(stock,[x(2)+(i%3-1)*0.088,y,i<3 ? 0.13 : -0.05],0.4+0.25*turn(),i); for (const up of [0,0.09]) carton(stock,[x(2)+0.1*up,y+up,-0.22],0.3*turn());
+  for (const [a,b] of [[-0.07,0.11],[0.055,0.13],[-0.015,-0.03],[0.085,-0.12],[-0.09,-0.16]]) DRAW.toy_roly(stock,[x(3)+a,y,b],turn());
+  for (const [i,[a,b]] of [[-0.074,-0.15],[0.08,-0.16],[0,0.03]].entries()) DRAW.toy_doll(stock,[x(4)+a,y,b],0.15*turn(),i);
+  // Two lean on a third box, and one lies before them.
+  stock.box('cardboard',[x(5),y+0.05,-0.18],[0.24,0.1,0.13],'#a98a5c'); for (const a of [-0.062,0.06]) DRAW.toy_brick(stock,[x(5)+a,y+0.006,-0.045],0.3*turn(),0,-0.42); DRAW.toy_brick(stock,[x(5)+0.01,y+0.012,0.19],0.5*turn(),0,-1.3);
+  GOODS.forEach(({ id },i)=>{ stock.box('cardboard',[x(i),y+0.034,0.3],[0.1,0.068,0.004],'#a98a5c',[-0.45,0,0]); stock.box('toy',[x(i),y+0.0352,0.3032],[0.096,0.065,0.001],WHITE,[-0.45,0,0],part(id)); });
   // One more dozen of balls hangs in a net from a pipe, so that children see it from the gate.
   const [px,pz,top] = [w/2-0.03,-0.3,1.72], [nx,nz] = [px-0.02,pz+0.24]; stock.bar('oldpaint',[px,0,pz],[px,top,pz],0.035,'#6f7a7c','tube'); stock.bar('oldpaint',[px,top-0.02,pz],[nx,top-0.02,nz],0.025,'#6f7a7c','tube'); stock.bar('cloth',[nx,top-0.03,nz],[nx,1.5,nz],0.01,'#3a7a52');
   for (const [k,[a,up,b]] of [[0,0.98,0],[-0.068,1.09,0.03],[0.066,1.11,-0.03],[0.01,1.21,0.05],[-0.01,1.24,-0.07],[0,1.35,0]].entries()) stock.add('globe','toy',[nx+a,up,nz+b],[BALL,BALL,BALL],WHITE,[k,2.4*k,1.3*k],part('ball'));

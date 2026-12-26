@@ -1,6 +1,6 @@
 # Textures
 
-All photos but the posters and the cat are from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) and released under
+All photos but the posters, the cat and the skin are from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) and released under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain), shrunk to 512 × 512 px (the leaves 1024), or up to 2048 px for
 the hero's flat, where one stands close to them. `_nor` files are the matching normal maps.
 
@@ -37,6 +37,7 @@ the hero's flat, where one stands close to them. `_nor` files are the matching n
 | `blue_metal_plate.jpg`, `blue_metal_plate_nor.jpg` | [blue_metal_plate](https://polyhaven.com/a/blue_metal_plate), the walls of the kiosks |
 | `painted_metal_shutter.jpg`, `painted_metal_shutter_nor.jpg` | [painted_metal_shutter](https://polyhaven.com/a/painted_metal_shutter), the shutter over their windows |
 | `posters.jpg` | the posters in the bedroom of flat 79: Bruce Lee, Nirvana, Backstreet Boys. **Not CC0**: scans of printed posters that belong to their owners, no licence cleared |
+| `skin/` | the skin and the brows on the heads, cut from the skins of [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0), as packed in [ara3d-data](https://www.npmjs.com/package/ara3d-data): the part of each with the head, turned upright, and twelve pairs of brows in one picture |
 | `paper-folded.jpg` | made for this game: a sheet drawn by a program, with its folds and creases |
 | `pockets/` | made for this game: the ground and the emblem of the hero's buletin, as vector drawings, and the things in the inventory, photographed in `tools/pockets-studio.js` from models made there |
 | `broadleaf-bough.webp`, `broadleaf-distant.webp`, `tree-bark.jpg` | cropped or rendered from [Tree Small 02](https://polyhaven.com/a/tree_small_02) |

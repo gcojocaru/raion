@@ -25,11 +25,12 @@ export const pictureOf = flag => flag.ware ? (flag.id.startsWith('kiosk_') ? 'ki
 // The slip that says what a flag has just put in the pockets.
 export const drawGift = flag => [picture(pictureOf(flag)),el('p',{},el('small',{ textContent:'În inventar' }),el('b',{ textContent:nameOf(flag.gives)[0] }))];
 
-export function drawPockets(flags,set) {
-  const things = [['key','Cheia de la 79. Ușa albastră, cu potcoavă.'],...pockets(flags,set).map(f=>[pictureOf(f),f.gives])], about = el('p',{ className:'about' });
-  const slots = things.map(([drawn,says])=>{
+// `uses` has what one can do with a thing, by the id of its flag: the words on a button and what it does.
+export function drawPockets(flags,set,uses = {}) {
+  const things = [['key','Cheia de la 79. Ușa albastră, cu potcoavă.'],...pockets(flags,set).map(f=>[pictureOf(f),f.gives,uses[f.id]])], about = el('p',{ className:'about' });
+  const slots = things.map(([drawn,says,use])=>{
     const [name,more = ''] = nameOf(says), slot = button('',()=>pick(),{ className:'slot',ariaLabel:name }), pick = () => {
-      for (const s of slots) s.ariaPressed = s===slot; about.replaceChildren(el('b',{ textContent:name }),more);
+      for (const s of slots) s.ariaPressed = s===slot; about.replaceChildren(el('b',{ textContent:name }),more,...(use ? [button(use[0],use[1],{ className:'use' })] : []));
     };
     slot.append(picture(drawn)); slot.onpointerenter = slot.onfocus = pick; return slot;
   });

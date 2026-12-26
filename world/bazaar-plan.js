@@ -1,6 +1,6 @@
 // The open-air bazaar in numbers: one street of stalls between two fences, from the small square behind the gate to the hall at its end, and who stands where. No page or renderer here.
 // It is a place of its own, where the trolleybus goes (../ride.js) and which has a page (../bazaar.html). It lies beyond the road of the trolleybus, where the yard, the stairs, the flat and the shop have nothing, so all of them can be in one world.
-import { stranger } from '../people.js';
+import { credible,stranger } from '../people.js';
 import { TALKS } from './bazaar-talk.js';
 
 // The street runs along x. The counters of both rows are `ROW` from its middle, and customers walk between them.
@@ -31,12 +31,12 @@ export const STALLS = [
   { x:-18.4,side:-1,w:1.9,kind:'cot',goods:'toys',sign:'JUCĂRII',seller:[1409,true,48,'cross',{ jacket:'padded',hat:'beanie' }] },
   { x:-14.4,side:-1,w:3.2,kind:'frame',goods:'leather',sign:'SCURTE DE PIELE',cover:'#4c7350',seller:[1511,false,36,'pockets',{ jacket:'leather',hat:'none',beard:'moustache' }] },
   { x:-9.4,side:-1,w:2.8,kind:'kiosk',goods:'packets',sign:'ȚIGĂRI · GUMĂ',tone:'#4f6b58',ink:'#a3271c',ads:['marlboro','cola'],notes:['debt','glass'],barred:true,seed:311 },
-  { x:-5.2,side:-1,w:2,kind:'ground',goods:'flowers',sign:'FLORI',seller:[1613,true,71,'sit',{ hat:'headscarf',jacket:'sheepskin vest',bottom:'skirt',build:'broad' }] },
+  { x:-5.2,side:-1,w:2,kind:'ground',goods:'flowers',sign:'FLORI',seller:[1613,true,71,'sit',{ hat:'headscarf',jacket:'sheepskin vest',bottom:'skirt',build:'classic',shape:{ weight:60 } }] },
   { x:0,side:-1,w:3.3,kind:'counter',goods:'apples',sign:'MERE',seller:[1709,false,63,'hips',{ hat:'cushma',jacket:'sheepskin vest' }] },
-  { x:3.5,side:-1,w:3.3,kind:'counter',goods:'potatoes',sign:'BARABULE',seller:[1811,true,55,'stand',{ hat:'headscarf',jacket:'quilted',build:'broad' }] },
+  { x:3.5,side:-1,w:3.3,kind:'counter',goods:'potatoes',sign:'BARABULE',seller:[1811,true,55,'stand',{ hat:'headscarf',jacket:'quilted',build:'classic',shape:{ weight:75 } }] },
   { x:7,side:-1,w:3.3,kind:'counter',goods:'cabbage',sign:'VARZĂ',seller:[1907,false,49,'talk',{ hat:'beanie',jacket:'quilted' }] },
   { x:10.5,side:-1,w:3.3,kind:'counter',goods:'jars',sign:'MURĂTURI · BRÎNZĂ',seller:[2003,true,60,'cross',{ hat:'headscarf',jacket:'housecoat' }] },
-  { x:15.6,side:-1,w:2.6,kind:'frame',goods:'sausages',sign:'CÎRNAȚI DE CASĂ',cover:'#a8392b',seller:[2111,false,44,'stand',{ hat:'none',jacket:'none',top:'checked shirt',build:'broad' }] },
+  { x:15.6,side:-1,w:2.6,kind:'frame',goods:'sausages',sign:'CÎRNAȚI DE CASĂ',cover:'#a8392b',seller:[2111,false,44,'stand',{ hat:'none',jacket:'none',top:'checked shirt',build:'broad',shape:{ weight:70 } }] },
   { x:20,side:-1,w:3,kind:'frame',goods:'kitchen',sign:'TERMOSURI · OALE',cover:'#c79a2e',seller:[2203,true,39,'warm',{ hat:'beret',jacket:'coat' }] },
   { x:25,side:-1,w:2.5,kind:'container',goods:'boxes',sign:'ANGRO · ОПТ',at:[1.75,0.2],seller:[2309,false,29,'note',{ jacket:'tracksuit',bottom:'track pants',footwear:'sneakers',hat:'none' }] },
   { x:-27.2,side:1,w:2.6,kind:'frame',goods:'cassettes',sign:'CASETE · КАССЕТЫ',cover:'#4c7350',seller:[2411,false,22,'pockets',{ jacket:'denim',hairStyle:'mullet',hat:'none' }] },
@@ -48,7 +48,7 @@ export const STALLS = [
   { x:-0.9,side:1,w:4.2,kind:'car',goods:'spares',sign:'PIESE',at:[-2.7,-0.3],seller:[2903,false,46,'pockets',{ jacket:'leather',hat:'flat cap' }] },
   { x:4.8,side:1,w:2.4,kind:'ground',goods:'tools',seller:[3011,false,69,'squat smoke',{ jacket:'padded',hat:'beanie' }] },
   { x:8.2,side:1,w:2.4,kind:'ground',goods:'attic',seller:[3109,true,66,'stand',{ jacket:'coat',hat:'beret' }] },
-  { x:11.8,side:1,w:1.4,kind:'ground',goods:'seeds',sign:'RĂSĂRITĂ',seller:[3203,true,78,'sit seeds',{ hat:'headscarf',jacket:'sheepskin',bottom:'skirt',build:'broad' }] },
+  { x:11.8,side:1,w:1.4,kind:'ground',goods:'seeds',sign:'RĂSĂRITĂ',seller:[3203,true,78,'sit seeds',{ hat:'headscarf',jacket:'sheepskin',bottom:'skirt',build:'classic',shape:{ weight:50 } }] },
   { x:16,side:1,w:3.4,kind:'frame',goods:'carpets',sign:'COVOARE',cover:'#4c7350',seller:[3301,false,54,'hips',{ jacket:'sheepskin',hat:'none',beard:'moustache' }] },
   { x:20.6,side:1,w:3,kind:'frame',goods:'oilcloth',sign:'CLEIONCĂ LA METRU',cover:'#2f5f86',seller:[3407,true,50,'warm',{ jacket:'padded',hat:'beret' }] },
   { x:25.2,side:1,w:2.5,kind:'container',goods:'boxes',sign:'ZAHĂR · FĂINĂ · OREZ' }
@@ -96,7 +96,7 @@ export const solids = [
 ];
 
 const seeded = n => () => (n = (n*16807)%2147483647)/2147483647;
-function person(id,[seed,her,age,act,more],where) { const chance = seeded(seed); chance(); chance(); const look = stranger(chance,her); return { id:'bazaar-'+id,name:'bazaar-'+id,act,...where,look:{ ...look,...more,face:{ ...look.face,age } } }; }
+function person(id,[seed,her,age,act,more],where) { const chance = seeded(seed); chance(); chance(); const look = stranger(chance,her); return { id:'bazaar-'+id,name:'bazaar-'+id,act,...where,look:credible({ ...look,...more,face:{ ...look.face,age } }) }; }
 // Whoever sits needs something to sit on, which bazaar.js puts there.
 export const SELLERS = STALLS.filter(s=>s.seller).map(s=>({ ...person(s.goods,s.seller,{ ...at(s,...s.at ?? [0,s.kind==='frame' || s.kind==='counter' ? -0.95 : -0.85]),turn:s.turn+Math.PI }),...TALKS[s.goods] }));
 const before = (goods,dx = 0) => { const s = STALLS.find(s=>s.goods===goods); return { ...at(s,dx,1.3),turn:s.turn }; };
