@@ -1,4 +1,4 @@
-// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers and the cassettes; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js and cassettes.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
+// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers, the cassettes and whatever runs on batteries; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js, cassettes.js and electrics.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
 // `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on.
 // Of the cloth itself `dye` is the colour on the stall, `thread` how much the stitches show in it, 0 to 1, `worn` how far it is rubbed pale, 0 to 1, and `boiled` how blotched.
 const jeans = (id,lei,name,says,piece,dye,more) => ({ id:'jeans_'+id,from:'stall',goods:'jeans',lei,name,says,wears:['bottom',piece,dye],dye,thread:1,worn:0.5,boiled:0,...more });
@@ -59,7 +59,19 @@ export const TAPES = [
   tape('rap',9,'Rap','Cea mai cerută. Nimeni nu știe de ce.','rap'),
   tape('blank',3,'Casetă fără nume','Nu scrie nică și nu-i nică. Singura cinstită.','blank',{ brings:'honest' })
 ];
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES];
+// What the old electrician sells. The two torches light up at L and the watch shows at H (../torch.js, ../watch.js), the calculator is used from the inventory (../calculator.js), and the alarm clock goes on the kitchen table (../alarm.js).
+// `burns` is how many seconds of light are in the batteries: the chrome torch comes with some, and there are four packets more. After `counts` the card says how many one has.
+const electric = (id,lei,name,says,more) => ({ id:'elec_'+id,from:'stall',goods:'batteries',lei,name,says,...more });
+export const ELECTRICS = [
+  electric('torch',9,'Fonar chinezesc','Bate pînă la blocu’ de vizavi. Acolo tot nu-i lumină.',{ burns:240 }),
+  electric('dynamo',6,'Fonar cu dinam','Strîngi și luminează. Baterii nu cere, numai palmă.',{ brings:'palm' }),
+  electric('watch',12,'Ceas Montana','Șaisprezece melodii. Cînd să tacă, hotărăște el.'),
+  electric('calc',4,'Calculator','Merge pe lumină. Cînd se ia lumina, nu mai ai ce socoti.'),
+  electric('alarm',5,'Ceas deșteptător','Merge înainte cu șapte minute. Așa ajungi la timp.'),
+  electric('cells',3,'Baterii','Pe ele scrie Long Life. A cui, nu scrie.',{ burns:240,counts:'Pachete',series:[['Baterii','Pe ele scrie Long Life. A cui, nu scrie.'],['Baterii, pachetu’ doi','Primu’ a fost de probă.'],['Baterii, pachetu’ trei','Fonaru’ mănîncă mai bine ca tine.'],['Baterii, pachetu’ patru','Ultimu’. Moșu’ zice că mai aduce, da’ nu zice cînd.']] })
+];
+export const [TORCH,DYNAMO,WATCH,CALC,ALARM,CELLS] = ELECTRICS;
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
-export const HOME_FLAGS = TOYS.map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) }));
+export const HOME_FLAGS = [...TOYS,ALARM].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) }));

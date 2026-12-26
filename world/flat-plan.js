@@ -83,6 +83,8 @@ export function drowsyAt(who,yaw,pitch) {
 const [closetA,closetB,,closetD,closetTurn] = THINGS.wardrobe, CLOSET = { a:closetA-closetD/2,b:closetB,turn:closetTurn };
 export const closetAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] && !!seenAt([CLOSET],who,yaw,1.3,0.75);
 
+// Where the alarm clock from the bazaar goes: on the kitchen table, beside the candle and turned towards the room (../alarm.js).
+export const ALARM_AT = (([a,b,,,turn],x,z) => { const [X,Z] = place(a,b), c = Math.cos(turn), s = Math.sin(turn); return { x:X+x*c+z*s,z:Z-x*s+z*c,y:0.748,turn:turn+0.25 }; })(THINGS.dining,-0.26,-0.08);
 // Where the radio goes: on the table in the living room, beside the candle.
 export const RADIO = { a:3.67,b:0.27,y:0.754,turn:IN };
 // How the radio is heard elsewhere: the sound goes through the doorways, the one nearest to the listener first. From where it seems to come, how far it has gone and through how many.

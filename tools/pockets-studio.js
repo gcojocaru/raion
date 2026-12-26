@@ -8,7 +8,8 @@ import { JEANS_SHAPES, foldedPair, jeansMaterials } from '../world/jeans.js';
 import { LEATHER_SHAPES, drawCap, foldJackets, leatherMaterials, openWallet } from '../world/leather.js';
 import { SNEAKER_SHAPES, drawPair, sneakerMaterials } from '../world/sneakers.js';
 import { TAPE_SHAPES, drawCase, drawCassette, tapeMaterials } from '../world/cassettes.js';
-import { BRICK, LEATHER, SNEAKERS, STALL_WARES, TAPES, TOYS } from '../world/stall-goods.js';
+import { DRAW as DRAWN, FINE as CLOSE, electricMaterials } from '../world/electrics.js';
+import { BRICK, ELECTRICS, LEATHER, SNEAKERS, STALL_WARES, TAPES, TOYS } from '../world/stall-goods.js';
 import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
 import { thermos, portable } from '../world/wares.js';
 import { WARES } from '../world/kiosk-goods.js';
@@ -177,6 +178,9 @@ let hides = null; for (const ware of LEATHER) THINGS[ware.id] = { from:ware.wear
   hides ??= leatherMaterials(); const g = stocked(s=>ware.id==='leather_wallet' ? openWallet(s,ware,[0,0,0]) : ware.wears[0]==='hat' ? drawCap(s,ware,[0,0,0]) : foldJackets(s,ware,0,0,0,1,()=>0.5),hides,{ ...FINER,...LEATHER_SHAPES }); g.rotation.y = 0.12; return group(g); } };
 // A cassette leans on its case.
 let tapes = null; for (const ware of TAPES) THINGS[ware.id] = { from:[0.28,0.42,1],async make() { if (!tapes) { tapes = { ...tapeMaterials(),enamel:made('#ffffff',0.25) }; await new Promise(r=>setTimeout(r,1500)); } return group(stocked(s=>{ drawCase(s,ware,[-0.012,0,0],0.16,-0.12); drawCassette(s,ware,[0.022,0.001,0.05],-0.12,-0.62); },tapes,{ ...FINER,...TAPE_SHAPES })); } };
+// The torches lie, the calculator leans, and the rest stands. The watch is closed around nothing.
+let volts = null; const HOW = { elec_torch:[[0.1,0.7,1],[-PI/2,2.35,0]],elec_dynamo:[[0.25,0.22,1],[0,-0.55,0]],elec_watch:[[0.12,0.2,1],[-0.25,0.2,0]],elec_calc:[[0.12,0.25,1],[-0.35,0.16,0]],elec_alarm:[[-0.3,0.16,1],[0,0,0]],elec_cells:[[0.45,0.5,1],[0,0.2,0]] };
+for (const { id } of ELECTRICS) THINGS[id] = { from:HOW[id][0],make() { volts ??= electricMaterials(); return group(stocked(s=>DRAWN[id](s,[0,0,0],HOW[id][1]),volts,{ ...FINER,...CLOSE })); } };
 let toys = null; const VIEWS = { toy_chicken:[0.75,0.35,1],toy_ball:[-0.3,0.35,1],toy_car:[0.8,0.55,1],toy_roly:[-0.25,0.2,1],toy_doll:[-0.4,0.2,1],toy_brick:[-0.35,0.25,1] };
 for (const { id } of [...TOYS,BRICK]) THINGS[id] = { from:VIEWS[id],make() { toys ??= { ...toyMaterials(),metal:metal('#ffffff',0.3) }; return group(stocked(s=>{ DRAW[id](s,undefined,0,0); if (id==='toy_chicken') DRAW.toy_key(s,[0.027,0.046,-0.004]); },toys,{ ...FINER,...TOY_SHAPES,globe:() => new THREE.SphereGeometry(0.5,96,64) })); } };
 // The label goes over the whole front of a shape that is not flat, as a wrapper does.

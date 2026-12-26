@@ -5,7 +5,7 @@ import FINDS from '../world/find-voices.js';
 import { TALKS } from '../world/bazaar-talk.js';
 
 // Everything that is said, in order: the lines of each person, each followed by the replies of the player.
-export const textsOf = people => people.flatMap(person=>[...(person.talk ?? []).flatMap((line,n)=>[{ person,of:line,n },...line.replies.map((of,m)=>({ person,of,n,m }))]),...[person.tries,person.returned,person.sister,person.honest,person.mama].filter(Boolean).map(of=>({ person,of }))]);
+export const textsOf = people => people.flatMap(person=>[...(person.talk ?? []).flatMap((line,n)=>[{ person,of:line,n },...line.replies.map((of,m)=>({ person,of,n,m }))]),...[person.tries,person.returned,person.sister,person.honest,person.mama,person.palm,person.lit].filter(Boolean).map(of=>({ person,of }))]);
 // What a voice is asked to say: the text, after how to say it. Players never see the second.
 export const spoken = ({ says,tone }) => tone ? `[${tone}] ${says}` : says;
 // Files that no text uses. Those of the small finds belong to tools/voice-finds.mjs, and those of the bazaar to world/bazaar-talk.js.
