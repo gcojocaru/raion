@@ -171,6 +171,9 @@ export function createSound(doors,failing) {
   }
   // The rocker lets go and lands.
   const click = on => ctx && grains(0.12,[[0,0.0012,0.5],[0.016,0.0035,1],[0.017,0.012,0.35]],new BiquadFilterNode(ctx,{ type:'peaking',frequency:on ? 2300 : 1750,Q:2.5,gain:12 }),filter('lowpass',5200),new GainNode(ctx,{ gain:0.3 }));
+  // A sunflower seed between two teeth, and a handful of them on wet ground.
+  const crack = () => ctx && grains(0.14,[[0,0.0009,0.9],[0.012+0.02*Math.random(),0.0025,0.5],[0.06,0.004,0.12]],new BiquadFilterNode(ctx,{ type:'peaking',frequency:between([2300,3300]),Q:2,gain:10 }),filter('lowpass',6500),new GainNode(ctx,{ gain:0.11 }));
+  const scatter = at => ctx && grains(1,Array.from({ length:44 },()=>[0.4+0.13*(Math.random()+Math.random()+Math.random()),0.0014,0.6*Math.random()**2]),filter('highpass',1300),filter('lowpass',6000),new GainNode(ctx,{ gain:0.3 }),place(at,2));
   // A match along its box, and the flare.
   const match = () => ctx && grains(1.1,[...Array.from({ length:40 },(_,i)=>[0.004*i,0.004,0.12+0.3*Math.random()*i/40]),[0.17,0.09,0.55],...Array.from({ length:24 },()=>[0.25+0.6*Math.random()**2,0.002,0.3*Math.random()**2])],filter('highpass',900),filter('lowpass',7500),new GainNode(ctx,{ gain:0.3 }));
   // A pencil writes a line: short strokes, back and forth.
@@ -369,7 +372,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,ratchet,whirr,jingle,clack,shutter,dip,trickle,line,beep,chirp,ding,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,crack,scatter,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,ratchet,whirr,jingle,clack,shutter,dip,trickle,line,beep,chirp,ding,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },

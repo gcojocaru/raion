@@ -11,18 +11,18 @@ import { TAPE_SHAPES, layTapes } from './cassettes.js';
 import { ELECTRIC_SHAPES, layElectrics } from './electrics.js';
 import { ATTIC_SHAPES, layAttic } from './attic.js';
 import { FLOWER_SHAPES, layFlowers } from './flowers.js';
+import { SEED_SHAPES, laySeeds } from './seeds.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
   bead:() => new THREE.SphereGeometry(0.5,6,4),
   // An apple or a potato in a pile of a hundred: a little rounder, because it is larger.
   apple:() => new THREE.SphereGeometry(0.5,7,5),
-  shoe,
-  cornet:() => new THREE.ConeGeometry(0.5,1,10,1,true).rotateX(Math.PI)
+  shoe
 };
 
 const any = (list,pick) => list[Math.floor(pick()*list.length)];
@@ -49,6 +49,7 @@ export const GOODS = {
   toys:layToys,
   leather:layLeather,
   flowers:layFlowers,
+  seeds:laySeeds,
   apples(stock,{ w,d,y },pick) {
     const red = ['#9a2a1e','#b5432a','#8a2320'], green = ['#a9a83a','#8f9a3a','#b9a845']; pile(stock,-1.2,y,0,5,0.085,red,pick); pile(stock,-0.65,y,0.05,5,0.085,green,pick); pile(stock,-0.1,y,0,4,0.095,['#c9962e','#b98a35'],pick);
     // Nuts, and grapes that have waited too long.
@@ -110,7 +111,6 @@ export const GOODS = {
     stock.box('metal',[0.35,y+0.01,0.18],[0.55,0.006,0.12],'#7a756c',[0,0.1,0]); stock.box('wood',[0.02,y+0.02,0.2],[0.13,0.03,0.14],'#8a5a30',[0,0.1,0]); stock.box('wood',[0.88,y+0.04,0.2],[0.26,0.07,0.07],'#a5825a',[0,0.4,0]);
   },
   attic:layAttic,
-  seeds(stock,_,pick) { for (const x of [-0.3,0.3]) { sack(stock,x,0,['#1d1b1a','#2f2b28'],0.035,pick); stock.add('tube','jar',[x,0.6,0],[0.07,0.1,0.07],'#b9cdd2'); } for (let i=0;i<4;i++) stock.add('cornet','newsprint',[-0.12+0.08*i,0.42,0.33],[0.09,0.2,0.09],'#d6cfba'); box(stock,0,0,0.33,[0.5,0.33,0.24]); },
   carpets(stock,{ w,d,y,back },pick) {
     for (const [x,z,k] of [[0,-0.3,0],[0,0,0],[0,0.3,0],[0,-0.15,1],[0,0.15,1]]) stock.bar(['cloth','cloth'][k],[-1.3+x,y+0.14+0.24*k,z],[1.3+x,y+0.14+0.24*k,z],0.27,['#7a1f1c','#3b2a4a','#2f4a3a'][Math.abs(Math.round(10*z+k))%3],'tube');
     for (const e of [-1.302,1.302]) for (const [z,k] of [[-0.3,0],[0,0],[0.3,0],[-0.15,1],[0.15,1]]) for (let r=0;r<3;r++) stock.add('tube','cloth',[e+0.002*Math.sign(e)*r,y+0.14+0.24*k,z],[0.2-0.07*r,0.004,0.2-0.07*r],['#c8a25a','#7a1f1c','#1f2a44'][r],[0,0,Math.PI/2]);
