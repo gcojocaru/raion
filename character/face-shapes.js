@@ -22,7 +22,11 @@ export function recipe(sex,face,fat = 0) {
   const her = sex==='female', mix = {}, add = (name,k) => { if (name && k) mix[name] = (mix[name] ?? 0)+k; };
   for (const [key,[more,less]] of Object.entries(SLIDERS)) { const v = (face[key] ?? 0)/100; add(v>0 ? more : less,Math.abs(v)*(her && v>0 ? HER[key] ?? 1 : 1)); }
   for (const [a,b,much,turns] of OWN) { const v = much*Math.sin(turns*Math.PI*(face.own ?? 0)/100); add(b && v<0 ? b : a,b ? Math.abs(v) : a.startsWith('asym') ? v : Math.abs(v)); }
-  const age = (face.age ?? 0)/100; add(sex+' old',age>0 ? age : 0.25*age); add('bags',0.5*Math.max(0,age-0.3)); add(sex+' fat',(her ? 0.4 : 0.5)*fat);
+  const age = (face.age ?? 0)/100; add(sex+' old',age>0 ? age*(her ? 0.6 : 0.85) : 0.25*age); add('bags',0.5*Math.max(0,age-0.3)); add(sex+' fat',(her ? 0.4 : 0.5)*fat);
+  // The face, the body and the years fill the same cheeks: together they go only so far, and a full face hides the corners of its jaw.
+  const heavy = (mix.full ?? 0)+(mix[sex+' fat'] ?? 0), slim = 1/(1+1.1*heavy);
+  for (const name of ['full',sex+' fat',sex+' old','shorter']) if (mix[name]) mix[name] *= slim;
+  if (mix.square) mix.square *= slim*slim;
   // The corners of a resting mouth are not down, as they are on the reference head, nor do the years pull them down for good.
   add('corners',her ? 0.28 : 0.2); add(her ? 'hers' : 'his',1);
   return mix;

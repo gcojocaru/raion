@@ -384,7 +384,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     expression(move.blink,move.effort,move.gaze,smile,move.tension,jaw);
     for (const { morphTargetInfluences:sat } of skirts) sat[0] = gait.sat ?? (gait.left.open===undefined ? 0 : 1);
     if (tail) tail.rotation.x = -0.1-move.tail;
-    if (loose) loose.morphTargetInfluences.splice(0,2,...move.loose);
+    for (const { morphTargetInfluences:to } of loose) { [to[0],to[1]] = move.loose; if (to.length>2) to[2] = Math.abs(to[0]); }
     poseLimb(limbs[0],gait.left,gait); poseLimb(limbs[1],gait.right,gait);
   }
   yield; setShape(first);

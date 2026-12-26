@@ -3780,9 +3780,9 @@ export default {
         "build": "classic",
         "height": 163,
         "face": {
-          "length": -30,
+          "length": -10,
           "cheeks": 45,
-          "jaw": 55,
+          "jaw": 40,
           "chin": 30,
           "size": -12,
           "tilt": -20,
@@ -3792,7 +3792,7 @@ export default {
           "bridge": 30,
           "mouth": 22,
           "lips": -30,
-          "weight": 85,
+          "weight": 60,
           "age": 50,
           "own": -15
         },
@@ -5382,9 +5382,9 @@ export default {
         "build": "classic",
         "height": 163,
         "face": {
-          "length": -30,
+          "length": -10,
           "cheeks": 45,
-          "jaw": 55,
+          "jaw": 40,
           "chin": 30,
           "size": -12,
           "tilt": -20,
@@ -5394,7 +5394,7 @@ export default {
           "bridge": 30,
           "mouth": 22,
           "lips": -30,
-          "weight": 85,
+          "weight": 60,
           "age": 50,
           "own": -15
         },
