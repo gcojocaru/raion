@@ -1,6 +1,6 @@
 // The House of Culture on a Friday night in numbers: the square, the steps, the foyer and the hall, and who is where. No page or renderer here.
 // It is a place of its own, where the trolleybus goes (../ride.js) and which has a page (../discoteca.html). It lies beyond the road of the trolleybus and east of the bazaar, where nothing else is, so all of them can be in one world.
-import { stranger } from '../people.js';
+import { credible,stranger } from '../people.js';
 import { BENCH, TOP } from './seats.js';
 
 // Everything below is in metres as one sees the house from the square: x goes along its front, z comes out of it towards the square, and the front wall is at z = 0. `PLACE` puts that into the world.
@@ -81,8 +81,8 @@ const BRIGHT = ['#d8d3c6','#b5304a','#2f6fb0','#d9a52c','#3f8f6a','#7a3f9a','#d8
 function dressed(seed,her,age,more = {}) {
   const chance = seeded(seed); chance(); chance(); const look = stranger(chance,her), any = list => list[Math.floor(chance()*list.length)];
   const bottom = her ? any(['skirt','skirt','jeans','trousers','plaid skirt']) : any(['jeans','jeans','trousers','track pants']);
-  return { ...look,hat:'none',jacket:any(['none','none','none','none','denim',her ? 'cardigan' : 'leather']),jacketColour:any(['#4d6076','#26282e','#1c1816','#7d8790']),top:any(her ? ['tee','tee','turtleneck','striped shirt'] : ['tee','tee','shirt','striped shirt','checked shirt']),shirt:any(BRIGHT),
-    bottom,trousers:bottom==='track pants' ? '#1c2b45' : any(['#23262d','#37424f','#566473','#1d1a1c','#4a2c1a']),footwear:her ? any(['shoes','boots','sneakers']) : any(['sneakers','sneakers','shoes']),shoes:any(['#141111','#cfc9ba','#d8d3c6','#2a1c14']),...more,face:{ ...look.face,age } };
+  return credible({ ...look,hat:'none',jacket:any(['none','none','none','none','denim',her ? 'cardigan' : 'leather']),jacketColour:any(['#4d6076','#26282e','#1c1816','#7d8790']),top:any(her ? ['tee','tee','turtleneck','striped shirt'] : ['tee','tee','shirt','striped shirt','checked shirt']),shirt:any(BRIGHT),
+    bottom,trousers:bottom==='track pants' ? '#1c2b45' : any(['#23262d','#37424f','#566473','#1d1a1c','#4a2c1a']),footwear:her ? any(['shoes','boots','sneakers']) : any(['sneakers','sneakers','shoes']),shoes:any(['#141111','#cfc9ba','#d8d3c6','#2a1c14']),...more,face:{ ...look.face,age } });
 }
 const person = (id,seed,her,age,at,more) => ({ id:'disco-'+id,name:'disco-'+id,her,seed,look:dressed(seed,her,age,more),...at });
 // Friends dance in a ring and look at each other. The girls have put their bags down in the middle.
@@ -97,7 +97,7 @@ export const OTHERS = [
   person('barman',9103,false,38,{ x:-8.75,z:-11.2,turn:-Math.PI/2,act:'hips' },{ jacket:'none',top:'shirt',shirt:'#e2e0da',beard:'moustache',bottom:'trousers' }),
   person('at-bar',9203,false,25,{ x:-6.95,z:-10.4,turn:Math.PI/2+0.5,act:'drink' },{ jacket:'leather' }),person('at-bar-2',9311,true,24,{ x:-6.75,z:-11.7,turn:Math.PI/2-0.3,act:'talk' }),
   person('sits',9403,true,20,{ x:9.21,z:-12.275,turn:Math.PI/2,act:'sit',sway:0.4 }),person('sits-2',9511,true,21,{ x:9.21,z:-11.725,turn:Math.PI/2,act:'sit talk' }),person('leans',9601,false,18,{ x:8.55,z:-19.2,turn:Math.PI/2+0.3,act:'pockets' }),
-  person('cloaks',9709,true,63,{ x:7.1,z:-3.1,turn:Math.PI/2,act:'cross' },{ jacket:'housecoat',jacketColour:'#3a4a7a',bottom:'skirt',build:'broad',hairStyle:'bun',hair:'#8d8a86' }),
+  person('cloaks',9709,true,63,{ x:7.1,z:-3.1,turn:Math.PI/2,act:'cross' },{ jacket:'housecoat',jacketColour:'#3a4a7a',bottom:'skirt',build:'classic',shape:{ weight:60 },hairStyle:'bun',hair:'#8d8a86' }),
   person('smokes',9803,false,22,{ x:-3.4,z:1.05,turn:Math.PI,act:'smoke' },{ jacket:'leather',jacketColour:'#1c1816' }),person('smokes-2',9907,true,21,{ x:-4.1,z:1.85,turn:-1.05,act:'talk' },{ jacket:'padded',jacketColour:'#6e1f2c' }),person('smokes-3',10007,false,23,{ x:-2.8,z:1.95,turn:0.88,act:'pockets' },{ jacket:'denim',jacketColour:'#4d6076' }),
   person('plinth',10103,true,19,{ x:-0.45,z:PLINTH.z+PLINTH.step/2-0.27,turn:Math.PI,act:'sit talk' },{ jacket:'padded',jacketColour:'#26407c',bottom:'jeans' }),person('plinth-2',10211,false,20,{ x:0.4,z:PLINTH.z+PLINTH.step/2-0.27,turn:Math.PI-0.25,act:'sit' },{ jacket:'padded',jacketColour:'#33343c',hat:'beanie' })
 ];

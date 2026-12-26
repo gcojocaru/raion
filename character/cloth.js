@@ -79,14 +79,14 @@ float bend = onArm ? exp(-pow((run-limbs.y)/0.07,2.0)) : onLeg ? exp(-pow((run-l
 paint = dye; gloss = 0.88; relief = 0.0; metal = 0.0; pixel = max(0.7*length(fwidth(vRest)),1e-6);
 // Creases run across the limbs and gather at the joints.
 float creases = fold(vec2(q.x,q.y+0.12*q.x)*(onArm || onLeg ? vec2(13.0,27.0) : vec2(11.0,9.0)));
-relief += 0.0009*(0.20+1.15*bend)*pow(creases,3.0);
+relief += 0.0009*(0.04+0.6*bend)*pow(creases,3.0);
 `;
 const vec = hex => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
 const THREAD = vec('#a97b45'), BRASS = vec('#a08a63');
 const DENIM = `
   float twill = (vRest.x+vRest.y+(onArm || onLeg ? q.x+q.y : 0.0))*4100.0;
   float slub = grain(vec2(q.x*1300.0,q.y*46.0))*fine(q.x*1300.0)+0.5*(1.0-fine(q.x*1300.0));
-  float worn = 0.55*cloud(q*17.0)+0.3*cloud(q*70.0)+0.4*pow(creases,4.0);
+  float worn = 0.55*cloud(q*17.0)+0.3*cloud(q*70.0)+0.4*bend*pow(creases,4.0);
   paint *= 0.62+0.42*slub+0.12*sin(twill)*fine(twill);
   relief += 0.00012*sin(twill)*fine(twill);
   gloss = 0.93;
@@ -158,8 +158,8 @@ const KINDS = {
   jeans:jeans(FADE),'boiled jeans':jeans(BOILED),
   leather:`
     float skinGrain = cloud(q*760.0)*fine(q.x*760.0), hem = vRest.y+0.03, gap = 0.03+0.055*smoothstep(0.02,0.4,py), edge = ax-gap;
-    relief += 0.0011*pow(creases,3.0)*(0.4+bend)+0.0005*pow(fold(q*vec2(22.0,40.0)),5.0)+0.00007*skinGrain;
-    float rub = smoothstep(0.55,0.95,cloud(q*24.0)+0.25*pow(creases,3.0));
+    relief += 0.0011*pow(creases,3.0)*(0.08+0.7*bend)+0.00012*pow(fold(q*vec2(22.0,30.0)),5.0)+0.00007*skinGrain;
+    float rub = smoothstep(0.55,0.95,cloud(q*24.0)+0.25*bend*pow(creases,3.0));
     paint = mix(dye*(0.84+0.2*cloud(q*50.0)),sqrt(dye)*0.45,0.28*rub); gloss = 0.36+0.14*cloud(q*110.0)+0.12*rub;
     vec3 thread = dye*0.5;
     if (trunk>0.5 && front>0.5) {
@@ -175,7 +175,7 @@ const KINDS = {
     seam((vLimb.x-0.5)*0.07,vRest.y,step(0.1,vRest.y)*step(0.02,vLimb.x),thread);
     rib(q.x,trunk>0.5 ? 1.0-smoothstep(0.038,0.041,hem) : onArm ? smoothstep(limbs.x-0.052,limbs.x-0.049,run) : 0.0);`,
   anorak:`
-    gloss = 0.68; paint *= 0.96+0.04*cloud(q*28.0); relief += 0.0005*fold(q*vec2(18.0,32.0));
+    gloss = 0.68; paint *= 0.96+0.04*cloud(q*28.0); relief += 0.00012*fold(q*vec2(18.0,24.0));
     if (front>0.5 && trunk>0.5) { flap(vec2(vRest.x,vRest.y-0.075),vec2(0.12,0.065)); float zip = stroke(vRest.x,0.003)*step(0.19,vRest.y)*step(vRest.y,0.31); paint = mix(paint,vec3(0.28,0.30,0.30),zip); metal = max(metal,0.65*zip); }
     rib(q.x,trunk>0.5 ? 1.0-smoothstep(0.038,0.044,vRest.y+0.055) : onArm ? smoothstep(limbs.x-0.052,limbs.x-0.049,run) : 0.0);
     `,
@@ -185,7 +185,7 @@ const KINDS = {
     rib(q.x,trunk>0.5 ? 1.0-smoothstep(0.038,0.044,vRest.y+0.05) : onArm ? smoothstep(limbs.x-0.052,limbs.x-0.049,run) : 0.0);
     `,
   tracksuit:`
-    gloss = 0.62; relief += 0.001*pow(fold(q*vec2(15.0,30.0)),3.0)+0.0004*fold(q*vec2(38.0,60.0));
+    gloss = 0.62; relief += 0.001*(0.12+0.5*bend)*pow(fold(q*vec2(15.0,20.0)),3.0);
     float hem = vRest.y+0.055, zig = 0.27+0.05*abs(fract(q.x/0.13)-0.5);
     vec3 pale = vec3(0.78,0.77,0.72);
     if (trunk>0.5) paint = mix(mix(dye,pale,above(py-zig)),second,above(py-zig-0.022));
@@ -195,7 +195,7 @@ const KINDS = {
     paint *= 0.95+0.04*cloud(q*21.0);
     rib(q.x,trunk>0.5 ? 1.0-smoothstep(0.038,0.041,hem) : onArm ? smoothstep(limbs.x-0.052,limbs.x-0.049,run) : 0.0);`,
   'track pants':`
-    gloss = 0.64; relief += 0.001*pow(fold(q*vec2(13.0,28.0)),3.0)+0.0004*fold(q*vec2(34.0,56.0));
+    gloss = 0.64; relief += 0.001*(0.12+0.5*bend)*pow(fold(q*vec2(13.0,18.0)),3.0);
     float s = onLeg ? abs((turn-1.5708)*0.075) : abs(abs(around)-1.62)*0.15;
     paint = mix(paint,vec3(0.78,0.77,0.72),stroke(s-0.011,0.0045));
     paint *= 0.95+0.04*cloud(q*21.0);
@@ -281,9 +281,11 @@ const KINDS = {
       else paint *= 1.0-0.4*stroke(vRest.x,0.0009);
     }
     ${SHOULDER}
-    if (onArm) button(vec2((turn-2.4)*0.05,mod(run-limbs.x+0.062,0.014)-0.007),step(limbs.x-0.062,run)*step(run,limbs.x-0.02)*0.0045,${HORN},0.0);`,
+    if (onArm && run>limbs.x-0.062 && run<limbs.x-0.02) button(vec2((turn-2.4)*0.05,mod(run-limbs.x+0.062,0.014)-0.007),0.0045,${HORN},0.0);`,
   housecoat:`
-    flowers(onArm ? vec2(turn*0.055,run) : q,0.074);
+    // Over the shoulder the print goes on along the cloth, not along the height.
+    float ridge = smoothstep(0.32,0.42,py);
+    flowers(onArm ? vec2(turn*0.055,run) : vec2(mix(q.x,front>0.5 ? vRest.x : sign(vRest.x)*0.44-vRest.x,ridge),q.y+0.9*max(0.0,0.12-abs(vRest.z))*ridge),0.074);
     float weave = (q.x+q.y)*4400.0; paint *= 0.84+0.14*cloud(q*38.0)+0.05*sin(weave)*fine(weave); gloss = 0.93;
     if (trunk>0.5 && front>0.5) {
       closed(vec2(vRest.x,vRest.y),-0.36,0.315,0.084,vec3(0.6,0.55,0.45)); vec2 b = abs(vec2(ax-0.108,vRest.y+0.06))-vec2(0.055,0.06); float d = max(b.x,b.y);

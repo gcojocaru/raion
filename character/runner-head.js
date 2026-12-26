@@ -496,8 +496,9 @@ function earShape(side,detailed) {
 
 // The painted skin with its surface detail and facial hair. human-head.js wraps the
 // same material around the full mesh.
-export function faceSkin(L,{ detailed,separateEyes,sweat,hair }) {
-  const face = new THREE.MeshStandardMaterial({
+// `photos`: the layers of the photo of the skin and the brows, see setFace in human-head.js. Without them the face is painted.
+export function faceSkin(L,{ detailed = true,separateEyes = true,sweat,hair,photos }) {
+  const face = new THREE.MeshStandardMaterial(photos ? { color:L.skin } : {
     map:makeTex(detailed ? 768 : 384,detailed ? 1024 : 512,ctx => complexion(ctx,L,0,separateEyes)),roughness:0.55
   });
   const controls = detailed && new THREE.Vector4();
@@ -522,11 +523,9 @@ export function faceSkin(L,{ detailed,separateEyes,sweat,hair }) {
     const mask = sharedTex('beard '+L.beard,size,size/2,(ctx,w,h)=>beardField(ctx,w,h,L.beard),false);
     mask.wrapT = THREE.ClampToEdgeWrapping;
     face.addEventListener('dispose',()=>mask.dispose());
-    shadeSkin(face,sweat,false,{ colour:beardColour,beard:mask },controls,grain);
-  } else shadeSkin(face,sweat,false,null,controls,grain);
-  // Paints the years anew.
-  const repaint = look => { complexion(face.map.image.getContext('2d'),look,0,separateEyes); face.map.needsUpdate = true; };
-  return { face,beard,beardColour,setComplexion,repaint };
+    shadeSkin(face,sweat,false,{ colour:beardColour,beard:mask },controls,grain,photos);
+  } else shadeSkin(face,sweat,false,null,controls,grain,photos);
+  return { face,beard,beardColour,setComplexion };
 }
 
 export function hairMaterial(hair,style,detailed) {

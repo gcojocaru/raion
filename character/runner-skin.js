@@ -14,7 +14,9 @@ void RE_Direct_Skin(IncidentLight source, vec3 p, vec3 n, vec3 viewDir,
   const vec3 w = vec3(0.71, 0.5, 0.38);
   vec3 edge = max(w - abs(cosine), 0.0);
   vec3 soft = (lambert + edge * edge / (4.0 * w)) / (1.0 + w * w / 3.0);
-  light.directDiffuse += (soft - lambert) * source.color * BRDF_Lambert(material.diffuseContribution);
+  // A lamp overhead also lights the chest and the ground, and from there the underside of the jaw, which would be as black as a beard.
+  vec3 bounce = vec3(0.16,0.13,0.11) * (0.5 - 0.5 * cosine) * smoothstep(0.3, -0.7, cosine);
+  light.directDiffuse += (soft - lambert + bounce) * source.color * BRDF_Lambert(material.diffuseContribution);
   #ifdef RUNNER_BODY
     // Only thin ear tissue transmits backlight. Use the same shadowed
     // radiance as the rest of the skin so the effect fades in shade.
@@ -51,6 +53,18 @@ const bodySurface = `
   float relief = 0.00016 * grain.g; // metres
 `;
 
+// A photo of skin, or two of different years. Only what is lighter, darker or redder there than on the cheeks counts, so that everybody keeps their own
+// complexion. What is finer than a few millimetres is also up or down on the skin: `carved`. The brows lie on the same map.
+const photoSkin = `
+  #include <color_fragment>
+  vec3 seen = mix(texture2D(photoFrom,vPhoto.xy).rgb/fromCheeks,texture2D(photoTo,vPhoto.xy).rgb/toCheeks,photoYears), wide = mix(texture2D(photoFrom,vPhoto.xy,3.5).rgb/fromCheeks,texture2D(photoTo,vPhoto.xy,3.5).rgb/toCheeks,photoYears);
+  float onPhoto = 1.0-vPhoto.z, carved = (dot(seen,vec3(0.3,0.6,0.1))-dot(wide,vec3(0.3,0.6,0.1)))*onPhoto;
+  diffuseColor.rgb *= mix(vec3(1.0),max(seen,0.0),onPhoto);
+  vec2 brow = (vPhoto.xy-vec2(0.39,0.41))/vec2(0.22,0.075); float browed = 0.0;
+  if (brow.x>0.0 && brow.x<1.0 && brow.y>0.0 && brow.y<1.0) browed = smoothstep(0.05,0.75,texture2D(browMap,browAt.xy+(brow-vec2(0.0,browLift*(1.0-smoothstep(0.0,0.42,abs(brow.x-0.5)))))*browAt.zw).r);
+  diffuseColor.rgb = mix(diffuseColor.rgb,browColour,0.88*browed);
+`;
+
 // The face already has a linear surface map. Blue holds the distribution
 // of sweat, with a broad film and small beads that catch moving light.
 const faceSurface = `
@@ -77,6 +91,10 @@ const faceSurface = `
   roughnessFactor = clamp(roughnessFactor + 0.108 - 0.221 * complexion.w
     - 0.11 * pores - 0.205 * moisture, 0.34, 0.92);
   float relief = 0.54 * pores - 0.165 * crease + 0.30 * moisture;
+  #ifdef ON_PHOTO
+    relief = 0.00010*pores + 0.00075*(0.5+complexion.z)*clamp(carved,-0.35,0.35) + 0.00005*moisture + 0.0002*browed; // metres
+    roughnessFactor = mix(roughnessFactor,0.8,browed);
+  #endif
 `;
 const response = `
   diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0,0.94,0.91), moisture);
@@ -101,7 +119,12 @@ const hairPigment = `
   diffuseColor.rgb += vec3(0.26,0.20,0.15) * coverage.g;
 `;
 
-export function shadeSkin(material,sweat,ear = false,hair = null,complexion = null,grain = null) {
+// `relief` in metres.
+const bumped = `
+        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy,normal), r2 = cross(normal,sx); float det = dot(sx,r1)*faceDirection;
+          vec3 bumped = abs(det)*normal-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2); if (dot(bumped,bumped)>0.0) normal = normalize(bumped); }`;
+
+export function shadeSkin(material,sweat,ear = false,hair = null,complexion = null,grain = null,photos = null) {
   const body = sweat && !material.bumpMap;
   material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace(lighting,skinLighting)
@@ -144,9 +167,7 @@ export function shadeSkin(material,sweat,ear = false,hair = null,complexion = nu
         skinPoint = position * 6.0;
         skinBlend = normal * normal;
       `);
-      shader.fragmentShader = bodyVaryings + '#define RUNNER_BODY\nuniform float earTransmission;\n' + shader.fragmentShader.replace('#include <normal_fragment_maps>',`
-        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy,normal), r2 = cross(normal,sx); float det = dot(sx,r1)*faceDirection;
-          vec3 bumped = abs(det)*normal-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2); if (dot(bumped,bumped)>0.0) normal = normalize(bumped); }`);
+      shader.fragmentShader = bodyVaryings + '#define RUNNER_BODY\nuniform float earTransmission;\n' + shader.fragmentShader.replace('#include <normal_fragment_maps>',bumped);
     } else {
       shader.uniforms.complexion = { value:complexion };
       shader.uniforms.bodyGrain = { value:grain };
@@ -156,8 +177,13 @@ export function shadeSkin(material,sweat,ear = false,hair = null,complexion = nu
         skinPoint = position * 6.0;
         skinBlend = normal * normal;
       `);
-      shader.fragmentShader = 'uniform vec4 complexion; uniform sampler2D bodyGrain; varying float vPlain;' + bodyVaryings +
-        shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+      if (photos) {
+        Object.assign(shader.uniforms,{ photoFrom:photos.from,photoTo:photos.to,fromCheeks:photos.fromCheeks,toCheeks:photos.toCheeks,photoYears:photos.years,browMap:photos.brows,browAt:photos.browAt,browColour:photos.browColour,browLift:photos.browLift });
+        shader.vertexShader = 'attribute vec3 photoAt; varying vec3 vPhoto;'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vPhoto = photoAt;');
+        shader.fragmentShader = '\n#define ON_PHOTO\nvarying vec3 vPhoto; uniform sampler2D photoFrom, photoTo, browMap; uniform vec3 fromCheeks, toCheeks, browColour; uniform float photoYears, browLift; uniform vec4 browAt;\n'+shader.fragmentShader.replace('#include <color_fragment>',photoSkin);
+      }
+      shader.fragmentShader = 'uniform vec4 complexion; uniform sampler2D bodyGrain; varying float vPlain;' + bodyVaryings + '\n' +
+        shader.fragmentShader.replace('#include <normal_fragment_maps>',photos ? bumped : `
           normal = perturbNormalArb(-vViewPosition, normal,
             vec2(dFdx(relief), dFdy(relief)), faceDirection);
         `);
@@ -166,7 +192,7 @@ export function shadeSkin(material,sweat,ear = false,hair = null,complexion = nu
       + shader.fragmentShader.replace('#include <roughnessmap_fragment>',body ? bodySurface : faceSurface)
         .replace('#include <lights_physical_fragment>',response);
   };
-  const program = sweat ? (body ? 'runner-body' : 'runner-face') : 'runner-skin';
+  const program = sweat ? (body ? 'runner-body' : photos ? 'runner-photo' : 'runner-face') : 'runner-skin';
   material.customProgramCacheKey = () => program + (hair ? '-hair' : '');
   return material;
 }
@@ -376,7 +402,7 @@ export function shadeEye(material) {
       diffuseColor *= texture2D(map,eyeUV);
       // The iris is darker than its paint, with a soft dark ring, and the white is never quite white.
       float inIris = 1.0-smoothstep(5.0,6.1,radius);
-      diffuseColor.rgb = mix(diffuseColor.rgb*vec3(0.88,0.84,0.79),mix(vec3(dot(diffuseColor.rgb,vec3(0.3,0.59,0.11))),diffuseColor.rgb,1.12)*0.95,inIris);
+      diffuseColor.rgb = mix(diffuseColor.rgb*vec3(1.06,1.02,0.98),mix(vec3(dot(diffuseColor.rgb,vec3(0.3,0.59,0.11))),diffuseColor.rgb,1.2)*1.35,inIris);
       diffuseColor.rgb *= 1.0-0.4*exp(-pow((radius-5.5)/0.75,2.0));
       // The pink fold in the inner corner curves around the white of
       // the eye. Its width stays fixed when the lids close.
