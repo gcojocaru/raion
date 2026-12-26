@@ -21,7 +21,9 @@ export const TOYS = [
   toy('roly',5,'Nevaleașcă','O culci, se scoală. Altu’ așa în țară nu-i.','nevaleașca','sill','culcă nevaleașca'),
   toy('doll',8,'Păpușă','Pe cutie scrie Barby. Nu-i greșeală, îi altă fată.','păpușa','sill')
 ];
-export const STALL_GOODS = [...STALL_WARES,...TOYS];
+// It stays in the pockets, and one plays with it from the inventory (../brick.js).
+export const BRICK = { id:'toy_brick',from:'stall',goods:'toys',lei:15,name:'Brick Game',says:'9999 de jocuri. Tăte-s unu’.' };
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
 export const HOME_FLAGS = TOYS.map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) }));
