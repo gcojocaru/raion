@@ -144,7 +144,12 @@ export const TALKS = {
     { id:'3',says:'Nu are fir. Zice nepotu’ că așa-s amu cele mai moderne.',sound:'doamna-de-la-carti-nu-are-fir-zice-nepotu-ca-asa-s-amu-ce.mp3',tone:'dry, courteous',replies:[{ says:'Înainte de vreme.',sound:'player-inainte-de-vreme.mp3',tone:'dry' }] },
     { id:'4',says:'Cărțile le aduc duminică de duminică, și tăt așa le duc înapoi. Greu nu-i. Mai greu ar fi să le ia cineva.',sound:'doamna-de-la-carti-cartile-le-aduc-duminica-de-duminica-si.mp3',tone:'wistful, dignified',replies:[{ says:'Atunci numai le răsfoiesc.',sound:'player-atunci-numai-le-rasfoiesc.mp3',tone:'gently' }] }
   ] },
-  seeds:{ name:'Baba de la răsărită',talk:[
+  seeds:{ name:'Baba de la răsărită',
+    // When the pigeons come for what he throws, at his third cornet, and what Lena says to one of them (../seeds.js).
+    flock:{ id:'flock',says:'Iaca, și hulubii. Ai cumpărat pentru unu’ și mănîncă șapte.',tone:'elderly, amused' },
+    third:{ id:'third',says:'Iar? Tu mesteci ca Lena.',tone:'elderly, tender' },
+    lena:{ id:'cornet',by:'Lena',says:'Îi de la bunica. … Cornetu’ îl cunosc.',tone:'chewing, quietly pleased' },
+    talk:[
     { id:'1',says:'Răsărită! Cornetu’ îi din gazetă. Întîi mănîncă, pe urmă citește. Invers îți trece pofta.',sound:'baba-de-la-rasarita-rasarita-cornetu-ii-din-gazeta-intii.mp3',tone:'elderly, cheerful',replies:[{ says:'Numai mănînc.',sound:'player-numai-maninc.mp3',tone:'amused' }],next:'2' },
     { id:'2',says:'Lena mea zicea că numai ea și hulubii mănîncă din asta. Amu am trecut la oameni.',sound:'baba-de-la-rasarita-lena-mea-zicea-ca-numai-ea-si-hulubii-ma.mp3',tone:'elderly, amused',replies:[{ says:'Lena de la magazin?',sound:'player-lena-de-la-magazin.mp3',tone:'surprised',to:'3' }] },
     { id:'3',says:'O cunoști? Și cu tine vorbește?',sound:'baba-de-la-rasarita-o-cunosti-si-cu-tine-vorbeste.mp3',tone:'elderly, surprised',replies:[{ says:'Mai mult mestecă.',sound:'player-mai-mult-mesteca.mp3',tone:'amused',to:'4' }] },

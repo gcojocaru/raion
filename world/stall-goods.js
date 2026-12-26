@@ -1,4 +1,4 @@
-// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers, the cassettes, whatever runs on batteries and what the lady with the books has; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js, cassettes.js, electrics.js and attic.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
+// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers, the cassettes, whatever runs on batteries, what the lady with the books has, the flowers and the sunflower seeds; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js, cassettes.js, electrics.js, attic.js, flowers.js and seeds.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
 // `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on.
 // Of the cloth itself `dye` is the colour on the stall, `thread` how much the stitches show in it, 0 to 1, `worn` how far it is rubbed pale, 0 to 1, and `boiled` how blotched.
 const jeans = (id,lei,name,says,piece,dye,more) => ({ id:'jeans_'+id,from:'stall',goods:'jeans',lei,name,says,wears:['bottom',piece,dye],dye,thread:1,worn:0.5,boiled:0,...more });
@@ -95,7 +95,11 @@ export const FLOWERS = [
 export const FREE_STEMS = Array.from({ length:8 },(_,i)=>({ id:'stall_flower_free_'+(i+1),of:FLOWERS[(3*i+1)%5] })), STEMS = [...FLOWERS.flatMap(of=>of.series.map((_,i)=>({ id:`stall_${of.id}_${i+1}`,of }))),...FREE_STEMS];
 export const gone = ({ id }) => 'gave_'+id, jarred = ({ id }) => 'jar_'+id;
 const FLOWER_FLAGS = [...FREE_STEMS.map(({ id,of })=>({ id,name:'One more, so that it is not even',chapter:2,ware:of.id,stacks:true,gives:`${of.name}. ${of.says}` })),...STEMS.flatMap(s=>[{ id:gone(s),name:`Given to somebody: ${s.id}`,chapter:2,takes:s.id },{ id:jarred(s),name:`In the jar at home: ${s.id}`,chapter:2,takes:s.id }])];
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS];
+// The sunflower seeds of Lena’s grandmother, by the glass, each in a cornet of newspaper (../seeds.js). An empty one is unfolded and read (scraps.js, ../scrap.js): the flag that says so takes the cornet and leaves the scrap.
+export const CORNET = { id:'seeds_cornet',from:'stall',goods:'seeds',lei:1,name:'Cornet cu răsărită',says:'Un pahar cu vîrf. Hîrtia îi din „Vocea curții” și intră în preț.',stacks:true,counts:'Cornete',series:Array.from({ length:8 },()=>['Cornet cu răsărită','Q – ronțăi. X – arunci la hulubi. Cojile-s în buzunar, cum te-a învățat Lena.']) };
+export const eaten = n => 'ate_seeds_'+n;
+export const SEED_FLAGS = CORNET.series.map((_,i)=>({ id:eaten(i+1),name:`Emptied a cornet of seeds: ${i+1}`,chapter:2,takes:'stall_seeds_cornet_'+(i+1),ware:'seeds_scrap',stacks:true,gives:'Bucăți din „Vocea curții”. Fiecare a fost cornet. Miros a prăjit.' }));
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS,CORNET];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
-export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS];
+export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS,...SEED_FLAGS];

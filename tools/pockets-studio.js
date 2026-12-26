@@ -11,6 +11,7 @@ import { TAPE_SHAPES, drawCase, drawCassette, tapeMaterials } from '../world/cas
 import { DRAW as DRAWN, FINE as CLOSE, electricMaterials } from '../world/electrics.js';
 import { DRAW as SOLD, FINE_ATTIC, atticMaterials } from '../world/attic.js';
 import { FINE_FLOWERS, flowerMaterials, sprig, stem } from '../world/flowers.js';
+import { cornetMaterials, cornetOf } from '../world/seeds.js';
 import { BRICK, ATTIC, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, TAPES, TOYS } from '../world/stall-goods.js';
 import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
 import { thermos, portable } from '../world/wares.js';
@@ -186,6 +187,11 @@ let relics = null; const SEEN = { attic_camera:[[0.4,0.35,1],[0,0,0]],attic_film
 for (const { id } of ATTIC) THINGS[id] = { from:SEEN[id][0],make() { relics ??= atticMaterials(); return group(stocked(s=>{ SOLD[id](s,[0,0,0],SEEN[id][1]); if (id==='attic_film') { SOLD.attic_film(s,[-0.045,0,-0.03],[0,-0.35,0]); SOLD.can(s,[0.02,0,0.042],[0,0,0]); } },relics,{ ...FINER,...FINE_ATTIC })); } };
 // One chrysanthemum, laid across the picture with its face towards whoever looks.
 let blooms = null; for (const { id,tone } of FLOWERS) THINGS[id] = { from:[0,0.1,1],make() { blooms ??= flowerMaterials(); const g = stocked(s=>stem(s,[0,0,0],[0,-1,0],tone),blooms,{ ...FINE_FLOWERS,sprig:() => sprig(0.17,8,2) }); g.rotation.set(0.75,0,-0.5); return group(g); } };
+THINGS.seeds_cornet = { from:[0.1,0.75,1],make() { const g = cornetOf(1,Stock,cornetMaterials()); g.rotation.set(0.1,0.5,-0.32); return group(g); } };
+// Pieces torn along their edges, still bent the way they went round the seeds.
+THINGS.seeds_scrap = { from:[0.1,1,0.75],make() {
+  const paper = cornetMaterials().gazeta; return group(...[0,1,2].map(n=>{ const g = new THREE.PlaneGeometry(0.2,0.145,60,44), p = g.attributes.position, u = g.attributes.uv; for (let i=0;i<u.count;i++) u.setXY(i,[0.02,0.28,0.1][n]+0.3*u.getX(i),[0.1,0.05,0.62][n]+0.36*u.getY(i)); for (let i=0;i<p.count;i++) { const x = p.getX(i), y = p.getY(i), out = Math.max(Math.abs(x)/0.1,Math.abs(y)/0.0725)>0.99, t = out ? 0.005*Math.sin(63*x+n*2)*Math.cos(71*y+n)+0.0016*Math.sin(230*(x-y)+n) : 0; p.setXYZ(i,x+t,y+t,0.016*Math.cos(17*(x+0.4*y)+n)+0.005*Math.abs(Math.sin(31*(x-0.7*y)+n))); } g.computeVertexNormals(); const m = new THREE.Mesh(g,paper); m.rotation.set(-Math.PI/2,0,[0.45,-0.35,0.06][n],'XYZ'); m.position.set([-0.03,0.035,0][n],0.022*n,[-0.03,-0.02,0.035][n]); return m; }));
+} };
 let volts = null; const HOW = { elec_torch:[[0.1,0.7,1],[-PI/2,2.35,0]],elec_dynamo:[[0.25,0.22,1],[0,-0.55,0]],elec_watch:[[0.12,0.2,1],[-0.25,0.2,0]],elec_calc:[[0.12,0.25,1],[-0.35,0.16,0]],elec_alarm:[[-0.3,0.16,1],[0,0,0]],elec_cells:[[0.45,0.5,1],[0,0.2,0]] };
 for (const { id } of ELECTRICS) THINGS[id] = { from:HOW[id][0],make() { volts ??= electricMaterials(); return group(stocked(s=>DRAWN[id](s,[0,0,0],HOW[id][1]),volts,{ ...FINER,...CLOSE })); } };
 let toys = null; const VIEWS = { toy_chicken:[0.75,0.35,1],toy_ball:[-0.3,0.35,1],toy_car:[0.8,0.55,1],toy_roly:[-0.25,0.2,1],toy_doll:[-0.4,0.2,1],toy_brick:[-0.35,0.25,1] };

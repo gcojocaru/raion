@@ -22,12 +22,13 @@ import { tapeMaterials } from './cassettes.js';
 import { electricMaterials } from './electrics.js';
 import { atticMaterials } from './attic.js';
 import { flowerMaterials } from './flowers.js';
+import { seedMaterials } from './seeds.js';
 import { toyMaterials } from './toys.js';
 import { DRAW, THINGS_SHAPES, sign } from './bazaar-things.js';
 import { STREET, ROW, FENCE, GATE, HALL, PAVEMENT, PRESS, STALLS, SHED, LAMPS, THINGS, WIRES, SAG, at, hangs, solids } from './bazaar-plan.js';
 
 const SIZE = 170, print = name => surface({ rough:0.95,uniforms:{ marks:{ value:weave(name) } },declare:'uniform sampler2D marks;',age:'paint = texture2D(marks,vFace).rgb*(0.75+0.3*cloud(at*3.0));' });
-const more = () => ({ ...jeansMaterials(),...leatherMaterials(),...sneakerMaterials(),...toyMaterials(),...tapeMaterials(),...electricMaterials(),...atticMaterials(),...flowerMaterials(),
+const more = () => ({ ...jeansMaterials(),...leatherMaterials(),...sneakerMaterials(),...toyMaterials(),...tapeMaterials(),...electricMaterials(),...atticMaterials(),...flowerMaterials(),...seedMaterials(),
   enamel:surface({ rough:0.28,age:'paint *= 0.86+0.18*cloud(at*5.0);' }),
   jar:surface({ rough:0.08,metal:0.05,age:'paint *= 0.45+0.85*cloud(at*vec2(38.0,30.0));' }),
   cloth:surface({ map:'rough_linen.jpg',normal:'rough_linen_nor.jpg',size:0.35,strength:0.5,rough:1,age:'paint *= 0.62+0.6*cloud(at*vec2(11.0,4.0));' }),
@@ -106,7 +107,8 @@ const KINDS = {
   ground(kit,{ w,goods,sign:text,seller }) {
     const { stock } = kit; stock.box(goods==='attic' ? 'plaid' : 'newsprint',[0,0.012,0],[w,0.008,1],goods==='attic' ? '#26407c' : '#c9c2ac',[0,0.02,0]);
     if (/sit/.test(seller[3])) { stock.box('wood',[0,0.231,-0.87],[0.46,0.462,0.36],'#8c6d45'); stock.box('linen',[0,TOP-0.01,-0.87],[0.48,0.02,0.38],'#7a3a34'); }
-    if (text) { const x = w/2-0.1; stock.bar('wood',[x,0,0.38],[x,0.75,0.36],0.025,'#a5825a'); sign(kit,text,[x,0.72,0.385],[0.13*text.length+0.12,0.24]); } return { d:1,y:0.018 };
+    // Beside sacks it stands further off, so that one sees into them.
+    if (text) { const by = goods==='seeds', x = w/2+(by ? 0.42 : -0.1), z = by ? -0.5 : 0; stock.bar('wood',[x,0,z+0.38],[x,0.75,z+0.36],0.025,'#a5825a'); sign(kit,text,[x,0.72,z+0.385],[0.13*text.length+0.12,0.24]); } return { d:1,y:0.018 };
   },
   kiosk:(kit,stall) => kiosk(kit,stall),
   // A container that crossed two seas, its doors laid back along the sides.
