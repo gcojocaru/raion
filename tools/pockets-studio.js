@@ -5,7 +5,8 @@ import { Stock, photosReady } from '../world/stock.js';
 import { FITTINGS } from '../world/fittings.js';
 import { weave } from '../world/weaves.js';
 import { JEANS_SHAPES, foldedPair, jeansMaterials } from '../world/jeans.js';
-import { STALL_WARES } from '../world/stall-goods.js';
+import { STALL_WARES, TOYS } from '../world/stall-goods.js';
+import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
 import { thermos, portable } from '../world/wares.js';
 import { WARES } from '../world/kiosk-goods.js';
 import { BELLY, PACKS, SIDE, printed } from '../world/kiosk-labels.js';
@@ -167,6 +168,9 @@ const KIND = {
   bottle:(w,h,d,map,tone,glass)=>{ const r = w/2, clear = made(glass,0.06,0,{ transparent:true,opacity:0.82,clearcoat:1,side:THREE.DoubleSide,envMapIntensity:1.3 }), at = [[0,0.004],[r*0.86,0],[r*0.99,0.007],[r,0.02],[r,h*0.54],[r*0.96,h*0.6],[r*0.74,h*0.69],[r*0.44,h*0.78],[r*0.36,h*0.85],[r*0.36,h*0.93],[r*0.42,h*0.935],[r*0.42,h*0.96],[r*0.38,h*0.965]]; return group(lathe(new THREE.SplineCurve(at.map(p=>new THREE.Vector2(...p))).getPoints(120).map(p=>[Math.max(0,p.x),p.y]),clear,120),around1(r*1.008,BELLY.low,Math.min(BELLY.high,h*0.54),map,{ roughness:0.7 }),mesh(new THREE.CylinderGeometry(r*0.43,r*0.47,h*0.045,42),metal(glass==='#e6eef0' ? '#8a1c1c' : '#c9a64a',0.4),[0,h*0.968,0])); },
   sheet:(w,h,d,map)=>paperOf(w,h,0.007,map,1,{}),magazine:(w,h,d,map)=>paperOf(w,h,0.006,map,0.35,{ clearcoat:0.5,clearcoatRoughness:0.3 })
 };
+// And so are the toys (../world/toys.js), only rounder. The chicken has its key.
+let toys = null; const VIEWS = { toy_chicken:[0.75,0.35,1],toy_ball:[-0.3,0.35,1],toy_car:[0.8,0.55,1],toy_roly:[-0.25,0.2,1],toy_doll:[-0.4,0.2,1] };
+for (const { id } of TOYS) THINGS[id] = { from:VIEWS[id],make() { toys ??= { ...toyMaterials(),metal:metal('#ffffff',0.3) }; return group(stocked(s=>{ DRAW[id](s,undefined,0,0); if (id==='toy_chicken') DRAW.toy_key(s,[0.027,0.046,-0.004]); },toys,{ ...FINER,...TOY_SHAPES,globe:() => new THREE.SphereGeometry(0.5,96,64) })); } };
 // The label goes over the whole front of a shape that is not flat, as a wrapper does.
 function printedOn(g,w,h,map,tone,more) { const p = g.attributes.position, uv = g.attributes.uv; for (let i=0;i<p.count;i++) uv.setXY(i,p.getX(i)/w+0.5,p.getY(i)/h+0.5); const front = made('#ffffff',0.45,0,{ map,...more }), side = made(tone,0.45,0,more); return mesh(g,[side,side,side,side,front,side]); }
 // Folded once, so the pages show below and on the right, and it does not lie quite flat.
