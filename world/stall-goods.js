@@ -82,7 +82,20 @@ export const ATTIC = [
   attic('book',2,'Amintiri din copilărie','Creangă, întreg. Pe prima foaie scrie cui i-a fost dăruită. Nu ție.',{ brings:'flower' })
 ];
 export const [CAMERA,FILM,PHONE,COFFEE,BOOK] = ATTIC;
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC];
+// The chrysanthemums, by the stem. Each stem is given to a neighbour with G, or goes into a jar at home (../flowers.js). `stacks`: in the inventory those of one colour share a place.
+const FIVE = Array.from({ length:5 }), flower = (id,tone,name,says) => ({ id:'flower_'+id,from:'stall',goods:'flowers',lei:1,name,says,tone,stacks:true,counts:'Fire',series:FIVE.map(()=>[name,says]) });
+export const FLOWERS = [
+  flower('white','#ece8da','Crizantemă albă','Merge la orice. Și la bine, și la rău.'),
+  flower('yellow','#e0b02c','Crizantemă galbenă','Zic unii că-i de despărțire. Baba zice că-i de lîngă gard.'),
+  flower('red','#8e2338','Crizantemă vișinie','Cea mai scumpă la vedere. Costă cît celelalte.'),
+  flower('orange','#c8662a','Crizantemă ruginie','Ultima culoare din noiembrie.'),
+  flower('violet','#8b5a94','Crizantemă violetă','Asta a crescut singură. Baba nu știe de unde.')
+];
+// She sells no even number: one more is hers, up to eight times. Where a stem has gone is a flag too, and either takes it out of the pockets.
+export const FREE_STEMS = Array.from({ length:8 },(_,i)=>({ id:'stall_flower_free_'+(i+1),of:FLOWERS[(3*i+1)%5] })), STEMS = [...FLOWERS.flatMap(of=>of.series.map((_,i)=>({ id:`stall_${of.id}_${i+1}`,of }))),...FREE_STEMS];
+export const gone = ({ id }) => 'gave_'+id, jarred = ({ id }) => 'jar_'+id;
+const FLOWER_FLAGS = [...FREE_STEMS.map(({ id,of })=>({ id,name:'One more, so that it is not even',chapter:2,ware:of.id,stacks:true,gives:`${of.name}. ${of.says}` })),...STEMS.flatMap(s=>[{ id:gone(s),name:`Given to somebody: ${s.id}`,chapter:2,takes:s.id },{ id:jarred(s),name:`In the jar at home: ${s.id}`,chapter:2,takes:s.id }])];
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
-export const HOME_FLAGS = [...TOYS,ALARM,PHONE,COFFEE].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) }));
+export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS];

@@ -84,7 +84,8 @@ export function createKiosks(game,root) {
       if (share>0.55) game.hero.root.visible = false;
       // A stall is looked down at, a low one from lower down, and one where there is much to read from `close` by.
       // For what shines in the face of whoever sells it (`face`) one takes a step back and looks up.
-      const down = 0.84-at.top; if (at.wares.close) return { eye:fromKiosk(at,[0.9*x+0.12+0.1*lift,1.46-down-0.1*lift,0.93+0.4*lift]),aim:fromKiosk(at,[x+0.18+0.12*lift,0.965-down+0.3*lift,-0.02]),fov:46+7*lift,share:glide(share) }; if (at.open) return { eye:fromKiosk(at,[0.9*x+0.16,1.7-1.05*down,1.02]),aim:fromKiosk(at,[x+0.22,1.04-down,-0.08]),fov:56,share:glide(share) };
+      // Tall ones have a place of their own to be `seen` from.
+      const down = 0.84-at.top, { seen } = at.wares; if (seen) return { eye:fromKiosk(at,[0.9*x+0.2,...seen.eye]),aim:fromKiosk(at,[x+0.24,...seen.aim]),fov:seen.fov,share:glide(share) }; if (at.wares.close) return { eye:fromKiosk(at,[0.9*x+0.12+0.1*lift,1.46-down-0.1*lift,0.93+0.4*lift]),aim:fromKiosk(at,[x+0.18+0.12*lift,0.965-down+0.3*lift,-0.02]),fov:46+7*lift,share:glide(share) }; if (at.open) return { eye:fromKiosk(at,[0.9*x+0.16,1.7-1.05*down,1.02]),aim:fromKiosk(at,[x+0.22,1.04-down,-0.08]),fov:56,share:glide(share) };
       return { eye:fromKiosk(at,[0.88*x+0.3,1.25+0.25*y,FRONT+1.2]),aim:fromKiosk(at,[x+0.26,0.42+0.72*y,FRONT-0.1]),fov:46,share:glide(share) };
     }
   };

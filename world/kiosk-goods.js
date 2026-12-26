@@ -71,7 +71,7 @@ export const SHELVES = {
 // Buying something sets a flag, as everything one gets in this game does (../pockets.js), so that it is saved, paid and carried like the rest. Of a series each picture has a flag of its own.
 // They belong to chapter 2, which is where the first money comes from: whoever begins it again has neither the one nor the other.
 export const boughtAs = ({ id,series,from = 'kiosk' }) => series ? series.map((_,i)=>`${from}_${id}_${i+1}`) : [from+'_'+id];
-export const KIOSK_FLAGS = [...WARES,...STALL_GOODS].flatMap(w=>boughtAs(w).map((id,i)=>({ id,name:`Bought at a ${w.from ?? 'kiosk'}: ${w.id}`,chapter:2,lei:-w.lei,ware:w.id,gives:w.series ? w.series[i].join('. ') : `${w.name}. ${w.says}` })));
+export const KIOSK_FLAGS = [...WARES,...STALL_GOODS].flatMap(w=>boughtAs(w).map((id,i)=>({ id,name:`Bought at a ${w.from ?? 'kiosk'}: ${w.id}`,chapter:2,lei:-w.lei,ware:w.id,...(w.stacks && { stacks:true }),gives:w.series ? w.series[i].join('. ') : `${w.name}. ${w.says}` })));
 export const withKiosks = flags => [...flags,...KIOSK_FLAGS,...HOME_FLAGS];
 // The flag that buying this sets next, or undefined when one has all there is.
 export const nextOf = (w,has) => boughtAs(w).find(id=>!has(id));

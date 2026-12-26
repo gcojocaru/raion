@@ -14,14 +14,15 @@ export const doing = act => act?.split?.(' ').at(-1), low = act => /^(sit|squat)
 // The hands can go on with these while the legs walk.
 // A `torch` is held in the right hand (../torch.js), and a `glance` at the watch is one look and no more (../watch.js).
 // On the way home: a `bag` in the right hand, with an arm for a lady besides (`escort`), an arm through his (`hooked`), and `telling` something with the other. `free` lets go of all that.
-export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free|torch|glance)$/.test(act);
+export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free|torch|glance|bouquet|offer)$/.test(act);
+// Flowers in the left hand (`bouquet`), and one of them held out with the right one (`offer`) to somebody who takes it (`take`), each once (../flowers.js).
 // How long a look at the watch takes.
-export const LOOK = 3.4;
+export const LOOK = 3.4, OFFER = 2.1, TAKE = 3;
 // Another act begins where the last one left the hands, unless somebody sits down for it or gets up. `one` remembers them.
 // In a scene (`fresh`) what one does once, like a wave, begins when they begin with it. For everybody else it comes by the clock.
-const ONCE = /^(wave|scratch|watch)$/, AHEAD = 0.8;
+const ONCE = /^(wave|scratch|watch)$|(^| )take$/, AHEAD = 0.8;
 export function changing(one,act,delta,fresh = false) {
-  if (one.does!==act) { one.did = low(act) || low(one.does) ? undefined : one.does; one.left = one.done; one.does = act; one.since = 0; one.done = fresh && ONCE.test(act) ? AHEAD : undefined; }
+  if (one.does!==act) { one.did = low(act) || low(one.does) ? undefined : one.does; one.left = one.done; one.does = act; one.since = 0; one.done = fresh && ONCE.test(act) ? /take/.test(act) ? 0 : AHEAD : undefined; }
   one.since += delta/0.7; if (one.done!==undefined) one.done += delta; if (one.left!==undefined) one.left += delta;
   const now = one.done===undefined ? act : { does:act,at:one.done }; return one.did && one.since<1 ? { from:one.left===undefined ? one.did : { does:one.did,at:one.left },to:now,t:one.since } : now;
 }
@@ -61,6 +62,9 @@ const ARMS = {
   watch:{ male:[0.52,1.19,0.59,1.56,0.55,0.93,-0.32,0.3],female:[0.71,1.26,0.47,1.24,0.69,0.91,-0.23,0.3] },
   scratch:{ male:[1.79,0.52,0.93,1.88,0.17,-0.92,-0.03,0.25],female:[1.84,0.61,1.07,1.7,0.27,-1.04,-0.1,0.25] },
   point:{ male:[1.5,0.05,0.1,0.12,0,0,0,0.2] },
+  // Out to somebody a step away, and to the left of one's own chest.
+  hand:{ male:[0.72,0.12,0.06,0.62,0.1,-0.5,0,0.4] },
+  pin:{ male:[0.42,0.95,0.12,2.02,0.2,0.1,0.1,0.45],female:[0.5,0.95,0.12,1.9,0.2,0.1,0.1,0.45] },
   cup:{ male:[-0.08,0.82,0.27,1.61,-0.34,-1.2,-0.5,0.3],female:[0.09,0.82,0.21,1.37,-0.26,-1.2,-0.52,0.3] },
   pick:{ male:[-0.1,0.8,0.45,2.01,-0.43,0.14,-0.31,0.45],female:[0.14,0.79,0.25,1.9,-0.7,0.24,-0.35,0.45] },
   bottle:{ male:[-0.2,0.3,0.22,1.66,-0.02,-0.26,-0.2,0.8],female:[0.05,0.39,0.2,1.3,0.07,-0.32,0.23,0.8] },
@@ -190,6 +194,11 @@ export function perform(act,seconds,sex) {
     play.left = mix(pose('rest'),pose('watch'),up); play.busy = up; play.yaw += (0.12-play.yaw)*up; play.pitch += (-0.42-play.pitch)*up;
   } else if (act==='torch') {
     play.right = pose('lamp'); play.loose = 0.3; play.yaw *= 0.4;
+  } else if (act==='bouquet' || act==='offer') {
+    play.left = pose('bottle'); play.loose = 0.25; if (act==='offer') { const from = eased(seconds,0,0.35)-eased(seconds,0.35,0.85), out = eased(seconds,0.4,0.95)-eased(seconds,1.45,2.05); play.right = mix(mix(pose('rest'),pose('pick'),from),pose('hand'),out); play.busy = 0.3; play.yaw *= 0.2; play.pitch *= 0.3; }
+  } else if (act==='take') {
+    // The hand goes out for it, and puts it on the chest.
+    const out = eased(seconds,0.35,0.95)-eased(seconds,1.35,1.95), to = eased(seconds,1.35,1.95)-eased(seconds,2.4,TAKE); play.right = mix(mix(pose(/^sit/.test(whole) ? 'lap' : 'rest'),pose('hand'),out),pose('pin'),to); if (/^sit/.test(whole)) play.left = pose('lap'); play.yaw *= 1-out; play.pitch += (-0.3-play.pitch)*to;
   } else if (act==='scratch') {
     const t = seconds%11, up = during(t,2,5.2,0.8);
     play.right = mix(pose('rest'),pose('scratch'),up); play.right[4] += 0.16*up*Math.sin(2*Math.PI*3*t); play.pitch += (-0.12-play.pitch)*up; play.yaw *= 1-0.7*up;

@@ -28,12 +28,14 @@ export const drawGift = flag => [picture(pictureOf(flag)),el('p',{},el('small',{
 
 // `uses` has what one can do with a thing, by the id of its flag: the words on a button and what it does.
 export function drawPockets(flags,set,uses = {}) {
-  const things = [['key','Cheia de la 79. Ușa albastră, cu potcoavă.'],...pockets(flags,set).map(f=>[pictureOf(f),f.gives,uses[f.id]])], about = el('p',{ className:'about' });
-  const slots = things.map(([drawn,says,use])=>{
+  const things = [['key','Cheia de la 79. Ușa albastră, cu potcoavă.']], about = el('p',{ className:'about' });
+  // What `stacks` shares a slot with others of its kind, and the slot says how many there are.
+  const stacks = new Map(); for (const f of pockets(flags,set)) { const drawn = pictureOf(f), same = f.stacks && stacks.get(drawn); if (same) { same[3]++; continue; } const thing = [drawn,f.gives,uses[f.id],1]; things.push(thing); if (f.stacks) stacks.set(drawn,thing); }
+  const slots = things.map(([drawn,says,use,many = 1])=>{
     const [name,more = ''] = nameOf(says), slot = button('',()=>pick(),{ className:'slot',ariaLabel:name }), pick = () => {
       for (const s of slots) s.ariaPressed = s===slot; about.replaceChildren(el('b',{ textContent:name }),more,...(use ? [button(use[0],use[1],{ className:'use' })] : []));
     };
-    slot.append(picture(drawn)); slot.onpointerenter = slot.onfocus = pick; return slot;
+    slot.append(picture(drawn)); if (many>1) slot.append(el('small',{ textContent:`×${many}` })); slot.onpointerenter = slot.onfocus = pick; return slot;
   });
   const empty = Math.max(LEAST,Math.ceil(slots.length/WIDE)*WIDE)-slots.length; slots[0].onfocus();
   return [el('header',{},el('h2',{ textContent:'Inventar' }),el('output',{},...(set.has(WALLET) ? [picture('leather_wallet')] : []),lei(purse(flags,set)))),el('div',{ className:'slots' },...slots,...Array.from({ length:empty },()=>el('i',{ className:'slot' }))),about];

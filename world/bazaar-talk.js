@@ -26,7 +26,26 @@ export const TALKS = {
     { id:'3',says:'Nu fumegă. Respiră. Pielea adevărată respiră.',sound:'omu-de-la-scurte-nu-fumega-respira-pielea-adevarata-res.mp3',tone:'defensive, serious',replies:[{ says:'Atunci las-o să doarmă.',sound:'player-atunci-las-o-sa-doarma.mp3',tone:'amused' }] },
     { id:'4',says:'Asta de pe mine îi tăt marfă. Seara o pun la loc pe umeraș și mă duc acasă în fufaică.',sound:'omu-de-la-scurte-asta-de-pe-mine-ii-tat-marfa-seara-o-pu.mp3',tone:'amused, lowering his voice',replies:[{ says:'Da’ ziua îți stă bine.',sound:'player-da-ziua-iti-sta-bine.mp3',tone:'friendly' }] }
   ] },
-  flowers:{ name:'Baba de la flori',talk:[
+  flowers:{ name:'Baba de la flori',pair:{ id:'pair',says:'Cu soț nu-ți dau. Cu soț îi la țintirim. Na, ține una de la mine.',tone:'elderly, stern, then tender' },
+    // What everybody says to a flower (../flowers.js), and she herself to one of her own.
+    thanks:[
+      { id:'thanks',by:'Tanti Liuba',says:'O pun în geam. Cine vine de la tren să vadă că-i cineva acasă.',tone:'elderly, warm, a little proud' },
+      { id:'thanks',by:'Marcel',says:'Mie? … Și eu amu ce zic la oameni?',tone:'taken aback, embarrassed' },
+      { id:'thanks',by:'Bădia Vasile',says:'Pune-o în mașină. Ea-i cea supărată.',tone:'gruff, dry' },
+      { id:'thanks',by:'Tanti Valentina',says:'Una. Bine-i. Una nici nu trebuie s-o număr.',tone:'brisk, softening' },
+      { id:'thanks',by:'Galina, poștărița',says:'Tătă viața duc la alții. Amu nici nu știu unde se semnează.',tone:'moved, amused' },
+      { id:'thanks',by:'Ira',says:'Lu’ Andrei să nu-i zici. … Ba da. Zi-i.',tone:'conspiratorial, then mischievous' },
+      { id:'thanks',by:'Andrei',says:'Mersi! I-o dau lu’ Ira. Îi zic că-i de la tine. … Ba nu-i zic.',tone:'eager, then sheepish' },
+      { id:'thanks',by:'Natașa',says:'Nu-mi da, că pe urmă nu mai plec.',tone:'dry, wistful' },
+      { id:'thanks',by:'Lena',says:'Din asta semințe nu ies. … Da’ îi frumoasă.',tone:'flat, then shyly' },
+      { id:'thanks',by:'Iurii',says:'Cît ceri? … Nică? Atunci ceva nu-i în regulă.',tone:'suspicious, brisk' },
+      { id:'thanks',by:'Moș Grigore',says:'Una, deci nu-i de mort. Da’ mă uit și în gazetă, să fiu sigur.',tone:'elderly, deadpan' },
+      { id:'thanks',by:'Pavel Ivanovici',says:'Treizeci și șase de ani am primit flori pe întîi septembrie, tinere. În noiembrie, niciodată.',tone:'elderly, precise, moved' },
+      { id:'thanks',by:'Tamara',says:'Repede, pînă n-o văd copiii. Că o mănîncă.',tone:'hurried, amused' },
+      { id:'thanks',by:'Sandu',says:'Pune-mi-o după ureche. Eu îs cu mînele în motor.',tone:'busy, deadpan' },
+      { id:'thanks',by:'Vitalik',says:'O iau la Moscova. Luni. Pînă luni ține?',tone:'cocky, then unsure' },
+      { id:'thanks',says:'Mie?! … Da’ asta-i din ograda mea. … Dă-ncoace. Tot îi altfel.',tone:'elderly, stunned, then moved' }
+    ],talk:[
     { id:'1',says:'Crizanteme, puiule! Ia. Și dacă n-ai cui le da, tăt ia.',sound:'baba-de-la-flori-crizanteme-puiule-ia-si-daca-n-ai-cui.mp3',tone:'elderly, tender',replies:[{ says:'Și ce fac cu dînsele?',sound:'player-si-ce-fac-cu-dinsele.mp3',tone:'curious',to:'2' }],next:'3' },
     { id:'2',says:'Le ții în mînă și te duci prin oraș. Pînă la capăt se găsește cui.',sound:'baba-de-la-flori-le-tii-in-mina-si-te-duci-prin-oras-pin.mp3',tone:'elderly, gently',replies:[{ says:'Asta-i plan.',sound:'player-asta-i-plan.mp3',tone:'amused' }] },
     { id:'3',says:'Moșneagu’ mi-a adus flori numai o dată, cînd eram supărată pe dînsu’. Amu le cresc singură, da’ nu mai am pe cine fi supărată.',sound:'baba-de-la-flori-mosneagu-mi-a-adus-flori-numai-o-data.mp3',tone:'elderly, wistful',replies:[{ says:'Frumoase le-ai crescut.',sound:'player-frumoase-le-ai-crescut.mp3',tone:'warmly' }] }
