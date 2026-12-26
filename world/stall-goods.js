@@ -1,4 +1,4 @@
-// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans; whoever is behind another stall only talks. How they look is in jeans.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
+// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans and the toys; whoever is behind another stall only talks. How they look is in jeans.js and toys.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
 // `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on.
 // Of the cloth itself `dye` is the colour on the stall, `thread` how much the stitches show in it, 0 to 1, `worn` how far it is rubbed pale, 0 to 1, and `boiled` how blotched.
 const jeans = (id,lei,name,says,piece,dye,more) => ({ id:'jeans_'+id,from:'stall',goods:'jeans',lei,name,says,wears:['bottom',piece,dye],dye,thread:1,worn:0.5,boiled:0,...more });
@@ -11,3 +11,17 @@ export const STALL_WARES = [
   jeans('black',30,'Blugi negri','Merg și la nuntă, și la înmormîntare. Depinde cu ce față vii.','jeans','#1d1e23',{ worn:0.2,thread:0.12 }),
   jeans('cherry',29,'Blugi vișinii','S-au spălat cu o cămașă roșie. Amu îs model nou.','jeans','#5c1f2b',{ worn:0.35,thread:0.8 })
 ];
+
+// The toys. `the` is how one speaks of the one he has, `on` where in the flat it stands, on the sill of the living room or on its floor, and `does` what F does with it there (../toys-home.js).
+const toy = (id,lei,name,says,the,on,does) => ({ id:'toy_'+id,from:'stall',goods:'toys',lei,name,says,the,on,does });
+export const TOYS = [
+  toy('chicken',2,'Găinușă cu cheie','O întorci și ciugulește. Ce ciugulește, nu se știe.','găinușa','sill','întoarce găinușa'),
+  toy('ball',3,'Minge cu dungă','Una-i deja pe balconu’ cuiva.','mingea','floor'),
+  toy('car',4,'Mașinuță','O tragi înapoi și pleacă. Pîn’ la dulap.','mașinuța','floor','trage mașinuța înapoi'),
+  toy('roly',5,'Nevaleașcă','O culci, se scoală. Altu’ așa în țară nu-i.','nevaleașca','sill','culcă nevaleașca'),
+  toy('doll',8,'Păpușă','Pe cutie scrie Barby. Nu-i greșeală, îi altă fată.','păpușa','sill')
+];
+export const STALL_GOODS = [...STALL_WARES,...TOYS];
+// Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
+export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
+export const HOME_FLAGS = TOYS.map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) }));

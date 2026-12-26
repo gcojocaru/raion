@@ -16,11 +16,12 @@ import { STREET as LINE, SHOP } from './power.js';
 import { TOP } from './seats.js';
 import { GOODS, GOODS_SHAPES, GRILL } from './bazaar-goods.js';
 import { jeansMaterials } from './jeans.js';
+import { toyMaterials } from './toys.js';
 import { DRAW, THINGS_SHAPES, sign } from './bazaar-things.js';
 import { STREET, ROW, FENCE, GATE, HALL, PAVEMENT, PRESS, STALLS, SHED, LAMPS, THINGS, WIRES, SAG, at, hangs, solids } from './bazaar-plan.js';
 
 const SIZE = 170, print = name => surface({ rough:0.95,uniforms:{ marks:{ value:weave(name) } },declare:'uniform sampler2D marks;',age:'paint = texture2D(marks,vFace).rgb*(0.75+0.3*cloud(at*3.0));' });
-const more = () => ({ ...jeansMaterials(),
+const more = () => ({ ...jeansMaterials(),...toyMaterials(),
   enamel:surface({ rough:0.28,age:'paint *= 0.86+0.18*cloud(at*5.0);' }),
   jar:surface({ rough:0.08,metal:0.05,age:'paint *= 0.45+0.85*cloud(at*vec2(38.0,30.0));' }),
   cloth:surface({ map:'rough_linen.jpg',normal:'rough_linen_nor.jpg',size:0.35,strength:0.5,rough:1,age:'paint *= 0.62+0.6*cloud(at*vec2(11.0,4.0));' }),
@@ -49,15 +50,15 @@ const SHAPES = { ...DOORWAY,...GOODS_SHAPES,...THINGS_SHAPES,
 
 export function buildBazaar(materials = makeMaterials()) {
   const root = new THREE.Group(); root.name = 'bazaar';
-  const stock = new Stock({ ...materials,...more() },SHAPES), kit = { scene:root,stock,kiosks:[] }, pick = seeded(1995), plan = ways();
+  const stock = new Stock({ ...materials,...more() },SHAPES), kit = { scene:root,stock,kiosks:[] }, moving = [], pick = seeded(1995), plan = ways();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,FENCE.near+0.2-PAVEMENT.far).rotateX(-Math.PI/2).translate(0,0.004,(FENCE.near+0.2+PAVEMENT.far)/2),groundMaterial(plan.texture,SIZE)); ground.name = 'bazaar-ground'; ground.receiveShadow = true; root.add(ground);
   fences(kit); pavement(kit,pick); hall(kit); shed(stock); lights(stock);
-  STALLS.forEach((s,i)=>{ stock.at(s.x,s.z,s.turn); const lay = KINDS[s.kind](kit,s,pick,i); const wares = GOODS[s.goods]?.(stock,{ w:s.w,...lay },pick); if (wares) kit.kiosks.push({ x:s.x,z:s.z,turn:s.turn,w:s.w,goods:s.goods,wares,stock,open:true }); });
+  STALLS.forEach((s,i)=>{ stock.at(s.x,s.z,s.turn); const lay = KINDS[s.kind](kit,s,pick,i); const wares = GOODS[s.goods]?.(stock,{ w:s.w,...lay },pick); if (!wares) return; kit.kiosks.push({ x:s.x,z:s.z,turn:s.turn,w:s.w,goods:s.goods,wares,stock,open:true,top:lay.y }); if (wares.live) moving.push(wares.live(root,Stock)); });
   THINGS.forEach(t=>{ stock.at(t.x,t.z,t.turn); DRAW[t.kind](kit,t,pick); });
   litter(stock,pick); stock.build(root);
   const smoke = fires(root);
   // `step` is for every frame. `ground` tells how a point is paved, like that of the yard.
-  return { root,kiosks:kit.kiosks,fitting:kit.fitting,solids:[...solids],ground:plan.at,step:smoke };
+  return { root,kiosks:kit.kiosks,fitting:kit.fitting,solids:[...solids],ground:plan.at,step(delta,height) { smoke(delta,height); for (const step of moving) step(delta); } };
 }
 
 // Red for asphalt, green for worn earth, blue for slabs, as in the yard.

@@ -79,7 +79,8 @@ export function createKiosks(game,root) {
       share = calm.matches ? +open : Math.max(0,Math.min(1,share+(open ? 1.5 : -1.8)*delta)); frame.visible = open; root.hidden = !open; if (!share) { clear(); frame.removeFromParent(); at = null; return null; }
       draw(); mark(); const s = spot(), to = [s.x,s.y]; along = along ? along.map((v,i)=>v+(to[i]-v)*(1-Math.exp(-6*delta))) : to; const [x,y] = along;
       if (share>0.55) game.hero.root.visible = false;
-      if (at.open) return { eye:fromKiosk(at,[0.9*x+0.16,1.7,1.02]),aim:fromKiosk(at,[x+0.22,1.04,-0.08]),fov:56,share:glide(share) };
+      // A stall is looked down at, and a low one from lower down.
+      const down = 0.84-at.top; if (at.open) return { eye:fromKiosk(at,[0.9*x+0.16,1.7-0.75*down,1.02]),aim:fromKiosk(at,[x+0.22,1.04-down,-0.08]),fov:56,share:glide(share) };
       return { eye:fromKiosk(at,[0.88*x+0.3,1.25+0.25*y,FRONT+1.2]),aim:fromKiosk(at,[x+0.26,0.42+0.72*y,FRONT-0.1]),fov:46,share:glide(share) };
     }
   };

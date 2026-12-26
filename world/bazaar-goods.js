@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { crate } from './props.js';
 import { thermos, glasses, roll } from './wares.js';
 import { JEANS_SHAPES, layJeans } from './jeans.js';
+import { TOY_SHAPES, layToys } from './toys.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...TOY_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   shoe:() => flat([[-0.5,0],[0.46,0],[0.5,0.22],[0.4,0.42],[0.12,0.6],[-0.08,0.95],[-0.42,1],[-0.5,0.7]]),
@@ -34,13 +35,7 @@ export const GOODS = {
     line(stock,back,w,0.13,x=>garment(stock,'shoe','cloth',[x,2,back],[0.1,0.3],any(['#1f2124','#5a4a3a','#cfc8b6','#7a2a22','#2b3a55'],pick)));
   },
   jeans:layJeans,
-  toys(stock,{ w,d,y },pick) {
-    const bright = ['#c23a2a','#e0b030','#2f7a4a','#2c5fa0','#d97a9a'];
-    for (let i=0;i<5;i++) stock.add('ball','enamel',[-w/2+0.16+0.17*i,y+0.08,-0.2],[0.16,0.16,0.16],bright[i]);
-    for (let i=0;i<7;i++) { const x = -w/2+0.16+0.26*i, tone = any(bright,pick); stock.box('enamel',[x,y+0.045,0.22],[0.2,0.045,0.09],tone); stock.box('enamel',[x-0.01,y+0.085,0.22],[0.11,0.04,0.08],tone); for (const a of [-0.06,0.06]) for (const b of [-0.045,0.045]) stock.add('tube','rubber',[x+a,y+0.022,0.22+b],[0.044,0.014,0.044],'#1b1a19',[Math.PI/2,0,0]); }
-    // Dolls, each in a wide skirt.
-    for (let i=0;i<4;i++) { const x = 0.12+0.2*i; stock.add('cone','cloth',[x,y+0.1,-0.17],[0.16,0.2,0.16],bright[(i+2)%5]); stock.add('ball','enamel',[x,y+0.24,-0.17],[0.085,0.09,0.085],'#d9a98a'); stock.add('ball','cloth',[x,y+0.262,-0.182],[0.1,0.08,0.09],i%2 ? '#d9b84a' : '#4a2c18'); }
-  },
+  toys:layToys,
   leather(stock,{ w,d,y,back },pick) {
     const hides = ['#1c1816','#3a2418','#1c1816','#5c2a1c','#2a2320'];
     for (let x=-w/2+0.3;x<w/2-0.2;x+=0.56) for (let k=0;k<3;k++) stock.box('leather',[x,y+0.035+0.06*k,0],[0.48,0.055,0.5],any(hides,pick),[0,0.12*(pick()-0.5),0]);
