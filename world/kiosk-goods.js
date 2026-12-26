@@ -1,6 +1,6 @@
 // What the kiosks sell, in numbers and words: no page or renderer here. How each thing looks is in kiosk-labels.js, and kiosk.js puts it behind the glass.
 // The brands are real, and so are the newspapers: it is November 1995. The prices are in whole lei, because the game has no bani, and go with those of the shop (`lei` in places.js).
-import { HOME_FLAGS, STALL_GOODS } from './stall-goods.js';
+import { HOME_FLAGS, STALL_GOODS, STALL_LOOKS } from './stall-goods.js';
 
 // `kind` is the shape: a pack, a bar, a can, a bottle, a sachet, a sheet, or an open box with something in it (`holds`). `size` is [width, height, depth] in metres.
 const SIZES = { pack:[0.055,0.088,0.022],bar:[0.112,0.034,0.022],can:[0.066,0.115,0.066],bottle:[0.068,0.245,0.068],sachet:[0.085,0.115,0.008],box:[0.15,0.062,0.1],sheet:[0.26,0.34,0.006],magazine:[0.2,0.27,0.008] };
@@ -56,7 +56,7 @@ export const WARES = [
   ware('burda','magazine',8,'Burda Moden','Cu tipare. O revistă, patru vecine și o foarfecă.'),
   ware('murzilka','magazine',2,'Мурзилка','Pentru copii. Cel galben, cu beretă, îi el.')
 ];
-export const wareOf = id => WARES.find(w=>w.id===id) ?? STALL_GOODS.find(w=>w.id===id);
+export const wareOf = id => WARES.find(w=>w.id===id) ?? STALL_GOODS.find(w=>w.id===id) ?? STALL_LOOKS.find(w=>w.id===id);
 
 // What stands on the shelves of each kiosk, by the `goods` of its stall in bazaar-plan.js or of KIOSKS in quarter-parts.js, from the lowest shelf up. The hatch is in the middle of the lowest one (null). The money kiosk has nothing to show but a piece of paper.
 const PRESS = [['makler','saptamina',null,'spid','aif'],['suverana','litarta','burda','murzilka','nezavisimaya','novosti'],['flux','suverana','burda','saptamina','aif','makler']];

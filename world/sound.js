@@ -271,6 +271,12 @@ export function createSound(doors,failing) {
   const splash = awake(()=>{ once('splatter',filter('lowpass',2400),{ from:0.4,long:0.7,loud:0.9,rate:0.75,destination:steps }); once('thud',filter('lowpass',700),{ long:0.4,loud:0.5,rate:1.2,destination:steps }); });
   const kick = awake(()=>once('thud',filter('lowpass',900),{ long:0.6,loud:0.7,rate:0.95,destination:steps }));
   const pipe = awake(()=>{ kick(); for (const at of [0.9,1.12,1.34,1.75,1.97]) for (const [hz,loud,ring] of [[410,0.12,0.3],[1130,0.09,0.2],[2270,0.05,0.1]]) tone('sine',[[0,hz],[at+ring,hz]],[[0,0],[at,0],[at+0.003,loud],[at+0.3*ring,loud*0.3],[at+ring,0]],filter('lowpass',2600),steps); });
+  // The tools: the thread of a bulb that has rusted into its socket, a hammer on a nail that goes deeper with each blow, the bottom of an oil can that is pressed in and springs back, and a knuckle on wood.
+  const thread = awake(()=>{ const hz = between([900,1300]); tone('sawtooth',[[0,hz],[0.09,hz*1.25],[0.2,hz*0.9]],[[0,0],[0.02,0.03],[0.12,0.018],[0.2,0]],filter('bandpass',2600,4),out); grains(0.22,Array.from({ length:7 },(_,i)=>[0.026*i,0.003,0.3*Math.random()]),filter('highpass',1500),new GainNode(ctx,{ gain:0.12 })); });
+  const nail = awake((at,n = 0)=>{ const to = place(at,2); to.connect(out); once('thud',filter('lowpass',1900),{ long:0.4,loud:0.6,rate:1.5+0.12*n,destination:steps }); for (const [k,loud] of [[1,0.09],[2.63,0.05],[4.1,0.03]]) tone('sine',[[0,(1180+190*n)*k],[0.3,(1180+190*n)*k]],[[0,0],[0.002,loud],[0.05,loud*0.35],[0.3,0]],to); });
+  const oil = awake(()=>grains(0.3,[[0,0.0016,0.8],[0.004,0.007,0.35],[0.13,0.0014,0.6],[0.134,0.006,0.25]],new BiquadFilterNode(ctx,{ type:'peaking',frequency:1650,Q:7,gain:16 }),filter('lowpass',5200),new GainNode(ctx,{ gain:0.13 }))), tap = awake(()=>once('thud',filter('lowpass',2600),{ long:0.25,loud:0.22,rate:2.4,destination:steps }));
+  // Three knocks on the heating pipe, from somebody who wants to sleep.
+  const answer = awake(()=>{ for (const at of [0,0.24,0.48]) for (const [hz,loud,ring] of [[410,0.12,0.3],[1130,0.09,0.2],[2270,0.05,0.1]]) tone('sine',[[0,hz],[at+ring,hz]],[[0,0],[at,0],[at+0.003,loud],[at+0.3*ring,loud*0.3],[at+ring,0]],filter('lowpass',2600),steps); });
   // Two chords on an electric guitar that is only in one's head: root, fifth and octave through a small amplifier turned up too far.
   // The tune of the race, made up for it: a guitar for every note that is hit, a dead string for a slip, and under it a drum and a bass.
   const RIFF = [0,0,3,3,5,5,3,0,0,0,3,5,7,7,5,3,10,10,7,7,5,5,3,5,7,7,5,3,0,0,-2,0], BASS = [0,0,3,-5]; let fuzz;
@@ -372,7 +378,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,crack,scatter,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,ratchet,whirr,jingle,clack,shutter,dip,trickle,line,beep,chirp,ding,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,crack,scatter,thread,nail,oil,tap,answer,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,ratchet,whirr,jingle,clack,shutter,dip,trickle,line,beep,chirp,ding,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },

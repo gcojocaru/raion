@@ -14,7 +14,7 @@ export const doing = act => act?.split?.(' ').at(-1), low = act => /^(sit|squat)
 // The hands can go on with these while the legs walk.
 // A `torch` is held in the right hand (../torch.js), and a `glance` at the watch is one look and no more (../watch.js).
 // On the way home: a `bag` in the right hand, with an arm for a lady besides (`escort`), an arm through his (`hooked`), and `telling` something with the other. `free` lets go of all that.
-export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free|torch|glance|bouquet|offer|cornet|munch|strew)$/.test(act);
+export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free|torch|glance|bouquet|offer|cornet|munch|strew|reach)$/.test(act);
 // Flowers in the left hand (`bouquet`), and one of them held out with the right one (`offer`) to somebody who takes it (`take`), each once (../flowers.js).
 // How long a look at the watch takes.
 export const LOOK = 3.4, OFFER = 2.1, TAKE = 3;
@@ -71,6 +71,7 @@ export const ARMS = {
   dip:{ male:[0.75,-0.1,0.1,0.75,0,-0.2,0,0.6],female:[0.908,-0.189,0.209,0.001,0,-0.2,0,0.6] },
   pour:{ male:[0.45,0.75,0.35,1.75,-0.3,0.2,-0.3,0.6],female:[0.224,0.757,0.523,1.901,-0.3,0.2,-0.3,0.6] },
   nip:{ male:[0.036,0.676,0.497,1.817,-0.076,0.379,-0.342,0.45] },
+  over:{ male:[2.72,0.12,0.1,0.3,0,0,0,0.6] },
   gather:{ male:[-0.45,0.1,0.2,0.55,0,0,0,0.7] },
   fling:{ male:[1.02,0.02,0.12,0.3,0,-0.5,0,0] },
   cup:{ male:[-0.08,0.82,0.27,1.61,-0.34,-1.2,-0.5,0.3],female:[0.09,0.82,0.21,1.37,-0.26,-1.2,-0.52,0.3] },
@@ -212,6 +213,9 @@ export function perform(act,seconds,sex) {
   } else if (act==='munch') {
     // From the paper to the mouth, and every fourth time the shells go into the pocket.
     const t = seconds%CHEW, up = during(t,0.35,1.75,0.55); play.left = pose('bottle'); play.loose = 0.25; play.right = mix(pose('nip'),Math.floor(seconds/CHEW)%4===3 ? pose('pocket') : pose('lips'),up); play.busy = 0.3*up; play.yaw *= 1-0.7*up; play.pitch += (-0.12-play.pitch)*(1-up)*0.7;
+  } else if (act==='reach') {
+    // Something over his head, held there for a while.
+    const up = eased(seconds,0,0.7)-eased(seconds,2.1,2.8); play.right = mix(pose('rest'),pose('over'),up); play.busy = 0.5; play.yaw *= 1-up; play.pitch = 0.42*up; play.lean = 0.04*up;
   } else if (act==='strew') {
     const from = eased(seconds,0,0.3), back = eased(seconds,0.4,0.72), out = eased(seconds,0.76,1.02), down = eased(seconds,1.3,STREW); play.left = pose('bottle'); play.loose = 0.25; play.right = mix(mix(mix(mix(pose('rest'),pose('nip'),from),pose('gather'),back),pose('fling'),out),pose('rest'),down); play.busy = 0.6; play.yaw *= 0.1; play.pitch = -0.2*(from-down); play.lean = -0.05*(out-down);
   } else if (act==='scoop') {

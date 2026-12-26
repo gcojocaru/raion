@@ -64,7 +64,7 @@ function scrawl(c,text,x,y,size,seed = 1) {
 }
 export const writable = text => [...text].every(letter=>STROKES[letter]);
 export const WRITTEN = ['ЦОЙ','ЖИВ','ZIMBRU','M+D','NU FUMAȚI!','DA’ UNDE?','AFARĂ, MĂI','10 B E TARE'];
-const HAND = '"Segoe Print","Bradley Hand","Comic Sans MS",cursive', TYPED = '"Courier New",Courier,monospace';
+export const HAND = '"Segoe Print","Bradley Hand","Comic Sans MS",cursive', TYPED = '"Courier New",Courier,monospace';
 export function drawPapers(c) {
   const on = (name,draw) => { const [x,y,w,h] = PAPERS[name].at; c.save(); c.beginPath(); c.rect(x,y,w,h); c.clip(); c.translate(x,y); draw(w,h); c.restore(); };
   const lines = (list,x,y,step) => list.forEach((s,i)=>c.fillText(s,x,y+i*step));

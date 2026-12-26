@@ -128,7 +128,11 @@ export const TALKS = {
     { id:'3',says:'Asta din spate-i a mea. În august încă mergea. Amu o vînd cîte oleacă. Volanu’ l-am lăsat la urmă.',sound:'omu-de-la-piese-asta-din-spate-i-a-mea-in-august-inca-m.mp3',tone:'wistful',replies:[{ says:'Și acasă cu ce te duci?',sound:'player-si-acasa-cu-ce-te-duci.mp3',tone:'curious',to:'4' }] },
     { id:'4',says:'Cu șaptele. Da’ volanu’ îl iau cu mine.',sound:'omu-de-la-piese-cu-saptele-da-volanu-il-iau-cu-mine.mp3',tone:'deadpan',replies:[{ says:'Să nu te pună să conduci.',sound:'player-sa-nu-te-puna-sa-conduci.mp3',tone:'amused' }] }
   ] },
-  tools:{ name:'Moșu’ de la scule',talk:[
+  tools:{ name:'Moșu’ de la scule',
+    // At the first burnt bulb, at the first good one he buys, and when somebody touches the plane (../tools.js, ../kiosk.js).
+    bulb:{ id:'bulb',says:'Pe ista nu-l pune acasă. Acasă se pune cel bun.',tone:'elderly, matter-of-fact' },
+    good:{ id:'good',says:'Îi cald încă. Nu te întreb de unde.',tone:'elderly, dry, low' },
+    plane:{ id:'plane',says:'Rindeaua nu-i de vînzare. Da’ pune mîna, că se bucură.',tone:'elderly, tender' },talk:[
     { id:'1',says:'Uită-te, nu te grăbi. Aici tăt lucrează, afară de becuri.',sound:'mosu-de-la-scule-uita-te-nu-te-grabi-aici-tat-lucreaza.mp3',tone:'elderly, slow, gruff',replies:[{ says:'Și cine cumpără becuri arse?',sound:'player-si-cine-cumpara-becuri-arse.mp3',tone:'curious',to:'2' }],next:'4' },
     { id:'2',says:'Cine are lucru. Pe cel ars îl pui la serviciu, și pe cel bun îl iei acasă.',sound:'mosu-de-la-scule-cine-are-lucru-pe-cel-ars-il-pui-la-ser.mp3',tone:'elderly, matter-of-fact',replies:[{ says:'Și la serviciu cum vezi?',sound:'player-si-la-serviciu-cum-vezi.mp3',tone:'curious',to:'3' }] },
     { id:'3',says:'Da’ ce-i de văzut acolo?',sound:'mosu-de-la-scule-da-ce-i-de-vazut-acolo.mp3',tone:'elderly, gruff',replies:[{ says:'Și asta-i un răspuns.',sound:'player-si-asta-i-un-raspuns.mp3',tone:'amused' }] },

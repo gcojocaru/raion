@@ -1,4 +1,4 @@
-// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers, the cassettes, whatever runs on batteries, what the lady with the books has, the flowers and the sunflower seeds; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js, cassettes.js, electrics.js, attic.js, flowers.js and seeds.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
+// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers, the cassettes, whatever runs on batteries, what the lady with the books has, the flowers, the sunflower seeds and the tools; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js, cassettes.js, electrics.js, attic.js, flowers.js, seeds.js and tools.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
 // `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on.
 // Of the cloth itself `dye` is the colour on the stall, `thread` how much the stitches show in it, 0 to 1, `worn` how far it is rubbed pale, 0 to 1, and `boiled` how blotched.
 const jeans = (id,lei,name,says,piece,dye,more) => ({ id:'jeans_'+id,from:'stall',goods:'jeans',lei,name,says,wears:['bottom',piece,dye],dye,thread:1,worn:0.5,boiled:0,...more });
@@ -99,7 +99,20 @@ const FLOWER_FLAGS = [...FREE_STEMS.map(({ id,of })=>({ id,name:'One more, so th
 export const CORNET = { id:'seeds_cornet',from:'stall',goods:'seeds',lei:1,name:'Cornet cu răsărită',says:'Un pahar cu vîrf. Hîrtia îi din „Vocea curții” și intră în preț.',stacks:true,counts:'Cornete',series:Array.from({ length:8 },()=>['Cornet cu răsărită','Q – ronțăi. X – arunci la hulubi. Cojile-s în buzunar, cum te-a învățat Lena.']) };
 export const eaten = n => 'ate_seeds_'+n;
 export const SEED_FLAGS = CORNET.series.map((_,i)=>({ id:eaten(i+1),name:`Emptied a cornet of seeds: ${i+1}`,chapter:2,takes:'stall_seeds_cornet_'+(i+1),ware:'seeds_scrap',stacks:true,gives:'Bucăți din „Vocea curții”. Fiecare a fost cornet. Miros a prăjit.' }));
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS,CORNET];
+// The tools of the old man on the ground (../tools.js). A burnt bulb goes into a lamp on the stairs, and the good one from there into the pocket: which is where are flags, a bulb at a time, and the module keeps on which floor. The plane is only looked at (`keeps` names his line), and in the last box he buys (`wants`).
+export const BULB = { id:'tools_bulb',from:'stall',goods:'tools',lei:1,name:'Bec ars',says:'Nu lucrează, garantat. Pe scară, sub lampă, încape în locu’ unuia bun.',stacks:true,counts:'Becuri',brings:'bulb',series:Array.from({ length:3 },()=>['Bec ars','Nu lucrează, garantat. Pe scară, sub lampă, încape în locu’ unuia bun.']) };
+export const OIL = { id:'tools_oil',from:'stall',goods:'tools',lei:2,name:'Oloi de mașină',says:'Cu cioc lung. Pentru tăt ce scîrțîie: scrînciobu’ din ogradă, ușa de-acasă.' };
+export const HAMMER = { id:'tools_hammer',from:'stall',goods:'tools',lei:4,name:'Ciocan și cuie',says:'Șase cuie drepte, restu’ din pod. Pentru pozele făcute de tine, pe peretele tău din sufragerie.' };
+const TOOLS = [BULB,OIL,HAMMER];
+export const taken = n => 'bulb_out_'+n, soldOn = n => 'bulb_sold_'+n, putBack = n => 'bulb_back_'+n, BULBS = BULB.series.map((_,i)=>i+1);
+// The good bulbs he has in his pocket.
+export const goodBulbs = has => BULBS.filter(n=>has(taken(n)) && !has(soldOn(n)) && !has(putBack(n)));
+export const OILED = { swings:'oiled_swings',door:'oiled_door' };
+const TOOL_FLAGS = [...Object.values(OILED).map(id=>({ id,name:`Some oil on what squeaks: ${id}`,chapter:2 })),...BULBS.flatMap(n=>[{ id:taken(n),name:`A burnt bulb on the stairs, and the good one out: ${n}`,chapter:2,takes:`stall_${BULB.id}_${n}`,ware:'tools_good',stacks:true,gives:'Bec bun. Îi de pe scară. Îl pui la loc, ori îl vinzi la moșu’ de la scule.' },{ id:soldOn(n),name:`Sold a good bulb: ${n}`,chapter:2,takes:taken(n),lei:2 },{ id:putBack(n),name:`Put a good bulb back: ${n}`,chapter:2,takes:taken(n) }])];
+export const PLANE = { id:'tools_plane',goods:'tools',keeps:'plane',name:'Rindea',says:'Fag, neagră de la mînă. Cu dînsa s-au făcut ușile la jumate de Botanica.' };
+export const WANTED = { id:'tools_wanted',goods:'tools',wants:has=>{ const [n] = goodBulbs(has); return n && soldOn(n); },brings:'good',lei:2,name:'Caut becuri bune',says:'Să ardă. De unde-s, nu întreabă nimeni.' };
+export const STALL_LOOKS = [PLANE,WANTED];
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS,CORNET,...TOOLS];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
-export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS,...SEED_FLAGS];
+export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS,...SEED_FLAGS,...TOOL_FLAGS];
