@@ -6,6 +6,7 @@ import { box, bucket, sack } from './bazaar-goods.js';
 import { Stock } from './stock.js';
 import { hang } from './jeans.js';
 import { STALL_WARES } from './stall-goods.js';
+import { LAY } from './loot.js';
 
 // Wheels: a tyre as thin as that of a bicycle, and one of wood.
 export const THINGS_SHAPES = { hoop:() => new THREE.TorusGeometry(0.48,0.02,5,26),wheel:() => new THREE.TorusGeometry(0.45,0.05,5,20) };
@@ -43,15 +44,7 @@ export const DRAW = {
   // What was in the bag of chapter 3, by its flags: a bag of checks behind a sheet on the ground, and each of the `things` in a place of its own.
   loot({ stock },{ things }) {
     stock.box('plaid',[0,0.012,0],[1.7,0.008,0.95],'#26407c'); bag(stock,0.62,0,-0.22,[0.5,0.36,0.3],0.12,'#a8392b');
-    const lay = { loot_dura() { for (let i=0;i<4;i++) for (let k=0;k<3;k++) stock.add('thin','enamel',[-0.72+0.05*i,0.05,0.2+0.085*k],[0.036,0.07,0.036],'#c98a2e',[Math.PI/2,0,0]); },loot_blank() { for (let i=0;i<10;i++) stock.box('enamel',[-0.36+0.012*(i%2),0.024+0.0175*i,0.3],[0.11,0.016,0.07],i%2 ? '#e4dfd0' : '#c9c2ac'); },
-      loot_calc() { stock.box('enamel',[-0.1,0.03,0.3],[0.1,0.018,0.16],'#b4ae9e',[0,0.2,0]); stock.box('enamel',[-0.11,0.041,0.26],[0.075,0.004,0.035],'#4d5a45',[0,0.2,0]); },loot_game() { stock.box('enamel',[0.14,0.03,0.3],[0.09,0.022,0.17],'#cfcabc',[0,-0.15,0]); stock.box('enamel',[0.147,0.043,0.265],[0.07,0.004,0.07],'#2f362a',[0,-0.15,0]); },
-      loot_karate() { stock.box('enamel',[0.42,0.032,0.32],[0.19,0.026,0.105],'#1c1b1f',[0,0.3,0]); stock.box('enamel',[0.42,0.046,0.34],[0.16,0.003,0.04],'#c23a2f',[0,0.3,0]); },loot_dryer() { stock.bar('enamel',[0,0.08,-0.15],[0.2,0.08,-0.2],0.09,'#b5543c','tube'); stock.bar('enamel',[0.03,0.04,-0.14],[0.06,0.03,0.02],0.04,'#b5543c','tube'); stock.add('tube','metal',[0.215,0.08,-0.204],[0.075,0.03,0.075],'#33343c',[0,0.25,Math.PI/2]); },
-      // Blue in front and silver at the side, with an orange button, and its headphones with black foam.
-      loot_walkman() { const at = (x,y,z) => [-0.06+x*0.97+z*0.25,y,0.1-x*0.25+z*0.97], turn = [0,0.25,0]; stock.box('enamel',at(-0.012,0.034,0),[0.07,0.03,0.135],'#2f5f9e',turn); stock.box('metal',at(0.035,0.034,0),[0.024,0.031,0.135],'#b9bbbc',turn); stock.box('enamel',at(-0.016,0.0495,0.004),[0.036,0.002,0.076],'#17181c',turn);
-        for (const z of [-0.016,0.024]) stock.add('tube','enamel',at(-0.013,0.051,z),[0.016,0.002,0.016],'#d8d4c8'); stock.box('enamel',at(-0.016,0.0506,-0.052),[0.04,0.001,0.007],'#e8e6df',turn); stock.box('enamel',at(-0.02,0.036,-0.071),[0.018,0.014,0.01],'#e0761f',turn);
-        for (const x of [0.06,0.17]) { stock.add('tube','cloth',[x,0.032,0.11],[0.056,0.022,0.056],'#141416'); stock.add('tube','metal',[x,0.045,0.11],[0.03,0.004,0.03],'#b3b3ac'); } for (const [a,b] of [[[0.06,0.11],[0.075,0.05]],[[0.075,0.05],[0.115,0.028]],[[0.115,0.028],[0.155,0.05]],[[0.155,0.05],[0.17,0.11]]]) stock.bar('metal',[a[0],0.036,a[1]],[b[0],0.036,b[1]],0.006,'#b3b3ac'); stock.bar('cloth',[0,0.022,0.17],[0.06,0.022,0.13],0.005,'#1c1b1f'); },
-      loot_telly() { stock.box('enamel',[-0.45,0.19,-0.18],[0.42,0.34,0.3],'#6b2a20'); stock.box('water',[-0.5,0.2,-0.028],[0.27,0.24,0.008],'#3c4648'); for (const y of [0.27,0.18]) stock.add('tube','enamel',[-0.3,y,-0.024],[0.05,0.02,0.05],'#d3cdbc',[Math.PI/2,0,0]); for (const e of [-1,1]) stock.bar('metal',[-0.45,0.36,-0.2],[-0.45+0.2*e,0.68,-0.22],0.007,'#a9a9a2'); } };
-    for (const id of things) lay[id]?.();
+    for (const id of things) LAY[id](stock);
   },
   // The right galoshes of the second shift, in the crate in which the factory paid them.
   rights({ stock }) { for (const z of [-0.24,0.24]) stock.box('wood',[0,0.17,z],[0.9,0.32,0.03],'#8c6d45'); for (const x of [-0.45,0.45]) stock.box('wood',[x,0.17,0],[0.03,0.32,0.5],'#7d6446'); stock.box('wood',[0,0.03,0],[0.9,0.03,0.48],'#7d6446'); for (let i=0;i<8;i++) for (const z of [-0.12,0.12]) stock.add('shoe','rubber',[-0.36+0.103*i,0.25+0.03*(i%3),z],[0.27,0.13,0.095],'#17161a',[0,Math.PI/2+0.25*((i*7)%5-2)/2,0.12*(i%2)]); },

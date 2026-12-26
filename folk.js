@@ -87,18 +87,18 @@ export function createFolk(scene,solids,story,yard) {
       const { way = [] } = to.person, others = solids.filter(s=>s!==solid); if (walker) others.push({ x:walker.x,z:walker.z,r:BODY });
       one.ready = headFor(at,delta,[...way,to.person],{ talking,walker,pace:way.length ? JOG : paceOf(one),solids:others,yard }); stand(one); return arrive();
     }
-    // Whoever says something to somebody beside them (`meets`) turns more to them than to the hero, so far that the head can do the rest wherever the hero stands.
-    const { meets } = one, faces = meets && walker ? ahead(at,meets.at,walker) : walker;
+    // Whoever says something to somebody beside them (`meets`) turns more to them than to the hero, so far that the head can do the rest wherever the hero stands. Whoever looks into the camera (`lens`) turns to it.
+    const { meets,lens } = one, faces = lens && walker ? lens.anchors.head.position : meets && walker ? ahead(at,meets.at,walker) : walker;
     stroll(at,delta,stops,{ pace:paceOf(one),walker:faces,talking:talking && !low(person.act),solids:person.walk && solids.filter(s=>s!==solid),yard }); stand(one);
   }
   // Where they look, [yaw, pitch], as far as a neck goes: at the hero, the more often the closer, at whoever is in a talk (`speaker`) or talks with their hands beside
-  // them, at whom they chat with (`heeds`, chatter.js), or at the nearest neighbour in sight. Now and then at nobody, by a clock of their own.
+  // them, into the camera (`lens`, ambush.js), at whom they chat with (`heeds`, chatter.js), or at the nearest neighbour in sight. Now and then at nobody, by a clock of their own.
   const eyes = new Vector3(), theirs = new Vector3();
   function regard(one,hero,speaker) {
     const { person } = one;
     const { root,anchors } = one.character, mind = Math.sin(0.9*one.age)+Math.sin(0.37*one.age), far = c => Math.hypot(c.root.position.x-root.position.x,c.root.position.z-root.position.z);
     const beside = [...all.values()].filter(o=>o!==one && o.here && far(o.character)<3).sort((a,b)=>far(a.character)-far(b.character)), company = mind>-0.6 ? [...beside.filter(o=>o.person.act==='talk'),...beside] : [];
-    const wanted = [one.meets?.character,(speaker===one || one.stares) && hero,!speaker && one.heeds?.character,mind>-1 && beside.includes(speaker) && speaker.character,hero && mind>0.45*far(hero)-2.9 && hero,...company.map(o=>o.character)];
+    const wanted = [one.meets?.character,one.lens,(speaker===one || one.stares) && hero,!speaker && one.heeds?.character,mind>-1 && beside.includes(speaker) && speaker.character,hero && mind>0.45*far(hero)-2.9 && hero,...company.map(o=>o.character)];
     anchors.head.getWorldPosition(eyes);
     for (const c of wanted) if (c) {
       c.anchors.head.getWorldPosition(theirs); const dx = eyes.x-theirs.x, dz = eyes.z-theirs.z, yaw = Math.atan2(dx,dz)-root.rotation.y, turn = Math.atan2(Math.sin(yaw),Math.cos(yaw));

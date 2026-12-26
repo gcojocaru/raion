@@ -19,17 +19,19 @@ const ENDS = /^(talk|scold|point)$/, REST = { Vadic:'cross',Jora:'behind' };
 
 // `game` is what main.js shares with the parts of a chapter.
 export function createAmbush(game) {
-  const { story,walker,folk } = game; let line = null, heard = false, since = 0, told = 0, both = null, within = false, seen = 0;
+  const { story,walker,folk } = game, lens = { anchors:{ head:game.camera } }; let line = null, heard = false, since = 0, told = 0, both = null, within = false, seen = 0;
   function play(two,delta) {
     const now = game.talk.line; if (now!==line) { line = now; heard = false; since = told = 0; } since += delta;
     // The player answers first. A line without a recording takes as long as one reads it.
     const voiced = now.sound && game.sound.on, says = voiced ? game.sound.speaking==='them' : since<0.9+0.045*now.says.length; heard ||= says; if (heard) told += delta;
     // How far the line is, by how fast one speaks. Once it is over they still look where they looked last.
-    const part = Math.min(1,told/(PACE*now.says.length)), meant = to => to && heard && part>=to[0] && (part<to[1] || to[1]===1), speaks = two.find(o=>o.person.name===(now.by ?? PAIR[0])), pair = !!speaks && meant(ACTING[now.id]?.[1]); both = pair || now.id==='S1' ? two : null;
+    const part = Math.min(1,told/(PACE*now.says.length)), meant = to => to && heard && part>=to[0] && (part<to[1] || to[1]===1), speaks = two.find(o=>o.person.name===(now.by ?? PAIR[0])), pair = !!speaks && meant(ACTING[now.id]?.[1]), first = now.id==='S1' && !pair; both = pair || first ? two : null;
     for (const one of two) {
       const { name } = one.person; if (low(one.person.act)) continue;
       const [act] = (now.by ?? PAIR[0])===name ? ACTING[now.id] ?? ['talk'] : [];
       one.act = act && heard && (says || !ENDS.test(act)) ? act : REST[name]; one.meets = pair ? two.find(o=>o!==one) : null;
+      // With both in the picture the camera is far beside the hero, and whoever speaks to him looks into it.
+      one.lens = first ? lens : null;
     }
   }
   // Before that they do not know that anybody is there. In a talk they stand on their own feet, without the cigarette.
@@ -56,7 +58,7 @@ export function createAmbush(game) {
       const two = PAIR.map(name=>[...folk.all.values()].find(o=>o.here && o.person.name===name)); if (!two.every(Boolean)) return;
       wall(two,delta);
       if (game.talking) { if (game.talk.person?.name===PAIR[0]) play(two,delta); return; }
-      if (line) { line = both = null; for (const one of two) one.act = one.meets = undefined; }
+      if (line) { line = both = null; for (const one of two) one.act = one.meets = one.lens = undefined; }
       const { person } = two[0];
       if (story.has('depot_plan')) { if (story.has('key_again')) game.restage(); else if (person.height!==undefined) game.restage(true); }
       // Whoever has run from them once may go past, or talk to them of their own accord.
