@@ -200,6 +200,8 @@ Nobody lives there so far, and no door opens but that of the depot in chapter 3,
 
 - `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric, `folds.js` holds how each one hangs, `hats.js` makes the hats, `face-shapes.js` mixes a face from the sculpted shapes in `face-data.js`, which `tools/faces.mjs` packs, `skins.js` picks the photos of skin and the brows for it, `FAT` in `human-body.js` says where the weight of somebody goes and how loose cloth hangs from it, `detail.js` draws whoever is far away with fewer triangles, and across the yard with fewer still) and
   walking. It started as a copy of character-creation-sdk 0.8.0.
+  `character/acting.js` chooses gestures for conversations, individual habits and exchanges at the market. Distant neighbours update their poses about 15 times a second while their paths and collisions run every frame.
+  `world/footing.js` and `world/disco-plan.js` sample the stairs under each shoe. `fitSteps` in `character/runner-stride.js` adjusts the hips and bends each knee to reach the tread.
   After changing a body or a cut, run `node tools/cloth-folds.mjs`: it drops every garment on a standing body and writes `folds.js`.
 - `world/` is the neighbourhood: `places.js` says who and what stands where, `props.js` draws what can be moved, `district.js` builds the rest, `blocks.js` builds the panel and limestone blocks, `lived-in.js` what the people have added to them (the gas pipe, what hangs on the balconies, what was left by the garages),
   `marks.js` what lies flat on the ground (carpets of leaves, gutters, ruts, lids, chalk: one mesh with one picture) and `litter.js` the small things on it, drawn only near the camera,

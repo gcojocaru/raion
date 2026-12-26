@@ -45,7 +45,7 @@ const sight = new THREE.Frustum(), seen = new THREE.Matrix4(), ball = new THREE.
 function frame(delta) {
   stepWalker(walker,delta,{ aim:steer(held),yaw,jog:held.has('Shift'),solids,yard:BOUNDS }); if (!drag) yaw = trail(yaw,walker,delta);
   const deep = depth(walker.x,walker.z), act = disco.does(delta,held.size && steer(held).some(Boolean));
-  hero.root.position.set(walker.x,walker.height,walker.z); hero.root.rotation.y = walker.heading; hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act,heed:[0,0,0],sneak:0,smile:disco.happy,focus:undefined,jaw:0 });
+  hero.root.position.set(walker.x,walker.height,walker.z); hero.root.rotation.y = walker.heading; hero.advance(delta,{ ground:disco.steps(walker),speed:walker.speed,heading:walker.heading,act,heed:[0,0,0],sneak:0,smile:disco.happy,focus:undefined,jaw:0 });
   const foot = Math.floor(hero.motion.phase*2); if (foot!==stepped) { stepped = foot; if (walker.speed>0.3) sound.foot(walker.height>0.05 ? (deep>0.2 ? 'floor' : 'stone') : footing(disco.ground(walker.x,walker.z),false,light.air.snow),walker.speed); }
   const { eye,target } = chase(walker,yaw,pitch,3.3,solids,hero.value.height/176,{ height:walker.height }); camera.position.set(...eye); camera.lookAt(...target); camera.updateMatrixWorld();
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);

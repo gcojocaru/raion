@@ -89,7 +89,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 
   const cutOut = compact(skin,skin.headFaces), { geometry:g,ids } = cutOut, { spots,twins } = unfold(cutOut,skin.extra[1]);
   const pos = g.attributes.position, count = pos.count;
   const uv = new Float32Array(2*count), stubble = new Float32Array(2*count), tones = new Float32Array(3*count), plain = new Float32Array(count);
-  const blink = new Float32Array(3*count), open = new Float32Array(3*count);
+  const blink = new Float32Array(3*count), open = new Float32Array(3*count), round = new Float32Array(3*count);
   // Anything well behind the front of the lips or nostrils is a cavity.
   const front = new Map(), cell = (x,y) => Math.round(x/3)+100*Math.round(y/3);
   const points = Array.from({ length:count },(_,i)=>mm([pos.getX(i),pos.getY(i),pos.getZ(i)]));
@@ -123,6 +123,9 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 
     tones.set([light,light*(1-0.45*cave)*(1-0.3*wet),light*(1-0.4*cave)*(1-0.3*wet)],3*i);
     blink.set(lids(p,w[0],w[1]).map(d=>d/1000),3*i);
     open.set(jaw(p,w[2]).map(d=>d/1000),3*i);
+    // Narrow vowels draw the lip corners together and push the centre forward.
+    const lip = (1-smooth(Math.abs(x),15,32))*(1-smooth(Math.abs(y-LANDMARKS[sex][2][0]),4,15))*(1-smooth(z,-70,-50));
+    round.set([-0.00022*x*lip,0,-0.003*lip],3*i);
   }
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
   g.setAttribute('photoAt',new THREE.BufferAttribute(spots,3));
@@ -136,9 +139,9 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 
     const all = skin.refine(moveFace(mix,pack.n,size,moved)); for (let i=0;i<count;i++) for (let d=0;d<3;d++) out[3*i+d] = hold[i]*all[3*ids[i]+d];
     return out;
   }
-  // The whiskers read breath and smile from the first two targets.
+  // Keep the mouth targets in step with runner-beard.js.
   g.morphTargetsRelative = true;
-  g.morphAttributes.position = [open,shift({ smile:1 }),shift({ frown:1 }),blink].map(m=>new THREE.BufferAttribute(m,3));
+  g.morphAttributes.position = [open,shift({ smile:1 }),shift({ frown:1 }),blink,round].map(m=>new THREE.BufferAttribute(m,3));
   const features = skinned('face',g,face);
   // The same surface in the head's own frame, for hairs that hang from the head bone.
   const local = new THREE.BufferGeometry().setIndex(g.index).setAttribute('position',new THREE.BufferAttribute(rest.slice(),3));
@@ -173,6 +176,8 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 
     return ball;
   });
   const eyes = eyeSurface(irisPalette(L.iris));
+  // Share the iris image, but keep each pair of eyes' UV transform independent.
+  eyes.map = eyes.map.clone();
   const globes = balls.map((ball,k)=>{
     const globe = mesh(head,ball,eyes);
     globe.name = 'eyes'; globe.position.fromArray(sockets[k]).multiplyScalar(0.001);
@@ -293,15 +298,16 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 
     setFace(shape);
   }
 
-  function expression(closed,effort,seconds,smile,focus,jaw = 0) {
+  function expression(closed,effort,seconds,smile,focus,jaw = 0,rounded = 0,heed) {
     const rest = calm.smile*(1-effort); smile = smile<0 ? rest+smile : Math.max(smile,rest);
     const breath = Math.max(0.75*effort,jaw), lid = Math.max(closed,calm.close+Math.max(0.1*effort,0.16*smile,0.14*focus));
     const brow = browWeight(shape.brow,focus);
-    [breath,smile,brow,lid].forEach((w,k)=>{ features.morphTargetInfluences[k] = w; });
+    [breath,smile,brow,lid,rounded].forEach((w,k)=>{ features.morphTargetInfluences[k] = w; });
     lashes.morphTargetInfluences[0] = lid; jaws.morphTargetInfluences[0] = breath;
     jaws.visible = breath>0.05;
-    whiskers?.pose(breath,smile);
-    eyes.map.offset.set(-restingGaze(seconds)/36,0);
+    whiskers?.pose(breath,smile,rounded);
+    const [,care = 0,,eye = 0,up = 0] = heed ?? [];
+    eyes.map.offset.set((eye-restingGaze(seconds)*(1-0.7*care))/36,-up/18);
   }
   return { expression,setFace,setBody,setComplexion,face:g,rest };
 }

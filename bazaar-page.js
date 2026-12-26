@@ -14,7 +14,8 @@ import { flowUniforms } from './world/world-kit.js';
 import { createLook } from './look.js';
 import { steer, isWalkKey, stepWalker, chase, closeUp, trail, turnTo } from './walk.js';
 import { mountTalk } from './talk.js';
-import { express, plainly } from './mood.js';
+import { reply } from './character/acting.js';
+import { plainly, lookAt, attend, speaking } from './mood.js';
 import { low } from './character/acts.js';
 import { FIRST } from './people.js';
 
@@ -75,14 +76,19 @@ const sight = new THREE.Frustum(), seen = new THREE.Matrix4(), ball = new THREE.
 function frame(delta) {
   stepWalker(walker,delta,{ aim:talk.person ? [0,0] : steer(held),yaw,jog:held.has('Shift'),solids,yard:BOUNDS }); if (!drag) yaw = trail(yaw,walker,delta);
   if (talk.person) { const at = folk.where(talk.person); walker.heading = turnTo(walker.heading,Math.atan2(walker.x-at.x,walker.z-at.z),delta*5); } else meet(folk.near(walker.x,walker.z,0,bazaar.reach));
-  hero.root.position.set(walker.x,0,walker.z); hero.root.rotation.y = walker.heading; hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:null,heed:[0,0,0],sneak:0,...(sound.speaking==='me' ? express(mine,delta,{ tone:answered,lips:sound.mouth(true) }) : { smile:0,focus:undefined,jaw:0 }) });
+  hero.root.position.set(walker.x,0,walker.z); hero.root.rotation.y = walker.heading;
+  const partner = talk.person && folk.all.get(talk.person.id);
+  const facing = partner && lookAt(hero.anchors.head.getWorldPosition(a),partner.character.anchors.head.getWorldPosition(aim),walker.heading);
+  const { face:mien,hands,says } = reply(mine,delta,sound,answered);
+  const heed = attend(mine,facing,delta,partner && !says && talk.line);
+  hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:hands,heed,sneak:0,...mien });
   const foot = Math.floor(hero.motion.phase*2); if (foot!==stepped) { stepped = foot; if (walker.speed>0.3) sound.foot(footing(bazaar.ground(walker.x,walker.z),false,light.air.snow),walker.speed); }
   const view = chase(walker,yaw,pitch,3.3,solids,hero.value.height/176); eye.set(...view.eye); aim.set(...view.target); frameTalk(delta); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
   // Only those in view are drawn, and from far away with fewer triangles, as in main.js.
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for (const one of folk.all.values()) {
     folk.go(one,delta,walker,talk.person===one.person); const { root } = one.character; ball.center.copy(root.position); ball.center.y += 0.9;
-    if (root.visible = sight.intersectsSphere(ball)) { folk.live(one,delta,hero,talk.person===one.person && { tone:talk.line.tone,lips:sound.mouth() },talk.person && folk.all.get(talk.person.id)); detail(root,camera.position.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))); }
+    if (root.visible = sight.intersectsSphere(ball)) { folk.live(one,delta,hero,partner===one && speaking(talk.line,sound),partner); detail(root,camera.position.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))); }
   }
   const height = innerHeight*ratio, wind = flowUniforms.flowWind; light.step(delta,walker.x,walker.z,30);
   bazaar.step(delta,camera,height); bazaar.birds.step(delta,{ people:[walker],here:about(light.air,flow.dusk.value,flow.asleep.value),watched:true }); light.fall(delta,camera,height);

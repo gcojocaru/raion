@@ -29,8 +29,8 @@ export function* growCharacter(initial = {},{ shadows = false } = {}) {
   const shown = glider(flatten(value)), anchors = {};
   const part = (name,scale = 1) => Object.fromEntries(Object.entries(shown.now)
     .filter(([key])=>key.startsWith(name+'.')).map(([key,v])=>[key.slice(name.length+1),v*scale]));
-  function applyFrame(target) {
-    target.pose(frame.phase,frame.speed,frame.fatigue,frame.seconds,frame.moisture,frame.smile,frame.focus,frame.act,frame.heed,frame.jaw,frame.heading,frame.quick,frame.sneak);
+  function applyFrame(target,options) {
+    target.pose(frame.phase,frame.speed,frame.fatigue,frame.seconds,frame.moisture,frame.smile,frame.focus,frame.act,frame.heed,frame.jaw,frame.heading,frame.quick,frame.sneak,options?.ground,frame.round);
   }
   function* build(next) {
     const look = { ...next,face:{ ...next.face,...part('face') },complexion:part('complexion'),fit:part('fit',0.01),
@@ -69,7 +69,7 @@ export function* growCharacter(initial = {},{ shadows = false } = {}) {
     checkOpen();
     if (shown.moving) reshape(shown.step(delta));
     frame = advanceMotion(frame,delta,{ ...options,quick:quickness(value.face.age,options?.sneak) });
-    applyFrame(model);
+    applyFrame(model,options);
   }
   // `glide` eases the sliders there over the next calls to advance.
   function setAppearance(input,{ glide = false } = {}) {

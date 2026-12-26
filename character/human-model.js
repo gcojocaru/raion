@@ -18,7 +18,7 @@ import { PAIRS } from './kicks.js';
 import { clothMaterial } from './cloth.js';
 import { smoothSock, sockKnit, SOCK } from './runner-sock.js';
 import { shadeSkin, bodySurfaceMap } from './runner-skin.js';
-import { ANKLE, pivotHeight } from './runner-stride.js';
+import { ANKLE, pivotHeight, fitSteps } from './runner-stride.js';
 import { blobTex, sharedTex } from './canvas-texture.js';
 import { isLong } from './character.js';
 
@@ -298,9 +298,9 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   // then bend the leg again to reach it.
   function barefoot(step,ball) {
     const { pitch,hipY,hipZ,z } = step, c = Math.cos(pitch), s = Math.sin(pitch);
-    const clear = Math.max(0,step.y-pivotHeight(Math.max(0,-pitch)));
+    const ground = step.ground ?? 0, clear = Math.max(0,step.y-ground-pivotHeight(Math.max(0,-pitch)));
     const planted = instep*c+Math.max(heel*s,ball.z*s);
-    let y = clear+planted+drop;
+    let y = ground+clear+planted+drop;
     const dz = z-hipZ, long = 2*SHANK-0.001;
     y = Math.max(y,hipY-Math.sqrt(long**2-dz*dz));
     const dy = y-hipY, length = Math.hypot(dy,dz), bend = Math.sqrt(Math.max(0,4*SHANK**2-length**2))/(2*length);
@@ -330,8 +330,8 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     const { over } = step; if (over) layOver(over,sway,hipY,hipZ,across);
     aim(leg[0],hip,knee,across); aim(leg[1],knee,ankle,across); drape(hip,knee);
     if (shade) {
-      shade.position.set(ankle.x*size,0.012,(ankle.z-0.055)*size);
-      shade.material.opacity = (bare ? 0.8 : 1)*(1-THREE.MathUtils.smoothstep(ankle.y-ANKLE,0,0.16));
+      shade.position.set(ankle.x*size,0.012+(step.ground ?? 0)*size,(ankle.z-0.055)*size);
+      shade.material.opacity = (bare ? 0.8 : 1)*(1-THREE.MathUtils.smoothstep(ankle.y-ANKLE-(step.ground ?? 0),0,0.16));
       shade.visible = shade.material.opacity>0;
     }
     shoe.position.copy(ankle); shoe.rotation.set(pitch,yaw,0,'YXZ'); if (over) shoe.quaternion.slerp(lying.setFromEuler(turn.set(...over.turn,'YXZ')),over.part);
@@ -373,15 +373,16 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
 
   const gazing = new THREE.Euler(), glance = new THREE.Quaternion(), level = new THREE.Quaternion(), share = new THREE.Quaternion();
   const tread = createTread();
-  function pose(phase,speed,worn,seconds = 0,moisture,smile = 0,focus,act,heed,jaw,heading = 0,quick,sneak) {
+  function pose(phase,speed,worn,seconds = 0,moisture,smile = 0,focus,act,heed,jaw,heading = 0,quick,sneak,ground,round) {
     const feet = act ? tread(seconds,heading,homes(act.since ?? seconds)) : undefined;
     const { gait,lift,turn,look,...move } = carriage({ phase,speed,worn,seconds,moisture,smile,focus,act,heed,sex,skirt:long,age:elderly(L.face.age),quick,sneak,feet },root.scale.y*size,hipX/0.09);
+    if (ground) fitSteps(gait,root.scale.y*size,ground);
     sweat.value = move.sweat;
     rig.posture(gait,head,move.lean,turn,move.roll,lift);
     // The neck turns less than the head.
     glance.setFromEuler(gazing.set(look[1],look[0],0,'YXZ'));
     rig.neck.quaternion.multiply(share.copy(level).slerp(glance,0.4)); head.quaternion.multiply(share.copy(level).slerp(glance,0.6));
-    expression(move.blink,move.effort,move.gaze,smile,move.tension,jaw);
+    expression(move.blink,move.effort,move.gaze,smile,move.tension,jaw,round,heed);
     for (const { morphTargetInfluences:sat } of skirts) sat[0] = gait.sat ?? (gait.left.open===undefined ? 0 : 1);
     if (tail) tail.rotation.x = -0.1-move.tail;
     for (const { morphTargetInfluences:to } of loose) { [to[0],to[1]] = move.loose; if (to.length>2) to[2] = Math.abs(to[0]); }

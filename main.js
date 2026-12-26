@@ -5,6 +5,7 @@ import { mountEditor } from './character/character-editor.js';
 import { serializeCharacter, parseCharacter } from './character/character.js';
 import { buildDistrict, YARD, YARD_SIDE, START } from './world/district.js';
 import { HOME_SIDE } from './world/behind.js';
+import { stairGround } from './world/footing.js';
 import { ENTRY, BASE, FLOOR, BACK, HOME, stairAt, roomAt, porchCeiling, behindWall } from './world/stair-plan.js';
 import { flatSolids, atDoor, closetAt, INSIDE, LANDING, BEDSIDE, PILLOW, CLOCK, WARDROBE, VIEW, GLASS, switchAt, pencilAt, radioAt, RADIO as TABLE, place } from './world/flat-plan.js';
 import { createLight, flow } from './world/light.js';
@@ -26,7 +27,8 @@ import { steer, isWalkKey, stepWalker, chase, closeUp, twoShot, trail, turnTo, W
 import { FIRST, stranger } from './people.js';
 import { BASIC, comeBack, clothesOf, basics, owned, choosy, wears, isOn, putOn, undone } from './closet.js';
 import { createFolk } from './folk.js';
-import { express, plainly } from './mood.js';
+import { plainly, lookAt, attend, speaking } from './mood.js';
+import { reply } from './character/acting.js';
 import { low } from './character/acts.js';
 import { mountTalk, holds, soon, opening as begins } from './talk.js';
 import places from './world/places.js';
@@ -708,8 +710,11 @@ function frame(delta) {
   const chilled = cold.step(delta,{ cold:bare(hero.value) && !stairs.home && !stairs.floor,speed:walker.speed,seconds:hero.motion.seconds,playing:mode==='walk',act:busy?.act });
   soil.step(delta,{ speed:mode==='walk' ? walker.speed : 0,outside:!stairs.home && !stairs.room && !(stairs.height>0),home:!!stairs.home && !ride.there,lent:mirror.lent });
   // His face goes with what he says, and beside tanti Liuba he looks at her.
-  const danced = ride.place.does?.(delta,!!busy || way.some(Boolean)), says = sound.speaking==='me', mien = says || shopping.way.on ? express(mine,delta,says ? { tone:answered,lips:sound.mouth(true) } : shopping.way.ending && { tone:'warm' }) : { smile:ride.place.happy ?? 0,focus:undefined,jaw:0 };
-  if (!queue.sneak(delta)) hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:busy?.act ? busy.act==='free' && danced || chilled : shopping.does(delta) ?? ride.sits ?? (cassette.seated ? 'squat' : null) ?? danced ?? (mode==='create' ? null : chilled ?? null),heed:shopping.way.heed ?? busy?.heed ?? [0,0,0],sneak:0,...mien });
+  const danced = ride.place.does?.(delta,!!busy || way.some(Boolean)), { face:mien,hands,says } = reply(mine,delta,sound,answered,shopping.way.ending ? 0.4 : ride.place.happy);
+  const partner = talk.person && !offstage(talk.line) && ride.folk.all.get(speaker().id);
+  const facing = partner && lookAt(hero.anchors.head.getWorldPosition(a),partner.character.anchors.head.getWorldPosition(b),walker.heading);
+  const attention = attend(mine,facing,delta,partner && !says && talk.line);
+  if (!queue.sneak(delta,mien)) hero.advance(delta,{ ground:ride.there ? ride.place.steps?.(walker) : stairGround(walker),speed:walker.speed,heading:walker.heading,act:busy?.act ? busy.act==='free' && danced || chilled : shopping.does(delta) ?? ride.sits ?? (cassette.seated ? 'squat' : null) ?? danced ?? (mode==='create' ? null : hands ?? chilled ?? null),heed:shopping.way.heed ?? busy?.heed ?? attention,sneak:0,...mien });
   sprint.step(delta); line.rest(!!chapter.queue && !race.on && (!story.has('inside') || story.has('served') && !stairs.room && !story.has('sugar')),story.has('served') ? { x:34.55,z:18.95 } : undefined); queue.after();
   follow(delta); if (!ride.there) pillowcase(story.has('pillowcase_told'),walker);
   // Two steps in every stride.
@@ -751,7 +756,7 @@ function frame(delta) {
     ball.center.copy(c.root.position); ball.center.y += 0.9; const inView = sight.intersectsSphere(ball) && (ride.there || !(!stairs.room && behindShop(eye,ball.center)) && !behindWall(eye,ball.center));
     // People come and go behind the walker's back, never before their eyes. Whoever goes to another place walks there.
     if (mode==='create' || starting || mode==='walk' && !inView && !speaks && !crowd.next(one)) crowd.settle(one);
-    if (c.root.visible = one.here && inView && present && (!stairs.home || cassette.seated && inFlat(one.at)) && (!ride.lived || roomAt(one.at)===stairs.room) && !ride.place.hides?.(one,eye)) crowd.live(one,delta,mode==='walk' && hero,talk.person ? speaker()===person && !offstage(talk.line) && { tone:talk.line.tone,lips:sound.mouth() } : chatter.tone(person.id) && { tone:chatter.tone(person.id),lips:sound.mouth() },talk.person && crowd.all.get(speaker().id));
+    if (c.root.visible = one.here && inView && present && (!stairs.home || cassette.seated && inFlat(one.at)) && (!ride.lived || roomAt(one.at)===stairs.room) && !ride.place.hides?.(one,eye)) crowd.live(one,delta,mode==='walk' && hero,talk.person ? partner?.person===person && speaking(talk.line,sound) : chatter.tone(person.id) && { tone:chatter.tone(person.id),lips:sound.mouth() },talk.person && crowd.all.get(speaker().id));
     if (c.root.visible) detail(c.root,eye.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
   }
   if (chapter.fades && !ride.place.hour && hour===chapter.hour && (ended || ruled()) && (posed || !starting)) light.between(hour,chapter.fades.to,faded(chapter,stats.seconds));

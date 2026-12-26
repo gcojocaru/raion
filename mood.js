@@ -1,3 +1,5 @@
+import { down } from './character/recorded-sit.js';
+
 // The face that goes with how a line is said (`tone` in world/places.js). Each mood is [smile, brow], from -1 to 1: a smile below 0 pulls the
 // corners of the mouth down, and the brow frowns above 0 and lifts below it.
 const MOODS = {
@@ -20,12 +22,34 @@ export function express(one,delta,saying) {
   const [smile,brow] = moodOf(saying?.tone) ?? [0,0], [open,wide] = saying?.lips ?? [0,0.5], slow = 1-Math.exp(-5*delta), quick = 1-Math.exp(-24*delta);
   one.smile += (smile-one.smile)*slow; one.brow += (brow-one.brow)*slow; one.open += (open-one.open)*quick; one.wide += (wide-one.wide)*quick;
   // An open mouth smiles less, or the two together would tear it wide.
-  return { smile:one.smile*(1-0.4*one.open)+0.7*(one.wide-0.5)*Math.min(1,3*one.open),focus:one.brow,jaw:one.open };
+  const vowel = (one.wide-0.5)*Math.min(1,3*one.open);
+  return { smile:one.smile*(1-0.4*one.open)+0.7*Math.max(0,vowel),focus:one.brow,jaw:one.open,round:Math.max(0,-2*vowel) };
 }
 // Turns the head of `one` towards `look`, [yaw, pitch], or back to where they were looking by themselves.
-export function attend(one,look,delta) {
+export function attend(one,look,delta,listening) {
   if (look) { const k = one.care<0.05 ? 1 : 1-Math.exp(-6*delta); one.toward += (look[0]-one.toward)*k; one.raise += (look[1]-one.raise)*k; }
-  one.care += ((look ? 1 : 0)-one.care)*(1-Math.exp(-3*delta)); return [one.toward,one.care,one.raise];
+  one.care += ((look ? 1 : 0)-one.care)*(1-Math.exp(-3*delta));
+  // Eyes acquire a new target before the head catches up. Displacements in mm.
+  const lead = (angle,max) => max*Math.tanh(3*angle);
+  const eye = lead((look?.[0] ?? 0)-one.toward*one.care,2.4), up = lead((look?.[1] ?? 0)-one.raise*one.care,1);
+  // One small acknowledgement per turn, using the head dip from the sitting capture.
+  if (listening && listening!==one.listener) one.nod = -0.45;
+  one.listener = listening;
+  one.nod = Math.min(1,one.nod+delta);
+  const t = one.nod/0.85, dip = t>0 && t<1 ? 0.12*(down.at('nod',t)-(1-t)*down.at('nod',0)-t*down.at('nod',1)) : 0;
+  return [one.toward,one.care,one.raise+dip,eye,up];
 }
 // The same for whoever is not among the neighbours.
-export const plainly = () => ({ toward:0,raise:0,care:0,smile:0,brow:0,open:0,wide:0.5 });
+export const plainly = () => ({ nod:1,toward:0,raise:0,care:0,smile:0,brow:0,open:0,wide:0.5 });
+
+// A look from one head to another, limited by how far the neck turns.
+export function lookAt(eyes,theirs,heading,limit = 1.3) {
+  const dx = eyes.x-theirs.x, dz = eyes.z-theirs.z, yaw = Math.atan2(dx,dz)-heading;
+  const turn = Math.atan2(Math.sin(yaw),Math.cos(yaw));
+  if (Math.abs(turn)<limit) return [Math.max(-1.3,Math.min(1.3,turn)),Math.max(-0.45,Math.min(0.45,Math.atan2(theirs.y-eyes.y,Math.hypot(dx,dz))))];
+  return null;
+}
+
+export function speaking(line,sound) {
+  return { line,tone:line.tone,lips:sound.mouth(),voiced:sound.on && !!line.sound,listening:sound.speaking==='me' };
+}

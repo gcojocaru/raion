@@ -3,12 +3,12 @@ import { Vector3 } from 'three';
 import { createFolk } from './folk.js';
 import { express, attend } from './mood.js';
 import { PEOPLE, DANCERS, PAIRS, BOUNDS, PLACE, stands, toWorld, depth } from './world/disco-plan.js';
-import { stepAt, pairAt } from './world/disco-steps.js';
+import { stepAt, pairAt, turnPair } from './world/disco-steps.js';
 
 // Nobody here knows anything of the story.
 const SILENT = { has:()=>false,heard:()=>false,over:()=>false,affords:()=>false }, TWO_PI = 2*Math.PI, turned = a => a-TWO_PI*Math.round(a/TWO_PI);
 export function createCrowd(scene,solids) {
-  const folk = createFolk(scene,solids,SILENT,BOUNDS), dancers = new Set(DANCERS.map(p=>p.id)), middle = new Map(PAIRS.map(p=>[p.id,p])), hold = new Map(PAIRS.map(p=>[p.id,0])), eyes = new Vector3(), theirs = new Vector3();
+  const folk = createFolk(scene,solids,SILENT,BOUNDS), dancers = new Set(DANCERS.map(p=>p.id)), middle = new Map(PAIRS.map(p=>[p.id,p])), hold = new Map(PAIRS.map(p=>[p.id,{ hold:0,travel:0 }])), eyes = new Vector3(), theirs = new Vector3();
   const people = PEOPLE.map(p=>{ const at = stands(p); return { ...p,x:at.x,z:at.z,turn:at.heading,height:at.height }; });
   // First whoever one sees from the square. Then the hall fills one by one while the hero is on the way there.
   const first = people.filter(p=>depth(p.x,p.z)<0.9), later = people.filter(p=>!first.includes(p)); let turn = 0;
@@ -21,11 +21,11 @@ export function createCrowd(scene,solids) {
     one.character.anchors.head.getWorldPosition(eyes); other.anchors.head.getWorldPosition(theirs); const dx = eyes.x-theirs.x, dz = eyes.z-theirs.z, yaw = turned(Math.atan2(dx,dz)-one.character.root.rotation.y); return Math.abs(yaw)<1.1 ? [yaw,Math.max(-0.4,Math.min(0.4,Math.atan2(theirs.y-eyes.y,Math.hypot(dx,dz))))] : null;
   }
   // Two who dance with each other move, and so does what one bumps into.
-  function place(one,beat) { const { person,at } = one, spot = pairAt(middle.get(person.pair),person.led,beat,hold.get(person.pair)), p = toWorld(spot.x,spot.z); Object.assign(at,{ x:p.x,z:p.z,heading:spot.turn+PLACE.turn }); folk.stand(one); }
+  function place(one) { const { person,at } = one, { travel,hold:close } = hold.get(person.pair), spot = pairAt(middle.get(person.pair),person.led,travel,close), p = toWorld(spot.x,spot.z); Object.assign(at,{ x:p.x,z:p.z,heading:spot.turn+PLACE.turn }); folk.stand(one); }
   // Before anybody is drawn. `song` and `beat` are those of the deck.
   function step(delta,song,beat) {
-    for (const [id,now] of hold) { const close = stepAt({ seed:1,pair:id },song,beat).close; hold.set(id,now+Math.max(-delta/1.4,Math.min(delta/1.4,(close ? 1 : 0)-now))); }
-    for (const one of folk.all.values()) if (one.person.pair) place(one,beat);
+    for (const [id,now] of hold) { const close = stepAt({ seed:1,pair:id },song,beat).close; turnPair(now,close,delta,song.bpm); }
+    for (const one of folk.all.values()) if (one.person.pair) place(one);
   }
   // Lives on for a moment. Somebody who dances looks at whom they dance with, and at the `hero` when that is close by.
   function live(one,delta,song,beat,hero) {
