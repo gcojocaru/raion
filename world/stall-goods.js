@@ -1,4 +1,4 @@
-// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans and the toys; whoever is behind another stall only talks. How they look is in jeans.js and toys.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
+// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys and the leather; whoever is behind another stall only talks. How they look is in jeans.js, toys.js and leather.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
 // `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on.
 // Of the cloth itself `dye` is the colour on the stall, `thread` how much the stitches show in it, 0 to 1, `worn` how far it is rubbed pale, 0 to 1, and `boiled` how blotched.
 const jeans = (id,lei,name,says,piece,dye,more) => ({ id:'jeans_'+id,from:'stall',goods:'jeans',lei,name,says,wears:['bottom',piece,dye],dye,thread:1,worn:0.5,boiled:0,...more });
@@ -23,7 +23,18 @@ export const TOYS = [
 ];
 // It stays in the pockets, and one plays with it from the inventory (../brick.js).
 export const BRICK = { id:'toy_brick',from:'stall',goods:'toys',lei:15,name:'Brick Game',says:'9999 de jocuri. Tăte-s unu’.' };
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK];
+
+// The leather. The jackets cost more than anybody in the block has, so whoever cannot pay may still try one on (`tries`) and look at himself in the mirror beside the stall (../mirror.js).
+// `worn` is how rubbed it is and `gloss` how much it shines, both 0 to 1.
+const leather = (id,lei,name,says,dye,more) => ({ id:'leather_'+id,from:'stall',goods:'leather',lei,name,says,dye,worn:0.3,gloss:0.6,...more }), jacket = (id,lei,name,says,dye,more) => leather(id,lei,name,says,dye,{ wears:['jacket','leather',dye],tries:true,...more });
+export const LEATHER = [
+  jacket('black',220,'Scurtă neagră','Scîrțîie la fiecare pas. Asta-i din preț.','#1f1b1a',{ gloss:1 }),
+  jacket('brown',190,'Scurtă cafenie','Patru buzunare. Ce pui în ele, om vedea.','#4b2c1a',{ worn:0.8,gloss:0.3 }),
+  jacket('cherry',205,'Scurtă vișinie','Pînă la prima ploaie îi vișinie.','#5a1f26'),
+  leather('cap',18,'Șapcă de piele','Din ce-a rămas de la scurte. Se vede de la care.','#362b26',{ wears:['hat','leather cap','#362b26'] }),
+  leather('wallet',6,'Portmoneu','Înăuntru îi deja poza unei femei. Nu-i a ta.','#4a2a1b')
+];
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
 export const HOME_FLAGS = TOYS.map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) }));

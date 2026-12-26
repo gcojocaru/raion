@@ -28,7 +28,7 @@ export const JACKETS = ['denim','leather','tracksuit','padded','quilted','sheeps
 export const TOPS = ['striped shirt','shirt','checked shirt','sweater','cable sweater','turtleneck','sailor','tee'];
 export const BOTTOMS = ['jeans','trousers','track pants','camouflage','skirt','plaid skirt','boiled jeans'];
 export const FOOTWEAR = ['sneakers','shoes','boots'];
-export const HATS = ['none','flat cap','beanie','beret','cushma','ushanka','headscarf'];
+export const HATS = ['none','flat cap','beanie','beret','cushma','ushanka','headscarf','leather cap'];
 // What reaches down to the knees keeps them together: no squatting in it.
 export const isLong = ({ jacket,bottom }) => /skirt/.test(bottom) || jacket==='coat' || jacket==='housecoat';
 

@@ -1,5 +1,5 @@
 // Looking into the window of a kiosk (world/kiosk.js), wherever a place has some (`kiosks`): F leans in, A D W S go from one thing to the next, a card says what it is and what it costs, and F buys it. Esc ends it.
-// A stall of the bazaar that sells something is one of them too, but `open`: there is no glass, one looks down at the counter, and the clothes one has bought can be tried on beside it (fitting.js).
+// A stall of the bazaar that sells something is one of them too, but `open`: there is no glass, one looks down at the counter, and the clothes one has bought can be put on beside it (fitting.js, mirror.js), and some can be tried on before.
 // What one buys is a flag, and so it is paid, saved and carried like everything else (world/kiosk-goods.js). Nobody speaks here: whoever sits inside only puts it on the ledge.
 import * as THREE from 'three';
 import places from './world/places.js';
@@ -20,7 +20,7 @@ export function createKiosks(game,root) {
   const paint = new THREE.MeshBasicMaterial({ toneMapped:false }), frame = new THREE.Group(), bars = Array.from({ length:4 },()=>{ const bar = new THREE.Mesh(new THREE.BoxGeometry(1,1,1),paint); frame.add(bar); return bar; }); frame.name = 'chosen'; frame.visible = false;
   const here = () => game.place.kiosks?.find(k=>before(k,walker)), spot = () => at.wares[chosen];
   // What can be done with a thing: `next` is the flag that buying it sets.
-  function state(s) { const ware = s.id && wareOf(s.id), next = ware && nextOf(ware,story.has); const had = !!ware && !next, fits = had && !!ware.wears; return { ware,next,can:!!next && story.affords(next),had,fits:fits && !game.wearing(ware.wears),on:fits && game.wearing(ware.wears) }; }
+  function state(s) { const ware = s.id && wareOf(s.id), next = ware && nextOf(ware,story.has); const had = !!ware && !next, fits = had && !!ware.wears, can = !!next && story.affords(next); return { ware,next,can,tries:!!ware?.tries && !had && !can && !!game.place.mirror,had,fits:fits && !game.wearing(ware.wears),on:fits && game.wearing(ware.wears) }; }
 
   function lean(kiosk) {
     if (at!==kiosk) { at = kiosk; along = null; chosen = Math.max(0,at.wares.findIndex(w=>w.row===Math.min(1,at.wares.at(-1).row))); (game.place.root ?? scene).add(frame); } open = true; drawn = ''; game.held.clear(); sound.click(false);
@@ -30,22 +30,24 @@ export function createKiosks(game,root) {
   function leave() { close(); share = beside = 0; clear(); frame.removeFromParent(); at = null; }
   function pick(n) { if (n===chosen) return; chosen = n; sound.click(false); }
   function buy() {
-    const { ware,next,can,had,fits,on } = state(spot()); if (!ware) return sound.knock(); if (fits) return dress(ware); if (!can) return game.cheer(on ? 'Îs pe tine!' : had ? 'Ai deja!' : 'Nu-ți ajung banii!',true);
+    const { ware,next,can,tries,had,fits,on } = state(spot()); if (!ware) return sound.knock(); if (fits) return dress(ware); if (tries) return borrow(ware); if (!can) return game.cheer(on ? worn(ware)+'!' : had ? 'Ai deja!' : 'Nu-ți ajung banii!',true);
     story.set(next); if (!at.open) put(ware);
   }
-  // Beside the stall one can change (fitting.js).
-  function dress(ware) { close(); if (!game.change(ware.wears)) game.wear(ware.wears); }
+  // Trousers one changes behind the sheet (fitting.js), and whatever else is put on here and looked at in the mirror (mirror.js). What he cannot pay for comes back to the counter.
+  const worn = ware => ware.wears[0]==='bottom' ? 'Îs pe tine' : 'Îi pe tine';
+  function dress(ware) { close(); if (!(ware.wears[0]==='bottom' ? game.change(ware.wears) : game.reflect(ware))) game.wear(ware.wears); }
+  function borrow(ware) { const stall = at, n = chosen; close(); game.reflect(ware,()=>{ lean(stall); chosen = n; }); }
   // It lands on the ledge before the hatch, and lies there until the next thing or until one goes.
   function put(ware) { clear(); const { materials,shapes } = at.stock, stock = new Stock(materials,shapes); given = new THREE.Group(); drawWare(stock.at(at.x,at.z,at.turn),ware,0.02,1.002,FRONT+0.14,()=>0.5); stock.build(given); (game.place.root ?? scene).add(given); }
   function clear() { if (!given) return; given.traverse(o=>{ if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } }); given.removeFromParent(); given = null; }
 
   function draw() {
-    const s = spot(), { ware,next,can,had,fits,on } = state(s), now = [s.id,next,can,on,money()].join(); root.hidden = !open; if (!open || now===drawn) return; drawn = now;
+    const s = spot(), { ware,next,can,tries,had,fits,on } = state(s), short = ware ? ware.lei-money() : 0, now = [s.id,next,can,on,money()].join(); root.hidden = !open; if (!open || now===drawn) return; drawn = now;
     root.classList.toggle('dear',!!ware && !can && !had); root.classList.toggle('had',had || !ware); paint.color.set(!ware || had ? HAD : can ? CAN : CANNOT);
     // Of a series the card says how many one has.
     const { series } = ware ?? {}, many = series && `Surprize: ${boughtAs(ware).filter(story.has).length} din ${series.length}`;
     root.replaceChildren(el('h3',{ textContent:(ware ?? NOTE).name }),...(ware ? [el('strong',{ textContent:lei(ware.lei) })] : []),el('p',{ textContent:(ware ?? NOTE).says }),...(series ? [el('p',{ textContent:many })] : []),
-      el('footer',{},...(at.wares.length>1 ? [key('A'),key('D'),...(at.open ? [] : [key('W'),key('S')]),'alege'] : []),...(can ? [key('F'),'cumpără'] : fits ? [key('F'),'îmbracă'] : ware ? [el('em',{ textContent:on ? 'Îs pe tine' : had ? 'Ai deja' : 'Nu-ți ajung banii' })] : [key('F'),'bate la geam']),key('Esc'),'pleacă',el('i',{ textContent:`Ai ${lei(money()).toLowerCase()}` })));
+      el('footer',{},...(at.wares.length>1 ? [key('A'),key('D'),...(at.open ? [] : [key('W'),key('S')]),'alege'] : []),...(can ? [key('F'),'cumpără'] : fits ? [key('F'),'îmbracă'] : tries ? [key('F'),'probează'] : ware ? [el('em',{ textContent:on ? worn(ware) : had ? 'Ai deja' : 'Nu-ți ajung banii' })] : [key('F'),'bate la geam']),key('Esc'),'pleacă',el('i',{ textContent:`Ai ${lei(money()).toLowerCase()}${tries ? `. Îți ${short===1 ? 'lipsește' : 'lipsesc'} ${lei(short).toLowerCase()}` : ''}` })));
   }
   function mark() {
     // Around goods that stand all over a table (`deep`) it lies on the table.
