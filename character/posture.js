@@ -18,7 +18,7 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
   // The old walk with their feet apart, their knees and elbows a little bent, and swing neither arms nor hips much. Whoever sneaks has their feet further apart still: [metres, how much].
   gait.wide = sneak ? [0.12,creep] : [0.08*hips,0.8*age*walk];
   if (age && walk) for (const name of ['left','right']) { const step = gait[name], much = age*walk; step.arm += (0.12-step.arm)*0.65*much; step.elbow += 0.35*much; step.armSpread += (name==='left' ? -1 : 1)*0.08*much; }
-  const { blend } = gait, part = carried(act?.to ?? act) ? 1 : still, play = act && part ? perform(skirt && /^squat/.test(act) ? 'stand' : act,seconds,sex) : { busy:0,lean:0,yaw:0,pitch:0 }, low = !speed && play.low, up = low ? 1-(low.part ?? 1) : 1;
+  const { blend } = gait, part = carried(act?.to ?? act?.does ?? act) ? 1 : still, play = act && part ? perform(skirt && /^squat/.test(act) ? 'stand' : act,seconds,sex) : { busy:0,lean:0,yaw:0,pitch:0 }, low = !speed && play.low, up = low ? 1-(low.part ?? 1) : 1;
   // Whoever sets off lets go of what they did little by little.
   for (const key of ['busy','lean','yaw','pitch']) play[key] *= still;
   for (const [name,side] of [['left',-1],['right',1]]) {

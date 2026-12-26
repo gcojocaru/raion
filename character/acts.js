@@ -12,8 +12,11 @@ export const ACTS = { stand:'Standing',note:'Writing in a notebook',smoke:'Smoki
 // Two words are a way to be down and what the hands do meanwhile.
 export const doing = act => act?.split?.(' ').at(-1), low = act => /^(sit|squat)/.test(act);
 // The hands can go on with these while the legs walk.
+// A `torch` is held in the right hand (../torch.js), and a `glance` at the watch is one look and no more (../watch.js).
 // On the way home: a `bag` in the right hand, with an arm for a lady besides (`escort`), an arm through his (`hooked`), and `telling` something with the other. `free` lets go of all that.
-export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free)$/.test(act);
+export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free|torch|glance)$/.test(act);
+// How long a look at the watch takes.
+export const LOOK = 3.4;
 // Another act begins where the last one left the hands, unless somebody sits down for it or gets up. `one` remembers them.
 // In a scene (`fresh`) what one does once, like a wave, begins when they begin with it. For everybody else it comes by the clock.
 const ONCE = /^(wave|scratch|watch)$/, AHEAD = 0.8;
@@ -69,6 +72,7 @@ const ARMS = {
   raise:{ male:[0.18,-0.61,0.67,1.51,-0.73,-1.11,-0.61,0.8],female:[1.51,-0.55,1,0.8,-0.75,-0.24,-0.62,0.8] },
   hit:{ male:[0.41,0.38,0.39,0.3,0.45,-0.03,-0.62,0.8],female:[0.24,0.59,0.71,0.57,0.16,-0.41,-0.61,0.8] },
   carry:{ male:[-0.04,0.05,0.13,0.1,0,0.1,0,0.95] },
+  lamp:{ male:[-0.16,0.12,0.17,0.62,0,0.1,0,0.95] },
   crook:{ male:[-0.05,0.35,0.12,1,0,-0.1,0,0.4] },
   hook:{ male:[0.03,-0.85,0.23,2.4,-0.24,0.99,-0.36,0.4] },
   lap:{ male:[-0.11,0.25,0.09,1.25,0.4,1.26,-0.05,0.05],female:[0.33,0.65,-0.04,0.42,0.17,1.04,0.54,0.05] },
@@ -157,7 +161,8 @@ function between({ from,to,t },seconds,sex) {
 // of the figure (`hip`), how far ahead the feet are, and how far the knees part.
 export function perform(act,seconds,sex) {
   const pose = name => ARMS[name][sex] ?? ARMS[name].male;
-  if (act.does) return perform(act.does,act.at,sex);
+  // With a `lamp` in the right hand it stays there, whatever the left one does.
+  if (act.does) { const play = perform(act.does,act.at,sex); if (act.lamp) play.right = pose('lamp'); return play; }
   if (typeof act==='object') return act.to ? between(act,seconds,sex) : along(act,pose,seconds);
   const whole = act; act = doing(act);
   const play = { busy:0,lean:0,
@@ -180,6 +185,11 @@ export function perform(act,seconds,sex) {
   } else if (act==='watch') {
     const up = during(seconds%13,2,5.4,0.8);
     play.left = mix(pose('rest'),pose('watch'),up); play.busy = up; play.yaw += (0.12-play.yaw)*up; play.pitch += (-0.42-play.pitch)*up;
+  } else if (act==='glance') {
+    const up = during(seconds,0,LOOK,0.55);
+    play.left = mix(pose('rest'),pose('watch'),up); play.busy = up; play.yaw += (0.12-play.yaw)*up; play.pitch += (-0.42-play.pitch)*up;
+  } else if (act==='torch') {
+    play.right = pose('lamp'); play.loose = 0.3; play.yaw *= 0.4;
   } else if (act==='scratch') {
     const t = seconds%11, up = during(t,2,5.2,0.8);
     play.right = mix(pose('rest'),pose('scratch'),up); play.right[4] += 0.16*up*Math.sin(2*Math.PI*3*t); play.pitch += (-0.12-play.pitch)*up; play.yaw *= 1-0.7*up;

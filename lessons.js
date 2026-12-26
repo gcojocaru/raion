@@ -1,5 +1,5 @@
 // How to play, one hint at a time. Each stays until the player has done it once. `seen` counts what the player does, and `rung` stands instead of `says` in a chapter that begins with somebody at the door.
-export const unseen = () => ({ walked:0,turned:0,jogged:0,replies:0,notes:0,opened:0,items:0,pocketed:0,talking:false,home:true });
+export const unseen = () => ({ walked:0,turned:0,jogged:0,replies:0,notes:0,opened:0,items:0,pocketed:0,talking:false,home:true,torch:false,squeezed:false,shone:false,pumped:false,watch:false,looked:false });
 export const LESSONS = [
   { id:'reply',says:'1, 2, 3 – alegi ce zici · Esc – pleci',when:s=>s.talking,learned:s=>s.replies>0 },
   { id:'walk',says:'W A S D – mergi. Încet, că apartamentu’ se termină repede.',when:s=>!s.talking,learned:s=>s.walked>2 },
@@ -7,6 +7,9 @@ export const LESSONS = [
   { id:'door',says:'Ușa-i în hol: F – ieși. Marcel te așteaptă în ogradă, n-are ce face altceva.',rung:'Ușa-i în hol: F – deschide.',when:s=>s.home,learned:s=>!s.home },
   { id:'journal',says:'J – jurnalu’. Acolo-i scris ce-ai promis.',when:s=>!s.talking && s.notes>0,learned:s=>s.opened>0 },
   { id:'pockets',says:'I – inventaru’. Ce ți-au dat, acolo-i.',when:s=>!s.talking && s.items>0,learned:s=>s.pocketed>0 },
+  { id:'squeeze',says:'Ține L – strîngi fonaru’, și el luminează.',when:s=>!s.talking && s.torch && s.squeezed,learned:s=>s.pumped },
+  { id:'torch',says:'L – aprinzi fonaru’.',when:s=>!s.talking && s.torch && !s.squeezed,learned:s=>s.shone },
+  { id:'watch',says:'H – te uiți la ceas.',when:s=>!s.talking && s.watch,learned:s=>s.looked },
   { id:'jog',says:'Shift – fugi. Nu te grăbește nimeni, da’ îi frig.',when:s=>!s.talking && s.notes>0,learned:s=>s.jogged>3 }
 ];
 // Adds what has just been learned to `known`, and gives the hint to show now, if any.

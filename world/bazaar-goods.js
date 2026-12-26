@@ -8,10 +8,11 @@ import { STALL_SHAPES, layToys } from './toys.js';
 import { LEATHER_SHAPES, layLeather } from './leather.js';
 import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
+import { ELECTRIC_SHAPES, layElectrics } from './electrics.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
@@ -95,13 +96,7 @@ export const GOODS = {
     line(stock,back,w,0.62,(x,i)=>{ const a = loud[i%6], b = loud[(i+2)%6]; garment(stock,'jacket','cloth',[x,1.98,back],[0.8,0.66],a,0,0.06); stock.box('cloth',[x,1.72,back+0.004],[0.4,0.14,0.062],b); garment(stock,'trousers','cloth',[x,1.36,back+0.01],[0.36,0.9],a); });
     for (const x of [-w/2+0.2,w/2-0.2]) garment(stock,'jacket','cloth',[x,2.02,-0.5],[0.8,0.66],any(loud,pick),Math.PI/2,0.06);
   },
-  batteries(stock,{ w,d,y },pick) {
-    for (let i=0;i<3;i++) { box(stock,-0.72+0.3*i,y,0.14,[0.27,0.05,0.26]); for (let a=0;a<6;a++) for (let b=0;b<3;b++) stock.add('thin','enamel',[-0.83+0.3*i+0.043*a,y+0.06,0.06+0.08*b],[0.034,0.06,0.034],['#a3271c','#26407c','#c79a2e'][i],[Math.PI/2,0,0]); }
-    for (let i=0;i<5;i++) { const x = 0.2+0.15*i; stock.bar('metal',[x,y+0.03,-0.02],[x,y+0.03,0.2],0.04,any(['#8d8d86','#a3271c','#1c1b1a'],pick),'tube'); stock.add('tube','metal',[x,y+0.035,0.22],[0.065,0.05,0.065],'#b3b3ac',[Math.PI/2,0,0]); }
-    // Alarm clocks and calculators.
-    for (let i=0;i<4;i++) { const x = -0.7+0.18*i; stock.add('tube','enamel',[x,y+0.075,-0.2],[0.12,0.05,0.12],any(dyed,pick),[Math.PI/2,0,0]); stock.add('tube','enamel',[x,y+0.075,-0.174],[0.1,0.004,0.1],'#e4dfd0',[Math.PI/2,0,0]); for (const [dx,dy] of [[0,0.02],[0.014,0]]) stock.bar('metal',[x,y+0.075,-0.17],[x+dx,y+0.075+dy,-0.17],0.005,'#141312'); }
-    for (let i=0;i<5;i++) { const x = 0.18+0.14*i; stock.box('enamel',[x,y+0.01,-0.2],[0.09,0.015,0.15],'#25282b'); stock.box('metal',[x,y+0.019,-0.245],[0.07,0.004,0.03],'#7d8a6a'); stock.box('enamel',[x,y+0.019,-0.18],[0.066,0.004,0.075],'#b9b19c'); }
-  },
+  batteries:layElectrics,
   spares(stock,_,pick) {
     // Beside the car, for the other cars.
     for (let k=0;k<3;k++) stock.add('ring','rubber',[1.6,0.1+0.17*k,0.75],[0.62,0.62,0.62],'#1b1a19',[Math.PI/2,0,0]); box(stock,0.75,0,0.72,[0.5,0.3,0.36],0.1); for (let i=0;i<6;i++) stock.add('tube','metal',[0.6+0.07*i,0.33,0.72+0.06*(i%2)],[0.06,0.1,0.06],any(['#8d8d86','#b5652a','#4a4b48'],pick),[0.3,0,0.6]); stock.box('newsprint',[-0.2,0.008,0.75],[1,0.01,0.55],'#d6cfba'); for (let i=0;i<8;i++) stock.add(i%3 ? 'tube' : 'ring','metal',[-0.55+0.1*i,0.04,0.65+0.2*pick()],[0.09,0.05,0.09],any(['#6d6a62','#8d8d86','#4a4b48'],pick),i%3 ? [0,0,0] : [Math.PI/2,0,0]);

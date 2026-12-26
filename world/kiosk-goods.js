@@ -43,7 +43,7 @@ export const WARES = [
   ware('water','bottle',1,'Gura Căinarului','Apă minerală de la noi. Sticla se dă înapoi.',{ glass:'#3f6a48' }),
   ware('rasputin','bottle',12,'Rasputin','Pe etichetă omu’ trebuie să-ți facă cu ochiu’. Dacă nu face, îi din garaj.',{ glass:'#c4ccca' }),
   ware('cricket','box',2,'Cricket','Brichetă. Merge și cînd nu-i lumină. Mai ales atunci.',{ holds:'lighters' }),
-  ware('duracell','box',4,'Duracell','Două baterii. Țin mai mult decît lumina.',{ holds:'cells' }),
+  ware('duracell','box',4,'Duracell','Două baterii. Țin mai mult decît lumina.',{ holds:'cells',burns:720 }),
   ware('suverana','sheet',1,'Moldova Suverană','Ziaru’ guvernului. Pe prima pagină tăte merg bine.'),
   ware('nezavisimaya','sheet',1,'Независимая Молдова','Tot a guvernului, da’ pe rusește.'),
   ware('flux','sheet',1,'Flux','Nou, din anu’ ista. Încă miroase a cerneală.'),

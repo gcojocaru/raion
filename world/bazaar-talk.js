@@ -98,7 +98,11 @@ export const TALKS = {
     { id:'1',says:'Baterii, fonare, ceasuri. Tăt ce-ți trebuie cînd se ia lumina.',sound:'mosu-de-la-baterii-baterii-fonare-ceasuri-tat-ce-ti-treb.mp3',tone:'elderly, matter-of-fact',replies:[{ says:'Da’ calculatoru’ la ce-i bun?',sound:'player-da-calculatoru-la-ce-i-bun.mp3',tone:'curious',to:'2' }],next:'3' },
     { id:'2',says:'Să socoți cît plăteai, dacă era.',sound:'mosu-de-la-baterii-sa-socoti-cit-plateai-daca-era.mp3',tone:'elderly, dry',replies:[{ says:'Practic.',sound:'player-practic.mp3',tone:'dry' }] },
     { id:'3',says:'Treizeci și cinci de ani am fost electrician. Am dat lumină la tăt sectoru’. Amu le vînd fonare.',sound:'mosu-de-la-baterii-treizeci-si-cinci-de-ani-am-fost-electri.mp3',tone:'elderly, wistful',replies:[{ says:'Tăt lumină-i.',sound:'player-tat-lumina-i.mp3',tone:'reassuring' }] }
-  ] },
+  ],
+    // Once a torch shines in his face, once one has bought the one without batteries, and what Sandu says when he is lit up in the dark, wherever that is (torch.js).
+    tries:{ id:'tries',says:'Nu-n ochi! În ochi mi-a luminat statu’ treizeci și cinci de ani.',tone:'elderly, startled, then dry' },
+    palm:{ id:'palm',says:'Ista merge pe mînă. Centrala ești tu.',tone:'elderly, matter-of-fact' },
+    lit:{ id:'lit',by:'Sandu',says:'Stinge, bre, că se vede că n-avem lumină.',tone:'lazy, squinting' } },
   spares:{ name:'Omu’ de la piese',talk:[
     { id:'1',says:'Piese! Dacă n-am azi, vină mîine.',sound:'omu-de-la-piese-piese-daca-n-am-azi-vina-miine.mp3',tone:'casual, sly',replies:[{ says:'Da’ mîine de unde ai?',sound:'player-da-miine-de-unde-ai.mp3',tone:'curious',to:'2' }],next:'3' },
     { id:'2',says:'Depinde cine-și lasă mașina la poartă.',sound:'omu-de-la-piese-depinde-cine-si-lasa-masina-la-poarta.mp3',tone:'conspiratorial',replies:[{ says:'Bine că eu îs pe jos.',sound:'player-bine-ca-eu-is-pe-jos.mp3',tone:'relieved' }] },
