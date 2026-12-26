@@ -5,7 +5,8 @@ import { Stock, photosReady } from '../world/stock.js';
 import { FITTINGS } from '../world/fittings.js';
 import { weave } from '../world/weaves.js';
 import { JEANS_SHAPES, foldedPair, jeansMaterials } from '../world/jeans.js';
-import { BRICK, STALL_WARES, TOYS } from '../world/stall-goods.js';
+import { LEATHER_SHAPES, drawCap, foldJackets, leatherMaterials, openWallet } from '../world/leather.js';
+import { BRICK, LEATHER, STALL_WARES, TOYS } from '../world/stall-goods.js';
 import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
 import { thermos, portable } from '../world/wares.js';
 import { WARES } from '../world/kiosk-goods.js';
@@ -169,6 +170,8 @@ const KIND = {
   sheet:(w,h,d,map)=>paperOf(w,h,0.007,map,1,{}),magazine:(w,h,d,map)=>paperOf(w,h,0.006,map,0.35,{ clearcoat:0.5,clearcoatRoughness:0.3 })
 };
 // And so are the toys (../world/toys.js), only rounder. The chicken has its key.
+let hides = null; for (const ware of LEATHER) THINGS[ware.id] = { from:ware.wears?.[0]==='hat' ? [0.55,0.6,1] : [-0.3,1.1,1],make() {
+  hides ??= leatherMaterials(); const g = stocked(s=>ware.id==='leather_wallet' ? openWallet(s,ware,[0,0,0]) : ware.wears[0]==='hat' ? drawCap(s,ware,[0,0,0]) : foldJackets(s,ware,0,0,0,1,()=>0.5),hides,{ ...FINER,...LEATHER_SHAPES }); g.rotation.y = 0.12; return group(g); } };
 let toys = null; const VIEWS = { toy_chicken:[0.75,0.35,1],toy_ball:[-0.3,0.35,1],toy_car:[0.8,0.55,1],toy_roly:[-0.25,0.2,1],toy_doll:[-0.4,0.2,1],toy_brick:[-0.35,0.25,1] };
 for (const { id } of [...TOYS,BRICK]) THINGS[id] = { from:VIEWS[id],make() { toys ??= { ...toyMaterials(),metal:metal('#ffffff',0.3) }; return group(stocked(s=>{ DRAW[id](s,undefined,0,0); if (id==='toy_chicken') DRAW.toy_key(s,[0.027,0.046,-0.004]); },toys,{ ...FINER,...TOY_SHAPES,globe:() => new THREE.SphereGeometry(0.5,96,64) })); } };
 // The label goes over the whole front of a shape that is not flat, as a wrapper does.

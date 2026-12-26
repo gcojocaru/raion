@@ -24,7 +24,7 @@ export function createFitting(game,trousers) {
     now.t += delta; const { at,part,t } = now, inside = { ...from(at,0,-0.03),turn:at.turn+Math.PI }, go = (way,solids) => headFor(walker,delta,way,{ pace:PACE,solids,yard:game.edges });
     // Whoever is held up on the way, by a customer for instance, is there after a while all the same.
     if (part==='come') { const there = go(now.way,game.solids); if (there || t>6) { if (!there) Object.assign(walker,from(at,0,BEFORE),{ speed:0 }); next('in'); } }
-    else if (part==='in') { const there = go([inside],others()); if (there && Math.abs(turnTo(walker.heading,inside.turn,9)-walker.heading)<0.06 || t>4) { Object.assign(walker,{ x:inside.x,z:inside.z,heading:inside.turn,speed:0,slide:undefined }); sound.rustle(); next('draw'); game.praise(); } }
+    else if (part==='in') { const there = go([inside],others()); if (there && Math.abs(turnTo(walker.heading,inside.turn,9)-walker.heading)<0.06 || t>4) { Object.assign(walker,{ x:inside.x,z:inside.z,heading:inside.turn,speed:0,slide:undefined }); sound.rustle(); next('draw'); game.praise('jeans'); } }
     else if (part==='draw') { at.draw(glide(t/DRAWN)); if (t>DRAWN) next('change'); }
     else if (part==='change') { for (const [i,when] of [0.3,1.1,1.8].entries()) if (t>when && (now.heard ?? 0)<=i) { now.heard = i+1; sound.rustle(); if (i===1) wear(); } at.draw(1,Math.sin(9*t)*Math.sin(Math.PI*Math.min(1,t/CHANGES))); if (t>CHANGES) { wear(); sound.rustle(); next('open'); } }
     else if (part==='open') { at.draw(1-glide(t/DRAWN)); if (t>DRAWN+0.25) { game.cheer('Aaah!'); next('out'); } }
