@@ -86,7 +86,7 @@ const shapes = k => ({ torchcase:() => barrel(k>1 ? 36 : 13,k>1),squeezer:() => 
 export const ELECTRIC_SHAPES = shapes(1), FINE = shapes(2);
 
 // Something that lies there turned any way: its parts are given from its own foot.
-const kitOf = (stock,[x,y,z],turn = [0,0,0]) => {
+export const kitOf = (stock,[x,y,z],turn = [0,0,0]) => {
   const base = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turn,'YXZ')).setPosition(x,y,z), m = new THREE.Matrix4(), e = new THREE.Euler(), v = new THREE.Vector3();
   return (shape,material,at,size,tone = WHITE,own = [0,0,0],extra) => { m.makeRotationFromEuler(e.set(...own)).setPosition(...at).premultiply(base); v.setFromMatrixPosition(m); e.setFromRotationMatrix(m); stock.add(shape,material,v.toArray(),size,tone,[e.x,e.y,e.z],extra); };
 };

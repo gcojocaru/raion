@@ -253,6 +253,10 @@ export function createSound(doors,failing) {
   const ratchet = awake(long=>grains(long+0.1,Array.from({ length:Math.round(16*long) },(_,i)=>[i/16+0.006*Math.random(),0.002,0.7+0.3*Math.random()]),new BiquadFilterNode(ctx,{ type:'peaking',frequency:3100,Q:3,gain:12 }),filter('highpass',900),new GainNode(ctx,{ gain:0.1 })));
   const whirr = awake((long,wait)=>{ const list = []; for (let t=0;t<long;t+=1/(24+150*(1-t/long))) list.push([wait+t,0.0025,(0.5+0.3*Math.random())*Math.min(1,8*t)*(1-t/long)**0.6]); grains(wait+long+0.1,list,filter('bandpass',1500),filter('lowpass',4200),new GainNode(ctx,{ gain:0.5 })); });
   const jingle = awake(()=>chime([[0.12,2093,0.3],[0.5,2637,0.24],[0.98,2093,0.18],[1.5,2637,0.12],[2,2093,0.08]]));
+  // The Smena: a spring, and the shutter that shuts again. A sheet goes into a tray, coffee comes out of a pot, and what there is in a telephone that hangs on nothing: a crackle, and far behind it the old waltz.
+  const shutter = awake(()=>grains(0.2,[[0,0.0012,0.8],[0.011,0.004,0.7],[0.062,0.0015,0.6],[0.071,0.008,0.3]],new BiquadFilterNode(ctx,{ type:'peaking',frequency:2700,Q:2.2,gain:11 }),filter('lowpass',6400),new GainNode(ctx,{ gain:0.34 })));
+  const dip = awake(()=>once('splatter',filter('lowpass',1500),{ from:0.4,long:0.45,loud:0.3,rate:0.6,destination:steps })), trickle = awake(long=>once('tap',filter('lowpass',1300),{ from:0.5,long,loud:0.35,rate:1.25,destination:steps }));
+  const line = awake(long=>{ grains(long,Array.from({ length:Math.round(26*long) },()=>[long*Math.random(),0.001+0.003*Math.random(),0.15+0.5*Math.random()**3]),filter('bandpass',1700),new GainNode(ctx,{ gain:0.16 })); if (tape.waltz) once('waltz',filter('bandpass',1150,1.6),{ from:4,long:long-0.8,loud:0.5,wait:0.8,destination:out }); });
   const clack = awake(loud=>once('thud',filter('lowpass',1500),{ long:0.18,loud:0.6*loud,rate:2,destination:steps }));
   // The Brick Game: a small loudspeaker that can only be on or off. What it plays for each thing, as [when, how high, how long].
   const BEEPS = { move:[[0,880,0.025]],shot:[[0,1568,0.02],[0.03,1175,0.03]],point:[[0,1319,0.04],[0.05,1760,0.05]],level:[[0,1047,0.07],[0.09,1319,0.07],[0.18,1568,0.07],[0.27,2093,0.13]],crash:[[0,220,0.09],[0.1,165,0.1],[0.21,110,0.24]],start:[[0,784,0.08],[0.1,988,0.08],[0.2,784,0.08],[0.3,1319,0.16]] };
@@ -365,7 +369,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,ratchet,whirr,jingle,clack,beep,chirp,ding,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,ratchet,whirr,jingle,clack,shutter,dip,trickle,line,beep,chirp,ding,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },

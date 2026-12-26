@@ -116,7 +116,10 @@ export const TALKS = {
     { id:'4',says:'Cu rindeaua asta am făcut uși la jumate de Botanica. Dacă la tine ușa se închide, să știi că-i a mea.',sound:'mosu-de-la-scule-cu-rindeaua-asta-am-facut-usi-la-jumate.mp3',tone:'elderly, proud',replies:[{ says:'La mine scîrțîie.',sound:'player-la-mine-scirtiie.mp3',tone:'apologetic',to:'5' }] },
     { id:'5',says:'Atunci îi a lu’ Fedea. Fedea se grăbea.',sound:'mosu-de-la-scule-atunci-ii-a-lu-fedea-fedea-se-grabea.mp3',tone:'elderly, dismissive',replies:[{ says:'Se aude că se grăbea.',sound:'player-se-aude-ca-se-grabea.mp3',tone:'dry' }] }
   ] },
-  attic:{ name:'Doamna de la cărți',talk:[
+  // What she says while one looks at the camera, and once one has bought the coffee set or the book.
+  attic:{ name:'Doamna de la cărți',tries:{ id:'tries',says:'Cu el m-a pozat bărbatu-meu în șaizeci și doi. Uită-te bine în vizor: poate încă-s acolo.',tone:'wistful, dry, courteous' },
+    saucer:{ id:'saucer',says:'Farfurioara a șasea ți-o dau pe deasupra. Să ai de ce te sfădi.',tone:'dry, courteous' },
+    flower:{ id:'flower',says:'Pe asta o iei? … Stai, să scot floarea din ea. Ba nu. Las-o acolo.',tone:'hesitating, then gently, wistful' },talk:[
     { id:'1',says:'Serviciu de cofe, din Germania, de șase persoane. Adică de cinci. Pe a șasea a scăpat-o cumnata în șaptezeci și nouă.',sound:'doamna-de-la-carti-serviciu-de-cofe-din-germania-de-sase.mp3',tone:'dry, courteous',replies:[{ says:'Și cumnata?',sound:'player-si-cumnata.mp3',tone:'curious',to:'2' },{ says:'Da’ telefonu’ merge?',sound:'player-da-telefonu-merge.mp3',tone:'curious',to:'3' }],next:'4' },
     { id:'2',says:'Cu dînsa nu vorbesc. Da’ farfurioara am păstrat-o, să știe.',sound:'doamna-de-la-carti-cu-dinsa-nu-vorbesc-da-farfurioara-am.mp3',tone:'stern, dignified',replies:[{ says:'Strașnic lucru.',sound:'player-strasnic-lucru.mp3',tone:'dry' }] },
     { id:'3',says:'Nu are fir. Zice nepotu’ că așa-s amu cele mai moderne.',sound:'doamna-de-la-carti-nu-are-fir-zice-nepotu-ca-asa-s-amu-ce.mp3',tone:'dry, courteous',replies:[{ says:'Înainte de vreme.',sound:'player-inainte-de-vreme.mp3',tone:'dry' }] },

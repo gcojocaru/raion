@@ -9,23 +9,26 @@ import { LEATHER_SHAPES, layLeather } from './leather.js';
 import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
 import { ELECTRIC_SHAPES, layElectrics } from './electrics.js';
+import { ATTIC_SHAPES, layAttic } from './attic.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
   bead:() => new THREE.SphereGeometry(0.5,6,4),
+  // An apple or a potato in a pile of a hundred: a little rounder, because it is larger.
+  apple:() => new THREE.SphereGeometry(0.5,7,5),
   shoe,
   cornet:() => new THREE.ConeGeometry(0.5,1,10,1,true).rotateX(Math.PI)
 };
 
 const any = (list,pick) => list[Math.floor(pick()*list.length)];
 // Round things in a pile with a square foot, `n` along each side. One that lies right under another two layers up is not seen, and so not drawn.
-function pile(stock,x,y,z,n,size,tones,pick,squash = 0.92) { for (let k=0;k<n;k++) for (let i=0;i<n-k;i++) for (let j=0;j<n-k;j++) { const tone = any(tones,pick), turn = [pick(),6*pick(),0], last = n-k-1; if (k+2<n && i && j && i<last && j<last) continue; stock.add('ball','fruit',[x+(i-last/2)*size*0.96,y+size*(0.46+0.72*k),z+(j-last/2)*size*0.96],[size,size*squash,size],tone,turn); } }
+function pile(stock,x,y,z,n,size,tones,pick,squash = 0.92) { for (let k=0;k<n;k++) for (let i=0;i<n-k;i++) for (let j=0;j<n-k;j++) { const tone = any(tones,pick), turn = [pick(),6*pick(),0], last = n-k-1; if (k+2<n && i && j && i<last && j<last) continue; stock.add('apple','fruit',[x+(i-last/2)*size*0.96,y+size*(0.46+0.72*k),z+(j-last/2)*size*0.96],[size,size*squash,size],tone,turn); } }
 // Whatever is loose, heaped up in a crate or a sack: a layer that hides what is under it.
-function loose(stock,x,y,z,w,d,size,tones,pick) { for (let a=-w/2+size/2;a<=w/2-size/2+0.001;a+=size*0.9) for (let b=-d/2+size/2;b<=d/2-size/2+0.001;b+=size*0.9) stock.add(size<=0.06 ? 'bead' : 'ball','fruit',[x+a+0.2*size*(pick()-0.5),y+0.5*size*pick(),z+b+0.2*size*(pick()-0.5)],[size,size*0.9,size],any(tones,pick),[pick(),6*pick(),pick()]); }
+function loose(stock,x,y,z,w,d,size,tones,pick) { for (let a=-w/2+size/2;a<=w/2-size/2+0.001;a+=size*0.9) for (let b=-d/2+size/2;b<=d/2-size/2+0.001;b+=size*0.9) stock.add(size<=0.06 ? 'bead' : 'apple','fruit',[x+a+0.2*size*(pick()-0.5),y+0.5*size*pick(),z+b+0.2*size*(pick()-0.5)],[size,size*0.9,size],any(tones,pick),[pick(),6*pick(),pick()]); }
 export function sack(stock,x,z,tones,size,pick) { stock.add('tube','linen',[x,0.27,z],[0.46,0.54,0.4],'#a8926a'); stock.add('ring','linen',[x,0.54,z],[0.52,0.46,0.3],'#b39c74',[Math.PI/2,0,0]); loose(stock,x,0.53,z,0.3,0.26,size,tones,pick); }
 export function bucket(stock,x,y,z,tone) { stock.add('cone','enamel',[x,y+0.14,z],[0.3,0.28,0.3],tone,[Math.PI,0,0]); stock.add('ring','metal',[x,y+0.28,z],[0.33,0.33,0.06],'#8d8d86',[Math.PI/2,0,0]); }
 // A line behind the seller with something hung on it, close together. `hang` draws one at x.
@@ -33,7 +36,7 @@ function line(stock,back,w,step,hang) { stock.bar('metal',[-w/2,2.02,back],[w/2,
 const garment = (stock,shape,material,[x,top,z],[w,h],tone,lean = 0,thick = 0.05) => stock.add(shape,material,[x,top-h/2,z],[w,h,thick],tone,[0,lean,0]);
 function pair(stock,x,y,z,long,tone,sole,material = 'enamel',turn = -Math.PI/2) { for (const s of [-1,1]) { const c = Math.cos(turn), n = Math.sin(turn), dx = x+s*0.055*n, dz = z+s*0.055*c; stock.add('shoe',material,[dx,y+0.022,dz],[long,0.1,0.085],tone,[0,turn,0]); stock.box('enamel',[dx,y+0.012,dz],[long*1.03,0.026,0.095],sole,[0,turn,0]); } }
 export function box(stock,x,y,z,[w,h,d],turn = 0) { stock.box('cardboard',[x,y+h/2,z],[w,h,d],'#a98a5c',[0,turn,0]); }
-const books = ['#7a2a22','#2f4a5a','#4c5238','#8a6a2e','#3b3330','#b9b19c'], dyed = ['#a3271c','#26407c','#2f6b4a','#c79a2e','#6a3a6e','#1c1b1a','#d8d3c6'];
+const dyed = ['#a3271c','#26407c','#2f6b4a','#c79a2e','#6a3a6e','#1c1b1a','#d8d3c6'];
 
 // Whatever one can buy there answers with where it lies.
 export const GOODS = {
@@ -57,7 +60,7 @@ export const GOODS = {
   potatoes(stock,{ w,d,y },pick) {
     const earth = ['#8a6a48','#7a5c3e','#9a7a54'], onion = ['#a8662a','#8f4f22','#b5783a']; pile(stock,-1.1,y,0,5,0.09,earth,pick,0.75); pile(stock,-0.45,y,0,5,0.09,earth,pick,0.75); bucket(stock,0.1,y,0.05,'#8d9a9a'); loose(stock,0.1,y+0.27,0.05,0.26,0.24,0.085,earth,pick); pile(stock,0.65,y,0,5,0.08,onion,pick);
     // Onions and garlic in braids.
-    for (let b=0;b<4;b++) for (let k=0;k<9;k++) stock.add('ball','fruit',[1.05+0.14*b+0.035*(k%2 ? 1 : -1),1.95-0.075*k,0.1],[0.07,0.075,0.07],b%2 ? '#cfc4b0' : any(onion,pick));
+    for (let b=0;b<4;b++) for (let k=0;k<9;k++) stock.add('apple','fruit',[1.05+0.14*b+0.035*(k%2 ? 1 : -1),1.95-0.075*k,0.1],[0.07,0.075,0.07],b%2 ? '#cfc4b0' : any(onion,pick));
     for (const x of [-1.2,-0.6,0.9]) sack(stock,x,0.78,x>0 ? onion : earth,0.085,pick);
   },
   cabbage(stock,{ w,d,y },pick) {
@@ -108,13 +111,7 @@ export const GOODS = {
     for (let i=0;i<9;i++) { const x = -1+0.085*i, z = 0.18+0.1*(i%2); stock.add('ball','jar',[x,y+0.03,z],[0.06,0.06,0.06],'#c9d2cc'); stock.add('thin','metal',[x,y+0.028,z+0.042],[0.026,0.04,0.026],'#8f866c',[Math.PI/2,0,0]); }
     stock.box('metal',[0.35,y+0.01,0.18],[0.55,0.006,0.12],'#7a756c',[0,0.1,0]); stock.box('wood',[0.02,y+0.02,0.2],[0.13,0.03,0.14],'#8a5a30',[0,0.1,0]); stock.box('wood',[0.88,y+0.04,0.2],[0.26,0.07,0.07],'#a5825a',[0,0.4,0]);
   },
-  attic(stock,{ w,d,y },pick) {
-    for (let n=0;n<4;n++) { let up = y; for (let k=0;k<3+n%3;k++) { const h = 0.02+0.025*pick(); stock.box('enamel',[-1+0.24*n,up+h/2,-0.22],[0.15,h,0.21],any(books,pick),[0,0.4*(pick()-0.5),0]); up += h; } }
-    // Plates, a telephone, an old radio and a coffee set that lacks one cup.
-    for (let k=0;k<6;k++) stock.add('tube','enamel',[0.1,y+0.008+0.012*k,-0.2],[0.24,0.008,0.24],'#d8d2c2'); stock.box('enamel',[0.45,y+0.05,-0.18],[0.2,0.09,0.2],'#7a1f1c'); stock.bar('enamel',[0.35,y+0.12,-0.2],[0.55,y+0.12,-0.2],0.045,'#7a1f1c','tube'); stock.add('tube','enamel',[0.45,y+0.098,-0.13],[0.11,0.012,0.11],'#d8d2c2');
-    stock.box('wood',[0.92,y+0.13,-0.2],[0.42,0.26,0.18],'#5b3a22'); stock.box('linen',[0.85,y+0.14,-0.105],[0.22,0.18,0.012],'#a5916a'); stock.add('tube','enamel',[1.05,y+0.17,-0.105],[0.05,0.02,0.05],'#d8d2c2',[Math.PI/2,0,0]);
-    for (let i=0;i<5;i++) { stock.add('tube','enamel',[-0.95+0.19*i,y+0.006,0.25],[0.12,0.01,0.12],'#c9d2cc'); stock.add('tube','enamel',[-0.95+0.19*i,y+0.04,0.25],[0.065,0.06,0.065],'#c9d2cc'); } stock.add('tube','enamel',[0.15,y+0.1,0.25],[0.1,0.2,0.1],'#c9d2cc'); for (let i=0;i<3;i++) stock.add('cone','jar',[0.45+0.2*i,y+0.12,0.25],[0.13,0.24,0.13],'#b9cdd2',[Math.PI,0,0]);
-  },
+  attic:layAttic,
   seeds(stock,_,pick) { for (const x of [-0.3,0.3]) { sack(stock,x,0,['#1d1b1a','#2f2b28'],0.035,pick); stock.add('tube','jar',[x,0.6,0],[0.07,0.1,0.07],'#b9cdd2'); } for (let i=0;i<4;i++) stock.add('cornet','newsprint',[-0.12+0.08*i,0.42,0.33],[0.09,0.2,0.09],'#d6cfba'); box(stock,0,0,0.33,[0.5,0.33,0.24]); },
   carpets(stock,{ w,d,y,back },pick) {
     for (const [x,z,k] of [[0,-0.3,0],[0,0,0],[0,0.3,0],[0,-0.15,1],[0,0.15,1]]) stock.bar(['cloth','cloth'][k],[-1.3+x,y+0.14+0.24*k,z],[1.3+x,y+0.14+0.24*k,z],0.27,['#7a1f1c','#3b2a4a','#2f4a3a'][Math.abs(Math.round(10*z+k))%3],'tube');

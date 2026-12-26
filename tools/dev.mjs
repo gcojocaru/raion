@@ -8,7 +8,7 @@ import { checkPlaces,isSound,printPlaces,soundName } from './places-file.mjs';
 import { speak } from './voice.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), port = Number(process.env.PORT || 5190), places = root+'world/places.js', talk = root+'sounds/talk/';
-const types = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.mp3':'audio/mpeg','.m4a':'audio/mp4','.ogg':'audio/ogg','.wav':'audio/wav','.md':'text/plain; charset=utf-8' };
+const types = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.mp3':'audio/mpeg','.m4a':'audio/mp4','.ogg':'audio/ogg','.wav':'audio/wav','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8' };
 // Only the game's own page may save: any other site open in the browser can reach this port too.
 const ours = ['localhost','127.0.0.1'].map(name=>`http://${name}:${port}`);
 
