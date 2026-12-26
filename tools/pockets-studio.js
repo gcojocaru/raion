@@ -10,7 +10,8 @@ import { SNEAKER_SHAPES, drawPair, sneakerMaterials } from '../world/sneakers.js
 import { TAPE_SHAPES, drawCase, drawCassette, tapeMaterials } from '../world/cassettes.js';
 import { DRAW as DRAWN, FINE as CLOSE, electricMaterials } from '../world/electrics.js';
 import { DRAW as SOLD, FINE_ATTIC, atticMaterials } from '../world/attic.js';
-import { BRICK, ATTIC, ELECTRICS, LEATHER, SNEAKERS, STALL_WARES, TAPES, TOYS } from '../world/stall-goods.js';
+import { FINE_FLOWERS, flowerMaterials, sprig, stem } from '../world/flowers.js';
+import { BRICK, ATTIC, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, TAPES, TOYS } from '../world/stall-goods.js';
 import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
 import { thermos, portable } from '../world/wares.js';
 import { WARES } from '../world/kiosk-goods.js';
@@ -183,6 +184,8 @@ let tapes = null; for (const ware of TAPES) THINGS[ware.id] = { from:[0.28,0.42,
 // What the lady with the books sells. The book stands up a little, so that one can read it.
 let relics = null; const SEEN = { attic_camera:[[0.4,0.35,1],[0,0,0]],attic_film:[[0.5,0.45,1],[0,0,0]],attic_phone:[[0.5,0.55,1],[0,0,0]],attic_coffee:[[0.3,0.6,1],[0,0,0]],attic_book:[[0.12,0.16,1],[1.25,-0.3,0]] };
 for (const { id } of ATTIC) THINGS[id] = { from:SEEN[id][0],make() { relics ??= atticMaterials(); return group(stocked(s=>{ SOLD[id](s,[0,0,0],SEEN[id][1]); if (id==='attic_film') { SOLD.attic_film(s,[-0.045,0,-0.03],[0,-0.35,0]); SOLD.can(s,[0.02,0,0.042],[0,0,0]); } },relics,{ ...FINER,...FINE_ATTIC })); } };
+// One chrysanthemum, laid across the picture with its face towards whoever looks.
+let blooms = null; for (const { id,tone } of FLOWERS) THINGS[id] = { from:[0,0.1,1],make() { blooms ??= flowerMaterials(); const g = stocked(s=>stem(s,[0,0,0],[0,-1,0],tone),blooms,{ ...FINE_FLOWERS,sprig:() => sprig(0.17,8,2) }); g.rotation.set(0.75,0,-0.5); return group(g); } };
 let volts = null; const HOW = { elec_torch:[[0.1,0.7,1],[-PI/2,2.35,0]],elec_dynamo:[[0.25,0.22,1],[0,-0.55,0]],elec_watch:[[0.12,0.2,1],[-0.25,0.2,0]],elec_calc:[[0.12,0.25,1],[-0.35,0.16,0]],elec_alarm:[[-0.3,0.16,1],[0,0,0]],elec_cells:[[0.45,0.5,1],[0,0.2,0]] };
 for (const { id } of ELECTRICS) THINGS[id] = { from:HOW[id][0],make() { volts ??= electricMaterials(); return group(stocked(s=>DRAWN[id](s,[0,0,0],HOW[id][1]),volts,{ ...FINER,...CLOSE })); } };
 let toys = null; const VIEWS = { toy_chicken:[0.75,0.35,1],toy_ball:[-0.3,0.35,1],toy_car:[0.8,0.55,1],toy_roly:[-0.25,0.2,1],toy_doll:[-0.4,0.2,1],toy_brick:[-0.35,0.25,1] };

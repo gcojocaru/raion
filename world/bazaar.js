@@ -21,18 +21,18 @@ import { sneakerMaterials } from './sneakers.js';
 import { tapeMaterials } from './cassettes.js';
 import { electricMaterials } from './electrics.js';
 import { atticMaterials } from './attic.js';
+import { flowerMaterials } from './flowers.js';
 import { toyMaterials } from './toys.js';
 import { DRAW, THINGS_SHAPES, sign } from './bazaar-things.js';
 import { STREET, ROW, FENCE, GATE, HALL, PAVEMENT, PRESS, STALLS, SHED, LAMPS, THINGS, WIRES, SAG, at, hangs, solids } from './bazaar-plan.js';
 
 const SIZE = 170, print = name => surface({ rough:0.95,uniforms:{ marks:{ value:weave(name) } },declare:'uniform sampler2D marks;',age:'paint = texture2D(marks,vFace).rgb*(0.75+0.3*cloud(at*3.0));' });
-const more = () => ({ ...jeansMaterials(),...leatherMaterials(),...sneakerMaterials(),...toyMaterials(),...tapeMaterials(),...electricMaterials(),...atticMaterials(),
+const more = () => ({ ...jeansMaterials(),...leatherMaterials(),...sneakerMaterials(),...toyMaterials(),...tapeMaterials(),...electricMaterials(),...atticMaterials(),...flowerMaterials(),
   enamel:surface({ rough:0.28,age:'paint *= 0.86+0.18*cloud(at*5.0);' }),
   jar:surface({ rough:0.08,metal:0.05,age:'paint *= 0.45+0.85*cloud(at*vec2(38.0,30.0));' }),
   cloth:surface({ map:'rough_linen.jpg',normal:'rough_linen_nor.jpg',size:0.35,strength:0.5,rough:1,age:'paint *= 0.62+0.6*cloud(at*vec2(11.0,4.0));' }),
   leather:surface({ map:'brown_leather.jpg',normal:'brown_leather_nor.jpg',size:0.6,strength:0.5,rough:0.42,age:'paint *= 0.6+0.7*cloud(at*vec2(9.0,5.0));' }),
   fruit:surface({ rough:0.55,age:'paint *= 0.66+0.55*cloud(vFace*5.0+vSpot.xz*31.0);' }),
-  petals:surface({ rough:0.95,age:'paint *= 0.45+0.7*abs(sin(vFace.x*44.0+3.0*grain(vFace*9.0)))*(0.6+0.4*vFace.y);' }),
   newsprint:surface({ rough:0.95,age:'vec2 set = at*vec2(26.0,90.0); paint *= 1.0-0.55*step(0.5,fract(set.y))*step(0.3,hash2(floor(set*vec2(4.0,1.0))))*step(0.12,fract(at.x*7.0));' }),
   ember:surface({ rough:1,age:'float hot = smoothstep(0.42,0.75,cloud(at*31.0+vec2(0.0,now*0.05))); paint = vec3(0.03); glow = vec3(1.0,0.22,0.03)*2.2*hot;' }),
   cardboard:surface({ rough:0.95,age:'paint *= 0.72+0.4*cloud(at*2.7)+0.05*sin(at.x*900.0); paint = mix(paint,vec3(0.42,0.33,0.2),0.7*step(abs(vFace.x-0.5),0.06)*step(0.7,abs(vOut.y)));' }),

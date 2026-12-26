@@ -10,10 +10,11 @@ import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
 import { ELECTRIC_SHAPES, layElectrics } from './electrics.js';
 import { ATTIC_SHAPES, layAttic } from './attic.js';
+import { FLOWER_SHAPES, layFlowers } from './flowers.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
@@ -47,10 +48,7 @@ export const GOODS = {
   jeans:layJeans,
   toys:layToys,
   leather:layLeather,
-  flowers(stock,{ w,d,y },pick) {
-    for (let i=0;i<5;i++) { const x = (i-2)*0.38, z = 0.12*(i%2), tone = ['#e8e2d0','#d9b030','#a03a5a','#c9702a','#8a4a86'][i]; bucket(stock,x,y,z,['#d8d2c2','#2c5fa0','#8d8d86','#a3271c','#d8d2c2'][i]);
-      for (let k=0;k<16;k++) { const a = 2.4*k, r = 0.045*Math.sqrt(k), top = [x+1.2*r*Math.cos(a),y+0.62+0.14*pick()-0.5*r,z+1.2*r*Math.sin(a)]; stock.bar('fruit',[x+0.4*r*Math.cos(a),y+0.2,z+0.4*r*Math.sin(a)],top,0.012,'#3f5a30'); stock.add('ball','petals',top,[0.12,0.075,0.12],tone); } }
-  },
+  flowers:layFlowers,
   apples(stock,{ w,d,y },pick) {
     const red = ['#9a2a1e','#b5432a','#8a2320'], green = ['#a9a83a','#8f9a3a','#b9a845']; pile(stock,-1.2,y,0,5,0.085,red,pick); pile(stock,-0.65,y,0.05,5,0.085,green,pick); pile(stock,-0.1,y,0,4,0.095,['#c9962e','#b98a35'],pick);
     // Nuts, and grapes that have waited too long.

@@ -51,6 +51,7 @@ test('a hint waits for its moment and goes once it is learned',()=>{
   // Whoever has a torch hears of it in the dark, of each kind once, and of the watch when they need no torch.
   seen.torch = true; assert.equal(now(),'torch'); seen.shone = true; assert.equal(now(),undefined); seen.squeezed = true; assert.equal(now(),'squeeze'); seen.pumped = true; assert.equal(now(),undefined); seen.torch = false; seen.watch = true; assert.equal(now(),'watch'); seen.looked = true; assert.equal(now(),undefined);
   seen.camera = true; assert.equal(now(),'camera'); seen.taken = true; assert.equal(now(),undefined);
+  seen.flowers = true; assert.equal(now(),'flower'); seen.gave = true; assert.equal(now(),undefined);
   assert.equal(known.size,LESSONS.length);
 });
 
