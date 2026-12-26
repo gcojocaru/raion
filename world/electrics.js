@@ -69,8 +69,8 @@ export function electricMaterials(make = surface) {
 const lathe = (points,around = 28) => new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(...p)),around);
 export const LONG = 0.172, HEAD = 0.029;
 // The chrome torch along y, its glass at LONG: a cap that screws off, a barrel pressed in rings so that it does not slip, a neck, and the wide head.
-function barrel(around) {
-  const rings = Array.from({ length:15 },(_,i)=>{ const y = 0.026+0.0052*i; return [[0.0171,y],[0.0185,y+0.0026]]; }).flat();
+function barrel(around,near) {
+  const rings = Array.from({ length:near ? 15 : 10 },(_,i)=>{ const y = 0.026+(near ? 0.0052 : 0.0078)*i; return near ? [[0.0172,y],[0.0171,y+0.0004],[0.0184,y+0.0012],[0.0185,y+0.0022],[0.0184,y+0.0032],[0.0171,y+0.0042]] : [[0.0171,y],[0.0185,y+0.0039]]; }).flat();
   return lathe([[0,0],[0.013,0],[0.0165,0.003],[0.0187,0.007],[0.0187,0.019],[0.0174,0.0215],[0.0172,0.024],...rings,[0.0172,0.108],[0.0182,0.112],[0.0182,0.12],[0.0215,0.13],[0.0268,0.142],[0.0288,0.148],[HEAD,0.152],[HEAD,0.169],[0.0278,LONG],[0.0256,LONG],[0.0252,LONG-0.004]],around);
 }
 // The one that is squeezed lies along x with its glass at +x: a pebble of bakelite, drawn once around and swollen in the middle, with a wide collar for the lamp.
@@ -81,7 +81,7 @@ function pebble(n,m) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
-const shapes = k => ({ torchcase:() => barrel(18*k),squeezer:() => pebble(20*k,7*k),blister:() => new THREE.SphereGeometry(0.5,12*k,5*k,0,7,0,PI/2),collar:() => new THREE.CylinderGeometry(0.5,0.5,1,16*k,1,true),puck:() => new THREE.CylinderGeometry(0.5,0.5,1,16*k),wristband:() => new THREE.CylinderGeometry(0.5,0.5,1,18*k,1,true),dialface:() => new THREE.CircleGeometry(0.5,20*k),slip:() => new THREE.PlaneGeometry(1,1) });
+const shapes = k => ({ torchcase:() => barrel(k>1 ? 36 : 13,k>1),squeezer:() => pebble(16*k,6*k),blister:() => new THREE.SphereGeometry(0.5,10*k,4*k,0,7,0,PI/2),collar:() => new THREE.CylinderGeometry(0.5,0.5,1,k>1 ? 32 : 12,1,true),puck:() => new THREE.CylinderGeometry(0.5,0.5,1,k>1 ? 32 : 10),wristband:() => new THREE.CylinderGeometry(0.5,0.5,1,18*k,1,true),dialface:() => new THREE.CircleGeometry(0.5,20*k),slip:() => new THREE.PlaneGeometry(1,1) });
 // On the stall there are dozens of them, and FINE is for the one that somebody holds.
 export const ELECTRIC_SHAPES = shapes(1), FINE = shapes(2);
 
@@ -108,7 +108,7 @@ export const DRAW = {
     for (const e of [-1,1]) { put('blister','thinchrome',[e*0.028,up+0.049,0],[0.044,0.04,0.044],'#c9cbc8',[0,0,-0.42*e]); put('puck','thinchrome',[e*0.03,0.009,0.004],[0.007,0.026,0.007],'#b9bcba',[0,0,0.45*e]); } put('box','thinchrome',[0,up+0.058,0],[0.003,0.026,0.003],'#b9bcba'); put('blister','thinchrome',[0,up+0.07,0],[0.012,0.008,0.012],'#b9bcba'); put('box','thinchrome',[0,up+0.084,0],[0.05,0.003,0.006],'#c9cbc8'); for (const e of [-1,1]) put('box','thinchrome',[e*0.026,up+0.073,0],[0.003,0.024,0.006],'#c9cbc8',[0,0,0.25*e]);
     if (hands) for (const [angle,long,wide] of [[-1.02,0.024,0.003],[1.05,0.036,0.002]]) put('box','plastic',[0.5*long*Math.sin(angle),up+0.5*long*Math.cos(angle),0.0198],[wide,long,0.0006],'#1c1b1a',[0,0,-angle]); },
   // One battery, standing.
-  cell(stock,at,turn) { const put = kitOf(stock,at,turn); put('puck','thinchrome',[0,0.0008,0],[0.0325,0.0016,0.0325],'#b9bcba'); put('collar','volts',[0,0.0302,0],[0.0335,0.0585,0.0335],WHITE,[0,0,0],part('cell')); put('puck','thinchrome',[0,0.0592,0],[0.032,0.001,0.032],'#c2a35a'); put('puck','thinchrome',[0,0.061,0],[0.0095,0.0035,0.0095],'#d3d5d4'); },
+  cell(stock,at,turn) { const put = kitOf(stock,at,turn); put('collar','volts',[0,0.0297,0],[0.0335,0.0594,0.0335],WHITE,[0,0,0],part('cell')); put('puck','thinchrome',[0,0.0592,0],[0.032,0.001,0.032],'#c2a35a'); put('puck','thinchrome',[0,0.061,0],[0.0095,0.0035,0.0095],'#d3d5d4'); },
   // A packet is four of them with a strip of paper around.
   elec_cells(stock,at,turn) { const [x,y,z] = at, c = Math.cos(turn?.[1] ?? 0), s = Math.sin(turn?.[1] ?? 0); for (const [i,[a,b]] of [[-1,-1],[1,-1],[-1,1],[1,1]].entries()) DRAW.cell(stock,[x+0.0168*(c*a+s*b),y,z+0.0168*(c*b-s*a)],[0,0.9*i+(turn?.[1] ?? 0),0]); const put = kitOf(stock,at,turn); put('box','voltcard',[0,0.03,0],[0.0675,0.014,0.0675],'#e9e2cf',[0,0,0],[0.995,0.005,0.001,0.001]); }
 };
