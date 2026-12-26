@@ -57,7 +57,7 @@ function printed() {
 }
 // A petal is so thin that both its sides are lit alike.
 function thin(material) {
-  const before = material.onBeforeCompile, key = material.customProgramCacheKey; material.onBeforeCompile = (shader,renderer) => { before.call(material,shader,renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection = 1.0; vec3 normal = normalize(vNormal), toEye = normalize(vViewPosition); normal = normalize(normal+toEye*max(0.0,0.08-dot(normal,toEye))); vec3 nonPerturbedNormal = normal;'); };
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey; material.onBeforeCompile = (shader,renderer) => { before.call(material,shader,renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection = 1.0; vec3 normal = normalize(vNormal), toEye = normalize(vViewPosition); normal = normalize(normal+toEye*max(0.0,0.4-dot(normal,toEye))); vec3 nonPerturbedNormal = normal;'); };
   material.customProgramCacheKey = () => key.call(material)+'thin'; return material;
 }
 // `dried` goes from 0 to 1 while they stand in the jar.
@@ -65,7 +65,7 @@ export function flowerMaterials(make = surface,dried = { value:0 }) {
   const paper = { value:printed() }, declare = 'uniform float dried;', uniforms = { dried }, side = THREE.DoubleSide;
   return {
     petal:thin(make({ rough:0.8,declare,uniforms,side,age:'paint *= mix(vec3(0.36,0.38,0.2),vec3(1.0),smoothstep(-0.05,0.62,vFace.y))*(0.5+0.5*smoothstep(0.1,0.95,vFace.y))*(0.84+0.16*cos((vFace.x-0.5)*9.0)); paint = mix(paint,vec3(0.2,0.12,0.055)*(0.55+1.1*dot(paint,vec3(0.33))),0.86*dried);' })),
-    sap:thin(make({ rough:0.7,declare,uniforms,side,age:'paint *= 0.75+0.45*vFace.y; paint = mix(paint,vec3(0.16,0.115,0.05),0.9*dried);' })),
+    sap:thin(make({ rough:1,declare,uniforms,side,age:'paint *= 0.75+0.45*vFace.y; paint = mix(paint,vec3(0.16,0.115,0.05),0.9*dried);' })),
     gazeta:make({ rough:0.95,declare:'uniform sampler2D sheet;',uniforms:{ sheet:paper },side,age:'paint *= pow(texture2D(sheet,vec2(vFace.x*2.0,0.34+0.66*vFace.y)).rgb,vec3(2.2))*(gl_FrontFacing ? 1.0 : 0.6);' }),
     florecard:make({ rough:0.9,declare:'uniform sampler2D sheet;',uniforms:{ sheet:paper },age:'paint *= pow(texture2D(sheet,vec2(vFace.x,vFace.y*0.312)).rgb,vec3(2.2));' })
   };
