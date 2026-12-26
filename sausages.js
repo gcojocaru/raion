@@ -17,7 +17,7 @@ const SAVED = 'raion-sausages-v1', GOODS = 'sausages';
 export const WARM = 200, CRUMBS = 4;
 // How near one steps up to the old man, when he hands his half over, and how long he eats.
 const REACH = 2.2, STAND = 1.02, COMES = 0.45, HANDS = 1.3, BACK = 3.05, MEAL = 54, ALONG = Math.PI/2;
-// How things lie in a hand: the paper, the knife that points at whoever tastes, the sausage on its way to the mouth, and the loaf.
+// How things lie in a hand: the paper, and the knife that points at whoever tastes.
 const flatWay = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2,0.35,0.08)), ahead = new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ALONG+0.75,0.12));
 const glide = t => { const k = Math.min(1,Math.max(0,t)); return k*k*(3-2*k); };
 
@@ -39,9 +39,13 @@ export function createSausages(game,kiosks) {
   function carry() {
     const what = does?.what ?? (hot() && holds ? 'sausage' : null), key = what ? `${what} ${what==='sausage' ? left : bread}` : ''; if (key!==shown) { shown = key; drop(drawn?.base); drop(drawn?.top); drawn = null; if (what==='sausage') { drawn = { base:paperOf(Stock,m(),left),top:wurstOf(Stock,m(),left) }; drawn.top.position.set(...LIES); } else if (what) drawn = { base:what==='bread' ? halfOf(Stock,m(),0.62+0.38*bread/CRUMBS) : sliceOf(Stock,m()) }; if (drawn) hand.add(drawn.base); if (drawn?.top) hand.add(drawn.top); }
     const { act } = hero.motion, now = act?.does ?? act?.to?.does ?? act?.to ?? act?.snack?.does ?? act; hand.visible = !!drawn && (['plate','bite'].includes(now) || !!does || gives && gives.t<HANDS-0.2); lifted.visible = false; if (!hand.visible) return;
-    const flatly = what==='sausage'; level(hand,hero.anchors.leftHand,hero.root,flatWay,flatly ? [0.02,0.012,-0.03] : [0,0.02,-0.01]); if (!drawn.top) return; const up = !!does && does.at>BITE.takes-0.05 && does.at<BITE.puts; if ((drawn.top.parent===lifted)!==up) (up ? lifted : hand).add(drawn.top); lifted.visible = up; if (up) level(lifted,hero.anchors.rightHand,hero.root,MOUTH,[0.06,0.012,0]);
+    const flatly = what==='sausage'; level(hand,hero.anchors.leftHand,hero.root,flatWay,flatly ? [0.02,0.012,-0.03] : [0,0.02,-0.01]); if (!drawn.top) return; const up = !!does && does.at>BITE.takes-0.05 && does.at<BITE.puts; if ((drawn.top.parent===lifted)!==up) (up ? lifted : hand).add(drawn.top); lifted.visible = up; if (up) toMouth();
   }
-  const MOUTH = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1,-1.9,0));
+  // Between his fingers by its whole end, and the bitten one towards his mouth.
+  const LONGWAYS = new THREE.Vector3(1,0,0), MOUTH = [0,-0.105,-0.1], HOLDS = [-0.022,-0.108,-0.022];
+  function toMouth() {
+    const joint = hero.anchors.rightHand; joint.localToWorld(a.set(...HOLDS)); hero.anchors.head.localToWorld(b.set(...MOUTH)).sub(a).normalize(); q.setFromUnitVectors(LONGWAYS,b); lifted.quaternion.copy(joint.getWorldQuaternion(new THREE.Quaternion())).invert().multiply(q); lifted.position.copy(joint.worldToLocal(a.addScaledVector(b,0.065)));
+  }
 
   // His knife lies on the board. With a piece on it he holds it out over the counter, and the hot one on its paper the same way.
   function sells(delta) {
