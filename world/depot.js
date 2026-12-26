@@ -6,8 +6,23 @@ import { CARDBOARD, carton } from './carton.js';
 import { DEPOT, GATE, BAYS, ROW, STACKS, SHELVES, TYRES, BUCKET } from './depot-plan.js';
 import { STREET } from './power.js';
 import { seeded } from './geom.js';
+import { BOXES, LEFT, LOOT } from './search-plan.js';
+import { LAY, shoe } from './loot.js';
 
 const IRON = '#4b4841', TONES = ['#a98658','#957349','#b08f62','#8f7048','#a07c4e'];
+// How high the heap under a box to search is, how large such a box is, and how high the paper lies in it on which the goods rest.
+const LOW = 0.57, [W0,H0,D0] = [0.41,0.29,0.43], BED = 0.2;
+// An open box around the middle: its flaps stand up and out while something is in it, and hang down once it is empty.
+function opened(stock,tone,empty) {
+  const t = 0.008; stock.box('cardboard',[0,t/2,0],[W0,t,D0],tone);
+  for (const s of [-1,1]) {
+    stock.box('cardboard',[s*(W0-t)/2,H0/2,0],[t,H0,D0],tone); stock.box('cardboard',[0,H0/2,s*(D0-t)/2],[W0,H0,t],tone);
+    const lean = empty ? 2.5+0.15*s : 0.75+0.12*s, long = 0.17, out = long/2*Math.sin(lean), up = long/2*Math.cos(lean);
+    stock.box('cardboard',[s*(W0/2+out),H0+up,0],[t,long,D0-0.01],tone,[0,0,-s*lean]); stock.box('cardboard',[0,H0+up,s*(D0/2+out)],[W0-0.01,long,t],tone,[s*lean,0,0]);
+  }
+  // Newspaper: under the goods, or what is left of it.
+  if (!empty) stock.box('paper',[0,BED,0],[W0-0.02,0.01,D0-0.02],'#b9b3a2'); else for (const [x,y,z,r] of [[-0.06,0.05,0.05,0.4],[0.09,0.04,-0.08,1.3]]) stock.box('paper',[x,y,z],[0.15,0.05,0.12],'#a39d8c',[r,r,0.5]);
+}
 export function buildDepot() {
   const { left:L,right:R,far:F,near:N,tall:H,height:Y } = DEPOT, root = new THREE.Group(), pick = seeded(29), midX = (L+R)/2, midZ = (F+N)/2; root.name = 'depot'; root.visible = false;
   const inside = options => surface({ indoor:true,...options }), both = name => ({ map:name+'.jpg',normal:name+'_nor.jpg' });
@@ -53,9 +68,14 @@ export function buildDepot() {
   for (const { x,z,w,d,h } of STACKS) {
     for (let k=0;k<Math.round(d/0.16);k++) stock.box('wood',[x,0.115,z-d/2+0.08+k*(d-0.16)/Math.max(1,Math.round(d/0.16)-1)],[w,0.022,0.1],'#8d7450'); for (const e of [-1,0,1]) stock.box('wood',[x+e*(w/2-0.05),0.052,z],[0.09,0.104,d],'#7d6644');
     const across = w>0.8 ? 2 : 1, along = Math.max(1,Math.round(d/0.58)), cw = w/across, cd = d/along;
-    for (let i=0;i<across;i++) for (let j=0;j<along;j++) for (let y=0.126,top = h*(0.84+0.16*pick());;) {
-      const up = 0.26+0.2*pick(); if (y+up>Math.max(top,0.6)+0.02) break;
-      carton(stock,[x+(i-(across-1)/2)*cw+0.02*(pick()-0.5),y,z+(j-(along-1)/2)*cd+0.02*(pick()-0.5)],[cw-0.03-0.05*pick(),up,cd-0.03-0.06*pick()],0.09*(pick()-0.5),TONES[Math.floor(pick()*TONES.length)]); y += up+0.004;
+    for (let i=0;i<across;i++) for (let j=0;j<along;j++) {
+      const cx = x+(i-(across-1)/2)*cw, cz = z+(j-(along-1)/2)*cd;
+      // Under a box to search the heap is low, so that one can look into it.
+      if (BOXES.some(({ at })=>Math.abs(at.x-cx)<cw/2 && Math.abs(at.z-cz)<cd/2)) { carton(stock,[cx,0.126,cz],[cw-0.05,LOW-0.13,cd-0.05],0.03,TONES[2]); continue; }
+      for (let y=0.126,top = h*(0.84+0.16*pick());;) {
+        const up = 0.26+0.2*pick(); if (y+up>Math.max(top,0.6)+0.02) break;
+        carton(stock,[cx+0.02*(pick()-0.5),y,cz+0.02*(pick()-0.5)],[cw-0.03-0.05*pick(),up,cd-0.03-0.06*pick()],0.09*(pick()-0.5),TONES[Math.floor(pick()*TONES.length)]); y += up+0.004;
+      }
     }
   }
   // What was here before the boxes: shelves with jars of screws, tyres that fit nothing, a ladder on the wall, crates.
@@ -66,5 +86,24 @@ export function buildDepot() {
   for (const [y,r] of [[0,0.1],[0.33,-0.05]]) crate(stock,L+0.36,y,N-0.36,r+Math.PI/2);
   // A bucket under the leak, long since full.
   stock.add('tube','metal',[BUCKET.x,BUCKET.h/2,BUCKET.z],[BUCKET.w,BUCKET.h,BUCKET.d],'#8f918d'); stock.add('tube','water',[BUCKET.x,BUCKET.h+0.001,BUCKET.z],[BUCKET.w-0.03,0.004,BUCKET.d-0.03],'#0d0f10');
-  stock.build(root); return { root };
+  stock.build(root);
+  // The boxes to search, each closed, with something in it, and empty, and the goods, which change their places with every search.
+  // They shine a little of themselves, or nobody would see them in this dark, and lean towards whoever stands there. What is small is somewhat larger than life.
+  const seen = 'glow = paint*0.22;', clean = { ...stock.materials,enamel:inside({ rough:0.35,age:seen }),metal:inside({ rough:0.4,metal:0.3,age:seen }),cloth:inside({ rough:0.95,age:seen }),rubber:inside({ rough:0.5,age:seen }),paper:inside({ rough:0.95,age:'paint *= 0.8+0.25*cloud(at*9.0); glow = paint*0.05;' }) };
+  const piece = (draw,parent) => { const part = new THREE.Group(), own = new Stock(clean,{ shoe }); draw(own); own.build(part); parent.add(part); return part; };
+  const boxes = BOXES.map(({ x,z,at },id)=>{
+    const spot = new THREE.Group(), tone = TONES[id%TONES.length]; spot.position.set(at.x,Y+LOW,at.z); spot.rotation.y = Math.round(Math.atan2(x-at.x,z-at.z)/(Math.PI/2))*Math.PI/2+0.12*(pick()-0.5); root.add(spot);
+    return { spot,closed:piece(s=>carton(s,[0,0,0],[W0,H0,D0],0,tone),spot),full:piece(s=>opened(s,tone,false),spot),empty:piece(s=>opened(s,tone,true),spot) };
+  });
+  const goods = Object.keys(LOOT).flatMap(id=>Array.from({ length:id===LEFT ? BOXES.length : 1 },()=>id)).map(id=>{
+    const thing = piece(LAY[id],root), size = new THREE.Box3(), middle = new THREE.Vector3(), scale = id==='loot_telly' ? 0.82 : id===LEFT ? 1.05 : 1.4; size.setFromObject(thing); size.getCenter(middle);
+    for (const o of thing.children) o.position.sub(new THREE.Vector3(middle.x,size.min.y,middle.z)); thing.position.y = BED+(id==='loot_telly' ? 0.006 : 0.05); thing.rotation.x = id==='loot_telly' ? 0 : 0.35; thing.scale.setScalar(scale); thing.removeFromParent(); return { id,thing };
+  });
+  // Before anybody searches all are closed.
+  let laid = null;
+  function show(search) {
+    if (search && search!==laid) { laid = search; for (const { thing } of goods) thing.removeFromParent(); const rest = [...goods]; search.holds.forEach((id,n)=>{ if (id) boxes[n].full.add(rest.splice(rest.findIndex(g=>g.id===id),1)[0].thing); }); }
+    boxes.forEach(({ closed,full,empty },n)=>{ const open = !!search?.shaken.has(n), left = open && search.holds[n] && !search.emptied.has(n); closed.visible = !open; full.visible = !!left; empty.visible = open && !left; });
+  }
+  show(null); return { root,show };
 }

@@ -5,7 +5,9 @@ import { stairAt } from './world/stair-plan.js';
 import { el } from './tools/dom.js';
 
 const ENTER = { does:'intră în garaj' }, LEAVE = { does:'ieși din garaj' };
-const OPENING = { name:'Al treilea garaj',says:'Se deschide ușa…',view:{ eye:[-23.4,1.5,32.2],aim:[-24.4,1.9,37.8],fov:50 } };
+// The garages, as they are behind a card.
+export const OUTSIDE = { eye:[-23.6,1.5,30.4],aim:[-23.8,1.9,37.8],fov:50 };
+const OPENING = { name:'Al treilea garaj',says:'Se deschide ușa…',view:OUTSIDE };
 
 // `game` is what main.js shares with the parts of a chapter.
 export function createBreakIn(game) {
