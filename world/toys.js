@@ -55,7 +55,10 @@ function tin() {
   const g = new THREE.ExtrudeGeometry(s,{ depth:W-0.008,bevelThickness:0.004,bevelSize:0.003,bevelSegments:2 }).translate(0,0,-(W-0.008)/2), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
   for (let i=0;i<p.count;i++) uv.setXY(i,p.getX(i)/L+0.5,Math.abs(n.getZ(i))>0.75 ? 0.5*p.getY(i)/H : 0.5+0.5*(p.getZ(i)/W+0.5)); return g;
 }
-export const TOY_SHAPES = { tin,globe:() => new THREE.SphereGeometry(0.5,18,12),skirt:() => new THREE.LatheGeometry([[0.13,0.5],[0.17,0.36],[0.3,0.05],[0.44,-0.32],[0.5,-0.5],[0.42,-0.47]].reverse().map(p=>new THREE.Vector2(...p)),18) };
+const skirt = around => () => new THREE.LatheGeometry([[0.13,0.5],[0.17,0.36],[0.3,0.05],[0.44,-0.32],[0.5,-0.5],[0.42,-0.47]].reverse().map(p=>new THREE.Vector2(...p)),around);
+export const TOY_SHAPES = { tin,globe:() => new THREE.SphereGeometry(0.5,18,12),skirt:skirt(18) };
+// On the stall there are dozens of them, and nobody sees one from as close as at home.
+export const STALL_SHAPES = { tin,globe:() => new THREE.SphereGeometry(0.5,13,8),skirt:skirt(10),net:() => new THREE.CylinderGeometry(0.5,0.5,1,3,1,true) };
 
 const RED = '#c4201c', WHITE = '#ffffff', INK = '#1c1b1a', SKIN = '#eec09a', GOLD = '#e0b13a';
 // How something is drawn at x, y, z, turned about its own middle. `stock` is put back where it was.
@@ -127,6 +130,6 @@ export function layToys(stock,{ w,y },pick) {
   const [px,pz,top] = [w/2-0.03,-0.3,1.72], [nx,nz] = [px-0.02,pz+0.24]; stock.bar('oldpaint',[px,0,pz],[px,top,pz],0.035,'#6f7a7c','tube'); stock.bar('oldpaint',[px,top-0.02,pz],[nx,top-0.02,nz],0.025,'#6f7a7c','tube'); stock.bar('cloth',[nx,top-0.03,nz],[nx,1.5,nz],0.01,'#3a7a52');
   for (const [k,[a,up,b]] of [[0,0.98,0],[-0.068,1.09,0.03],[0.066,1.11,-0.03],[0.01,1.21,0.05],[-0.01,1.24,-0.07],[0,1.35,0]].entries()) stock.add('globe','toy',[nx+a,up,nz+b],[BALL,BALL,BALL],WHITE,[k,2.4*k,1.3*k],part('ball'));
   const rows = [[0.9,0.02],[0.93,0.075],[1.02,0.13],[1.13,0.152],[1.25,0.15],[1.36,0.105],[1.44,0.05],[1.5,0.008]], knot = (j,i) => { const a = (i+j/2)*PI/4; return [nx+rows[j][1]*Math.cos(a),rows[j][0],nz+rows[j][1]*Math.sin(a)]; };
-  for (let j=0;j<rows.length-1;j++) for (let i=0;i<8;i++) for (const e of [0,-1]) stock.bar('cloth',knot(j,i),knot(j+1,i+e),0.0035,'#3a7a52');
+  for (let j=0;j<rows.length-1;j++) for (let i=0;i<8;i++) for (const e of [0,-1]) stock.bar('cloth',knot(j,i),knot(j+1,i+e),0.004,'#3a7a52','net');
   const base = stock.base?.clone(); return Object.assign(wares,{ live(root,Stock) { const one = windUp(stock.materials,stock.shapes,Stock); let t = 0; one.root.applyMatrix4(base.multiply(new THREE.Matrix4().makeRotationY(0.25).setPosition(x(0)-0.055,y,0.15))); root.add(one.root); return delta => one.step(t += delta); } });
 }
