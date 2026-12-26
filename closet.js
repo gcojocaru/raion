@@ -1,14 +1,14 @@
 // The hero's own clothes. They begin the story in a tee, track pants and old sneakers, and all the rest somebody has to give them.
 import { readCharacter } from './character/character.js';
 import { SLOTS } from './character/character-editor.js';
-import { STALL_WARES } from './world/stall-goods.js';
+import { STALL_GOODS } from './world/stall-goods.js';
 import { boughtAs } from './world/kiosk-goods.js';
 
 // What one starts in, and the colours there are to choose from.
 export const BASIC = { jacket:'none',jacketColour:'#42648c',top:'tee',shirt:'#8b8a84',bottom:'track pants',trousers:'#1c2b45',footwear:'sneakers',shoes:'#cfc9ba',hat:'none',hatColour:'#33343c' };
 const COLOURS = { top:['#8b8a84','#4e5a66','#7a3b30','#46503a'],bottom:['#1c2b45','#22252a','#5a1f26','#2f4236'],footwear:['#cfc9ba','#3d4148','#6b5f4c','#5a2230'] };
 // What comes with a flag of world/places.js, or was bought at a stall: the slot, the piece and its colour.
-export const GIFTS = { clothes:[['jacket','denim','#5b7391'],['top','cable sweater','#a89a7c']],...Object.fromEntries(STALL_WARES.map(w=>[boughtAs(w)[0],[w.wears]])) };
+export const GIFTS = { clothes:[['jacket','denim','#5b7391'],['top','cable sweater','#a89a7c']],...Object.fromEntries(STALL_GOODS.filter(w=>w.wears).map(w=>[boughtAs(w)[0],[w.wears]])) };
 // Additional choices in the wardrobe after the story begins, independent of gifts.
 export const WARDROBE = [['jacket','anorak','#657987'],['jacket','cardigan','#69634b']];
 

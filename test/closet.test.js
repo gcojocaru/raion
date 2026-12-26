@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import places from '../world/places.js';
-import { readCharacter, BOTTOMS, JACKETS, TOPS } from '../character/character.js';
+import { readCharacter, BOTTOMS, HATS, JACKETS, TOPS } from '../character/character.js';
 import { FIRST } from '../people.js';
 import { BASIC, GIFTS, asMan, comeBack, clothesOf, basics, owned, choosy, wears, isOn, putOn, undone } from '../closet.js';
 import { withKiosks } from '../world/kiosk-goods.js';
@@ -43,7 +43,7 @@ test('the wardrobe adds two pieces without replacing owned clothes or gifts',()=
     assert.equal(Object.fromEntries(owned({ ...BASIC,jacket:piece,jacketColour:colour },new Set())).jacket.filter(([p,c])=>p===piece && c===colour).length,1);
   }
 
-   for (const [id,list] of Object.entries(GIFTS)) { assert.ok(withKiosks(places.flags).some(f=>f.id===id),id); for (const [key,piece] of list) assert.ok({ jacket:JACKETS,top:TOPS,bottom:BOTTOMS }[key].includes(piece)); }
+   for (const [id,list] of Object.entries(GIFTS)) { assert.ok(withKiosks(places.flags).some(f=>f.id===id),id); for (const [key,piece] of list) assert.ok({ jacket:JACKETS,top:TOPS,bottom:BOTTOMS,hat:HATS }[key].includes(piece)); }
   const [[,jacket,colour]] = GIFTS.clothes; assert.deepEqual([wears(BASIC,'clothes'),wears({ ...BASIC,jacket,jacketColour:colour },'clothes'),wears({ ...BASIC,jacket },'clothes')],[false,true,false]);
 });
 
