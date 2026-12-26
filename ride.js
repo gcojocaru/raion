@@ -13,15 +13,15 @@ import { FAILING } from './world/power.js';
 import { LAMPS, SEAT } from './world/trolleybus.js';
 import { OFF, STOPS } from './world/stops.js';
 import { CLOSING, LANE, OPENED, SETS, SLOWS, STOP, boards, lateness } from './world/timetable.js';
-import { LASTS, SHOTS, TOUR, filmed } from './ride-shots.js';
+import { LASTS, RIDES, SHOTS, TOUR, filmed } from './ride-shots.js';
 
 const RIDE = { does:'urcă în troleibuz' };
 // The street as it is where one gets on, behind the text of the card.
 const STREET = { eye:[2,1.7,45.6],aim:[20,3,49],fov:50 };
 // Where one stands in the middle door, metres from the middle of the trolleybus as in ride-shots.js, how high its floor is, and where one is beside it. `FAST` is how fast the hero gets on and off.
 const DOOR = { x:0.35,z:0.45 }, FLOOR = SEAT.y, BESIDE = { x:0.35,z:2.2 }, FAST = 1.5, ANYWHERE = { left:-1e3,right:1e3,far:-1e3,near:1e3 };
-// Seconds: how long one sees it leave, how long the ride is, for how long it still drives when one sees it come, and how long the camera takes back to the hero.
-const LEAVES = 6, RIDES = 3*LASTS*1000, COMES = 0.7, BACK = 1.6;
+// Seconds: how long one sees it leave, for how long it still drives when one sees it come, and how long the camera takes back to the hero.
+const LEAVES = 6, COMES = 0.7, BACK = 1.6;
 const nobody = { all:new Map(),near:()=>null };
 // Where the people of the story can be (world/places.js, `place` in world/depot-plan.js). At the bazaar and the disco are others.
 const LIVED = ['yard','quarter'];
@@ -145,6 +145,8 @@ export function createRide(game,stays) {
     get folk() { return lived() ? game.folk : places.get(here).folk ?? nobody; },get lived() { return lived(); },
     // The hero sits as long as one rides, and is seen in all shots but those that are their own eyes. The camera is `covered` in the cabin, where no rain falls on it.
     get on() { return !!on; },get seen() { return !SHOTS[on.shot].eyes; },get covered() { return !!on && !!SHOTS[on.shot].inside; },get sits() { return on?.part==='ride' ? { sit:1,since:0,high:0.455 } : null; },
+    // As long as the stop one rides to is being built, nothing ends the card.
+    get building() { return making.size>0; },
     go,choose,step,
     // To another place without the ride, `at` some spot there (the debug menu).
     visit:(to,at = {}) => game.through('',async()=>{ stop(); bound = to; await built(to); change(to); put(); Object.assign(walker,at); }),

@@ -15,6 +15,7 @@ import { BOXES } from '../world/search-plan.js';
 import { HOME } from '../world/stair-plan.js';
 import { STOPS } from '../world/stops.js';
 import { STOP } from '../world/timetable.js';
+import { RIDES } from '../ride-shots.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', noPaint = process.argv.includes('--no-paint'), [only,code] = process.argv.slice(2).filter(word=>word!=='--no-paint');
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
@@ -81,15 +82,16 @@ async function play(site,number) {
     else if (number===RIDE) {
       // To every stop and home again. F gets on at once, any key ends the card, and F gets off at once.
       const tap = async (code,key,number) => { for (const type of ['rawKeyDown','keyUp']) await send('Input.dispatchKeyEvent',{ type,code,key,windowsVirtualKeyCode:number }); }, posed = `document.body.classList.contains('posed')`;
-      await run(`Object.assign(raion.walker,{ x:11,z:42.5 });`);
+      // The card also ends by itself, and a slow computer may stand still for most of that time. So its clock is stopped here, and only a key can end it. While the stop is being built nobody could see that a key has, so C waits for that.
+      await run(`const later = window.setTimeout; window.stopped = true; window.setTimeout = (does,ms,...rest)=>window.stopped && ms===${RIDES} ? 0 : later(does,ms,...rest); Object.assign(raion.walker,{ x:11,z:42.5 });`);
       for (const { id } of [...STOPS.slice(1),STOPS[0]]) {
         await run(`raion.ride.choose();`); if (!await run(`const button = document.querySelector('#stops [value=${id}]'); button?.click(); return !!button;`)) wrong.push(id+' is not on the board');
-        await until('raion.ride.on',5); await tap('KeyF','f',70); await until(posed,20); await sleep(0.5); await tap('KeyC','c',67); await sleep(0.5); if (!await run('return '+posed)) wrong.push('C ends the ride to '+id);
+        await until('raion.ride.on',5); await tap('KeyF','f',70); await until(posed+' && !raion.ride.building',40); await tap('KeyC','c',67); await sleep(0.5); if (!await run('return '+posed)) wrong.push('C ends the ride to '+id);
         await tap('KeyG','g',71); await until(`raion.ride.here==='${id}' && document.body.classList.contains('ready')`,40); await tap('KeyF','f',70); await until('!raion.ride.on',5); await sleep(0.5);
         const far = await run(`const { walker,camera,ride } = raion; return camera.position.toArray().every(Number.isFinite) ? Math.hypot(walker.x-ride.place.off.x,walker.z-ride.place.off.z)+walker.height : 1e3;`); if (far>0.5) wrong.push('one does not get off at '+id);
       }
       // Once more without a key, for the film of it, until one has got off.
-      await run(`raion.ride.go('quarter');`); await sleep(1); await until(posed,30); await sleep(9); await until(`raion.ride.here==='quarter'`,20); await until('!raion.ride.on',30);
+      await run(`window.stopped = false; raion.ride.go('quarter');`); await sleep(1); await until(posed,30); await sleep(9); await until(`raion.ride.here==='quarter'`,20); await until('!raion.ride.on',30);
     }
     else {
       // A key that is held down acts once: at the birch.
