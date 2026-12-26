@@ -8,8 +8,8 @@ import { goesOn, known, lineAt, offered, opening } from '../talk.js';
 import { settled } from '../journal.js';
 import { purse } from '../pockets.js';
 import { cassetteReport } from '../report.js';
-import { DEPOT, PASS, depotSolids, inDepot } from '../world/depot-plan.js';
-import { BOXES, GOODS, GRACE, HEARD, LEFT, LOOT, PARTS, RATTLE, ROOM, boxAt, createSearch, filled, taken } from '../world/search-plan.js';
+import { DEPOT, PASS, STACKS, depotSolids, inDepot } from '../world/depot-plan.js';
+import { BOXES, CALMS, END, FILLS, GOODS, LEFT, LOOT, MORE, ROOM, SHAKEN, TIME, boxAt, createSearch, filled, taken } from '../world/search-plan.js';
 import { pushOut } from '../world/solid.js';
 import places from '../world/places.js';
 
@@ -59,20 +59,28 @@ test('whatever one answers, takes and dares, the evening ends with the three lis
 test('one can walk to every box, no two are offered at once, and the player is never right behind the door',()=>{
   const step = 0.1, key = (x,z) => x.toFixed(1)+','+z.toFixed(1), todo = [[PASS.in.x,PASS.in.z]], seen = new Set([key(...todo[0])]), at = [];
   while (todo.length) { const [x,z] = todo.shift(); at.push([x,z]); for (const [dx,dz] of [[step,0],[-step,0],[0,step],[0,-step]]) { const n = [x+dx,z+dz], [a,b] = pushOut(depotSolids,...n,0.3); if (seen.has(key(...n)) || Math.hypot(a-n[0],b-n[1])>1e-6) continue; seen.add(key(...n)); todo.push(n); } }
-  for (const b of BOXES) { assert.ok(inDepot(b)); assert.ok(at.some(([x,z])=>boxAt({ x,z },new Set())===b),`box ${b.id}`); assert.ok(!boxAt(b,new Set([b.id])),`beside box ${b.id} is another`); }
+  for (const b of BOXES) { assert.ok(inDepot(b)); assert.ok(at.some(([x,z])=>boxAt({ x,z },new Set())===b),`box ${b.id}`); assert.ok(!boxAt(b,new Set([b.id])),`beside box ${b.id} is another`); assert.ok(Math.hypot(b.x-b.at.x,b.z-b.at.z)<0.9 && STACKS.some(s=>Math.abs(s.x-b.at.x)<s.w/2 && Math.abs(s.z-b.at.z)<s.d/2),`box ${b.id} is on no heap`); }
   assert.ok(!boxAt(PASS.in,new Set())); const rights = new Set(); for (let i=0;i<200;i++) rights.add(createSearch().right); assert.deepEqual([...rights].sort(),[5,6,7]); assert.ok(BOXES[0].x<DEPOT.right);
 });
-test('one moves while the raion shouts, and has a moment to stop once it falls silent',()=>{
-  const run = (search,seconds,moving) => { for (let t=0;t<seconds;t+=1/60) { const now = search.step(1/60,moving); if (now) return now; } }, quiet = () => { const search = createSearch(dice(7)); assert.equal(run(search,12,true),'quiet'); return search; };
-  assert.equal(run(quiet(),GRACE,true),undefined,'he is given a moment'); assert.equal(run(quiet(),GRACE+HEARD+0.1,true),'caught'); assert.equal(run(quiet(),9,false),'loud');
-  const early = quiet(); assert.ok(LOOT[early.shake(BOXES[0])]); const late = quiet(); run(late,GRACE+0.2,false); assert.equal(late.shake(BOXES[0]),'caught'); assert.ok(late.loud,'it goes on loud after that');
-  const loaded = quiet(); loaded.carry(4); assert.equal(run(loaded,GRACE-4*RATTLE+HEARD+0.1,true),'caught','a full bag gives one away sooner');
+const WALKS = 1.35, run = (search,seconds,speed) => { const all = []; for (let t=0;t<seconds;t+=1/60) { const now = search.step(1/60,speed); if (now) all.push(now); } return all; };
+test('every step makes noise, most of it once the raion falls silent, and whoever stands still makes none',()=>{
+  const loud = createSearch(dice(7)), quiet = () => { const search = createSearch(dice(7)); while (search.loud) search.step(1/60,0); return search; };
+  run(loud,2,WALKS); assert.ok(loud.noise>0.2 && loud.noise<0.5); const was = loud.noise; run(loud,0.2,0); assert.ok(Math.abs(was-loud.noise-0.2*CALMS)<0.02); run(loud,3,0); assert.equal(loud.noise,0);
+  const runs = createSearch(dice(7)); run(runs,0.5,3.6); assert.ok(runs.noise>was,'whoever runs makes more');
+  const still = quiet(), steps = quiet(), full = quiet(); full.carry(4); assert.deepEqual(run(still,2,0),[]); run(steps,0.5,WALKS); run(full,0.5,WALKS); assert.ok(steps.noise>0.4 && full.noise>1.4*steps.noise,'a full bag rattles');
+  // It begins anew, and one has a moment to stop.
+  assert.deepEqual(run(steps,0.7,WALKS),['heard']); assert.ok(!steps.loud && steps.noise<0.1); assert.deepEqual(run(steps,0.6,WALKS),[]); assert.equal(run(steps,1.5,WALKS)[0],'heard');
 });
-test('in the boxes are the player, four things to sell and left galoshes, and whoever stays for more has so many loud parts',()=>{
+test('whoever is heard for the third time has to run, and so does whoever is still there when the film ends',()=>{
+  const search = createSearch(dice(7)), said = []; for (let n=0;n<FILLS;n++) { assert.equal(search.fills,n); for (let i=0;i<=1/SHAKEN[0];i++) search.shake(BOXES[0]); said.push(search.step(1/60,0)); } assert.deepEqual(said,['heard','heard','caught']);
+  const slow = createSearch(dice(7)); let t = 0, now, last; while ((now = slow.step(1/60,0))!=='over') { if (now==='last') last = t; t += 1/60; assert.ok(t<2*TIME); } assert.ok(Math.abs(t-TIME)<0.1 && Math.abs(TIME-END-last)<0.1); assert.equal(slow.left,0);
+  slow.more(); assert.equal(slow.left,MORE); const early = createSearch(dice(7)); early.more(); assert.equal(early.left,TIME);
+});
+test('in the boxes are the player, four things to sell and left galoshes, and what can be sold lies open',()=>{
   for (let seed=1;seed<50;seed++) {
-    const search = createSearch(dice(seed*31)), found = BOXES.map(b=>search.shake(b)); assert.equal(found.filter(f=>f==='right').length,1); const goods = found.filter(f=>LOOT[f] && f!==LEFT); assert.ok(goods.length===GOODS && new Set(goods).size===GOODS); assert.equal(found.filter(f=>f===LEFT).length,3);
-    search.more(); const heard = []; let t = 0; for (;t<200 && heard.at(-1)!=='over';t+=1/60) { const now = search.step(1/60,false); if (now) heard.push(now); }
-    assert.deepEqual(heard,[...Array.from({ length:PARTS-1 },(_,i)=>['quiet',i===PARTS-2 ? 'last' : 'loud']).flat(),'over']); assert.ok(t>45 && t<80,`${t} s`);
+    const search = createSearch(dice(seed*31)), open = [...search.shaken].map(id=>search.holds[id]); assert.ok(open.length===GOODS && new Set(open).size===GOODS && open.every(id=>LOOT[id] && id!==LEFT)); assert.ok([5,6,7].every(id=>!search.shaken.has(id)),'where the player may be all are closed');
+    const found = BOXES.filter(b=>!search.shaken.has(b.id)).map(b=>search.shake(b)); assert.equal(found.filter(f=>f==='right').length,1); assert.equal(found.filter(f=>f===LEFT).length,3); assert.equal(search.shaken.size,BOXES.length);
+    const [id] = search.shaken; search.reach({ id },true); assert.ok(search.emptied.has(id)); search.reach({ id },false); assert.ok(!search.emptied.has(id));
   }
   assert.ok(filled(['loot_telly','loot_game'])===ROOM && filled(['loot_telly',LEFT])>ROOM);
 });

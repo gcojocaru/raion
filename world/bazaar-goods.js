@@ -1,6 +1,7 @@
 // What is for sale at the bazaar, by the `goods` of a stall in bazaar-plan.js. What is in the kiosks is in kiosk-goods.js. Each is laid out on a top of `w` by `d` metres at the height `y`, around its middle. Customers stand along +z, and `back` is where the sheet behind the seller hangs, if there is one.
 import * as THREE from 'three';
 import { crate } from './props.js';
+import { shoe } from './loot.js';
 import { thermos, glasses, roll } from './wares.js';
 import { JEANS_SHAPES, layJeans } from './jeans.js';
 import { STALL_SHAPES, layToys } from './toys.js';
@@ -15,7 +16,7 @@ export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
   bead:() => new THREE.SphereGeometry(0.5,6,4),
-  shoe:() => flat([[-0.5,0],[0.46,0],[0.5,0.22],[0.4,0.42],[0.12,0.6],[-0.08,0.95],[-0.42,1],[-0.5,0.7]]),
+  shoe,
   cornet:() => new THREE.ConeGeometry(0.5,1,10,1,true).rotateX(Math.PI)
 };
 
