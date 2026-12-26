@@ -345,10 +345,10 @@ export function bangs(length,section) {
 
 // Long hair that falls beside the face, from under the crown over the ears to the jaw.
 export function curtains(section) {
-  const random = seeded(163), points = [], uv = [], fade = [], colours = [], indices = [], rows = 10;
-  for (let i=0;i<300;i++) {
+  const random = seeded(163), points = [], uv = [], fade = [], colours = [], indices = [], rows = 7;
+  for (let i=0;i<220;i++) {
     const side = i%2 ? 1 : -1, k = random(), root = 0.62+0.95*k+0.1*random(), hangs = 1.2+0.72*k+0.1*(random()-0.5), start = 84+20*random()-8*k, end = -58-34*random()-78*k*k;
-    const lift = 5+6*random(), thick = 2+3.2*random(), tone = 0.84+0.26*random(), phase = 6*random(), base = points.length/3, u = 2*random();
+    const lift = 5+6*random(), thick = 2.8+3.8*random(), tone = 0.84+0.26*random(), phase = 6*random(), base = points.length/3, u = 2*random();
     for (let j=0;j<=rows;j++) {
       const t = j/rows, y = start+(end-start)*t**0.92, [w,front,back] = section(Math.max(-12,y));
       // Off the temple, over the ear, and in again under the jaw.
