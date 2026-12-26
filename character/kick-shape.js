@@ -21,7 +21,7 @@ export const LASTS = Object.fromEntries(Object.entries({
   court:{ heel:27,fore:24,toe:0.92,spring:0.7,slim:1,point:-0.05,box:5,instep:-1,collar:-7,tab:7,pad:5 },
   high:{ heel:17,fore:14,toe:0.95,spring:0.55,slim:0.9,box:-1,instep:3,collar:0,tab:0,shaft:74,pad:3,reach:44,bumper:7 },
   plimsoll:{ heel:12,fore:10,toe:0.95,spring:0.5,slim:0.89,point:0.07,box:-11,instep:-13,collar:-21,tab:-17,pad:2,reach:32,bumper:3 },
-  air:{ heel:46,fore:18,toe:0.4,spring:1.35,flare:0.08,arch:9,slim:0.95,point:0.26,long:13,box:-4,instep:4,collar:-6,tab:24,pad:7,reach:58,counter:14,side:ROUND,loop:true },
+  air:{ heel:38,fore:23,toe:0.62,spring:1.15,flare:0.05,arch:5,slim:0.98,point:0.07,long:5,box:2,instep:5,collar:-2,tab:9,pad:8,reach:62,bumper:5,counter:6,side:ROUND },
   mid:{ heel:31,fore:25,toe:0.85,spring:0.8,slim:1.02,point:-0.04,box:6,instep:7,collar:4,tab:2,shaft:38,pad:9,reach:60,side:TWO,strap:true }
 }).map(([name,last])=>[name,{ ...LAST,...last }]));
 const lift = (z,L) => Math.max(0,flow(LIFTS,z))*L.spring+L.arch*soft(-88,-40,z)*soft(34,-6,z), width = (z,L) => L.slim*Math.sqrt(Math.max(0,flow(WIDTHS,z)))*(1-L.point*soft(-105,-178,z)), thick = (z,L) => mix(L.fore,L.heel,soft(-105,30,z))*mix(1,L.toe,soft(-135,TOE,z)), ahead = (z,L) => L.long*soft(-105,TOE,z);
@@ -63,7 +63,7 @@ export function upperShape({ last = 'jogger',plain = false,counter = false } = {
   skin.add(rows.length-1,across.length-1,(i,j)=>{ const at = across[i], [x,y,z] = upperAt(Math.min(at,12-at),rows[j],L); return [at>6 ? -x : x,y,z,at/12,long(rows[j])]; },true);
   // The tongue comes up out of the opening and leans back from the laces: a cushion as wide as three fingers, with the name on it.
   const [,y0,z0] = upperAt(6,-52,L), n = plain ? 2 : counter ? 4 : 8, m = plain ? 1 : counter ? 3 : 6, reach = L.reach-(plain || counter || L.shaft ? 0 : 12), rise = L.shaft ? 1.2 : 0.72, thin = L.pad<4 ? 0.4 : L.pad/6;
-  for (const back of plain ? [0] : [0,1]) skin.add(m,n,(i,j)=>{ const a = 2*i/n-1, t = j/m, wide = mix(19,27,t)*(1-0.16*t**8), puff = (1-a**4)*Math.sin(Math.PI*Math.min(1,0.1+0.86*t))**0.5, d = back ? -1.5-3*puff*thin : 1+3*puff*thin, up = reach*t, round = -7*a*a; return [a*wide,y0-6+Math.sin(rise)*up+Math.cos(rise)*(d+round),z0+Math.cos(rise)*up-Math.sin(rise)*(d+round),0.5+0.11*a,back ? 0.7 : mix(0.47,0.556,t)]; },!back);
+  for (const back of plain ? [0] : [0,1]) skin.add(m,n,(i,j)=>{ const a = 2*i/n-1, t = j/m, wide = mix(19,27,t)*(1-0.16*t**8), puff = (1-a**4)*Math.sin(Math.PI*Math.min(1,0.1+0.86*t))**0.5, d = back ? -1.5-3*puff*thin : 1+3*puff*thin, up = reach*t-9*t*a**4, round = -7*a*a; return [a*wide,y0-6+Math.sin(rise)*up+Math.cos(rise)*(d+round),z0+Math.cos(rise)*up-Math.sin(rise)*(d+round),0.5+0.11*a,back ? 0.582 : mix(0.47,0.556,t)]; },!back);
   return skin.build();
 }
 // The sole goes in below and has an edge around it on which the upper stands.
