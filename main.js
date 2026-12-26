@@ -718,7 +718,7 @@ function frame(delta) {
     const actor = mode==='walk' && talk.person && !shopping.way.on && ride.folk.all.get(speaker().id);
     const ordinary = actor && actor===partner && actor.person===talk.person && !ambush.staged && !busy && !cassette.seated && !line.staged && !kiosks.on;
     focus = conversation.frame(delta,{ one:actor,both:ambush.both,walker,line:talk.line,solids:around,calm:calm.matches,ordinary,answer,eye,aim,focus });
-    shoot(shelf.view(delta)); shoot(kiosks.view(delta));
+    shoot(shelf.view(delta)); shoot(kiosks.view(delta)); shoot(cassette.door());
   } else { camera.fov = flight ? travel(view) : view; focus = eye.distanceTo(aim); }
   if (!stairs.inside && !away && !ride.there) eye.y = Math.min(eye.y,porchCeiling(eye.x,eye.z));
   camera.updateProjectionMatrix(); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld(); sprint.showWay(); queue.hang();
