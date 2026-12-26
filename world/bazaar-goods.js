@@ -12,10 +12,11 @@ import { ELECTRIC_SHAPES, layElectrics } from './electrics.js';
 import { ATTIC_SHAPES, layAttic } from './attic.js';
 import { FLOWER_SHAPES, layFlowers } from './flowers.js';
 import { SEED_SHAPES, laySeeds } from './seeds.js';
+import { TOOL_SHAPES, layTools } from './tools.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
@@ -50,6 +51,7 @@ export const GOODS = {
   leather:layLeather,
   flowers:layFlowers,
   seeds:laySeeds,
+  tools:layTools,
   apples(stock,{ w,d,y },pick) {
     const red = ['#9a2a1e','#b5432a','#8a2320'], green = ['#a9a83a','#8f9a3a','#b9a845']; pile(stock,-1.2,y,0,5,0.085,red,pick); pile(stock,-0.65,y,0.05,5,0.085,green,pick); pile(stock,-0.1,y,0,4,0.095,['#c9962e','#b98a35'],pick);
     // Nuts, and grapes that have waited too long.
@@ -102,13 +104,6 @@ export const GOODS = {
   spares(stock,_,pick) {
     // Beside the car, for the other cars.
     for (let k=0;k<3;k++) stock.add('ring','rubber',[1.6,0.1+0.17*k,0.75],[0.62,0.62,0.62],'#1b1a19',[Math.PI/2,0,0]); box(stock,0.75,0,0.72,[0.5,0.3,0.36],0.1); for (let i=0;i<6;i++) stock.add('tube','metal',[0.6+0.07*i,0.33,0.72+0.06*(i%2)],[0.06,0.1,0.06],any(['#8d8d86','#b5652a','#4a4b48'],pick),[0.3,0,0.6]); stock.box('newsprint',[-0.2,0.008,0.75],[1,0.01,0.55],'#d6cfba'); for (let i=0;i<8;i++) stock.add(i%3 ? 'tube' : 'ring','metal',[-0.55+0.1*i,0.04,0.65+0.2*pick()],[0.09,0.05,0.09],any(['#6d6a62','#8d8d86','#4a4b48'],pick),i%3 ? [0,0,0] : [Math.PI/2,0,0]);
-  },
-  tools(stock,{ w,d,y },pick) {
-    for (let i=0;i<9;i++) { const x = -1.05+0.14*i, long = 0.16+0.16*pick(); stock.bar('metal',[x,y+0.012,-0.3],[x+0.02,y+0.012,-0.3+long],0.018,'#5b5852'); stock.add(i%2 ? 'ring' : 'tube','metal',[x,y+0.014,-0.31],[0.05,i%2 ? 0.05 : 0.02,i%2 ? 0.03 : 0.05],'#6d6a62',i%2 ? [Math.PI/2,0,0] : [0,0,0]); if (i%3===0) stock.bar('enamel',[x+0.02,y+0.016,-0.3+long],[x+0.02,y+0.016,-0.18+long],0.03,'#a3271c'); }
-    // Taps, bulbs of which nobody says that they work, a saw and a plane.
-    for (let i=0;i<4;i++) { const x = 0.35+0.17*i; stock.bar('metal',[x,y+0.03,-0.25],[x,y+0.03,-0.1],0.03,'#b3aa8e','tube'); stock.bar('metal',[x,y+0.03,-0.17],[x,y+0.1,-0.17],0.02,'#b3aa8e','tube'); stock.box('metal',[x,y+0.105,-0.17],[0.07,0.012,0.014],'#8f866c'); }
-    for (let i=0;i<9;i++) { const x = -1+0.085*i, z = 0.18+0.1*(i%2); stock.add('ball','jar',[x,y+0.03,z],[0.06,0.06,0.06],'#c9d2cc'); stock.add('thin','metal',[x,y+0.028,z+0.042],[0.026,0.04,0.026],'#8f866c',[Math.PI/2,0,0]); }
-    stock.box('metal',[0.35,y+0.01,0.18],[0.55,0.006,0.12],'#7a756c',[0,0.1,0]); stock.box('wood',[0.02,y+0.02,0.2],[0.13,0.03,0.14],'#8a5a30',[0,0.1,0]); stock.box('wood',[0.88,y+0.04,0.2],[0.26,0.07,0.07],'#a5825a',[0,0.4,0]);
   },
   attic:layAttic,
   carpets(stock,{ w,d,y,back },pick) {

@@ -1,8 +1,8 @@
 // The pictures taken with the Smena, kept in this browser and nowhere else: what is still on the film, and what has been developed. Thirty-six at most, and the oldest go first.
 // Where a browser does not let a page keep anything they last until it is closed.
 export const MOST = 36;
-// What stays of a list once there is one more: the developed ones go before what nobody has seen yet.
-export function room(list,most = MOST) { const gone = []; let left = [...list]; while (left.length>most) { const one = left.find(p=>p.state==='print') ?? left[0]; gone.push(one); left = left.filter(p=>p!==one); } return { left,gone }; }
+// What stays of a list once there is one more: the developed ones go before what nobody has seen yet, and those on the wall last of them.
+export function room(list,most = MOST) { const gone = []; let left = [...list]; while (left.length>most) { const one = left.find(p=>p.state==='print' && p.hung===undefined) ?? left.find(p=>p.state==='print') ?? left[0]; gone.push(one); left = left.filter(p=>p!==one); } return { left,gone }; }
 export function createPhotos(factory = globalThis.indexedDB) {
   let list = [], next = 1; const base = new Promise(done=>{ try { const ask = factory.open('raion',1); ask.onupgradeneeded = () => ask.result.createObjectStore('photos',{ keyPath:'id' }); ask.onsuccess = () => done(ask.result); ask.onerror = ask.onblocked = () => done(null); } catch { done(null); } });
   const write = act => base.then(db=>{ if (db) try { act(db.transaction('photos','readwrite').objectStore('photos')); } catch {} });

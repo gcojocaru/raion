@@ -14,7 +14,7 @@ export const verdict = grown => grown<0.34 ? null : grown<0.78 ? 'Cam palidă' :
 const spots = { trays:{ eye:inWorld([DARK.a+0.16,1.5,DARK.b+0.5]),aim:inWorld([DARK.a+0.16,0.62,DARK.b+0.02]),fov:43 },tray:{ eye:inWorld([DARK.a+0.44,1.27,DARK.b+0.34]),aim:inWorld([DARK.a+0.44,0.62,DARK.b-0.005]),fov:33 },string:{ eye:inWorld([DARK.a,1.5,DARK.b+0.86]),aim:inWorld([DARK.a,1.47,DARK.b-0.2]),fov:47 } };
 
 export function createDarkroom(game,photos,album,does) {
-  const { story,sound,flow } = game, close = createCloseup(), has = () => story.has(bought(CAMERA)); let stage = null, t = 0, one = null, grown = 0, image = null, said = '', hung = -1;
+  const { story,sound,flow } = game, close = createCloseup(), has = () => story.has(bought(CAMERA)); let stage = null, t = 0, one = null, grown = 0, image = null, said = '', hung = '';
   const WORK = { does:'' }, LOOK = { look:true,does:'uită-te la poze' }, power = () => flow.power.value[ENTRY.line]>0.3;
   function find() { if (!has() || stage || bathAt(game.walker,game.yaw)?.id!=='tub') return null; if (game.pitch<0.12 && photos.prints.length) return LOOK; const { length } = photos.film; if (!length) return null; WORK.does = `developează pozele (${length})`; return WORK; }
   const enter = (next,left = 0) => { stage = next; t = left; };
@@ -33,7 +33,7 @@ export function createDarkroom(game,photos,album,does) {
     key(e) { if (!stage || stage==='out') return false; if (e.code==='Escape') { stop(); return true; } if (e.code==='KeyM') return false; if (!e.repeat && (e.code==='KeyF' || e.code==='Space')) { if (stage==='grow') take(); else if (stage==='look') stop(); } return true; },
     step(delta) {
       const { flat } = game, on = !!stage && stage!=='out'; close.step(delta,on ? stage==='look' || stage==='hang' && t>0.35 ? spots.string : stage==='slide' || stage==='grow' || stage==='rinse' && t<0.25 ? spots.tray : spots.trays : null); const now = on ? KEYS[stage] ?? ' ' : ''; if (now!==said) { said = now; does.innerHTML = now.trim(); does.hidden = !now; }
-      if (!flat) { stage = null; return; } const kit = flat.dark; kit.root.visible = has(); if (!has()) { stage = null; kit.red(false); return; } kit.red(on); if (hung!==photos.prints.at(-1)?.id) { hung = photos.prints.at(-1)?.id; kit.hang(photos.prints.slice(-HANGS)); }
+      if (!flat) { stage = null; return; } const kit = flat.dark; kit.root.visible = has(); if (!has()) { stage = null; kit.red(false); return; } kit.red(on); const dry = photos.prints.filter(p=>p.hung===undefined).slice(-HANGS), which = dry.map(p=>p.id).join(); if (hung!==which) { hung = which; kit.hang(dry); }
       if (!stage) { kit.show(null); kit.step(delta,game.home); return; } if (on && (game.mode!=='walk' || game.talking)) stop(); if (on && !power()) { stop(); game.cheer('Nu-i curent!',true); }
       t += delta; const k = long => Math.min(1,t/long);
       if (stage==='in' && t>IN) next(); else if (stage==='slide') { kit.show(0,k(SLIDE),grown = 0); if (t>SLIDE) { sound.dip(); enter('grow'); } }

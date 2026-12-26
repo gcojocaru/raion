@@ -30,7 +30,7 @@ export function billow(x,h,blows,now) {
 // Which way the arm is during a blow: 0 is back, 1 is on the carpet.
 export const stroke = t => t<HIT ? 1-ease(t/0.4)+Math.max(0,(t-0.45)/(HIT-0.45))**2 : 1;
 
-export function createPlay(scene,{ props,solids,yard },list,sound) {
+export function createPlay(scene,{ props,solids,yard },list,sound,oiled = () => false) {
   const dust = createPuffs(scene,'dust',{ count:240,life:2.6,size:[0.06,0.5],rise:-0.02 }), at = new THREE.Vector3(), way = new THREE.Vector3();
   const swing = SWING.at.map(()=>({ angle:0,speed:0 })), blows = []; let now = null, time = 0, last = 0;
   const kept = kind => props.objects.get(list.find(p=>p.kind===kind)?.id);
@@ -52,8 +52,8 @@ export function createPlay(scene,{ props,solids,yard },list,sound) {
     const seat = swing[now.one], ahead = -now.side; now.on = Math.min(1,Math.max(0,now.on+(now.leaving && wide(seat)<0.09 ? -1 : 1)*delta/0.7));
     if (now.on===1 && !now.leaving && wide(seat)<0.05) seat.speed = -0.35*ahead;
     const before = seat.speed*ahead; pendulum(seat,delta,now.leaving ? 'brake' : now.on<1 ? 'brake' : 'ride');
-    // The hooks complain at the front of every swing.
-    if (before>0 && seat.speed*ahead<=0 && wide(seat)>0.12) sound.creak(Math.min(1,wide(seat)/0.4));
+    // The hooks complain at the front of every swing, until they get some oil (../tools.js).
+    if (before>0 && seat.speed*ahead<=0 && wide(seat)>0.12 && !oiled()) sound.creak(Math.min(1,wide(seat)/0.4));
     const a = wide(seat), angle = seat.angle*ahead, [x,z] = outside(now.o,now.across,0), k = ease(now.on), lie = 0.165, h = now.heading;
     const y = SWING.bar-SWING.bar*Math.cos(angle)-lie*Math.sin(angle), off = SWING.bar*Math.sin(angle)-lie*Math.cos(angle);
     return { k,at:[x-off*Math.sin(h),y,z-off*Math.cos(h)],rest:[x,z],tilt:angle*k,act:{ swing:0.5+0.5*seat.speed*ahead/(W*Math.max(a,0.05)),high:Math.min(1,a/0.45),on:k } };
