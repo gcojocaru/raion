@@ -248,6 +248,11 @@ export function createSound(doors,failing) {
   // A foot against a concrete wall. The second time somebody below answers on the heating pipe.
   // Somebody lets himself down on the planks of a bench, and his clothes when he gets up again.
   const rustle = awake(()=>grains(0.5,Array.from({ length:26 },(_,i)=>[0.016*i+0.01*Math.random(),0.012,0.2*Math.random()*Math.sin(Math.PI*(i+2)/29)]),filter('highpass',300),filter('lowpass',2400),new GainNode(ctx,{ gain:0.3 })));
+  // Toys: a key that is wound or a spring drawn back, the flywheel of a car that runs down, the bells in a roly-poly, and tin or rubber that knocks against something.
+  const ratchet = awake(long=>grains(long+0.1,Array.from({ length:Math.round(16*long) },(_,i)=>[i/16+0.006*Math.random(),0.002,0.7+0.3*Math.random()]),new BiquadFilterNode(ctx,{ type:'peaking',frequency:3100,Q:3,gain:12 }),filter('highpass',900),new GainNode(ctx,{ gain:0.1 })));
+  const whirr = awake((long,wait)=>{ const list = []; for (let t=0;t<long;t+=1/(24+150*(1-t/long))) list.push([wait+t,0.0025,(0.5+0.3*Math.random())*Math.min(1,8*t)*(1-t/long)**0.6]); grains(wait+long+0.1,list,filter('bandpass',1500),filter('lowpass',4200),new GainNode(ctx,{ gain:0.5 })); });
+  const jingle = awake(()=>chime([[0.12,2093,0.3],[0.5,2637,0.24],[0.98,2093,0.18],[1.5,2637,0.12],[2,2093,0.08]]));
+  const clack = awake(loud=>once('thud',filter('lowpass',1500),{ long:0.18,loud:0.6*loud,rate:2,destination:steps }));
   const sit = awake(()=>{ once('thud',filter('lowpass',520),{ long:0.35,loud:0.3,rate:1.35,destination:steps }); rustle(); });
   const splash = awake(()=>{ once('splatter',filter('lowpass',2400),{ from:0.4,long:0.7,loud:0.9,rate:0.75,destination:steps }); once('thud',filter('lowpass',700),{ long:0.4,loud:0.5,rate:1.2,destination:steps }); });
   const kick = awake(()=>once('thud',filter('lowpass',900),{ long:0.6,loud:0.7,rate:0.95,destination:steps }));
@@ -343,12 +348,12 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,ratchet,whirr,jingle,clack,kick,splash,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },
     // The hero is in another place, with other doors and another lamp that fails.
-    settle(doors,lamp) { spots.splice(0,spots.length,...doors.map(([x,z])=>[x,1.6,z])); failing = lamp; had = []; if (ctx) { move(places.waltz,dance()); move(places.buzz,failing); } },
+    moved(doors,lamp) { spots.splice(0,spots.length,...doors.map(([x,z])=>[x,1.6,z])); failing = lamp; had = []; if (ctx) { move(places.waltz,dance()); move(places.buzz,failing); } },
     // The cars on the road (timetable.js). Of two one hears the nearer, higher while it comes than when it goes.
     traffic(delta,{ cars,ear,rain }) {
       if (ctx?.state!=='running' || (passing.due -= delta)>0) return; passing.due = 0.1;

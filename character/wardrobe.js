@@ -352,7 +352,7 @@ export const FOLD_STEP = 0.0003;
 // Only a part of each fold is shown, or whoever stands still would look as if the wind was in their clothes.
 const SOFT = { trunk:0.22,arm:0.5,leg:0.55 };
 export const foldRegion = ({ arms,legs },P,low) => { const out = []; for (let i=0;i<arms.length;i++) if (low ? arms[i]<0.02 && P[3*i+1]<0.1 && (legs[i]>0 || P[3*i+1]>-0.2) : P[3*i+1]>-0.12 && P[3*i+1]<0.56 && legs[i]<0.9) out.push(i); return out; };
-const SAME = { 'cable sweater':'sweater',turtleneck:'sweater','checked shirt':'shirt','striped shirt':'shirt',camouflage:'trousers' }, bytes = {};
+const SAME = { 'cable sweater':'sweater',turtleneck:'sweater','checked shirt':'shirt','striped shirt':'shirt',camouflage:'trousers','boiled jeans':'jeans' }, bytes = {};
 // Which way is out, at every point of a garment, as it was cut or as it `hangs`. In the armpit the cut can cross itself and face
 // inwards, and in the middle of the back a point can face anywhere, so each one asks its neighbours.
 export function outward(flat,skin,hangs = flat) {
@@ -404,7 +404,7 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
   const trunk = Uint8Array.from({ length:count },(_,i)=>arms[i]<0.25 && P[3*i+1]>-0.09 && P[3*i+1]<0.55 ? 1 : 0);
   const layers = [], clear = Float32Array.from(P);
   const over = layer => { for (let i=0;i<count;i++) if (layer.cut[i]>0) for (let d=0;d<3;d++) clear[3*i+d] = layer.position[3*i+d]; layers.push(layer); };
-  const hangs = /skirt/.test(bottom), jeans = bottom==='jeans', cut = CUTS[jacket];
+  const hangs = /skirt/.test(bottom), jeans = /jeans/.test(bottom), cut = CUTS[jacket];
 
   // Both sides are the same, so one table is enough.
   const hose = (position,kind,part,from,to) => { const points = []; for (let i=0;i<count;i++) if (part[i]>0.6 && along[i]>from-0.02 && along[i]<to+0.02) { const { r,spin } = locate(position,i,kind,way); points.push([along[i],Math.atan2(spin[0],spin[1]),r]); } return tube(points,from,to); };

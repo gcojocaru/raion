@@ -100,6 +100,34 @@ const SUEDE = `
   float nap = cloud(q*52.0); paint = dye*(0.7+0.5*nap)+0.03*smoothstep(0.6,0.9,cloud(q*13.0)); gloss = 0.95; relief += 0.0009*pow(creases,3.0)+0.00006*grain(q*2400.0)*fine(q.x*2400.0);`;
 const FADE = `paint = mix(paint,sqrt(dye)*vec3(0.74,0.8,0.84),clamp(worn-0.18,0.0,1.0)*0.36);`;
 
+// Boiled with chlorine in a pot, tied in knots: pale blots with a ragged edge, and what was inside a knot is still blue.
+const BOILED = `${FADE}
+    // Across both legs at once, because q begins anew on each and would show the same blots twice.
+    vec2 pot = vec2(vRest.x+0.8*vRest.z+0.7,vRest.y-0.5*vRest.z+3.0); float blot = cloud(pot*21.0+4.0*cloud(pot*8.0)), knots = smoothstep(0.42,0.62,blot)*(0.7+0.3*cloud(q*120.0));
+    paint = mix(paint*0.82,vec3(0.5,0.56,0.6)*(0.62+0.42*slub),0.85*knots);`;
+const jeans = fade => `${DENIM}
+    if (onLeg) worn += 0.62*smoothstep(-0.2,1.0,cos(turn))*(1.0-smoothstep(0.2,0.62,run))+0.5*bend*max(0.0,cos(turn))+0.35*smoothstep(limbs.z-0.05,limbs.z,run);
+    ${fade}
+    float side = onLeg ? (turn-1.5708)*0.075 : (abs(around)-1.62)*0.15;
+    seam(side,onLeg ? run : vRest.y,1.0,${THREAD});
+    if (onLeg) { seam((turn+1.5708)*0.075,run,smoothstep(0.06,0.1,run),${THREAD}); seam(vCut-0.016,q.x,step(0.6,run),${THREAD}); }
+    if (front>0.5) {
+      seam(length(vec2(ax-0.158,(vRest.y-0.045)*0.95))-0.078,vRest.y,step(vRest.y,0.045)*step(ax,0.158),${THREAD});
+      seam(abs(vRest.x)<0.03 && vRest.x>0.0 ? 0.021-vRest.x : 1.0,vRest.y,step(-0.045,vRest.y)*step(vRest.y,0.045),${THREAD});
+      paint *= 1.0-0.5*stroke(vRest.x,0.0012)*step(-0.06,vRest.y);
+    } else {
+      vec2 b = abs(vec2(ax-0.077,vRest.y+0.052))-vec2(0.047,0.05-0.012*(1.0-abs(ax-0.077)/0.047)*step(vRest.y,-0.05));
+      seam(max(b.x,b.y),ax+vRest.y,1.0,${THREAD}); paint *= 1.0-0.25*smoothstep(0.004,0.0,abs(max(b.x,b.y)));
+      paint *= 1.0-0.5*stroke(vRest.x,0.0012); seam(vRest.y-0.022-0.12*ax,ax,1.0,${THREAD});
+    }
+    seam(0.044-vRest.y,q.x,trunk,${THREAD});
+    // A leather belt with a steel buckle, held by loops.
+    float belt = trunk*smoothstep(0.0475,0.0485,vRest.y)*(1.0-smoothstep(0.081,0.082,vRest.y));
+    float loop = step(abs(mod(around+0.35,1.05)-0.525)*0.14,0.005);
+    paint = mix(paint,mix(vec3(0.028,0.018,0.013)*(0.7+0.6*cloud(q*90.0)),paint,loop),belt); gloss = mix(gloss,0.45,belt*(1.0-loop)); relief += 0.0016*belt;
+    vec2 k = abs(vec2(vRest.x,vRest.y-0.065)); float frame = front*(step(k.x,0.024)*step(k.y,0.02)-step(k.x,0.018)*step(k.y,0.0135));
+    paint = mix(paint,vec3(0.55,0.54,0.5),max(0.0,frame)); metal = max(metal,0.85*frame); gloss = mix(gloss,0.3,max(0.0,frame));`;
+
 const KINDS = {
   denim:`${DENIM}
     float gap = 0.034+0.03*smoothstep(0.02,0.4,py), hem = vRest.y+0.045;
@@ -127,28 +155,7 @@ const KINDS = {
     if (trunk>0.5) seam(hem-0.042,q.x,1.0,${THREAD});
     if (onArm) { seam(limbs.x-0.054-run,q.x,1.0,${THREAD}); seam((turn-2.3)*0.055,run,1.0,${THREAD}); }
     seam((vLimb.x-0.5)*0.07,vRest.y,step(0.1,vRest.y)*step(0.02,vLimb.x),${THREAD});`,
-  jeans:`${DENIM}
-    if (onLeg) worn += 0.62*smoothstep(-0.2,1.0,cos(turn))*(1.0-smoothstep(0.2,0.62,run))+0.5*bend*max(0.0,cos(turn))+0.35*smoothstep(limbs.z-0.05,limbs.z,run);
-    ${FADE}
-    float side = onLeg ? (turn-1.5708)*0.075 : (abs(around)-1.62)*0.15;
-    seam(side,onLeg ? run : vRest.y,1.0,${THREAD});
-    if (onLeg) { seam((turn+1.5708)*0.075,run,smoothstep(0.06,0.1,run),${THREAD}); seam(vCut-0.016,q.x,step(0.6,run),${THREAD}); }
-    if (front>0.5) {
-      seam(length(vec2(ax-0.158,(vRest.y-0.045)*0.95))-0.078,vRest.y,step(vRest.y,0.045)*step(ax,0.158),${THREAD});
-      seam(abs(vRest.x)<0.03 && vRest.x>0.0 ? 0.021-vRest.x : 1.0,vRest.y,step(-0.045,vRest.y)*step(vRest.y,0.045),${THREAD});
-      paint *= 1.0-0.5*stroke(vRest.x,0.0012)*step(-0.06,vRest.y);
-    } else {
-      vec2 b = abs(vec2(ax-0.077,vRest.y+0.052))-vec2(0.047,0.05-0.012*(1.0-abs(ax-0.077)/0.047)*step(vRest.y,-0.05));
-      seam(max(b.x,b.y),ax+vRest.y,1.0,${THREAD}); paint *= 1.0-0.25*smoothstep(0.004,0.0,abs(max(b.x,b.y)));
-      paint *= 1.0-0.5*stroke(vRest.x,0.0012); seam(vRest.y-0.022-0.12*ax,ax,1.0,${THREAD});
-    }
-    seam(0.044-vRest.y,q.x,trunk,${THREAD});
-    // A leather belt with a steel buckle, held by loops.
-    float belt = trunk*smoothstep(0.0475,0.0485,vRest.y)*(1.0-smoothstep(0.081,0.082,vRest.y));
-    float loop = step(abs(mod(around+0.35,1.05)-0.525)*0.14,0.005);
-    paint = mix(paint,mix(vec3(0.028,0.018,0.013)*(0.7+0.6*cloud(q*90.0)),paint,loop),belt); gloss = mix(gloss,0.45,belt*(1.0-loop)); relief += 0.0016*belt;
-    vec2 k = abs(vec2(vRest.x,vRest.y-0.065)); float frame = front*(step(k.x,0.024)*step(k.y,0.02)-step(k.x,0.018)*step(k.y,0.0135));
-    paint = mix(paint,vec3(0.55,0.54,0.5),max(0.0,frame)); metal = max(metal,0.85*frame); gloss = mix(gloss,0.3,max(0.0,frame));`,
+  jeans:jeans(FADE),'boiled jeans':jeans(BOILED),
   leather:`
     float skinGrain = cloud(q*760.0)*fine(q.x*760.0), hem = vRest.y+0.03, gap = 0.03+0.055*smoothstep(0.02,0.4,py), edge = ax-gap;
     relief += 0.0011*pow(creases,3.0)*(0.08+0.7*bend)+0.00012*pow(fold(q*vec2(22.0,30.0)),5.0)+0.00007*skinGrain;
@@ -332,7 +339,7 @@ KINDS['striped shirt'] = `
   float s = fract(q.x/0.0125), wide = fwidth(q.x/0.0125), pale = clamp((0.13-abs(s-0.5))/max(wide,1e-4)+0.5,0.0,1.0)*min(1.0,0.26/max(wide,1e-4));
   float hair = clamp((0.035-abs(abs(s-0.5)-0.32))/max(wide,1e-4)+0.5,0.0,1.0);
   paint = mix(dye,vec3(0.62,0.52,0.36),0.85*pale+0.3*hair*(1.0-smoothstep(0.1,0.4,wide)));${KINDS.shirt}`;
-const EDGE = { denim:0.007,jeans:0.009,leather:0.004,tracksuit:0.004,sweater:0.004 };
+const EDGE = { denim:0.007,jeans:0.009,'boiled jeans':0.009,leather:0.004,tracksuit:0.004,sweater:0.004 };
 // The colour that goes with another on a tracksuit or a patterned sweater: by hue from red to violet, and one for greys.
 const PAIRS = [[0.06,'#22335a'],[0.17,'#5e2226'],[0.46,'#a98232'],[0.56,'#5a2c50'],[0.72,'#8a2a2b'],[0.9,'#2b5a5c'],[1,'#22335a']];
 const second = ({ h,s }) => s<0.12 ? '#6a2529' : PAIRS.find(([to])=>h<=to)[1];

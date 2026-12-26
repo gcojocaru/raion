@@ -22,7 +22,7 @@ export function heard(person) {
 // The flags sorted into stories. Each is a list of steps, and a step holds the flags that come equally late.
 export function stories({ flags,people }) {
   const before = new Map(flags.map(f=>[f.id,new Set()]));
-  for (const p of people) { const sure = heard(p); for (const l of p.talk ?? []) for (const r of l.replies) if (r.set && sure.has(l.id)) for (const f of [...sure.get(l.id),...needs(r.if)]) if (f!==r.set) before.get(r.set).add(f); }
+  for (const p of people) { const sure = heard(p); for (const l of p.talk ?? []) for (const r of l.replies) if (r.set && sure.has(l.id)) for (const f of [...sure.get(l.id),...needs(r.if)]) if (f!==r.set && before.has(f)) before.get(r.set)?.add(f); } // What one can buy (world/kiosk-goods.js) is not a story.
   const step = (id,path = []) => path.includes(id) ? 0 : 1+Math.max(-1,...Array.from(before.get(id),b=>step(b,[...path,id])));
   let groups = [];
   for (const { id } of flags) { const tied = groups.filter(g=>g.some(o=>before.get(o).has(id) || before.get(id).has(o))); groups = [...groups.filter(g=>!tied.includes(g)),[...tied.flat(),id]]; }

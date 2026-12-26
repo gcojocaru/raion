@@ -26,7 +26,7 @@ export function bodyShape(values) {
 }
 export const JACKETS = ['denim','leather','tracksuit','padded','quilted','sheepskin','sheepskin vest','coat','blazer','housecoat','none','anorak','cardigan'];
 export const TOPS = ['striped shirt','shirt','checked shirt','sweater','cable sweater','turtleneck','sailor','tee'];
-export const BOTTOMS = ['jeans','trousers','track pants','camouflage','skirt','plaid skirt'];
+export const BOTTOMS = ['jeans','trousers','track pants','camouflage','skirt','plaid skirt','boiled jeans'];
 export const FOOTWEAR = ['sneakers','shoes','boots'];
 export const HATS = ['none','flat cap','beanie','beret','cushma','ushanka','headscarf'];
 // What reaches down to the knees keeps them together: no squatting in it.

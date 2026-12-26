@@ -24,6 +24,7 @@ the hero's flat, where one stands close to them. `_nor` files are the matching n
 | `yellow_brick.jpg`, `yellow_brick_nor.jpg` | [yellow_brick](https://polyhaven.com/a/yellow_brick) |
 | `beige_wall_001.jpg`, `beige_wall_001_nor.jpg` | [beige_wall_001](https://polyhaven.com/a/beige_wall_001) |
 | `brown_leather.jpg`, `brown_leather_nor.jpg` | [brown_leather](https://polyhaven.com/a/brown_leather) |
+| `denmin_fabric_02.jpg`, `denmin_fabric_02_nor.jpg` | [denmin_fabric_02](https://polyhaven.com/a/denmin_fabric_02) |
 | `floral_jacquard.jpg`, `floral_jacquard_nor.jpg` | [floral_jacquard](https://polyhaven.com/a/floral_jacquard), turned upright and made grey, as wallpaper |
 | `herringbone_parquet.jpg`, `herringbone_parquet_nor.jpg` | [herringbone_parquet](https://polyhaven.com/a/herringbone_parquet) |
 | `old_linoleum_flooring_01.jpg`, `old_linoleum_flooring_01_nor.jpg` | [old_linoleum_flooring_01](https://polyhaven.com/a/old_linoleum_flooring_01) |
@@ -38,7 +39,7 @@ the hero's flat, where one stands close to them. `_nor` files are the matching n
 | `posters.jpg` | the posters in the bedroom of flat 79: Bruce Lee, Nirvana, Backstreet Boys. **Not CC0**: scans of printed posters that belong to their owners, no licence cleared |
 | `skin/` | the skin and the brows on the heads, cut from the skins of [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0), as packed in [ara3d-data](https://www.npmjs.com/package/ara3d-data): the part of each with the head, turned upright, and twelve pairs of brows in one picture |
 | `paper-folded.jpg` | made for this game: a sheet drawn by a program, with its folds and creases |
-| `pockets/` | made for this game: the ground and the emblem of the hero's buletin, and the things in the inventory, as vector drawings |
+| `pockets/` | made for this game: the ground and the emblem of the hero's buletin, as vector drawings, and the things in the inventory, photographed in `tools/pockets-studio.js` from models made there |
 | `broadleaf-bough.webp`, `broadleaf-distant.webp`, `tree-bark.jpg` | cropped or rendered from [Tree Small 02](https://polyhaven.com/a/tree_small_02) |
 | `fir-bough.webp`, `fir-distant.webp` | cropped or rendered from [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) |
 

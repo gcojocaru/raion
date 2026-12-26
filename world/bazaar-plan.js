@@ -60,7 +60,7 @@ const wall = (x0,x1,z0,z1) => ({ x:(x0+x1)/2,z:(z0+z1)/2,w:x1-x0,d:z1-z0,turn:0,
 // The roof over the four counters of the farmers stands on posts.
 export const SHED = { left:-1.75,right:12.25,posts:[-1.75,1.75,5.25,8.75,12.25] };
 // The posts, each with the side of the street it stands on. The first lights the square and has the loudspeaker.
-export const LAMPS = [[-29.1,1],[-20.6,-1],[-7.4,1],[13.7,-1],[23,1]].map(([x,side])=>({ x,z:STREET.z+2.4*side }));
+export const LAMPS = [[-29.1,1],[-25.05,-1],[-7.4,1],[13.7,-1],[23,1]].map(([x,side])=>({ x,z:STREET.z+2.4*side }));
 // A wire that hangs through by `sag` between two points, and where it is after `t` of the way, 0 to 1. The first runs from the gate to the first post.
 export const hangs = (a,b,sag,t) => a.map((v,d)=>v+(b[d]-v)*t-(d===1 ? 4*sag*t*(1-t) : 0));
 export const WIRES = [[GATE.x,3.75,FENCE.far],...LAMPS.map(({ x,z })=>[x,5.9,z]),[HALL.x-HALL.w/2,4.9,STREET.z]], SAG = 0.6;
@@ -101,7 +101,7 @@ function person(id,[seed,her,age,act,more],where) { const chance = seeded(seed);
 export const SELLERS = STALLS.filter(s=>s.seller).map(s=>({ ...person(s.goods,s.seller,{ ...at(s,...s.at ?? [0,s.kind==='frame' || s.kind==='counter' ? -0.95 : -0.85]),turn:s.turn+Math.PI }),...TALKS[s.goods] }));
 const before = (goods,dx = 0) => { const s = STALLS.find(s=>s.goods===goods); return { ...at(s,dx,1.3),turn:s.turn }; };
 export const CUSTOMERS = [
-  person('buys-jeans',[4001,false,24,'scratch',{ jacket:'padded' }],before('jeans',0.4)),
+  person('buys-jeans',[4001,false,24,'scratch',{ jacket:'padded' }],before('jeans',1.25)),
   person('buys-apples',[4111,true,58,'point',{ jacket:'coat',hat:'beret' }],before('apples',-0.5)),
   person('buys-cassettes',[4211,true,19,'stand',{ jacket:'denim',bottom:'jeans' }],before('cassettes',0.3)),
   // The man with the cart, one who eats his sausage standing, and one who waits for the trolleybus.

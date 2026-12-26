@@ -9,8 +9,10 @@ import { createClock } from './clock.js';
 import { BEDDING } from './bed.js';
 import { DOORWAY, LEAF, GLASS_AT, TACKS } from './doors.js';
 import { tin as condensed } from './shop.js';
-import { thermos, glasses } from './wares.js';
+import { thermos, glasses, portable } from './wares.js';
 import { weave } from './weaves.js';
+import { TOY_SHAPES, toyMaterials, toysAtHome } from './toys.js';
+import { SILL } from '../toys-home.js';
 import { createLaying } from './laying.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { makeTex } from './world-kit.js';
@@ -432,17 +434,9 @@ export function buildFlat(heard) {
   const bath = createBath(inside,LIVE,heard), links = new Stock(materials(),FITTINGS), [seatX,seatZ] = place(THINGS.toilet[0]-0.187,THINGS.toilet[1]), [chainX,chainZ] = place(THINGS.toilet[0]-0.2,THINGS.toilet[1]+0.255);
   bath.hinge.position.set(seatX,HOME.height+0.408,seatZ); bath.hinge.rotation.set(0,Math.PI/2,0,'YXZ'); const seat = new THREE.Mesh(FITTINGS.brim(),inside({ rough:0.24,color:'#4f2c1b',age:'paint *= 0.9+0.16*cloud(at*8.0);' })); bath.hinge.add(seat);
   links.at(chainX,chainZ,Math.PI/2); for (let k=0;k<43;k++) links.add('ring','metal',[0,1.99-0.0182*k,0],[0.012,0.025,0.012],'#8b8578',[0,k%2*Math.PI/2,0]); links.add('handle','polish',[0,1.17,0],[1,1,1],'#c98d5c'); links.build(bath.chain); group.add(bath.root);
-  // The radio that Pavel Ivanovici gives away: chrome, a grille, blue tape where it was dropped, and an aerial.
-  const portable = new Stock(s.materials,FITTINGS), radio = new THREE.Group(), [radioX,radioZ] = place(RADIO.a,RADIO.b), soot = '#1b1a18';
-  portable.at(radioX,radioZ,RADIO.turn,HOME.height+RADIO.y).add('casing','polish',[0,0,0],[1,1,1],'#4a2a1a');
-  for (const e of [-1,1]) portable.box('paint',[e*0.11,0.003,0],[0.03,0.006,0.06],soot);
-  portable.box('enamel',[0,0.103,0.0435],[0.282,0.18,0.003],'#cfc7b0'); portable.box('scale',[0,0.163,0.0455],[0.262,0.044,0.003]);
-  portable.box('enamel',[-0.044,0.076,0.0455],[0.174,0.106,0.003],soot); for (let k=0;k<12;k++) portable.box('metal',[-0.044,0.0275+0.0088*k,0.0475],[0.174,0.0034,0.003],chrome);
-  for (const y of [0.105,0.047]) { portable.add('dial','enamel',[0.092,y,0.044],[0.9,0.7,0.9],soot,[Math.PI/2,0,0]); portable.box('metal',[0.092,y+0.01,0.063],[0.003,0.014,0.001],chrome); }
-  portable.box('enamel',[0.128,0.1865,0],[0.05,0.0375,0.0885],'#2c5c8c');
-  for (const e of [-1,1]) portable.bar('metal',[e*0.12,0.195,0],[e*0.112,0.235,0],0.009,chrome,'tube'); portable.bar('leather',[-0.115,0.236,0],[0.115,0.236,0],0.018,'#4b2f26','tube');
-  portable.bar('metal',[-0.135,0.2,-0.03],[-0.255,0.52,-0.03],0.005,chrome,'tube'); portable.add('ball','metal',[-0.255,0.522,-0.03],[0.01,0.01,0.01],chrome);
-  portable.build(radio); radio.visible = false; group.add(radio);
+  // The radio that Pavel Ivanovici gives away.
+  const set = new Stock(s.materials,FITTINGS), radio = new THREE.Group(), [radioX,radioZ] = place(RADIO.a,RADIO.b); portable(set.at(radioX,radioZ,RADIO.turn,HOME.height+RADIO.y));
+  set.build(radio); radio.visible = false; group.add(radio);
   // The one shelf in the flat, over the place of the fridge, and the tin that may come to stand on it.
   at(0,3.21,Math.PI/2).box('polish',[0,1.5,0.095],[0.62,0.022,0.19],'#9a7350'); for (const e of [-1,1]) { s.box('metal',[e*0.22,1.44,0.006],[0.02,0.13,0.008],'#5d5a52'); s.box('metal',[e*0.22,1.485,0.08],[0.02,0.008,0.15],'#5d5a52'); }
   const milk = new Stock(s.materials), can = new THREE.Group(), [canX,canZ] = place(0.1,3.17); milk.at(canX,canZ,0,HOME.height); condensed(milk,[0,1.511,0]); milk.build(can); can.visible = false; group.add(can);
@@ -459,17 +453,19 @@ export function buildFlat(heard) {
     // Over the back of the sofa and down to the floor, as steep as its cushions.
     blanket:bring([sa,sb,sturn,0],w=>{ w.box('tiger',[0,0.636,-0.207],[1.5,0.5,0.014],undefined,[-0.16,0,0]); w.box('fur',[0,0.879,-0.34],[1.5,0.014,0.2],undefined,[-0.16,0,0]); w.box('fur',[0,0.453,0.11],[1.5,0.014,0.68]); w.box('fur',[0,0.33,0.449],[1.5,0.25,0.014]); })
   }, laying = createLaying(group,wares,cuts,{ ...s.materials,enamel:s.materials.cloth });
+  // The toys from the bazaar, on the sill of the living room and on its floor. Along the plan b is towards the windows.
+  const toys = toysAtHome({ ...s.materials,...toyMaterials(o=>inside({ ...o,declare:DECLARE+o.declare,uniforms:{ ...LIVE,...o.uniforms } })) },{ ...FITTINGS,...TOY_SHAPES },Stock,({ a,b },y)=>{ const [x,z] = place(a,b); return [x,HOME.height+y,z]; },
+    { sill:Object.fromEntries(Object.entries(SILL).map(([id,a])=>[id,{ a,b:DEEP-0.07 }])),high:GLASS.sill+0.0125 }); group.add(toys.root);
   s.build(group); group.name = 'flat 79'; const door = own.hang(group,[HOME.door+0.5,HOME.height,HOME.near-0.036],[HOME.door,HOME.height+1.045,HOME.near-0.004],[1,2.05]);
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
-  // The switches are remembered by whoever built the flat, because it is built anew whenever one comes home. Until a switch is touched, a room with a window is lit only after dark, the others always. Whoever woke up at night finds them all off.
-  const chosen = heard.chosen ?? {}, dark = dusk => Math.max(0,Math.min(1,(dusk-0.25)/0.65)), wants = (room,dusk) => room in chosen ? +chosen[room] : sleeping ? 0 : LOOKS[room] ? dark(dusk) : 1; let evening = 0, sleeping = false;
-  const isOn = room => wants(room,evening)>0.5;
-  return { root:group,door,bath,radio,laying,isOn,flip(room) { chosen[room] = !isOn(room); },
+  // The switches are remembered by whoever built the flat, because it is built anew whenever one comes home. Until the player touches a switch its lamp is off, at any hour.
+  const chosen = heard.chosen ?? {}, isOn = room => !!chosen[room];
+  return { root:group,door,bath,radio,laying,toys,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
-    step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,asleep,day,time }) {
-      evening = dusk; sleeping = asleep; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
+    step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
+      const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
       // A bulb warms up and cools down, faster than one can follow but not at once.
-      names.forEach((name,i)=>{ lights[i] += (wants(name==='store' ? 'hall' : name,dusk)-lights[i])*(1-Math.exp(-delta*22)); });
+      names.forEach((name,i)=>{ lights[i] += (+isOn(name==='store' ? 'hall' : name)-lights[i])*(1-Math.exp(-delta*22)); });
       for (const { room,key } of rockers) key.rotation.x += ((isOn(room) ? 0.2 : -0.2)-key.rotation.x)*(1-Math.exp(-delta*40));
       LIVE.tuned.value += (tuned-LIVE.tuned.value)*(1-Math.exp(-delta*16)); LIVE.dial.value += (dial-LIVE.dial.value)*(1-Math.exp(-delta*3.5));
       if (day!==torn) { torn = day; page(paper.image.getContext('2d'),day); paper.needsUpdate = true; }

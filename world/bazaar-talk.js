@@ -7,7 +7,8 @@ export const TALKS = {
     { id:'3',says:'Tot eu. Dimineața istorie, după-amiază ciorapi. La ciorapi vin mai mulți.',sound:'badia-de-la-ciorapi-tot-eu-dimineata-istorie-dupa-amiaza-c.mp3',tone:'dry',replies:[{ says:'Și ascultă mai bine.',sound:'player-si-asculta-mai-bine.mp3',tone:'reassuring' }] },
     { id:'4',says:'Ieri a cumpărat de la mine o fostă elevă. S-a făcut că nu mă cunoaște, să nu-mi fie mie rușine. I-aș pune zece.',sound:'badia-de-la-ciorapi-ieri-a-cumparat-de-la-mine-o-fosta-eleva.mp3',tone:'wistful, warm',replies:[{ says:'Zece îi puțin.',sound:'player-zece-ii-putin.mp3',tone:'amused' }] }
   ] },
-  jeans:{ name:'Femeia de la blugi',talk:[
+  // `tries` is what she says without being asked, once, while somebody is behind the sheet (../fitting.js).
+  jeans:{ name:'Femeia de la blugi',tries:{ id:'tries',says:'Băietu’ meu fix de iștia poartă. Se îmbracă foarte ușor și țin foarte mult.',tone:'warm, brisk' },talk:[
     { id:'1',says:'Blugi firmă! Uite: pe-o parte scrie Levis, pe ceea parte Lewis. Doi la preț de unu’.',sound:'femeia-de-la-blugi-blugi-firma-uite-pe-o-parte-scrie-levi.mp3',tone:'tired, brisk',replies:[{ says:'Și care-i adevărat?',sound:'player-si-care-i-adevarat.mp3',tone:'curious',to:'2' },{ says:'Da’ unde se probează?',sound:'player-da-unde-se-probeaza.mp3',tone:'curious',to:'3' }],next:'4' },
     { id:'2',says:'Fermoaru’. Fermoaru’ îi adevărat.',sound:'femeia-de-la-blugi-fermoaru-fermoaru-ii-adevarat.mp3',tone:'deadpan',replies:[{ says:'Tăt îi bine.',sound:'player-tat-ii-bine.mp3',tone:'reassuring' }] },
     { id:'3',says:'Aici, pe carton. Eu țin cearșafu’ și mă uit în altă parte. De cinci ani mă uit în altă parte.',sound:'femeia-de-la-blugi-aici-pe-carton-eu-tin-cearsafu-si-ma.mp3',tone:'weary, deadpan',replies:[{ says:'Altă dată.',sound:'player-alta-data.mp3',tone:'politely' }] },

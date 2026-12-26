@@ -29,3 +29,15 @@ export const WARES = {
   blanket:(s,[x,y,z])=>{ for (let i=0;i<3;i++) { const long = 0.42-0.012*i, up = y+0.028+0.054*i; s.box('tiger',[x+0.012,up,z],[0.27,0.053,long]); s.bar('tiger',[x-0.123,up,z-long/2],[x-0.123,up,z+long/2],0.053,'#ffffff','tube'); } },
   kilo:(s,[x,y,z])=>{ for (const d of [-0.1,0,0.1]) packet(s,[x,y,z+d],[0.07,0.15,0.085],'#e6e0cf','#2f5f86'); }
 };
+// The radio that Pavel Ivanovici gives away: chrome, a grille, blue tape where it was dropped, and an aerial, pulled out as far as `aerial` says, 0 to 1. It needs the shapes of fittings.js, and a material for its `scale`.
+export function portable(stock,aerial = 1) {
+  const chrome = '#b4b4ad', soot = '#1b1a18';
+  stock.add('casing','polish',[0,0,0],[1,1,1],'#4a2a1a');
+  for (const e of [-1,1]) stock.box('paint',[e*0.11,0.003,0],[0.03,0.006,0.06],soot);
+  stock.box('enamel',[0,0.103,0.0435],[0.282,0.18,0.003],'#cfc7b0'); stock.box('scale',[0,0.163,0.0455],[0.262,0.044,0.003]);
+  stock.box('enamel',[-0.044,0.076,0.0455],[0.174,0.106,0.003],soot); for (let k=0;k<12;k++) stock.box('metal',[-0.044,0.0275+0.0088*k,0.0475],[0.174,0.0034,0.003],chrome);
+  for (const y of [0.105,0.047]) { stock.add('dial','enamel',[0.092,y,0.044],[0.9,0.7,0.9],soot,[Math.PI/2,0,0]); stock.box('metal',[0.092,y+0.01,0.063],[0.003,0.014,0.001],chrome); }
+  stock.box('enamel',[0.128,0.1865,0],[0.05,0.0375,0.0885],'#2c5c8c');
+  for (const e of [-1,1]) stock.bar('metal',[e*0.12,0.195,0],[e*0.112,0.235,0],0.009,chrome,'tube'); stock.bar('leather',[-0.115,0.236,0],[0.115,0.236,0],0.018,'#4b2f26','tube');
+  const [x,y] = [-0.135-0.12*aerial,0.2+0.32*aerial]; stock.bar('metal',[-0.135,0.2,-0.03],[x,y,-0.03],0.005,chrome,'tube'); stock.add('ball','metal',[x,y+0.002,-0.03],[0.01,0.01,0.01],chrome);
+}

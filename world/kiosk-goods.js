@@ -1,5 +1,6 @@
 // What the kiosks sell, in numbers and words: no page or renderer here. How each thing looks is in kiosk-labels.js, and kiosk.js puts it behind the glass.
 // The brands are real, and so are the newspapers: it is November 1995. The prices are in whole lei, because the game has no bani, and go with those of the shop (`lei` in places.js).
+import { HOME_FLAGS, STALL_GOODS } from './stall-goods.js';
 
 // `kind` is the shape: a pack, a bar, a can, a bottle, a sachet, a sheet, or an open box with something in it (`holds`). `size` is [width, height, depth] in metres.
 const SIZES = { pack:[0.055,0.088,0.022],bar:[0.112,0.034,0.022],can:[0.066,0.115,0.066],bottle:[0.068,0.245,0.068],sachet:[0.085,0.115,0.008],box:[0.15,0.062,0.1],sheet:[0.26,0.34,0.006],magazine:[0.2,0.27,0.008] };
@@ -55,7 +56,7 @@ export const WARES = [
   ware('burda','magazine',8,'Burda Moden','Cu tipare. O revistă, patru vecine și o foarfecă.'),
   ware('murzilka','magazine',2,'Мурзилка','Pentru copii. Cel galben, cu beretă, îi el.')
 ];
-export const wareOf = id => WARES.find(w=>w.id===id);
+export const wareOf = id => WARES.find(w=>w.id===id) ?? STALL_GOODS.find(w=>w.id===id);
 
 // What stands on the shelves of each kiosk, by the `goods` of its stall in bazaar-plan.js or of KIOSKS in quarter-parts.js, from the lowest shelf up. The hatch is in the middle of the lowest one (null). The money kiosk has nothing to show but a piece of paper.
 const PRESS = [['makler','saptamina',null,'spid','aif'],['suverana','litarta','burda','murzilka','nezavisimaya','novosti'],['flux','suverana','burda','saptamina','aif','makler']];
@@ -69,9 +70,9 @@ export const SHELVES = {
 
 // Buying something sets a flag, as everything one gets in this game does (../pockets.js), so that it is saved, paid and carried like the rest. Of a series each picture has a flag of its own.
 // They belong to chapter 2, which is where the first money comes from: whoever begins it again has neither the one nor the other.
-export const boughtAs = ({ id,series }) => series ? series.map((_,i)=>`kiosk_${id}_${i+1}`) : ['kiosk_'+id];
-export const KIOSK_FLAGS = WARES.flatMap(w=>boughtAs(w).map((id,i)=>({ id,name:'Bought at a kiosk: '+w.id,chapter:2,lei:-w.lei,ware:w.id,gives:w.series ? w.series[i].join('. ') : `${w.name}. ${w.says}` })));
-export const withKiosks = flags => [...flags,...KIOSK_FLAGS];
+export const boughtAs = ({ id,series,from = 'kiosk' }) => series ? series.map((_,i)=>`${from}_${id}_${i+1}`) : [from+'_'+id];
+export const KIOSK_FLAGS = [...WARES,...STALL_GOODS].flatMap(w=>boughtAs(w).map((id,i)=>({ id,name:`Bought at a ${w.from ?? 'kiosk'}: ${w.id}`,chapter:2,lei:-w.lei,ware:w.id,gives:w.series ? w.series[i].join('. ') : `${w.name}. ${w.says}` })));
+export const withKiosks = flags => [...flags,...KIOSK_FLAGS,...HOME_FLAGS];
 // The flag that buying this sets next, or undefined when one has all there is.
 export const nextOf = (w,has) => boughtAs(w).find(id=>!has(id));
 

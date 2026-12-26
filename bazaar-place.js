@@ -14,7 +14,7 @@ export function buildMarket(scene,story) {
   scene.add(bazaar.root); solids.push(...bazaar.solids);
   // The sound knows the yard: doors that bang, a waltz on a radio four metres beside the second of them, and a lamp that hums. Here these are the hall, the player among the cassettes, and the first post.
   let turn = 0; const player = at(STALLS.find(s=>s.goods==='cassettes'),0.9,0.1), birds = createBirds(scene,FLOCKS);
-  return Object.assign(place,{ folk,birds,kiosks:bazaar.kiosks,doors:[[STREET.right,STREET.z],[player.x-4,player.z+0.6]],lamps:LAMPS.map(({ x,z })=>[x,5.9,z+1.1*Math.sign(STREET.z-z),LINE]),ground:bazaar.ground,
+  return Object.assign(place,{ folk,birds,kiosks:bazaar.kiosks,fitting:bazaar.fitting,doors:[[STREET.right,STREET.z],[player.x-4,player.z+0.6]],lamps:LAMPS.map(({ x,z })=>[x,5.9,z+1.1*Math.sign(STREET.z-z),LINE]),ground:bazaar.ground,
     // Whoever stands before a stall can talk over its counter.
     reach:2.6,
     // Everybody comes one by one, whoever is nearest to the gate first. `made` gets every body before it shows.
