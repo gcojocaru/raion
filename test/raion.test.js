@@ -296,10 +296,13 @@ test('every hairstyle is whole, and its loose layers stay close to the head',asy
     }
   }
   // Loose hair stays put at the ears, moves more towards its ends and never swings into the back.
-  const { swayShapes } = await import('../character/human-hair.js'), { carriage } = await import('../character/posture.js');
+  const { swayShapes, lockShapes } = await import('../character/human-hair.js'), { carriage } = await import('../character/posture.js');
   const [side,back] = swayShapes([0,0,0.1, 0,-0.15,0.1, 0,-0.35,0.1]);
   assert.equal(side[0],0); assert.ok(side[3]>0 && side[6]>2*side[3] && side[6]<0.1);
   for (const speed of [0,1.3,3]) for (let phase=0;phase<1;phase+=0.05) assert.ok(carriage({ phase,speed,seconds:phase },1,0.09).loose[1]*back[8]>-0.002,`${speed} ${phase}`);
+  // A lock beside the face swings away from the cheek, on either side, and never into it.
+  const [sway,,out] = lockShapes([0.08,0,0, 0.08,-0.12,0, -0.08,-0.12,0]);
+  assert.equal(sway[0],0); for (const s of [-1,-0.4,0.4,1]) for (const [i,away] of [[3,1],[6,-1]]) { const x = away*(s*sway[i]+Math.abs(s)*out[i]); assert.ok(s*away>0 ? x>0.005*Math.abs(s) : Math.abs(x)<1e-6,`${s} ${away}`); }
   // The strands run on across the parting and down the middle of the back.
   for (const z of [-60,0,40,90]) for (const y of [20,70,110]) assert.ok(Math.abs(longGrain(12.9,y,z,true)[0]-longGrain(13.1,y,z,true)[0])<0.02,`${y} ${z}`);
 });
