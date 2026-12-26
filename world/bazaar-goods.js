@@ -4,21 +4,24 @@ import { crate } from './props.js';
 import { thermos, glasses, roll } from './wares.js';
 import { JEANS_SHAPES, layJeans } from './jeans.js';
 import { STALL_SHAPES, layToys } from './toys.js';
+import { LEATHER_SHAPES, layLeather } from './leather.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
+  // For whatever is smaller than a walnut and lies there by the hundred.
+  bead:() => new THREE.SphereGeometry(0.5,6,4),
   shoe:() => flat([[-0.5,0],[0.46,0],[0.5,0.22],[0.4,0.42],[0.12,0.6],[-0.08,0.95],[-0.42,1],[-0.5,0.7]]),
   cornet:() => new THREE.ConeGeometry(0.5,1,10,1,true).rotateX(Math.PI)
 };
 
 const any = (list,pick) => list[Math.floor(pick()*list.length)];
-// Round things in a pile with a square foot, `n` along each side.
-function pile(stock,x,y,z,n,size,tones,pick,squash = 0.92) { for (let k=0;k<n;k++) for (let i=0;i<n-k;i++) for (let j=0;j<n-k;j++) stock.add('ball','fruit',[x+(i-(n-k-1)/2)*size*0.96,y+size*(0.46+0.72*k),z+(j-(n-k-1)/2)*size*0.96],[size,size*squash,size],any(tones,pick),[pick(),6*pick(),0]); }
+// Round things in a pile with a square foot, `n` along each side. One that lies right under another two layers up is not seen, and so not drawn.
+function pile(stock,x,y,z,n,size,tones,pick,squash = 0.92) { for (let k=0;k<n;k++) for (let i=0;i<n-k;i++) for (let j=0;j<n-k;j++) { const tone = any(tones,pick), turn = [pick(),6*pick(),0], last = n-k-1; if (k+2<n && i && j && i<last && j<last) continue; stock.add('ball','fruit',[x+(i-last/2)*size*0.96,y+size*(0.46+0.72*k),z+(j-last/2)*size*0.96],[size,size*squash,size],tone,turn); } }
 // Whatever is loose, heaped up in a crate or a sack: a layer that hides what is under it.
-function loose(stock,x,y,z,w,d,size,tones,pick) { for (let a=-w/2+size/2;a<=w/2-size/2+0.001;a+=size*0.9) for (let b=-d/2+size/2;b<=d/2-size/2+0.001;b+=size*0.9) stock.add('ball','fruit',[x+a+0.2*size*(pick()-0.5),y+0.5*size*pick(),z+b+0.2*size*(pick()-0.5)],[size,size*0.9,size],any(tones,pick),[pick(),6*pick(),pick()]); }
+function loose(stock,x,y,z,w,d,size,tones,pick) { for (let a=-w/2+size/2;a<=w/2-size/2+0.001;a+=size*0.9) for (let b=-d/2+size/2;b<=d/2-size/2+0.001;b+=size*0.9) stock.add(size<=0.06 ? 'bead' : 'ball','fruit',[x+a+0.2*size*(pick()-0.5),y+0.5*size*pick(),z+b+0.2*size*(pick()-0.5)],[size,size*0.9,size],any(tones,pick),[pick(),6*pick(),pick()]); }
 export function sack(stock,x,z,tones,size,pick) { stock.add('tube','linen',[x,0.27,z],[0.46,0.54,0.4],'#a8926a'); stock.add('ring','linen',[x,0.54,z],[0.52,0.46,0.3],'#b39c74',[Math.PI/2,0,0]); loose(stock,x,0.53,z,0.3,0.26,size,tones,pick); }
 export function bucket(stock,x,y,z,tone) { stock.add('cone','enamel',[x,y+0.14,z],[0.3,0.28,0.3],tone,[Math.PI,0,0]); stock.add('ring','metal',[x,y+0.28,z],[0.33,0.33,0.06],'#8d8d86',[Math.PI/2,0,0]); }
 // A line behind the seller with something hung on it, close together. `hang` draws one at x.
@@ -36,13 +39,7 @@ export const GOODS = {
   },
   jeans:layJeans,
   toys:layToys,
-  leather(stock,{ w,d,y,back },pick) {
-    const hides = ['#1c1816','#3a2418','#1c1816','#5c2a1c','#2a2320'];
-    for (let x=-w/2+0.3;x<w/2-0.2;x+=0.56) for (let k=0;k<3;k++) stock.box('leather',[x,y+0.035+0.06*k,0],[0.48,0.055,0.5],any(hides,pick),[0,0.12*(pick()-0.5),0]);
-    line(stock,back,w,0.5,x=>garment(stock,'jacket','leather',[x,1.98,back],[0.78,0.78],any(hides,pick),0.5*(pick()-0.5),0.09));
-    // Two more at the edge of the roof, for whoever comes along the street.
-    for (const x of [-w/2+0.2,w/2-0.2]) garment(stock,'jacket','leather',[x,2.02,-0.6],[0.78,0.78],any(hides,pick),Math.PI/2,0.09);
-  },
+  leather:layLeather,
   flowers(stock,{ w,d,y },pick) {
     for (let i=0;i<5;i++) { const x = (i-2)*0.38, z = 0.12*(i%2), tone = ['#e8e2d0','#d9b030','#a03a5a','#c9702a','#8a4a86'][i]; bucket(stock,x,y,z,['#d8d2c2','#2c5fa0','#8d8d86','#a3271c','#d8d2c2'][i]);
       for (let k=0;k<16;k++) { const a = 2.4*k, r = 0.045*Math.sqrt(k), top = [x+1.2*r*Math.cos(a),y+0.62+0.14*pick()-0.5*r,z+1.2*r*Math.sin(a)]; stock.bar('fruit',[x+0.4*r*Math.cos(a),y+0.2,z+0.4*r*Math.sin(a)],top,0.012,'#3f5a30'); stock.add('ball','petals',top,[0.12,0.075,0.12],tone); } }
@@ -50,7 +47,7 @@ export const GOODS = {
   apples(stock,{ w,d,y },pick) {
     const red = ['#9a2a1e','#b5432a','#8a2320'], green = ['#a9a83a','#8f9a3a','#b9a845']; pile(stock,-1.2,y,0,5,0.085,red,pick); pile(stock,-0.65,y,0.05,5,0.085,green,pick); pile(stock,-0.1,y,0,4,0.095,['#c9962e','#b98a35'],pick);
     // Nuts, and grapes that have waited too long.
-    stock.box('enamel',[0.5,y+0.02,0],[0.5,0.04,0.42],'#d8d2c2'); loose(stock,0.5,y+0.05,0,0.46,0.38,0.04,['#8a6a42','#7a5a36'],pick); for (let k=0;k<70;k++) { const u = k/70, a = 2.4*k; stock.add('ball','fruit',[1.15+0.3*(u-0.5)+0.09*Math.cos(a)*(1.2-u),y+0.03+0.09*pick()*(1.2-u),0.1*Math.sin(a)*(1.3-u)],[0.028,0.028,0.028],'#3a2440'); }
+    stock.box('enamel',[0.5,y+0.02,0],[0.5,0.04,0.42],'#d8d2c2'); loose(stock,0.5,y+0.05,0,0.46,0.38,0.04,['#8a6a42','#7a5a36'],pick); for (let k=0;k<70;k++) { const u = k/70, a = 2.4*k; stock.add('bead','fruit',[1.15+0.3*(u-0.5)+0.09*Math.cos(a)*(1.2-u),y+0.03+0.09*pick()*(1.2-u),0.1*Math.sin(a)*(1.3-u)],[0.028,0.028,0.028],'#3a2440'); }
     for (const [x,z,r] of [[-1.1,0.1,0],[-0.4,0.15,0.1],[0.4,0.1,-0.06]]) { crate(stock,x,0,z+0.75,r); loose(stock,x,0.27,z+0.75,0.5,0.36,0.085,x<-0.5 ? red : green,pick); }
   },
   potatoes(stock,{ w,d,y },pick) {

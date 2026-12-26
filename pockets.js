@@ -12,6 +12,7 @@ const worthOf = (flags,set) => flags.reduce((sum,f)=>sum+(set.has(f.id) ? f.wort
 const sumOf = (flags,set) => flags.reduce((sum,f)=>sum+(set.has(f.id) ? (f.lei ?? 0)+(f.pays ? Math.round(worthOf(flags,set)/f.pays) : 0) : 0),0);
 // Whether there is money enough for a flag. One that is set is paid for already.
 export const affords = (flags,set,id) => set.has(id) || sumOf(flags,set)+(flags.find(f=>f.id===id)?.lei ?? 0)>=0;
+const WALLET = 'stall_leather_wallet'; // Whoever has bought one keeps the money in it (world/stall-goods.js).
 export const lei = n => many(n,'Un leu','lei');
 // The name of a thing ends at the first full stop, and the rest says what it is.
 export const nameOf = says => says.split(/\. (.*)/s,2);
@@ -35,5 +36,5 @@ export function drawPockets(flags,set,uses = {}) {
     slot.append(picture(drawn)); slot.onpointerenter = slot.onfocus = pick; return slot;
   });
   const empty = Math.max(LEAST,Math.ceil(slots.length/WIDE)*WIDE)-slots.length; slots[0].onfocus();
-  return [el('header',{},el('h2',{ textContent:'Inventar' }),el('output',{ textContent:lei(purse(flags,set)) })),el('div',{ className:'slots' },...slots,...Array.from({ length:empty },()=>el('i',{ className:'slot' }))),about];
+  return [el('header',{},el('h2',{ textContent:'Inventar' }),el('output',{},...(set.has(WALLET) ? [picture('leather_wallet')] : []),lei(purse(flags,set)))),el('div',{ className:'slots' },...slots,...Array.from({ length:empty },()=>el('i',{ className:'slot' }))),about];
 }

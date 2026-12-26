@@ -48,6 +48,11 @@ const SHAPES = {
     const rim = line(58,36,14), pad = (t,a) => 6+17*Math.sin(Math.PI*t**0.8)**0.8*(1+0.35*Math.cos(a));
     return [['tweed',shell(rim,pad,{ rise:()=>5,move:(t,a)=>[0,-7*Math.sin(Math.PI*t)*Math.cos(a),-9*smooth(t,0.1,0.8)] })],['tweed',peak(61,34,74,13)]];
   },
+  'leather cap':() => {
+    // Eight wedges and a button, fuller than the one of tweed.
+    const rim = line(54,35,14), pad = (t,a) => 7+22*Math.sin(Math.PI*t**0.75)**0.7*(1+0.2*Math.cos(a))-1.6*Math.abs(Math.cos(4*a))**14*Math.sin(Math.PI*t);
+    return [['hide',shell(rim,pad,{ rise:t=>6+3*Math.sin(Math.PI*t),move:(t,a)=>[0,-6*Math.sin(Math.PI*t)*Math.cos(a),-7*smooth(t,0.1,0.8)] })],['peel',peak(62,36,74,14)],['peel',piece(new THREE.SphereGeometry(6,14,8).scale(1,0.5,1),0,132,-1)]];
+  },
   beret:() => {
     const rim = line(62,34,12), pad = (t,a) => 4+34*smooth(t,0.02,0.3)*(1-0.55*smooth(t,0.45,1));
     return [['felt',shell(rim,pad,{ rise:()=>7,move:(t,a)=>[14*smooth(t,0.05,0.5),-17*smooth(t,0.05,0.5)*(1-smooth(t,0.5,1))*Math.sin(a),0] })],
@@ -83,10 +88,14 @@ const SHAPES = {
 export const hatShapes = hat => SHAPES[hat]?.() ?? [];
 
 const speckled = (ctx,w,h,random,many,tones,draw) => { for (let i=0;i<many;i++) { ctx.fillStyle = ctx.strokeStyle = tones[Math.floor(random()*tones.length)]; draw(random()*w,random()*h,random); } };
+const grained = (ctx,w,h,random) => { ctx.fillStyle = '#c8c8c8'; ctx.fillRect(0,0,w,h); speckled(ctx,w,h,random,2600,['#fff4','#0002','#0003'],(x,y,r)=>{ ctx.beginPath(); ctx.arc(x,y,1+2.5*r(),6*r(),6*r()+3); ctx.stroke(); }); };
 // Each cloth in black and white: the colour of the hat shines through. `lumps` also stand out.
 const CLOTHS = {
   knit:{ repeat:[5,2],lumps:1.6,draw(ctx,w,h) { for (let x=0;x<w;x+=16) { const g = ctx.createLinearGradient(x,0,x+16,0); g.addColorStop(0,'#555'); g.addColorStop(0.5,'#fff'); g.addColorStop(1,'#555'); ctx.fillStyle = g; ctx.fillRect(x,0,16,h); ctx.strokeStyle = '#0005'; ctx.beginPath(); for (let y=0;y<h;y+=8) { ctx.moveTo(x+1,y); ctx.lineTo(x+8,y+6); ctx.lineTo(x+15,y); } ctx.stroke(); } } },
   tweed:{ repeat:[7,3],lumps:0.5,draw(ctx,w,h,random) { ctx.fillStyle = '#c4c4c4'; ctx.fillRect(0,0,w,h); ctx.lineWidth = 3; for (let x=0;x<w;x+=16) for (let y=-16;y<h;y+=8) { const s = x%32 ? 8 : -8; ctx.strokeStyle = random()<0.12 ? '#fff' : '#6d6d6d'; ctx.beginPath(); ctx.moveTo(x,y+8-s/2); ctx.lineTo(x+16,y+8+s/2); ctx.stroke(); } } },
+  // The first once around for each of its wedges, with the seam, and the second for what is of one piece.
+  hide:{ repeat:[8,1],lumps:2,rough:0.42,draw(ctx,w,h,random) { grained(ctx,w,h,random); ctx.fillStyle = '#4a4a4a'; ctx.fillRect(w/2-2,0,4,h); ctx.fillStyle = '#8a8a8a'; for (const x of [-9,9]) for (let y=0;y<h;y+=7) ctx.fillRect(w/2+x,y,2,4); } },
+  peel:{ repeat:[2,1],lumps:1.2,rough:0.36,draw(ctx,w,h,random) { grained(ctx,w,h,random); } },
   felt:{ repeat:[4,2],lumps:0.3,draw(ctx,w,h,random) { ctx.fillStyle = '#d6d6d6'; ctx.fillRect(0,0,w,h); speckled(ctx,w,h,random,5000,['#fff5','#0002','#0003'],(x,y,r)=>ctx.fillRect(x,y,1+5*r(),1)); } },
   lamb:{ repeat:[5,3],lumps:5,draw(ctx,w,h,random) { ctx.fillStyle = '#4a4a4a'; ctx.fillRect(0,0,w,h); ctx.lineWidth = 3; speckled(ctx,w,h,random,900,['#fff','#ddd','#aaa','#777'],(x,y,r)=>{ ctx.beginPath(); const from = 6.28*r(); ctx.arc(x,y,3+6*r(),from,from+4.4); ctx.stroke(); }); } },
   fur:{ repeat:[5,2],lumps:4,draw(ctx,w,h,random) { ctx.fillStyle = '#6a6a6a'; ctx.fillRect(0,0,w,h); ctx.lineWidth = 1.3; speckled(ctx,w,h,random,5200,['#fff','#ccc','#999','#555','#333'],(x,y,r)=>{ ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(x+4*r()-2,y+7,x+9*r()-4.5,y+10+9*r()); ctx.stroke(); }); } },
@@ -101,8 +110,8 @@ const CLOTHS = {
   } }
 };
 function cloth(kind,colour) {
-  const { repeat,lumps,draw } = CLOTHS[kind], tex = srgb => { const t = sharedTex('hat '+kind,256,256,(ctx,w,h)=>draw(ctx,w,h,seeded(97)),srgb); t.repeat.set(...repeat); return t; };
-  return new THREE.MeshStandardMaterial({ color:colour,map:tex(true),bumpMap:tex(false),bumpScale:lumps,roughness:0.96,side:THREE.DoubleSide });
+  const { repeat,lumps,draw,rough = 0.96 } = CLOTHS[kind], tex = srgb => { const t = sharedTex('hat '+kind,256,256,(ctx,w,h)=>draw(ctx,w,h,seeded(97)),srgb); t.repeat.set(...repeat); return t; };
+  return new THREE.MeshStandardMaterial({ color:colour,map:tex(true),bumpMap:tex(false),bumpScale:lumps,roughness:rough,side:THREE.DoubleSide });
 }
 
 // Puts a hat on. `refit` moves a geometry from the drawn skull to this head.
