@@ -6,12 +6,17 @@ import { CARDBOARD, carton } from './carton.js';
 import { DEPOT, GATE, BAYS, ROW, STACKS, SHELVES, TYRES, BUCKET } from './depot-plan.js';
 import { STREET } from './power.js';
 import { seeded } from './geom.js';
-import { BOXES, LEFT, LOOT } from './search-plan.js';
-import { LAY, shoe } from './loot.js';
+import { BOXES, JUNK, LEFT, LEFTS, LOOT, NOTHING } from './search-plan.js';
+import { LAY, LAY_JUNK, shoe } from './loot.js';
 
 const IRON = '#4b4841', TONES = ['#a98658','#957349','#b08f62','#8f7048','#a07c4e'];
 // How high the heap under a box to search is, how large such a box is, and how high the paper lies in it on which the goods rest.
 const LOW = 0.57, [W0,H0,D0] = [0.41,0.29,0.43], BED = 0.2;
+// A closed one that nobody has taped: its flaps do not quite meet, and that is how one knows which boxes open.
+function ajar(stock,tone) {
+  stock.box('open',[0,H0/2,0],[W0,H0,D0],tone); stock.box('open',[0,H0+0.001,0],[W0-0.03,0.002,D0-0.03],'#2a2118');
+  for (const s of [-1,1]) stock.box('open',[s*W0/4,H0+0.035,0],[W0/2,0.008,D0],tone,[0,0,s*-0.32]);
+}
 // An open box around the middle: its flaps stand up and out while something is in it, and hang down once it is empty.
 function opened(stock,tone,empty) {
   const t = 0.008; stock.box('cardboard',[0,t/2,0],[W0,t,D0],tone);
@@ -87,23 +92,23 @@ export function buildDepot() {
   // A bucket under the leak, long since full.
   stock.add('tube','metal',[BUCKET.x,BUCKET.h/2,BUCKET.z],[BUCKET.w,BUCKET.h,BUCKET.d],'#8f918d'); stock.add('tube','water',[BUCKET.x,BUCKET.h+0.001,BUCKET.z],[BUCKET.w-0.03,0.004,BUCKET.d-0.03],'#0d0f10');
   stock.build(root);
-  // The boxes to search, each closed, with something in it, and empty, and the goods, which change their places with every search.
+  // The boxes to search, each closed, with something in it, and empty, and what is in them, which changes its place with every search.
   // They shine a little of themselves, or nobody would see them in this dark, and lean towards whoever stands there. What is small is somewhat larger than life.
-  const seen = 'glow = paint*0.22;', clean = { ...stock.materials,enamel:inside({ rough:0.35,age:seen }),metal:inside({ rough:0.4,metal:0.3,age:seen }),cloth:inside({ rough:0.95,age:seen }),rubber:inside({ rough:0.5,age:seen }),paper:inside({ rough:0.95,age:'paint *= 0.8+0.25*cloud(at*9.0); glow = paint*0.05;' }) };
+  const seen = 'glow = paint*0.22;', clean = { ...stock.materials,enamel:inside({ rough:0.35,age:seen }),metal:inside({ rough:0.4,metal:0.3,age:seen }),open:inside({ ...CARDBOARD,age:CARDBOARD.age+' glow = paint*0.16;' }),cloth:inside({ rough:0.95,age:seen }),rubber:inside({ rough:0.5,age:seen }),paper:inside({ rough:0.95,age:'paint *= 0.8+0.25*cloud(at*9.0); glow = paint*0.05;' }) };
   const piece = (draw,parent) => { const part = new THREE.Group(), own = new Stock(clean,{ shoe }); draw(own); own.build(part); parent.add(part); return part; };
   const boxes = BOXES.map(({ x,z,at },id)=>{
     const spot = new THREE.Group(), tone = TONES[id%TONES.length]; spot.position.set(at.x,Y+LOW,at.z); spot.rotation.y = Math.round(Math.atan2(x-at.x,z-at.z)/(Math.PI/2))*Math.PI/2+0.12*(pick()-0.5); root.add(spot);
-    return { spot,closed:piece(s=>carton(s,[0,0,0],[W0,H0,D0],0,tone),spot),full:piece(s=>opened(s,tone,false),spot),empty:piece(s=>opened(s,tone,true),spot) };
+    return { spot,closed:piece(s=>ajar(s,tone),spot),full:piece(s=>opened(s,tone,false),spot),empty:piece(s=>opened(s,tone,true),spot) };
   });
-  const goods = Object.keys(LOOT).flatMap(id=>Array.from({ length:id===LEFT ? BOXES.length : 1 },()=>id)).map(id=>{
-    const thing = piece(LAY[id],root), size = new THREE.Box3(), middle = new THREE.Vector3(), scale = id==='loot_telly' ? 0.82 : id===LEFT ? 1.05 : 1.4; size.setFromObject(thing); size.getCenter(middle);
-    for (const o of thing.children) o.position.sub(new THREE.Vector3(middle.x,size.min.y,middle.z)); thing.position.y = BED+(id==='loot_telly' ? 0.006 : 0.05); thing.rotation.x = id==='loot_telly' ? 0 : 0.35; thing.scale.setScalar(scale); thing.removeFromParent(); return { id,thing };
+  const goods = [...Object.keys(LOOT),...Array(LEFTS-1).fill(LEFT),...JUNK].map(id=>{
+    const thing = piece(LAY[id] ?? LAY_JUNK[id],root), size = new THREE.Box3(), middle = new THREE.Vector3(), scale = id==='loot_telly' ? 0.82 : id===LEFT ? 1.05 : 1.4; size.setFromObject(thing); size.getCenter(middle);
+    for (const o of thing.children) o.position.sub(new THREE.Vector3(middle.x,size.min.y,middle.z)); thing.position.y = BED+(id==='loot_telly' ? 0.006 : 0.05); thing.rotation.x = id==='loot_telly' || JUNK.includes(id) ? 0 : 0.35; thing.scale.setScalar(scale); thing.removeFromParent(); return { id,thing };
   });
   // Before anybody searches all are closed.
   let laid = null;
   function show(search) {
-    if (search && search!==laid) { laid = search; for (const { thing } of goods) thing.removeFromParent(); const rest = [...goods]; search.holds.forEach((id,n)=>{ if (id) boxes[n].full.add(rest.splice(rest.findIndex(g=>g.id===id),1)[0].thing); }); }
-    boxes.forEach(({ closed,full,empty },n)=>{ const open = !!search?.shaken.has(n), left = open && search.holds[n] && !search.emptied.has(n); closed.visible = !open; full.visible = !!left; empty.visible = open && !left; });
+    if (search && search!==laid) { laid = search; for (const { thing } of goods) thing.removeFromParent(); const rest = [...goods]; search.holds.forEach((id,n)=>{ if (id && id!==NOTHING) boxes[n].full.add(rest.splice(rest.findIndex(g=>g.id===id),1)[0].thing); }); }
+    boxes.forEach(({ closed,full,empty },n)=>{ const open = !!search?.shaken.has(n), left = open && search.holds[n] && search.holds[n]!==NOTHING && !search.emptied.has(n); closed.visible = !open; full.visible = !!left; empty.visible = open && !left; });
   }
   show(null); return { root,show };
 }
