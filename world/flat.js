@@ -13,6 +13,8 @@ import { thermos, glasses, portable } from './wares.js';
 import { weave } from './weaves.js';
 import { TOY_SHAPES, toyMaterials, toysAtHome } from './toys.js';
 import { alarmClock, electricMaterials } from './electrics.js';
+import { atticMaterials } from './attic.js';
+import { atticAtHome } from './attic-home.js';
 import { LOOKS as SHELLS, works } from './cassettes.js';
 import { SILL } from '../toys-home.js';
 import { createLaying } from './laying.js';
@@ -45,11 +47,13 @@ const LIVE = { lights:{ value:new Float32Array(names.length) },fire:{ value:null
   // The bathroom: the colour of what runs, how yellow the toilet is and how much its water moves.
   liquid:{ value:new THREE.Vector3() },bowl:{ value:new THREE.Vector2() },
   // How bright the scale of the radio is, and where its needle stands. It has batteries, so the power does not matter.
-  tuned:{ value:0 },dial:{ value:0.62 } };
+  tuned:{ value:0 },dial:{ value:0.62 },
+  // How much of the light in the bath comes from the red lantern (../darkroom.js) and not from the bulb.
+  safe:{ value:0,wanted:0 } };
 const BATH = names.indexOf('bath');
 
 const DECLARE = `
-  uniform float lights[${names.length}]; uniform vec4 fire[${BURNING.length}]; uniform vec3 who, liquid; uniform vec2 bowl; uniform float tuned, dial;
+  uniform float lights[${names.length}]; uniform vec4 fire[${BURNING.length}]; uniform vec3 who, liquid; uniform vec2 bowl; uniform float tuned, dial, safe;
   const vec3 LUME = vec3(0.11,0.34,0.15);
   ${table('vec3','MID',names.map(n=>{ const [a0,a1,b0,b1] = ROOMS[n]; return [(a0+a1)/2,TALL/2,(b0+b1)/2]; }))}
   ${table('vec3','HALF',names.map(n=>{ const [a0,a1,b0,b1] = ROOMS[n]; return [(a1-a0)/2,TALL/2,(b1-b0)/2]; }))}
@@ -93,7 +97,8 @@ function inside({ age = '',...options }) {
       vec4 lamp = LAMP[room]; vec2 sky = SKY[room]; float shade = corner.x*corner.y*corner.z, on = max(0.0,live)*lights[room];
       // Furniture darkens the floor around its feet.
       if (n3.y>0.9 && here.y<0.03) for (int i=0;i<${Object.keys(THINGS).length};i++) shade *= 0.4+0.6*smoothstep(-0.1,0.3,length(max(abs(here.xz-FOOT[i].xy)-FOOT[i].zw,0.0)));
-      vec3 light = on*vec3(1.0,0.66,0.35)*lamp.w*mix(1.0,0.62,dusk)*(lit(lamp.xyz-here,n4,eye,paint,rough)+0.055*paint);
+      float red = room==${BATH} ? safe : 0.0;
+      vec3 light = on*mix(vec3(1.0,0.66,0.35)*mix(1.0,0.62,dusk),vec3(0.62,0.026,0.008),red)*lamp.w*(lit(mix(lamp.xyz,vec3(0.45,1.25,0.3),red)-here,n4,eye,paint,rough)+0.055*paint);
       vec3 pane = vec3(sky.x,1.65,${f(DEEP)})-here; float through = smoothstep(-0.15,0.9,pane.z)*pane.z/length(pane);
       light += mix(vec3(0.98,1.1,1.2),vec3(0.05,0.085,0.14),dusk)*mix(0.05*paint,(0.25+0.75*through)*2.3*lit(pane,n4,eye,paint,max(rough,0.3))+0.09*paint,sky.y);
       vec4 candle = CANDLE[room]; if (candle.w>0.0) { vec4 burn = fire[int(candle.w)-1]; if (burn.w>0.0) { vec3 flame = candle.xyz+vec3(0.0,0.035,0.0)+burn.xyz; light += burn.w*vec3(2.5,1.02,0.27)*(seen(here+n3*0.012,flame)*lit(flame-here,n4,eye,paint,rough)+0.035*paint); } }
@@ -162,7 +167,7 @@ function materials(hung = false) {
     wool:inside({ ...both('wool_boucle'),size:0.5,depth:1.4,rough:1,age:own+' paint *= vFace.x*vFace.x;' }),
     leather:inside({ hung,...both('brown_leather'),size:0.45,depth:1.4,rough:0.45 }),
     // Glass shades and bulbs. extra: how bright, and in which room.
-    bulb:inside({ rough:0.3,extra:true,age:'glow = paint*vec3(1.0,0.72,0.42)*vExtra.x*max(0.0,live)*lights[int(vExtra.y+0.5)];' }),
+    bulb:inside({ rough:0.3,extra:true,age:'glow = paint*vec3(1.0,0.72,0.42)*vExtra.x*max(0.0,live)*lights[int(vExtra.y+0.5)]*(int(vExtra.y+0.5)=='+BATH+' ? 1.0-safe : 1.0);' }),
     // The scale of the radio: the marks of three wavebands and a needle, lit from behind.
     scale:inside({ rough:0.12,age:`{ vec2 u = vFace; float band = fract(u.y*3.0), mark = step(0.8,fract(u.x*34.0+floor(u.y*3.0)*0.4))*step(0.25,band)*step(band,mod(floor(u.x*34.0),5.0)<0.5 ? 0.85 : 0.55)*step(0.03,min(u.x,1.0-u.x)), needle = step(abs(u.x-dial),0.006);
       paint = mix(vec3(0.03,0.035,0.03),vec3(0.55,0.5,0.36),mark); paint = mix(paint,vec3(0.6,0.07,0.03),needle); glow = tuned*(0.12+paint)*vec3(1.5,0.72,0.22); }` }),
@@ -177,7 +182,7 @@ function materials(hung = false) {
       vec2 way = r.xz*far; float t = clamp(dot(who.xy-here.xz,way)/max(dot(way,way),1e-4),0.0,1.0), tall = here.y+r.y*far*t;
       back = mix(mix(vec3(0.05,0.052,0.06),vec3(0.34,0.22,0.15),smoothstep(1.4,1.48,tall)),back,seen(here,hit));
       float worn = smoothstep(0.36,0.5,max(abs(vFace.x-0.5),abs(vFace.y-0.5))+0.12*cloud(at*14.0)-0.04), on = max(0.0,live)*lights[${BATH}];
-      glow = back*(on*vec3(1.0,0.66,0.35)*mix(1.15,0.7,dusk)/(0.7+0.5*dot(l,l))+0.02*mix(vec3(1.0),vec3(0.05,0.07,0.1),dusk)+0.05*max(0.0,live)*lights[0])*(1.0-0.75*worn)*(0.85+0.2*cloud(at*3.0)); paint = mix(vec3(0.02),vec3(0.1,0.085,0.06),worn); }` }),
+      glow = back*(on*mix(vec3(1.0,0.66,0.35),vec3(0.5,0.02,0.008),safe)*mix(1.15,0.7,dusk)/(0.7+0.5*dot(l,l))+0.02*mix(vec3(1.0),vec3(0.05,0.07,0.1),dusk)+0.05*max(0.0,live)*lights[0])*(1.0-0.75*worn)*(0.85+0.2*cloud(at*3.0)); paint = mix(vec3(0.02),vec3(0.1,0.085,0.06),worn); }` }),
     // Posters out of magazines, side by side in one photo. extra: which one, its width and height. They were folded in four, and the sun has been at them.
     poster:inside({ map:'posters.jpg',strength:0,rough:0.42,extra:true,age:`
       vec2 size = vExtra.yz, spot2 = vFace*size, rim = min(spot2,size-spot2), pic = clamp((spot2-0.009)/(size-0.018),0.002,0.998), fold = spot2-size*0.5; vec3 paper = vec3(0.74,0.7,0.6);
@@ -474,16 +479,20 @@ export function buildFlat(heard) {
     { sill:Object.fromEntries(Object.entries(SILL).map(([id,a])=>[id,{ a,b:DEEP-0.07 }])),high:GLASS.sill+0.0125 }); group.add(toys.root);
   // The alarm clock from there, on the kitchen table (../alarm.js).
   const alarm = alarmClock(Stock,electricMaterials(o=>inside({ ...o,declare:DECLARE+(o.declare ?? ''),uniforms:{ ...LIVE,...o.uniforms } })),FITTINGS), stands = new THREE.Group(); stands.position.set(ALARM_AT.x,HOME.height+ALARM_AT.y,ALARM_AT.z); stands.rotation.y = ALARM_AT.turn; stands.visible = false; stands.add(alarm.root); group.add(stands);
+  // From the lady with the books: the telephone, the coffee set, and the darkroom over the tub.
+  const own79 = o=>inside({ ...o,declare:DECLARE+(o.declare ?? ''),uniforms:{ ...LIVE,...o.uniforms } }); own79.safe = LIVE.safe; const attic = atticAtHome(own79,{ ...s.materials,...atticMaterials(own79) },FITTINGS,Stock); group.add(attic.root);
   s.build(group); group.name = 'flat 79'; const door = own.hang(group,[HOME.door+0.5,HOME.height,HOME.near-0.036],[HOME.door,HOME.height+1.045,HOME.near-0.004],[1,2.05]);
   const candles = createCandles(BURNING.map(n=>{ const [a,y,b] = CANDLES[n], [x,z] = place(a,b); return [x,HOME.height+y,z]; })); LIVE.fire.value = candles.fire.value; group.add(candles.root);
   // The switches are remembered by whoever built the flat, because it is built anew whenever one comes home. Until the player touches a switch its lamp is off, at any hour.
   const chosen = heard.chosen ?? {}, isOn = room => !!chosen[room];
-  return { root:group,door,bath,radio,player,reels,laying,toys,alarm,isOn,flip(room) { chosen[room] = !isOn(room); },
+  return { root:group,door,bath,radio,player,reels,laying,toys,alarm,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
       const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
       // A bulb warms up and cools down, faster than one can follow but not at once.
-      names.forEach((name,i)=>{ lights[i] += (+isOn(name==='store' ? 'hall' : name)-lights[i])*(1-Math.exp(-delta*22)); });
+      // The red lantern is lit for work, and the bulb goes out for as long.
+      const { safe } = LIVE; safe.value += (safe.wanted-safe.value)*(1-Math.exp(-delta*9)); if (safe.value<0.002) safe.value = 0;
+      names.forEach((name,i)=>{ lights[i] += (+(i===BATH && safe.wanted || isOn(name==='store' ? 'hall' : name))-lights[i])*(1-Math.exp(-delta*22)); });
       for (const { room,key } of rockers) key.rotation.x += ((isOn(room) ? 0.2 : -0.2)-key.rotation.x)*(1-Math.exp(-delta*40));
       LIVE.tuned.value += (tuned-LIVE.tuned.value)*(1-Math.exp(-delta*16)); LIVE.dial.value += (dial-LIVE.dial.value)*(1-Math.exp(-delta*3.5));
       if (day!==torn) { torn = day; page(paper.image.getContext('2d'),day); paper.needsUpdate = true; }

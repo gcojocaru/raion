@@ -84,6 +84,12 @@ const [closetA,closetB,,closetD,closetTurn] = THINGS.wardrobe, CLOSET = { a:clos
 export const closetAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] && !!seenAt([CLOSET],who,yaw,1.3,0.75);
 
 // Where the alarm clock from the bazaar goes: on the kitchen table, beside the candle and turned towards the room (../alarm.js).
+// The room of the flat somebody is in, by whose switch its lamp goes on.
+export const roomOf = ({ x,z }) => { const a = x-HOME.left, b = HOME.near-z, [name] = Object.entries(ROOMS).find(([,[a0,a1,b0,b1]])=>a>=a0 && a<=a1 && b>=b0 && b<=b1) ?? []; return name==='store' ? 'hall' : name; };
+// The coffee set on the same table: its own middle is that of the table, and `SAUCERS` are where the six stand there, past the clock, the candle and the glasses. The sixth has no cup.
+export const COFFEE_AT = (([a,b,,,turn],[x,z])=>({ x,z,y:0.7485,turn }))(THINGS.dining,place(THINGS.dining[0],THINGS.dining[1])), SAUCERS = [[-0.08,0.14],[0.065,0.2],[0.38,0.02],[0.37,-0.19],[0.22,-0.2],[-0.24,0.18]];
+// The red telephone on the floor of the hall, under the three sockets, and the middle of the board over the tub.
+export const PHONE_AT = { a:2.63,b:0.8 }, DARK = { a:THINGS.tub[0],b:THINGS.tub[1] };
 export const ALARM_AT = (([a,b,,,turn],x,z) => { const [X,Z] = place(a,b), c = Math.cos(turn), s = Math.sin(turn); return { x:X+x*c+z*s,z:Z-x*s+z*c,y:0.748,turn:turn+0.25 }; })(THINGS.dining,-0.26,-0.08);
 // Where the radio goes: on the table in the living room, beside the candle.
 export const RADIO = { a:3.67,b:0.27,y:0.754,turn:IN };

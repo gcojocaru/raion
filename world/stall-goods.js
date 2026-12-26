@@ -1,4 +1,4 @@
-// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers, the cassettes and whatever runs on batteries; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js, cassettes.js and electrics.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
+// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers, the cassettes, whatever runs on batteries and what the lady with the books has; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js, cassettes.js, electrics.js and attic.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
 // `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on.
 // Of the cloth itself `dye` is the colour on the stall, `thread` how much the stitches show in it, 0 to 1, `worn` how far it is rubbed pale, 0 to 1, and `boiled` how blotched.
 const jeans = (id,lei,name,says,piece,dye,more) => ({ id:'jeans_'+id,from:'stall',goods:'jeans',lei,name,says,wears:['bottom',piece,dye],dye,thread:1,worn:0.5,boiled:0,...more });
@@ -71,7 +71,18 @@ export const ELECTRICS = [
   electric('cells',3,'Baterii','Pe ele scrie Long Life. A cui, nu scrie.',{ burns:240,counts:'Pachete',series:[['Baterii','Pe ele scrie Long Life. A cui, nu scrie.'],['Baterii, pachetu’ doi','Primu’ a fost de probă.'],['Baterii, pachetu’ trei','Fonaru’ mănîncă mai bine ca tine.'],['Baterii, pachetu’ patru','Ultimu’. Moșu’ zice că mai aduce, da’ nu zice cînd.']] })
 ];
 export const [TORCH,DYNAMO,WATCH,CALC,ALARM,CELLS] = ELECTRICS;
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS];
+// What the lady with the books has brought from home. The camera is raised to the eye with V (../smena.js) and its pictures are developed in the bath (../darkroom.js), the telephone goes to the hall (../telephone.js), the coffee set on the kitchen table (../coffee.js), and the book is read from the inventory (../book.js).
+// `shots` is how many pictures there are on a film: the camera comes with the end of one, and there are four more.
+const attic = (id,lei,name,says,more) => ({ id:'attic_'+id,from:'stall',goods:'attic',lei,name,says,...more });
+export const ATTIC = [
+  attic('camera',14,'Aparat foto Smena','Înăuntru îi film de patru poze. Primele opt îs din Odesa, da’ nu-s ale tale.',{ shots:4 }),
+  attic('film',4,'Film alb-negru','12 poze. În noiembrie nu se vede diferența.',{ shots:12,counts:'Filme',series:[['Film alb-negru','12 poze. În noiembrie nu se vede diferența.'],['Film alb-negru, al doilea','A expirat în nouăzeci și unu. Nu numai el.'],['Film alb-negru, al treilea','Pe primele două ai prins mai mult degetu’.'],['Film alb-negru, al patrulea','Ultimu’. L-a ținut în frigider, lîngă mărar.']] }),
+  attic('phone',3,'Telefon roșu','Fir n-are. La tine în hol nici priza n-are, așa că se potrivesc.'),
+  attic('coffee',7,'Serviciu de cofe','Cinci cești, șase farfurioare. Din Germania, de cînd erau două.',{ brings:'saucer' }),
+  attic('book',2,'Amintiri din copilărie','Creangă, întreg. Pe prima foaie scrie cui i-a fost dăruită. Nu ție.',{ brings:'flower' })
+];
+export const [CAMERA,FILM,PHONE,COFFEE,BOOK] = ATTIC;
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
-export const HOME_FLAGS = [...TOYS,ALARM].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) }));
+export const HOME_FLAGS = [...TOYS,ALARM,PHONE,COFFEE].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) }));

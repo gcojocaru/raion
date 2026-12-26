@@ -7,7 +7,7 @@ import { buildDistrict, YARD, YARD_SIDE, START } from './world/district.js';
 import { HOME_SIDE } from './world/behind.js';
 import { stairGround } from './world/footing.js';
 import { ENTRY, BASE, FLOOR, BACK, HOME, stairAt, roomAt, porchCeiling, behindWall } from './world/stair-plan.js';
-import { flatSolids, atDoor, closetAt, INSIDE, LANDING, BEDSIDE, PILLOW, CLOCK, WARDROBE, VIEW, GLASS, switchAt, pencilAt, radioAt, RADIO as TABLE, place } from './world/flat-plan.js';
+import { flatSolids, atDoor, roomOf, closetAt, INSIDE, LANDING, BEDSIDE, PILLOW, CLOCK, WARDROBE, VIEW, GLASS, switchAt, pencilAt, radioAt, RADIO as TABLE, place } from './world/flat-plan.js';
 import { createLight, flow } from './world/light.js';
 import { HOURS, hourOf } from './world/hours.js';
 import { WEATHERS } from './world/weather.js';
@@ -67,8 +67,15 @@ import { createBrick } from './brick.js';
 import { createTorch } from './torch.js';
 import { createWatch } from './watch.js';
 import { createCalculator } from './calculator.js';
+import { createBook } from './book.js';
+import { createPhotos } from './photos.js';
+import { createSmena } from './smena.js';
+import { createAlbum } from './album.js';
+import { createDarkroom } from './darkroom.js';
+import { createTelephone } from './telephone.js';
+import { createCoffee } from './coffee.js';
 import { createAlarm } from './alarm.js';
-import { BRICK, CALC, bought } from './world/stall-goods.js';
+import { BOOK, BRICK, CALC, CAMERA, bought } from './world/stall-goods.js';
 import { LEGS } from './tap.js';
 import { waking, YAWN, LONG, UP } from './wake.js';
 import { firm, onward, sill } from './world/race-plan.js';
@@ -125,8 +132,8 @@ const report = mountReport($('report'),lines=>sound.say(lines.map(text=>[VOICED[
   sound[first ? 'chapter' : 'stamp'](0.5); const mine = of===chapter ? stats : { ...fresh(),...past[at],found:stats.found };
   report.show(at===1 ? sugarReport(mine,story.has) : at===2 ? cassetteReport(mine,story.has) : yardReport(mine,new Set(peopleOf(of,places.people).filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')),of,letterOf(of,id=>flags.has(id)),next && { chapter:next,begin:next.soon ? null : ()=>startChapter(next) }); };
 const journal = mountJournal({ page:$('journal'),track:$('track'),title:()=>chapter.name,idle:()=>chapter.idle,past:()=>CHAPTERS.slice(0,CHAPTERS.indexOf(chapter)),flags:()=>flagsOf(chapter,places.flags),set:flags,over:()=>flags.has(chapter.done),found:()=>stats.found,onReport:of=>showReport(false,of),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
-let picture = '', money = purse(withKiosks(places.flags),flags);
-const bag = mountPage($('pockets'),()=>drawPockets(withKiosks(places.flags),flags,{ [bought(BRICK)]:['Joacă-te',()=>{ show(); brick.open(); }],[bought(CALC)]:['Socotește',()=>{ show(); calc.open(); }] }),open=>sound.click(open)), card = mountPage($('buletin'),()=>drawCard(hero.value,picture),open=>sound.click(open));
+const photos = createPhotos(); let picture = '', money = purse(withKiosks(places.flags),flags);
+const bag = mountPage($('pockets'),()=>drawPockets(withKiosks(places.flags),flags,{ [bought(BRICK)]:['Joacă-te',()=>{ show(); brick.open(); }],[bought(CALC)]:['Socotește',()=>{ show(); calc.open(); }],[bought(BOOK)]:['Citește',()=>{ show(); book.open(); }],[bought(CAMERA)]:photos.prints.length ? ['Uită-te la poze',()=>{ show(); album.open(); }] : ['Ridică-l la ochi',()=>{ show(); smena.raise(); }] }),open=>sound.click(open)), card = mountPage($('buletin'),()=>drawCard(hero.value,picture),open=>sound.click(open));
 // What somebody has just handed over shows at once, while they still speak.
 let gone = 0;
 function receive(flag) { $('got').replaceChildren(...drawGift(flag)); sound.click(true); clearTimeout(gone); gone = setTimeout(()=>$('got').replaceChildren(),6000); }
@@ -193,10 +200,10 @@ const game = { renderer,scene,camera,look,ruled,folk,sound,hero,walker,story,dis
   // Puts something on that is not his, and answers with how to take it off again. Nothing of it is saved.
   lend(piece) { const own = hero.value; hero.setAppearance({ ...own,...putOn(piece) }); return ()=>hero.setAppearance(own); },shine:()=>light.set(ride.place.hour ?? hour,0),pause:breather,focus:()=>canvas.focus({ preventScroll:true }),
   get place() { return ride.place; },get stop() { return ride.here; },get edges() { return atHome() ? HOME : ride.yard; },get solids() { return around(); },get people() { return ride.folk; },get home() { return atHome(); },
-  get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering || !ride.peopled; },get chapter() { return chapter; },get time() { return timeNow(); },get stairs() { return ride.stairs(walker.x,walker.z,walker.height); },once,get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },get talking() { return !!talk.person; },get homeward() { return shopping.way.on; },get talk() { return talk; },get shop() { return shop; },get depot() { return depot; },get flat() { return flat; },get yaw() { return yaw; },get pitch() { return pitch; },get dragging() { return !!drag; },get partner() { return speaker(); },
+  get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering || !ride.peopled; },get chapter() { return chapter; },get time() { return timeNow(); },get stairs() { return ride.stairs(walker.x,walker.z,walker.height); },once,get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },flow,get talking() { return !!talk.person; },get homeward() { return shopping.way.on; },get talk() { return talk; },get shop() { return shop; },get depot() { return depot; },get flat() { return flat; },get yaw() { return yaw; },get pitch() { return pitch; },get dragging() { return !!drag; },get partner() { return speaker(); },
   get cues() { return cues; },set cues(list) { cues = list; },
   say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; conversation.reset(); },turn(yaw,pitch) { glance = { yaw,pitch }; },quit() { show(); talk.end(); play.stop(); bench.stop(); fitting.stop(); mirror.stop(); },clear() { race.stop(); queue.stop(); bench.stop(); fitting.stop(); mirror.stop(); kiosks.leave(); ride.home(); },opens:place=>shopping.opens(place),lineUp:()=>queue.start(),visit:inside=>shopping.visit(inside),stockShop:()=>stockShop(),stockDepot:()=>stockDepot() };
-const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), ambush = createAmbush(game), cassette = createCassette(game,breakIn.visit), shelf = createShelf(game,$('shelf')), kiosks = createKiosks(game,$('ware')), unpacking = createUnpacking(game), toys = createToys(game), tapes = createTapeDeck(game,kiosks,()=>{ tuned = false; }), brick = createBrick(game,$('brick')), torch = createTorch(game,kiosks), wrist = createWatch(game,$('montana')), calc = createCalculator(game,$('calc')), alarm = createAlarm(game), bench = createBench(game,()=>shopping.loaded), fitting = createFitting(game,()=>(Object.fromEntries(owned(own,flags)).bottom ?? []).map(piece=>['bottom',...piece])), mirror = createMirror(game,$('worn')), soil = createSoil(hero,store), { race,taps } = sprint, { line } = queue;
+const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), ambush = createAmbush(game), cassette = createCassette(game,breakIn.visit), shelf = createShelf(game,$('shelf')), kiosks = createKiosks(game,$('ware')), unpacking = createUnpacking(game), toys = createToys(game), tapes = createTapeDeck(game,kiosks,()=>{ tuned = false; }), brick = createBrick(game,$('brick')), torch = createTorch(game,kiosks), wrist = createWatch(game,$('montana')), calc = createCalculator(game,$('calc')), alarm = createAlarm(game), book = createBook(game,$('book')), smena = createSmena(game,kiosks,photos,$('finder')), album = createAlbum(game,photos,$('album')), darkroom = createDarkroom(game,photos,album,$('does')), phone = createTelephone(game), coffee = createCoffee(game), bench = createBench(game,()=>shopping.loaded), fitting = createFitting(game,()=>(Object.fromEntries(owned(own,flags)).bottom ?? []).map(piece=>['bottom',...piece])), mirror = createMirror(game,$('worn')), soil = createSoil(hero,store), { race,taps } = sprint, { line } = queue;
 // A word or two flies up in the middle, and is gone.
 function cheer(text,bad = false) {
   const word = $('cheer'); word.textContent = text; word.classList.toggle('bad',bad); word.getAnimations().forEach(a=>a.cancel());
@@ -463,11 +470,13 @@ const offers = [
   { where:['ride'],find:()=>OFF,act:()=>play.leave() },
   unpacking.offer,
   { where:['flat'],find:()=>chapter.asleep && drowsy(walker,yaw,pitch,stats.found,calling),act:find },
+  // What stands on the floor under a switch, or on the table beside the stool, is meant by whoever looks right at it.
+  phone.offer,coffee.offer,
   // Over the bed hangs a poster, and by the stool is the switch: whoever looks down means what one sits on.
   { ...bench.offer,where:['flat'],find:()=>pitch>0.25 && bench.offer.find() },
   { where:['flat'],find:()=>pencilAt(walker,yaw) && HEIGHTS,act:find },
   { where:['flat'],find:()=>switchAt(walker,yaw),says:({ room })=>flat.isOn(room) ? 'stinge lumina' : 'aprinde lumina',act({ room }) { flat.flip(room); sound.click(flat.isOn(room)); meet(null); } },
-  toys.offer,tapes.offer,alarm.offer,
+  darkroom.offer,toys.offer,tapes.offer,alarm.offer,
   { where:['flat'],find:()=>radioNow(yaw),says:how=>how.does+(how===RADIO.off ? `, R – ${RADIO.next.does} (${STATIONS[station].name})` : ''),act(how) { touchRadio(how); meet(null); } },
   { where:['flat'],find:()=>pinupAt(walker,yaw),act:find },
   { where:['flat'],find:()=>!flat.bath.busy && washAt(walker,yaw,flat.bath.dirty),act:find },
@@ -540,7 +549,7 @@ addEventListener('keydown',e=>{
   if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || report.open || $('again').open || $('which').open || $('route').open) return;
   if (hushed()) { e.preventDefault(); return ready && unhush(); }
   if (!ready && document.body.classList.contains('titled')) return e.preventDefault();
-  if (mode==='walk' && !menu.open && (brick.key(e) || calc.key(e) || ride.key(e) || mirror.key(e) || kiosks.key(e))) return e.preventDefault();
+  if (mode==='walk' && !menu.open && (brick.key(e) || calc.key(e) || book.key(e) || album.key(e) || darkroom.key(e) || phone.key(e) || coffee.key(e) || smena.key(e) || ride.key(e) || mirror.key(e) || kiosks.key(e))) return e.preventDefault();
   if (dozing!==null || document.body.classList.contains('flying')) { e.preventDefault(); return e.repeat || skip(); }
   if (queue.touring && e.key!=='Escape') return e.preventDefault();
   // A key that is held down acts once, except for walking.
@@ -581,10 +590,12 @@ function openPockets() { show(bag); did.pocketed++; }
 function openJournal() { show(journal); did.opened++; news = []; }
 $('notes').onclick = () => { openJournal(); canvas.focus({ preventScroll:true }); }; $('hands').onclick = () => { openPockets(); canvas.focus({ preventScroll:true }); }; $('papers').onclick = () => { show(card); canvas.focus({ preventScroll:true }); };
 addEventListener('keyup',e=>{ held.delete(e.key==='Shift' ? 'Shift' : e.code); brick.up(e); mirror.up(e); if (e.code==='KeyL') torch.release(); }); addEventListener('blur',()=>{ held.clear(); brick.rest(); mirror.rest(); torch.rest(); });
-let drag = null;
-canvas.onpointerdown = e => { if (mode==='build' || mode==='start') return; drag = [e.clientX,e.clientY]; canvas.setPointerCapture(e.pointerId); };
-canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
-canvas.onpointermove = e => { if (!drag) return; const dx = e.clientX-drag[0], dy = e.clientY-drag[1]; drag = [e.clientX,e.clientY]; if (mode==='create') turn += dx*0.009; else { did.turned += Math.abs(dx)*0.0052; yaw -= dx*0.0052; pitch = Math.max(-0.32,Math.min(1.1,pitch+dy*0.004)); } };
+let drag = null, pressed = [0,0];
+canvas.onpointerdown = e => { if (mode==='build' || mode==='start') return; drag = [e.clientX,e.clientY]; pressed = [...drag]; canvas.setPointerCapture(e.pointerId); };
+canvas.onpointercancel = () => { drag = null; };
+// A click takes a picture, and a drag only looks around.
+canvas.onpointerup = e => { if (drag && smena.held && Math.hypot(e.clientX-pressed[0],e.clientY-pressed[1])<6) smena.snap(); drag = null; };
+canvas.onpointermove = e => { if (!drag) return; const dx = e.clientX-drag[0], dy = e.clientY-drag[1]; drag = [e.clientX,e.clientY]; if (mode==='create') turn += dx*0.009; else { did.turned += Math.abs(dx)*0.0052; yaw -= dx*0.0052; pitch = Math.max(smena.held ? -1 : -0.32,Math.min(1.1,pitch+dy*0.004)); } };
 
 // The flat is small and quick to draw, so the picture is sharper there. `less` is what a machine that cannot keep up takes away.
 const sharp = () => Math.min(devicePixelRatio,Math.max(0.75,Math.min(devicePixelRatio,mode!=='start' && mode!=='build' && ride.stairs(walker.x,walker.z,walker.height).home ? 1.75 : 1.5)-less)); let odd = false, less = 0, ratio = Math.min(devicePixelRatio,1.5), slow = 0, good = 0, patience = 400;
@@ -623,11 +634,14 @@ function lightLamps(delta,stairs,spot) {
   const guest = stairs.height>1 && !stairs.home && [...folk.all.values()].find(o=>o.here && o.at.height>1); if (guest) { const door = guest.at.z<ENTRY.z-5; rim.position.set(ENTRY.x,guest.at.height+2.1,ENTRY.z-(door ? 8.14 : 4.2)); rim.intensity = (door ? 7 : 4.5)*lit(ENTRY.line); }
 }
 
+// Whether his hands and eyes are at something on the table, over the tub or at his ear, so that he stands still.
+const occupied = () => darkroom.on || phone.on || coffee.on;
 // What he has from the old electrician: whether his hands are free for it, and how much light there is.
 function lightUp(delta,stairs,busy) {
-  const { dusk } = flow, dim = dusk.value, power = lit(STREET), can = mode==='walk' && !busy && !talk.person && !crossing && dozing===null && !ride.on && !race.on && !line.staged && !queue.touring && !shopping.way.on && !kiosks.on && !unpacking.on && !cassette.seated && stairs.room!=='depot';
+  const { dusk } = flow, dim = dusk.value, power = lit(STREET), can = mode==='walk' && !busy && !talk.person && !crossing && dozing===null && !ride.on && !race.on && !line.staged && !queue.touring && !shopping.way.on && !kiosks.on && !unpacking.on && !cassette.seated && stairs.room!=='depot' && !occupied();
   torch.step(delta,{ can,dark:dim>0.9 && power<=0,outside:!stairs.home && !stairs.room && !(stairs.height>0),night:dim,rain:Math.max(light.air.rain,light.air.flakes) });
-  calc.step(delta,{ lit:dim<0.7 || power>0 || torch.much>1 }); wrist.step(delta,{ quiet:mode!=='walk' || !!talk.person || !!remark || stairs.room==='depot' || !!crossing });
+  book.step(delta,{ lit:dim<0.7 || power>0 || torch.much>1 }); calc.step(delta,{ lit:dim<0.7 || power>0 || torch.much>1 }); wrist.step(delta,{ quiet:mode!=='walk' || !!talk.person || !!remark || stairs.room==='depot' || !!crossing });
+  smena.step(delta,{ can,light:{ dusk:dim,lamp:stairs.home ? flat?.isOn(roomOf(walker)) && lit(ENTRY.line)>0.3 : power>0.3 || stairs.room==='shop' && lit(SHOP)>0.3,beam:torch.much>1,inside:!!stairs.home || !!stairs.room || stairs.height>0 } }); did.camera = smena.has && can; if (smena.taken) did.taken = true;
   did.torch = torch.has && can && (dim>0.6 || stairs.height>0 && !stairs.home); did.squeezed = torch.squeezed; if (torch.much>1 && can) did[torch.squeezed ? 'pumped' : 'shone'] = true; did.watch = wrist.has && !did.torch; if (wrist.on) did.looked = true;
 }
 
@@ -677,11 +691,11 @@ function frame(delta) {
   zoom += ((close ? 1 : 0)-zoom)*(1-Math.exp(-delta*5)); k = Math.max(0,Math.min(1,k+(mode==='walk' ? 1 : -1)*delta/1.7));
   if (play.busy && steer(held).some(Boolean)) play.leave();
   // Whoever is on a swing or at the carpet is moved by play.js until they are done.
-  const played = play.step(delta,walker,{ height:innerHeight*ratio,wind:flowUniforms.flowWind.value }), busy = bench.step(delta) ?? fitting.step(delta) ?? mirror.step(delta) ?? played, way = talk.person || busy || dozing!==null || crossing || unpacking.on || race.waiting || queue.touring ? [0,0] : race.on && taps.pace>0.3 ? [0.7*steer(held)[0],1] : steer(held);
+  const played = play.step(delta,walker,{ height:innerHeight*ratio,wind:flowUniforms.flowWind.value }), busy = bench.step(delta) ?? fitting.step(delta) ?? mirror.step(delta) ?? played, way = talk.person || busy || dozing!==null || crossing || unpacking.on || race.waiting || queue.touring || occupied() ? [0,0] : race.on && taps.pace>0.3 ? [0.7*steer(held)[0],1] : steer(held);
   if (busy?.heading!==undefined) walker.heading = turnTo(walker.heading,busy.heading,delta*6);
   tool = hold(hero,tool,busy?.act?.beat===undefined ? null : 'beat');
   if (talk.person && mode==='walk' && !busy?.sits) { const at = ride.folk.where(speaker()); walker.heading = turnTo(walker.heading,Math.atan2(walker.x-at.x,walker.z-at.z),delta*5); }
-  if (crossing) cross(delta); else if (line.on && mode==='walk') queue.step(delta); else if (queue.join(delta) || shopping.way.step(delta) || ride.step(delta) || cassette.seated) held.clear(); else if (mode==='walk') { if (k>0.35 && !busy) { walker.grip = race.on ? taps.grip : undefined; stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift') && !race.on,pace:race.on && taps.pace>0.3 ? taps.pace : undefined,solids,yard:indoors ? HOME : ride.yard }); } if (ready && !cues.length) race.step(delta,walker); }
+  if (crossing) cross(delta); else if (line.on && mode==='walk') queue.step(delta); else if (queue.join(delta) || shopping.way.step(delta) || ride.step(delta) || cassette.seated) held.clear(); else if (mode==='walk') { if (k>0.35 && !busy) { walker.grip = race.on ? taps.grip : undefined; stepWalker(walker,delta,{ aim:way,yaw,jog:held.has('Shift') && !race.on && !smena.held,pace:race.on && taps.pace>0.3 ? taps.pace : smena.held ? 0.85 : undefined,solids,yard:indoors ? HOME : ride.yard }); } if (ready && !cues.length) race.step(delta,walker); }
   else { const front = (indoors ? WARDROBE.heading : Math.PI)+turn; walker.speed = 0; walker.heading = drag ? front : turnTo(walker.heading,front,delta*9); }
   // While building, everything happens around the spot the editor looks at.
   const building = mode==='build', starting = mode==='start', away = building || starting, spot = building ? builder.spot : posed ? { x:(posed.eye[0]+posed.aim[0])/2,z:(posed.eye[2]+posed.aim[2])/2 } : starting ? { x:0,z:-2 } : walker, stairs = away ? stairAt(...START) : ride.stairs(walker.x,walker.z,walker.height);
@@ -690,14 +704,15 @@ function frame(delta) {
   // In the race the way is known: whoever steers nowhere is led along the nearer one.
   if (race.on && mode==='walk' && !drag && !steer(held)[0]) { const [x,z] = onward(walker).aim; yaw = turnTo(yaw,Math.atan2(walker.x-x,walker.z-z),delta*2.5); }
   else if (line.on && mode==='walk') { if (!drag) yaw = turnTo(yaw,ASIDE,delta*2.5); }
-  else if (mode==='walk' && !drag) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
+  else if (mode==='walk' && !drag && !smena.held) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   if (ready && !crossing) {
     // Whoever is made or photographed is at home, and whoever comes to the stairs is about to be. Out in the yard it takes some steps more until the flat goes, or it would come and go on the porch.
     flatRoom.step(mode!=='walk' || stairs.height>0 && !stairs.room && !ride.there,mode==='walk' && (ride.there || Math.hypot(walker.x-ENTRY.x,walker.z-ENTRY.z)>14));
     for (const [name,room] of [['shop',shopRoom],['depot',depotRoom]]) room.step(stairs.room===name && !away,mode==='walk' && stairs.room!==name);
   }
-  hero.root.visible = ride.on ? ride.seen : !away && (mode==='create' || cassette.seated || stairs.close<0.81); if (flat) { flat.root.visible = !!stairs.home; flat.radio.visible = story.has('radio_home'); flat.player.visible = story.has('keep'); } if (shop && (shop.root.visible = stairs.room==='shop' && !away)) shop.show(story,folk.all.values()); if (depot) depot.root.visible = stairs.room==='depot' && !away; if (ride.there) ride.place.root.visible = !stairs.room || !!posed;
-  if (mode==='walk' && !talk.person && !shopping.way.on && !crossing && dozing===null) lookAround(ride.on || kiosks.on ? null : ride.there ? stairs.room ? stairs.room : busy?.seated ? 'seat' : busy ? null : 'quarter' : unpacking.on || cassette.seated ? null : busy ? busy.riding ? 'ride' : busy.seated && 'seat' : stairs.room ? stairs.room : stairs.height>0 ? stairs.home && flat ? 'flat' : 'stairs' : !race.on && !line.staged && 'yard');
+  if (!smena.held && pitch<-0.32) pitch = Math.min(-0.32,pitch+2.2*delta);
+  hero.root.visible = ride.on ? ride.seen : !away && !smena.near && !darkroom.near && !phone.near && !coffee.near && (mode==='create' || cassette.seated || stairs.close<0.81); if (flat) { flat.root.visible = !!stairs.home; flat.radio.visible = story.has('radio_home'); flat.player.visible = story.has('keep'); } if (shop && (shop.root.visible = stairs.room==='shop' && !away)) shop.show(story,folk.all.values()); if (depot) depot.root.visible = stairs.room==='depot' && !away; if (ride.there) ride.place.root.visible = !stairs.room || !!posed;
+  if (mode==='walk' && !talk.person && !shopping.way.on && !crossing && dozing===null) lookAround(ride.on || kiosks.on || smena.held || occupied() ? null : ride.there ? stairs.room ? stairs.room : busy?.seated ? 'seat' : busy ? null : 'quarter' : unpacking.on || cassette.seated ? null : busy ? busy.riding ? 'ride' : busy.seated && 'seat' : stairs.room ? stairs.room : stairs.height>0 ? stairs.home && flat ? 'flat' : 'stairs' : !race.on && !line.staged && 'yard');
   hero.root.position.set(walker.x,ride.on ? walker.height : Math.max(stairs.height,ride.there ? ride.place.raised?.(walker.x,walker.z) ?? 0 : sill(walker.x,walker.z)),walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   // Without a jacket it is cold everywhere but at home.
   const chilled = cold.step(delta,{ cold:bare(hero.value) && !stairs.home && !stairs.floor,speed:walker.speed,seconds:hero.motion.seconds,playing:mode==='walk',act:busy?.act });
@@ -709,7 +724,7 @@ function frame(delta) {
   const facing = partner && lookAt(hero.anchors.head.getWorldPosition(a),partner.character.anchors.head.getWorldPosition(b),walker.heading);
   const attention = attend(mine,facing,delta,partner && !says && talk.line);
   // With a torch he stands so that he does not shine over his own shoulder.
-  if (torch.held && !way.some(Boolean) && !busy && mode==='walk' && !talk.person && Math.abs(turnTo(walker.heading,yaw,Infinity)-walker.heading)>0.5) walker.heading = turnTo(walker.heading,yaw,delta*4);
+  if ((torch.held || smena.held) && !way.some(Boolean) && !busy && mode==='walk' && !talk.person && Math.abs(turnTo(walker.heading,yaw,Infinity)-walker.heading)>0.5) walker.heading = turnTo(walker.heading,yaw,delta*4);
   if (!queue.sneak(delta,mien)) hero.advance(delta,{ ground:ride.there ? ride.place.steps?.(walker) : stairGround(walker),speed:walker.speed,heading:walker.heading,act:busy?.act ? busy.act==='free' && danced || chilled : shopping.does(delta) ?? ride.sits ?? (cassette.seated ? 'squat' : null) ?? danced ?? (mode==='create' ? null : wrist.act(torch.held) ?? torch.act ?? hands ?? chilled ?? null),heed:shopping.way.heed ?? busy?.heed ?? attention,sneak:0,...mien });
   sprint.step(delta); line.rest(!!chapter.queue && !race.on && (!story.has('inside') || story.has('served') && !stairs.room && !story.has('sugar')),story.has('served') ? { x:34.55,z:18.95 } : undefined); queue.after();
   follow(delta); if (!ride.there) pillowcase(story.has('pillowcase_told'),walker);
@@ -736,7 +751,7 @@ function frame(delta) {
     const actor = mode==='walk' && talk.person && !shopping.way.on && ride.folk.all.get(speaker().id);
     const ordinary = actor && actor===partner && actor.person===talk.person && !ambush.staged && !busy && !cassette.seated && !line.staged && !kiosks.on;
     focus = conversation.frame(delta,{ one:actor,both:ambush.both,walker,line:talk.line,solids:around,calm:calm.matches,ordinary,answer,eye,aim,focus });
-    shoot(shelf.view(delta)); shoot(kiosks.view(delta)); shoot(cassette.door());
+    shoot(shelf.view(delta)); shoot(kiosks.view(delta)); shoot(cassette.door()); shoot(darkroom.view()); shoot(phone.view()); shoot(coffee.view()); shoot(smena.view());
   } else { camera.fov = flight ? travel(view) : view; focus = eye.distanceTo(aim); }
   if (!stairs.inside && !away && !ride.there) eye.y = Math.min(eye.y,porchCeiling(eye.x,eye.z));
   camera.updateProjectionMatrix(); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld(); sprint.showWay(); queue.hang();
@@ -760,17 +775,17 @@ function frame(delta) {
   sound.traffic(delta,{ cars:ride.place.cars,ear:eye,rain:light.air.rain });
   if (sound.lost && !waltz) say(RADIO.on.lost,{ wait:1.5 }); waltz = sound.lost;
   camera.layers[stairs.home || stairs.room ? 'disable' : 'enable'](YARD_SIDE); camera.layers[stairs.home ? 'enable' : 'disable'](HOME_SIDE);
-  shopping.step(); ambush.step(delta); cassette.step(delta); unpacking.step(delta); toys.step(delta); tapes.step(delta); brick.step(delta); alarm.step(delta); lightUp(delta,stairs,busy);
+  shopping.step(); ambush.step(delta); cassette.step(delta); unpacking.step(delta); toys.step(delta); tapes.step(delta); brick.step(delta); alarm.step(delta); album.step(delta); darkroom.step(delta); phone.step(delta); coffee.step(delta); lightUp(delta,stairs,busy);
   // While walking and on the start screen, the shadows are drawn on every second frame.
   renderer.shadowMap.autoUpdate = !stairs.floor && (!starting && k<1 || (odd = !odd)); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(conversation.cut),soft),rain:stairs.floor || ride.covered ? 0 : 0.16*light.air.rain*glide(k)*(1-stairs.close),vivid:ride.place.vivid,flash:light.flash,now:flow.now.value,
     // The static swells where the flight goes through the window, and is gone inside.
-    fuzz:flight ? (starting ? 1 : Math.max(0,1-(flight.t-OUT)/0.9))+1.6*Math.exp(-(((flight.t-OUT)/0.22)**2)) : starting ? calm.matches ? -1 : 1 : 0 });
+    fuzz:flight ? (starting ? 1 : Math.max(0,1-(flight.t-OUT)/0.9))+1.6*Math.exp(-(((flight.t-OUT)/0.22)**2)) : starting ? calm.matches ? -1 : 1 : 0 }); smena.after(canvas);
 }
 
 addEventListener('visibilitychange',()=>{ document.title = document.hidden ? 'Ăi! Unde te-ai dus?' : TITLE; });
 
 // For looking around from the console and for checks.
-window.raion = { restage,ride,kiosks,fitting,mirror,soil,toys,tapes,brick,torch,wrist,calc,alarm,lightUp,bench,through,get shop() { return shop; },stockShop,get depot() { return depot; },stockDepot,visitDepot:breakIn.visit,cassette,renderer,scene,camera,look,light,sound,flow,walker,hero,prints,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
+window.raion = { restage,ride,kiosks,fitting,mirror,soil,toys,tapes,brick,torch,wrist,calc,alarm,book,photos,smena,album,darkroom,phone,coffee,lightUp,bench,through,get shop() { return shop; },stockShop,get depot() { return depot; },stockDepot,visitDepot:breakIn.visit,cassette,renderer,scene,camera,look,light,sound,flow,walker,hero,prints,district,folk,places,talk,story,frame,setMode,fly,race:sprint.start,line,startLine:queue.start,taps,get order() { return race.order; },get flight() { return flight; },get flat() { return flat; },get stats() { return stats; },after(seconds) { evening = seconds; },setHour,setWeather,view(v) { if (v.yaw!==undefined) yaw = v.yaw; if (v.pitch!==undefined) pitch = v.pitch; if (v.k!==undefined) k = v.k; } };
 const meter = createMeter(renderer.info);
 let last = 0, worked = 0, asking = false, capped = false;
 // To save the battery some browsers draw only 30 times a second, and fewer pixels do not help against that. If frames come no faster while nothing is drawn, it is not the drawing.
