@@ -100,7 +100,7 @@ function inside({ age = '',...options }) {
       float red = room==${BATH} ? safe : 0.0;
       vec3 light = on*mix(vec3(1.0,0.66,0.35)*mix(1.0,0.62,dusk),vec3(0.62,0.026,0.008),red)*lamp.w*(lit(mix(lamp.xyz,vec3(0.45,1.25,0.3),red)-here,n4,eye,paint,rough)+0.055*paint);
       vec3 pane = vec3(sky.x,1.65,${f(DEEP)})-here; float through = smoothstep(-0.15,0.9,pane.z)*pane.z/length(pane);
-      light += mix(vec3(0.98,1.1,1.2),vec3(0.05,0.085,0.14),dusk)*mix(0.05*paint,(0.25+0.75*through)*2.3*lit(pane,n4,eye,paint,max(rough,0.3))+0.09*paint,sky.y);
+      light += (1.0-0.95*red)*mix(vec3(0.98,1.1,1.2),vec3(0.05,0.085,0.14),dusk)*mix(0.05*paint,(0.25+0.75*through)*2.3*lit(pane,n4,eye,paint,max(rough,0.3))+0.09*paint,sky.y);
       vec4 candle = CANDLE[room]; if (candle.w>0.0) { vec4 burn = fire[int(candle.w)-1]; if (burn.w>0.0) { vec3 flame = candle.xyz+vec3(0.0,0.035,0.0)+burn.xyz; light += burn.w*vec3(2.5,1.02,0.27)*(seen(here+n3*0.012,flame)*lit(flame-here,n4,eye,paint,rough)+0.035*paint); } }
       // What comes through the open doors, as long as the room has no light of its own.
       if (on<0.99) for (int i=0;i<${PASSAGES.length};i++) {
@@ -111,7 +111,7 @@ function inside({ age = '',...options }) {
       }
       light *= shade;
       // Close to a lamp the light levels off softly, so that the wallpaper keeps its pattern.
-      float top = mix(1.2,0.5,dusk), most = max(light.r,max(light.g,light.b)), over = max(0.0,most/top-0.5); glow += light*(over>0.0 ? top*(0.5+0.5*(1.0-exp(-2.0*over)))/most : 1.0); }` });
+      float top = mix(mix(1.2,0.5,dusk),0.5,red), most = max(light.r,max(light.g,light.b)), over = max(0.0,most/top-0.5); glow += light*(over>0.0 ? top*(0.5+0.5*(1.0-exp(-2.0*over)))/most : 1.0); }` });
 }
 
 // Photographs from textures/. Where the paint is white the photo keeps its own colour, elsewhere the paint gives the hue.

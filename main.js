@@ -777,7 +777,9 @@ function frame(delta) {
   camera.layers[stairs.home || stairs.room ? 'disable' : 'enable'](YARD_SIDE); camera.layers[stairs.home ? 'enable' : 'disable'](HOME_SIDE);
   shopping.step(); ambush.step(delta); cassette.step(delta); unpacking.step(delta); toys.step(delta); tapes.step(delta); brick.step(delta); alarm.step(delta); album.step(delta); darkroom.step(delta); phone.step(delta); coffee.step(delta); lightUp(delta,stairs,busy);
   // While walking and on the start screen, the shadows are drawn on every second frame.
-  renderer.shadowMap.autoUpdate = !stairs.floor && (!starting && k<1 || (odd = !odd)); renderer.info.reset(); look.render(light.sun,{ dusk:flow.dusk.value,focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(conversation.cut),soft),rain:stairs.floor || ride.covered ? 0 : 0.16*light.air.rain*glide(k)*(1-stairs.close),vivid:ride.place.vivid,flash:light.flash,now:flow.now.value,
+  // Under the red lamp of the bath the look is that of the night at any hour, or the day would bleach it.
+  const red = stairs.home && flat?.dark.lit || 0;
+  renderer.shadowMap.autoUpdate = !stairs.floor && (!starting && k<1 || (odd = !odd)); renderer.info.reset(); look.render(light.sun,{ dusk:Math.max(flow.dusk.value,red),focus,lens:away || stairs.home ? 0 : Math.max(1-glide(k),glide(conversation.cut),soft),rain:stairs.floor || ride.covered ? 0 : 0.16*light.air.rain*glide(k)*(1-stairs.close),vivid:Math.max(ride.place.vivid ?? 0,red),flash:light.flash,now:flow.now.value,
     // The static swells where the flight goes through the window, and is gone inside.
     fuzz:flight ? (starting ? 1 : Math.max(0,1-(flight.t-OUT)/0.9))+1.6*Math.exp(-(((flight.t-OUT)/0.22)**2)) : starting ? calm.matches ? -1 : 1 : 0 }); smena.after(canvas);
 }

@@ -47,7 +47,7 @@ export function atticAtHome(make,materials,shapes,Stock) {
   const prints = Array.from({ length:HANGS },(_,i)=>{ const g = new THREE.PlaneGeometry(...PRINT).translate(0,-PRINT[1]/2,0), uv = g.attributes.uv, c = i%4, r = Math.floor(i/4); for (let k=0;k<uv.count;k++) uv.setXY(k,(c+uv.getX(k))/4,1-(r+1-uv.getY(k))/2); const m = new THREE.Mesh(g,paper); m.position.set(pegAt(i),1.6-0.05*(1-(pegAt(i)/0.79)**2)-0.018,-0.192); m.visible = false; bath.add(m); return m; });
   const SLOTS = [[-0.4,0.86,0.5],...TRAYS.map(x=>[x,ON,0]),null]; let hung = 0, time = 0;
   return { root,phone,coffee,dark:{
-    root:bath,red(on) { make.safe.wanted = on ? 1 : 0; },
+    root:bath,get lit() { return make.safe.value; },red(on) { make.safe.wanted = on ? 1 : 0; },
     load(image) { const draw = () => { canvas.getContext('2d').drawImage(image,0,0,600,400); shot.needsUpdate = true; }; if (image.complete && image.naturalWidth) draw(); else image.onload = draw; },
     // The sheet on its way from one place to the next: his hand, the three trays, the string.
     show(from,k = 0,grown = 0) {

@@ -45,7 +45,7 @@ export function createSmena(game,kiosks,photos,finder) {
     } return list.sort((a,b)=>a[0]-b[0]).map(p=>p[1]);
   }
   const PLACES = { yard:'în ogradă',bazaar:'la bazar',disco:'la Casa de Cultură',quarter:'la Macara' };
-  function where() { const { stairs } = game; return stairs.home ? 'acasă' : stairs.room==='shop' ? 'la magazin' : stairs.height>0 ? 'pe scară' : PLACES[game.stop] ?? 'pe drum'; }
+  function where() { const { stairs } = game; return stairs.home ? 'acasă' : stairs.room==='shop' ? 'la magazin' : stairs.room==='depot' ? 'la depozit' : stairs.inside ? 'pe scară' : PLACES[game.stop] ?? 'pe drum'; }
   return {
     raise,lower,snap,get has() { return mine(); },get held() { return want; },get up() { return up; },get near() { return up>0.4; },get left() { return film()?.left ?? 0; },get taken() { return taken; },get wound() { return wound; },
     key(e) {
@@ -58,7 +58,7 @@ export function createSmena(game,kiosks,photos,finder) {
       const was = up; up = Math.max(0,Math.min(1,up+(want ? delta : -delta)/RISE)); blink = Math.max(0,blink-delta); if (wound<1) { const before = wound; wound = Math.min(1,wound+delta/WIND); if (before<0.32 && wound>=0.32) sound.ratchet(0.5); if (wound===1) { const f = film(); if (f && f.nth && f.left===films(has)[f.nth]) { game.cheer('Film nou'); sound.clack(0.4); } } }
       // The one that she sells: after a moment she says who once stood before it.
       const { chosen } = kiosks; looked = chosen?.id===CAMERA.id ? looked+delta : 0; if (looked>0.9 && looked-delta<=0.9) game.praise(CAMERA.goods);
-      if (was || up) { finder.hidden = !up; finder.style.setProperty('--up',Math.max(0,Math.min(1,(up-0.55)/0.45)).toFixed(3)); finder.classList.toggle('shut',blink>0); finder.classList.toggle('winds',wound<1); const now = String(film()?.left ?? 0); if (now!==shown) { shown = now; count.textContent = now; } }
+      if (was || up) { finder.hidden = !up; finder.style.setProperty('--up',Math.max(0,Math.min(1,(up-0.55)/0.45)).toFixed(3)); finder.classList.toggle('shut',blink>0); finder.classList.toggle('winds',wound<1); const now = String(film()?.left ?? 0); if (now!==shown) { shown = now; count.textContent = now; finder.querySelector('span').textContent = now==='1' ? 'poză rămasă' : 'poze rămase'; } }
       // Whoever is in the picture and near enough looks into the lens, until it goes down.
       const near = up===1 ? new Set(seen(NOTICES)) : new Set(); for (const one of near) if (!one.stares) { one.stares = true; staring.add(one); } for (const one of staring) if (!near.has(one)) { one.stares = undefined; staring.delete(one); }
     },
