@@ -7,7 +7,7 @@ export const TALKS = {
     { id:'3',says:'Tot eu. Dimineața istorie, după-amiază ciorapi. La ciorapi vin mai mulți.',sound:'badia-de-la-ciorapi-tot-eu-dimineata-istorie-dupa-amiaza-c.mp3',tone:'dry',replies:[{ says:'Și ascultă mai bine.',sound:'player-si-asculta-mai-bine.mp3',tone:'reassuring' }] },
     { id:'4',says:'Ieri a cumpărat de la mine o fostă elevă. S-a făcut că nu mă cunoaște, să nu-mi fie mie rușine. I-aș pune zece.',sound:'badia-de-la-ciorapi-ieri-a-cumparat-de-la-mine-o-fosta-eleva.mp3',tone:'wistful, warm',replies:[{ says:'Zece îi puțin.',sound:'player-zece-ii-putin.mp3',tone:'amused' }] }
   ] },
-  // `tries` is what she says without being asked, once, while somebody is behind the sheet (../fitting.js) or before the mirror (../mirror.js), and `returned` when what was on loan comes back.
+  // `tries` is what she says without being asked, once, while somebody is behind the sheet (../fitting.js) or before the mirror (../mirror.js), `returned` when what was on loan comes back, and `sister` when somebody buys the two sneakers that do not match.
   jeans:{ name:'Femeia de la blugi',tries:{ id:'tries',says:'Băietu’ meu fix de iștia poartă. Se îmbracă foarte ușor și țin foarte mult.',sound:'femeia-de-la-blugi-baietu-meu-fix-de-istia-poarta-se-imbr.mp3',tone:'warm, brisk' },talk:[
     { id:'1',says:'Blugi firmă! Uite: pe-o parte scrie Levis, pe ceea parte Lewis. Doi la preț de unu’.',sound:'femeia-de-la-blugi-blugi-firma-uite-pe-o-parte-scrie-levi.mp3',tone:'tired, brisk',replies:[{ says:'Și care-i adevărat?',sound:'player-si-care-i-adevarat.mp3',tone:'curious',to:'2' },{ says:'Da’ unde se probează?',sound:'player-da-unde-se-probeaza.mp3',tone:'curious',to:'3' }],next:'4' },
     { id:'2',says:'Fermoaru’. Fermoaru’ îi adevărat.',sound:'femeia-de-la-blugi-fermoaru-fermoaru-ii-adevarat.mp3',tone:'deadpan',replies:[{ says:'Tăt îi bine.',sound:'player-tat-ii-bine.mp3',tone:'reassuring' }] },
@@ -75,7 +75,8 @@ export const TALKS = {
     { id:'3',says:'Am nunta lu’ văru-meu. Se dansează două ore, și pe urmă se bat. Îi stereo.',sound:'baietu-de-la-casete-am-nunta-lu-varu-meu-se-danseaza-doua.mp3',tone:'dry, amused',replies:[{ says:'Mai mă gîndesc.',sound:'player-mai-ma-gindesc.mp3',tone:'hesitant' }] },
     { id:'4',says:'Noaptea le scriu. Pe una se aude cum se ia lumina și cum mama zice «iar». Pe ceea o cer cel mai des.',sound:'baietu-de-la-casete-noaptea-le-scriu-pe-una-se-aude-cum-se.mp3',tone:'fondly, quietly',replies:[{ says:'Salutări la mama.',sound:'player-salutari-la-mama.mp3',tone:'friendly' }] }
   ] },
-  sneakers:{ name:'Tanti de la adidași',talk:[
+  sneakers:{ name:'Tanti de la adidași',tries:{ id:'tries',says:'Fă doi pași. … Nu pe asfalt, pe carton! Pe asfalt îs deja a tăi.',tone:'friendly, then alarmed' },
+    sister:{ id:'sister',says:'Perechea asta are o soră. Tot așa arată.',tone:'dry, pleased' },talk:[
     { id:'1',says:'Adidași cu trei dungi, cu patru, cu cinci! Cu cît îs mai multe dungi, cu atîta-i mai firmă.',sound:'tanti-de-la-adidasi-adidasi-cu-trei-dungi-cu-patru-cu-cinc.mp3',tone:'lively, calling out',replies:[{ says:'Da’ cu două?',sound:'player-da-cu-doua.mp3',tone:'curious',to:'2' },{ says:'Și-s originali?',sound:'player-si-s-originali.mp3',tone:'suspicious',to:'3' }],next:'4' },
     { id:'2',says:'Cu două îs pentru oameni modești.',sound:'tanti-de-la-adidasi-cu-doua-is-pentru-oameni-modesti.mp3',tone:'dry',replies:[{ says:'Atunci pentru mine.',sound:'player-atunci-pentru-mine.mp3',tone:'amused' }] },
     { id:'3',says:'Foarte originali. Doi la fel nu găsești.',sound:'tanti-de-la-adidasi-foarte-originali-doi-la-fel-nu-gasesti.mp3',tone:'proud',replies:[{ says:'Nici în pereche?',sound:'player-nici-in-pereche.mp3',tone:'surprised' }] },

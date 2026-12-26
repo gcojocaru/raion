@@ -6,10 +6,11 @@ import { thermos, glasses, roll } from './wares.js';
 import { JEANS_SHAPES, layJeans } from './jeans.js';
 import { STALL_SHAPES, layToys } from './toys.js';
 import { LEATHER_SHAPES, layLeather } from './leather.js';
+import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
@@ -92,10 +93,7 @@ export const GOODS = {
     const x = 0.9, z = 0.1; stock.box('enamel',[x,y+0.12,z],[0.56,0.24,0.16],'#25282b'); stock.box('metal',[x,y+0.14,z+0.082],[0.16,0.13,0.01],'#8d8d86'); for (const e of [-1,1]) { stock.add('tube','metal',[x+e*0.18,y+0.11,z+0.082],[0.16,0.012,0.16],'#b3b3ac',[Math.PI/2,0,0]); stock.add('tube','rubber',[x+e*0.18,y+0.11,z+0.086],[0.135,0.012,0.135],'#141312',[Math.PI/2,0,0]); stock.bar('metal',[x+e*0.24,y+0.24,z],[x+e*0.24,y+0.31,z],0.018,'#8d8d86'); } stock.bar('metal',[x-0.24,y+0.31,z],[x+0.24,y+0.31,z],0.022,'#25282b'); stock.bar('metal',[x+0.2,y+0.24,z-0.05],[x+0.42,y+0.72,z-0.05],0.006,'#b3b3ac');
     for (let i=0;i<4;i++) { const at = -0.95+0.63*i; stock.box('linen',[at,1.55,back],[0.5,0.7,0.01],['#2a3550','#7a2a22','#1c1b1a','#b9a03a'][i]); for (const [up,w,h,z,tone] of [[1.47,0.42,0.24,0.004,'#141312'],[1.69,0.21,0.24,0.004,['#141312','#d9b84a','#4a2c18','#141312'][i]],[1.62,0.17,0.23,0.007,'#c99a7a']]) stock.add('ball','linen',[at,up,back+z],[w,h,0.012],tone); stock.box('linen',[at,1.3,back+0.012],[0.5,0.14,0.01],'#e4dfd0'); }
   },
-  sneakers(stock,{ w,d,y,back },pick) {
-    for (let r=0;r<2;r++) for (let i=0;i<8;i++) pair(stock,-1.36+0.38*i,y,0.24-0.36*r,0.28,any(['#d8d3c6','#d8d3c6','#1f2124','#2b3a55','#a3271c'],pick),'#e4dfd0','cloth'); for (let i=0;i<4;i++) for (let k=0;k<3+i%3;k++) box(stock,-1.2+0.4*i,0.62+0.125*k,back+0.2,[0.34,0.12,0.22],0.1*(pick()-0.5)); for (let i=0;i<4;i++) box(stock,-1.2+0.4*i,0,back+0.2,[0.38,0.62,0.3]);
-    line(stock,back,w,0.36,x=>pair(stock,x,1.6,back+0.02,0.28,any(['#d8d3c6','#1f2124','#6a3a6e'],pick),'#e4dfd0','cloth',-Math.PI/2));
-  },
+  sneakers:laySneakers,
   galoshes(stock,{ w,d,y },pick) { for (let r=0;r<2;r++) for (let i=0;i<6;i++) { const x = -0.78+0.31*i, z = 0.17-0.33*r; pair(stock,x,y,z,0.29,'#141312','#1d1b1a'); for (const s of [-1,1]) stock.box('cloth',[x-s*0.055,y+0.118,z+0.075],[0.05,0.012,0.09],'#8a2a2a'); } box(stock,-0.5,0,0.1,[0.5,0.32,0.4]); box(stock,0.45,0,0.05,[0.55,0.32,0.4],0.1); },
   tracksuits(stock,{ w,d,y,back },pick) {
     const loud = ['#1f7a72','#5a2f86','#c23a5a','#26407c','#d9a02a','#2f7a4a'];

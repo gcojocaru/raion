@@ -1,4 +1,4 @@
-// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys and the leather; whoever is behind another stall only talks. How they look is in jeans.js, toys.js and leather.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
+// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather and the sneakers; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js and sneakers.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
 // `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on.
 // Of the cloth itself `dye` is the colour on the stall, `thread` how much the stitches show in it, 0 to 1, `worn` how far it is rubbed pale, 0 to 1, and `boiled` how blotched.
 const jeans = (id,lei,name,says,piece,dye,more) => ({ id:'jeans_'+id,from:'stall',goods:'jeans',lei,name,says,wears:['bottom',piece,dye],dye,thread:1,worn:0.5,boiled:0,...more });
@@ -34,7 +34,22 @@ export const LEATHER = [
   leather('cap',18,'Șapcă de piele','Din ce-a rămas de la scurte. Se vede de la care.','#362b26',{ wears:['hat','leather cap','#362b26'] }),
   leather('wallet',6,'Portmoneu','Înăuntru îi deja poza unei femei. Nu-i a ta.','#4a2a1b')
 ];
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER];
+// The sneakers. One tries them on standing on cardboard before the stall (../mirror.js). `white` ones show where one has been (../soil.js), and `brings` is what the seller says once they are bought.
+const sneakers = (id,lei,name,says,kind,dye,more) => ({ id:'sneakers_'+id,from:'stall',goods:'sneakers',lei,name,says,dye,wears:['footwear',kind,dye],tries:true,...more });
+// The first five stand in front, the others behind them.
+export const SNEAKERS = [
+  sneakers('two',15,'Adidași cu două dungi','Dungi puține, da’ cusute.','two stripes','#59616b'),
+  sneakers('three',27,'Adidași cu trei dungi','Scrie Adibas. Dungile îs bune, literele-s din altă cutie.','three stripes','#23407e'),
+  sneakers('five',29,'Adidași cu cinci dungi','De aproape îs dungi. De departe îi zebră.','five stripes','#1d1e22'),
+  sneakers('white',32,'Adidași albi','Albi pînă la prima baltă.','four stripes','#e9e6dc',{ white:true }),
+  sneakers('odd',9,'Adidași desperecheați','Stîngu’ îi cu trei, dreptu’ cu patru. În medie, firmă.','odd stripes','#6a2028',{ brings:'sister' }),
+  sneakers('star',22,'Chedi înalți, negri','Pe steluță scrie Convers. Steluța are șapte colțuri, să ajungă.','high canvas','#1f1e20'),
+  sneakers('red',24,'Chedi înalți, roșii','Șireturi îs cît pentru doi oameni.','high canvas','#9c2320'),
+  sneakers('balls',12,'Chedi chinezești','Pe ei îs desenate două mingi. Nici una nu-i inclusă.','canvas','#2f4a78'),
+  sneakers('air',33,'Adidași Nice','Cu pernă de aer. Aeru’ îi din Istanbul.','air window','#c9c6bd'),
+  sneakers('flag',31,'Adidași Reebook','Cu doi de o. Unu-i de rezervă.','side flag','#24503f')
+];
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
 export const HOME_FLAGS = TOYS.map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) }));

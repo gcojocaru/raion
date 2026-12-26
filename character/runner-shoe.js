@@ -1,6 +1,8 @@
 // Cross sections from toe to heel. All dimensions here are millimetres.
 import * as THREE from 'three';
 import { sharedTex } from './canvas-texture.js';
+import { paintRelief, paintSole, paintUpper, toneOn } from './kicks.js';
+import { laceShape, soleShape, upperShape } from './kick-shape.js';
 import { ANKLE, OUTSOLE } from './runner-stride.js';
 
 // Art direction for each pair. Width adjustments and heel extensions are
@@ -161,4 +163,14 @@ export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim }) {
   g.scale(0.001,0.001,0.001); g.computeVertexNormals();
   parts.push([g,white]);
   return parts;
+}
+
+// A shoe from the bazaar (kicks.js), from its own shape (kick-shape.js). It can get dirty: `soil` of its materials says how much, 0 to 1.
+const shapes = new Map(), shapeOf = (name,make) => { if (!shapes.has(name)) shapes.set(name,make().translate(0,-ANKLE,0)); return shapes.get(name).clone(); };
+export function kickParts(colour,shoe,{ upper,sole,laces }) {
+  const { last } = shoe, tone = toneOn(colour,shoe), kind = [last,shoe.n], clamp = map => { map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; return map; };
+  const wear = (material,name,w,h,paint) => { material.color.set('#fff'); (material.userData.soil = soil => { material.map = clamp(sharedTex([name,colour,tone,kind,soil].join(' '),w,h,ctx=>paint(ctx,soil))); })(0); };
+  wear(upper,'kicks',1024,1024,(ctx,soil)=>{ ctx.scale(2,2); paintUpper(ctx,colour,shoe,{ soil }); }); wear(sole,'kick sole',256,512,(ctx,soil)=>paintSole(ctx,256,512,colour,shoe,soil));
+  Object.assign(upper,{ roughness:shoe.canvas ? 0.92 : 0.5,bumpMap:clamp(sharedTex('kick relief '+kind,1024,1024,ctx=>{ ctx.scale(2,2); paintRelief(ctx,shoe); },false)),bumpScale:2.4 }); sole.roughness = 0.7;
+  return [['upper',upperShape,upper],['sole',soleShape,sole],['laces',laceShape,laces]].map(([name,make,material])=>[shapeOf(name+last,()=>make({ last })),material]);
 }

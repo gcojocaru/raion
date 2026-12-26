@@ -18,6 +18,8 @@ export const SHOTS = {
 };
 // One after the other while one rides, for so many seconds each. The next ride goes on where the last one ended.
 export const TOUR = ['front','window','poles','seat','wheel','driver','high'], LASTS = 4.2;
+// Milliseconds: how long the card in the middle of the ride stays when no key ends it.
+export const RIDES = 3*LASTS*1000;
 const glide = t => { t = Math.min(1,Math.max(0,t)); return t*t*(3-2*t); };
 // Where the camera is `t` seconds into a shot, and what it looks at, in metres as above.
 export function filmed(name,t,lasts = LASTS) { const { from,to,at } = SHOTS[name], k = glide(t/lasts); return { eye:from.map((v,i)=>v+(to[i]-v)*k),aim:at }; }
