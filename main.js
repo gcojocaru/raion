@@ -744,7 +744,7 @@ function frame(delta) {
       const [px,pz] = shot.past, out = 0.6*Math.sin(Math.PI*t); eye.x += px*out; eye.z += pz*out;
       if ((eye.x-walker.x)*shot.way[0]+(eye.z-walker.z)*shot.way[1]>-0.15 || cut>0.75) hero.root.visible = false;
     }
-    shoot(shelf.view(delta)); shoot(kiosks.view(delta));
+    shoot(shelf.view(delta)); shoot(kiosks.view(delta)); shoot(cassette.door());
   } else { camera.fov = flight ? travel(view) : view; focus = eye.distanceTo(aim); }
   if (!stairs.inside && !away && !ride.there) eye.y = Math.min(eye.y,porchCeiling(eye.x,eye.z));
   camera.updateProjectionMatrix(); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld(); sprint.showWay(); queue.hang();

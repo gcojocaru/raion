@@ -3,6 +3,11 @@ import * as THREE from 'three';
 
 // Points along +x and stands on 0.
 export const shoe = () => new THREE.ExtrudeGeometry(new THREE.Shape([[-0.5,0],[0.46,0],[0.5,0.22],[0.4,0.42],[0.12,0.6],[-0.08,0.95],[-0.42,1],[-0.5,0.7]].map(p=>new THREE.Vector2(...p))),{ depth:1,bevelEnabled:false }).translate(0,0,-0.5);
+// What nobody would carry: a broken jar, and stones for a pavement.
+export const LAY_JUNK = {
+  glass(stock) { for (let i=0;i<7;i++) stock.add('thin','enamel',[-0.12+0.04*i,0.02+0.012*(i%3),0.05*((i*5)%4)-0.08],[0.05+0.02*(i%2),0.006,0.05],i%3 ? '#5d7a63' : '#7c8f86',[0.3*(i%3),i,0.5*(i%2)]); stock.add('tube','enamel',[0.03,0.05,0.02],[0.08,0.1,0.08],'#5d7a63',[0,0.4,Math.PI/2]); },
+  stones(stock) { for (const [x,y,z,r] of [[-0.09,0.045,-0.08,0.1],[0.08,0.045,-0.06,-0.2],[-0.08,0.045,0.09,-0.1],[0.09,0.045,0.1,0.3],[0,0.13,0.01,0.6]]) stock.box('paper',[x,y,z],[0.13,0.09,0.13],'#83817b',[0,r,0]); }
+};
 export const LAY = { loot_dura(stock) { for (let i=0;i<4;i++) for (let k=0;k<3;k++) stock.add('thin','enamel',[-0.72+0.05*i,0.05,0.2+0.085*k],[0.036,0.07,0.036],'#c98a2e',[Math.PI/2,0,0]); },loot_blank(stock) { for (let i=0;i<10;i++) stock.box('enamel',[-0.36+0.012*(i%2),0.024+0.0175*i,0.3],[0.11,0.016,0.07],i%2 ? '#e4dfd0' : '#c9c2ac'); },
   loot_calc(stock) { stock.box('enamel',[-0.1,0.03,0.3],[0.1,0.018,0.16],'#b4ae9e',[0,0.2,0]); stock.box('enamel',[-0.11,0.041,0.26],[0.075,0.004,0.035],'#4d5a45',[0,0.2,0]); },loot_game(stock) { stock.box('enamel',[0.14,0.03,0.3],[0.09,0.022,0.17],'#cfcabc',[0,-0.15,0]); stock.box('enamel',[0.147,0.043,0.265],[0.07,0.004,0.07],'#2f362a',[0,-0.15,0]); },
   loot_karate(stock) { stock.box('enamel',[0.42,0.032,0.32],[0.19,0.026,0.105],'#1c1b1f',[0,0.3,0]); stock.box('enamel',[0.42,0.046,0.34],[0.16,0.003,0.04],'#c23a2f',[0,0.3,0]); },loot_dryer(stock) { stock.bar('enamel',[0,0.08,-0.15],[0.2,0.08,-0.2],0.09,'#b5543c','tube'); stock.bar('enamel',[0.03,0.04,-0.14],[0.06,0.03,0.02],0.04,'#b5543c','tube'); stock.add('tube','metal',[0.215,0.08,-0.204],[0.075,0.03,0.075],'#33343c',[0,0.25,Math.PI/2]); },

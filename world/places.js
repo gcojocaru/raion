@@ -9295,7 +9295,8 @@ export default {
           "says": "Ne-a văzut. Drept la noi s-a uitat, și a zis că nu-i nimeni.",
           "replies": [],
           "tone": "whispering, shaken",
-          "if": "guard_saw&!keep",
+          "if": "guard_saw&!keep&!light_men&!grabbed",
+          "next": "C2",
           "to": "C2",
           "sound": "vadic-ne-a-vazut-drept-la-noi-s-a-uitat-si-a-zis-ca-nu-i-nim.mp3"
         },
@@ -9305,6 +9306,7 @@ export default {
           "replies": [],
           "tone": "softly, no joke in it",
           "by": "Jora",
+          "if": "guard_saw&!keep",
           "to": "C3",
           "sound": "jora-da-incaltarile-lui-le-ai-vazut-is-ude-tate-mine-ii-duc.mp3"
         },
