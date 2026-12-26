@@ -2,20 +2,25 @@
 import { gesture } from './recorded-hands.js';
 import { down, up, over, back } from './recorded-sit.js';
 import { DANCES } from './recorded-dance.js';
+import { waited } from './recorded-wait.js';
 
 export const ACTS = { stand:'Standing',note:'Writing in a notebook',smoke:'Smoking',warm:'Keeping warm',cross:'Arms crossed',hips:'Hands on hips',behind:'Hands behind the back',
   pockets:'Hands in pockets',talk:'Talking with the hands',scold:'Scolding',wave:'Waving',watch:'Checking a watch',scratch:'Scratching the head',point:'Pointing the way',
   seeds:'Eating sunflower seeds',drink:'Drinking',read:'Reading a newspaper',squat:'Squatting','squat smoke':'Squatting, smoking',
-  sit:'Sitting on a bench','sit read':'On a bench with a newspaper','sit seeds':'On a bench with sunflower seeds' };
+  sit:'Sitting on a bench','sit read':'On a bench with a newspaper','sit seeds':'On a bench with sunflower seeds','sit car':'At the wheel of a car',
+  'lean smoke':'Leaning on a wall, smoking','lean pockets':'Leaning on a wall, hands in pockets' };
 // Two words are a way to be down and what the hands do meanwhile.
 export const doing = act => act?.split?.(' ').at(-1), low = act => /^(sit|squat)/.test(act);
 // The hands can go on with these while the legs walk.
 // On the way home: a `bag` in the right hand, with an arm for a lady besides (`escort`), an arm through his (`hooked`), and `telling` something with the other. `free` lets go of all that.
 export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free)$/.test(act);
 // Another act begins where the last one left the hands, unless somebody sits down for it or gets up. `one` remembers them.
-export function changing(one,act,delta) {
-  if (one.does!==act) { one.did = low(act) || low(one.does) ? undefined : one.does; one.does = act; one.since = 0; }
-  one.since += delta/0.7; return one.did && one.since<1 ? { from:one.did,to:act,t:one.since } : act;
+// In a scene (`fresh`) what one does once, like a wave, begins when they begin with it. For everybody else it comes by the clock.
+const ONCE = /^(wave|scratch|watch)$/, AHEAD = 0.8;
+export function changing(one,act,delta,fresh = false) {
+  if (one.does!==act) { one.did = low(act) || low(one.does) ? undefined : one.does; one.left = one.done; one.does = act; one.since = 0; one.done = fresh && ONCE.test(act) ? AHEAD : undefined; }
+  one.since += delta/0.7; if (one.done!==undefined) one.done += delta; if (one.left!==undefined) one.left += delta;
+  const now = one.done===undefined ? act : { does:act,at:one.done }; return one.did && one.since<1 ? { from:one.left===undefined ? one.did : { does:one.did,at:one.left },to:now,t:one.since } : now;
 }
 
 // How high the hips are on a bench, and how much of that is over the bench itself (TOP in world/seats.js).
@@ -69,10 +74,13 @@ const ARMS = {
   lap:{ male:[-0.11,0.25,0.09,1.25,0.4,1.26,-0.05,0.05],female:[0.33,0.65,-0.04,0.42,0.17,1.04,0.54,0.05] },
   // On the raised knee and on the shin of a leg that is laid over.
   raised:{ male:[-0.513,0.034,0.577,2.241,0.372,1.502,-0.071,0.05] },
-  shin:{ male:[0.233,0.816,0.338,0.986,0.201,0.421,-0.002,0.05] }
+  shin:{ male:[0.233,0.816,0.338,0.986,0.201,0.421,-0.002,0.05] },
+  // On the top of a steering wheel, and with the elbow on the door where the window is wound down.
+  wheel:{ male:[1.203,0.831,-0.072,1.017,-0.575,0.954,0.261,0.62] },
+  sill:{ male:[-0.143,0.391,1.6,1.424,-0.19,-0.054,-0.164,0.18] }
 };
 // Those that only hold still, the right arm and the left.
-const STILL = { cross:['over','under'],hips:['hip','hip'],behind:['behind','clasp'],pockets:['pocket','pocket'],read:['read','read'],squat:['knee','knee'],sit:['lap','lap'] };
+const STILL = { cross:['over','under'],hips:['hip','hip'],behind:['behind','clasp'],pockets:['pocket','pocket'],read:['read','read'],squat:['knee','knee'],sit:['lap','lap'],car:['wheel','sill'] };
 // What the hands do by themselves while somebody waits in the cold.
 const HABITS = ['pockets','cross','behind','hips','pockets'];
 // Numbers that a pose does not have are 0.
@@ -139,6 +147,8 @@ function between({ from,to,t },seconds,sex) {
   const a = perform(from,seconds,sex), b = perform(to,seconds,sex), play = {}, k = eased(t,0,1);
   for (const key of ['busy','lean','yaw','pitch','hunch','loose']) play[key] = (a[key] ?? 0)+((b[key] ?? 0)-(a[key] ?? 0))*k;
   for (const arm of ['right','left']) if (a[arm] || b[arm]) play[arm] = passing(a[arm],b[arm],k);
+  // Off the wall or back to it the legs go with the rest, and from one way to lean to another they stand up in between.
+  const wall = [a.low?.wall && [a.low,b.low?.wall ? 1-2*k : 1-k],b.low?.wall && [b.low,a.low?.wall ? 2*k-1 : k]].find(w=>w && w[1]>=0); if (wall) play.low = { ...wall[0],part:wall[0].part*wall[1] };
   return play;
 }
 
@@ -147,6 +157,7 @@ function between({ from,to,t },seconds,sex) {
 // of the figure (`hip`), how far ahead the feet are, and how far the knees part.
 export function perform(act,seconds,sex) {
   const pose = name => ARMS[name][sex] ?? ARMS[name].male;
+  if (act.does) return perform(act.does,act.at,sex);
   if (typeof act==='object') return act.to ? between(act,seconds,sex) : along(act,pose,seconds);
   const whole = act; act = doing(act);
   const play = { busy:0,lean:0,
@@ -205,6 +216,10 @@ export function perform(act,seconds,sex) {
   // Between two pulls the arm rests on the knee.
   if (whole==='squat smoke') { play.right = mix(pose('knee'),pose('lips'),play.busy); play.left = pose('knee'); }
   if (/^squat/.test(whole)) { play.low = { hip:0.33,foot:0.15,open:0.35 }; play.lean = -0.5; }
+  // With the back to a wall behind them, the feet away from it. Whoever smokes has a sole against the wall (`back`: how high, how far behind the hips, and the toes). They are never quite still: a little of the recorded sway of whoever waits stays in it.
+  if (/^lean/.test(whole)) { play.low = { wall:true,part:0.95,...(act==='smoke' ? { hip:0.945,foot:0.2,open:0.03,back:[0.27,0.05,-1] } : { hip:0.93,foot:0.27,open:0.06 }) }; play.lean = 0.13; play.yaw *= 0.7; }
   if (/^sit/.test(whole)) play.low = { seat:SEAT,foot:0.42,open:0.12 };
+  // The seat of a car is low, the feet are out in front on its floor, and the back leans against it, turned a little to the window (DRIVER in world/car-plan.js). A little of the recorded sway of whoever waits stays in it.
+  if (act==='car') Object.assign(play,{ low:{ seat:0.515,foot:0.72,open:0.15,lift:0.285 },lean:0.2+0.15*waited('lean',seconds),turn:0.12,roll:0.15*waited('roll',seconds) });
   return play;
 }
