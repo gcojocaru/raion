@@ -58,8 +58,7 @@ export const CHAPTERS = [
     { says:'Mă întrebi dacă-i mai bine. Plouă, da’ plouă la tăți.' },
     { if:'galoshes',says:'Mănînc. Galoși nu trimite, am. Al matale, știi tu cine.' },
     { if:'!galoshes',says:'Mănînc. Al matale, știi tu cine.' }
-  ],
-    soon:'Miercuri încă n-a venit. Da’ la rînd amu știi să stai.' }
+  ] }
 ];
 // Those with something to play. One that is only announced has no place to begin.
 export const PLAYABLE = CHAPTERS.filter(c=>c.start);
