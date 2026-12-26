@@ -54,10 +54,10 @@ export function createQueueGame(game) {
   // The first time one comes near, the view goes along the whole queue and back. No key or click ends it: whoever comes walking has keys and the mouse in hand.
   let toured = null; const tour = () => { if (!calm.matches && free()) { game.held.clear(); toured = { t:0 }; } };
   // Beside the queue he sneaks. Says whether he does.
-  function sneak(delta) {
+  function sneak(delta,mien) {
     if (!line.on && crouch<=0.02) { crouch = 0; return false; }
     const q = line.now, low = line.on && q.phase!=='back', ease = 1-Math.exp(-9*delta); crouch += ((low && !q.hidden ? 0.75 : 0)-crouch)*ease;
-    const speed = Math.max(walker.speed,crouch); hero.advance(speed>0.02 ? delta*walker.speed/speed : delta,{ speed,sneak:low ? 1 : 0 }); return true;
+    const speed = Math.max(walker.speed,crouch); hero.advance(delta,{ ...mien,heed:[0,0,0],speed,strideDelta:speed>0.02 ? delta*walker.speed/speed : delta,heading:walker.heading,sneak:low ? 1 : 0 }); return true;
   }
   // Where the camera stands while it is played, or null.
   const view = delta => toured ? (toured.t += delta)<show.TOUR ? show.tour(toured.t) : toured = null : line.staged && (line.on || show.shot) ? show.view(delta,line.now,camera.aspect) : null;

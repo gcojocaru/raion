@@ -44,11 +44,26 @@ function beater() {
 }
 
 // The notebook of the queue lies open on the left hand.
-function notebook() {
+function notebook(character) {
   const lines = makeTex(128,160,(ctx,w,h)=>{ ctx.fillStyle = '#ddd6c0'; ctx.fillRect(0,0,w,h); ctx.strokeStyle = '#8fa3bd'; for (let y=14;y<h;y+=9) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); } ctx.fillStyle = '#26305c'; for (let y=20;y<h-40;y+=9) ctx.fillRect(12,y,40+(y*37)%58,3); });
   const cover = paint('#3c5a3c'), page = new THREE.MeshStandardMaterial({ map:lines,roughness:0.95 }), g = new THREE.Group();
   for (const s of [-1,1]) { const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.105,0.15,0.005),[cover,cover,cover,cover,page,cover]); leaf.position.x = s*0.052; g.add(leaf); }
-  g.position.set(0.045,-0.09,0); g.rotation.set(0,Math.PI/2,Math.PI/2,'YXZ'); return g;
+  g.position.set(0.045,-0.09,0); g.rotation.set(0,Math.PI/2,Math.PI/2,'YXZ');
+  // Follow the writing fingers in the open book's own coordinates. The point
+  // rests on the page and comes away with the hand as the arms change pose.
+  const wood = new THREE.Mesh(new THREE.CylinderGeometry(0.0038,0.0038,0.136,6).translate(0,0.08,0),paint('#cf913a'));
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.0038,0.0005,0.012,6).translate(0,0.006,0),paint('#503b26'));
+  const pencil = group(wood,tip), up = new THREE.Vector3(0,1,0), grip = new THREE.Vector3();
+  g.add(pencil);
+  g.userData.write = () => {
+    const hand = character.anchors.rightHand;
+    g.worldToLocal(hand.localToWorld(grip.set(-0.026,-0.096,-0.026)));
+    const point = pencil.position.set(THREE.MathUtils.clamp(grip.x+0.006,-0.095,0.095),THREE.MathUtils.clamp(grip.y-0.012,-0.068,0.068),0.003);
+    grip.sub(point); const distance = grip.length();
+    if (distance>0.085) point.addScaledVector(grip,1-0.085/distance);
+    pencil.quaternion.setFromUnitVectors(up,grip.normalize());
+  };
+  return g;
 }
 
 const THINGS = { note:['leftHand',notebook], beat:['rightHand',beater], smoke:['rightHand',cigarette],drink:['rightHand',bottle],read:['chest',newspaper] };
@@ -56,6 +71,6 @@ const THINGS = { note:['leftHand',notebook], beat:['rightHand',beater], smoke:['
 export function hold(character,held,act) {
   if (held?.act===act) return held;
   held?.thing?.removeFromParent(); held?.thing?.traverse(m=>{ m.geometry?.dispose(); for (const k of [m.material ?? []].flat()) { k.map?.dispose(); k.dispose(); } });
-  const [joint,make] = THINGS[doing(act)] ?? [], thing = make?.(); if (thing) { thing.traverse(m=>{ m.castShadow = true; }); character.anchors[joint].add(thing); }
+  const [joint,make] = THINGS[doing(act)] ?? [], thing = make?.(character); if (thing) { thing.traverse(m=>{ m.castShadow = true; }); character.anchors[joint].add(thing); }
   return { act,thing };
 }

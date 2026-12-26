@@ -28,11 +28,21 @@ export const offered = (line,story,who) => line.replies.filter(r=>holds(r.if,sto
 
 export function mountTalk(el,story,onEnd,onSay) {
   const [name,says,replies] = ['h2','p','div'].map(tag=>el.appendChild(document.createElement(tag)));
-  let person = null, now = null, been = null, choices = [];
+  let person = null, now = null, been = null, choices = [], answer, printed;
+  // Only the subtitle follows the voice. The next choices stay available,
+  // including to somebody who skips through a recording with the keyboard.
+  function caption(mine) {
+    if (!now) return;
+    const line = mine && answer?.says ? answer : now;
+    if (printed===line) return;
+    printed = line;
+    name.textContent = line===answer ? 'Eu' : now.by ?? person.name;
+    says.textContent = line.says || '…';
+  }
   // `reply` is what the player said to get here.
   function show(line,reply) {
     if (!line) return end(reply);
-    now = line; been.add(line); name.textContent = line.by ?? person.name; says.textContent = line.says || '…'; says.animate([{ opacity:0 },{ opacity:1 }],{ duration:350,easing:'ease-out' }); onSay?.(line,reply); const next = goesOn(person.talk,line,story); choices = [];
+    now = line; been.add(line); answer = reply; printed = null; caption(!!onSay); says.animate([{ opacity:0 },{ opacity:1 }],{ duration:350,easing:'ease-out' }); onSay?.(line,reply); const next = goesOn(person.talk,line,story); choices = [];
     if (line.pause || next && !known(person,next,story,been)) {
       const b = document.createElement('button'); b.textContent = 'F – mai departe'; b.dataset.on = ''; b.onclick = () => show(next); replies.replaceChildren(b); b.focus({ preventScroll:true }); return;
     }
@@ -44,7 +54,7 @@ export function mountTalk(el,story,onEnd,onSay) {
   }
   function end(reply) { if (!person) return; person = now = null; choices = []; el.hidden = true; onSay?.(null,reply); onEnd?.(); }
   return {
-    get person() { return person; },get line() { return now; },get choices() { return choices; },choose:n=>replies.children[n]?.click(),end:()=>end(),
+    caption,get person() { return person; },get line() { return now; },get choices() { return choices; },choose:n=>replies.children[n]?.click(),end:()=>end(),
     start(who) { person = who; been = new Set(); el.hidden = false; show(opening(who,story) ?? who.talk[0]); },
     // Number keys pick a reply, F goes on where there is none to pick, Escape walks away.
     key(e) { if (e.key==='Escape') end(); else if (e.code==='KeyF') { const first = replies.firstChild; if (!e.repeat && first && 'on' in first.dataset) first.click(); } else if (/^[1-9]$/.test(e.key)) replies.children[e.key-1]?.click(); }

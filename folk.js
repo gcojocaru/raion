@@ -4,13 +4,15 @@ import { Vector3 } from 'three';
 import { createCharacter, growCharacter } from './character/character-three.js';
 import { hold } from './character/held.js';
 import { thin } from './character/detail.js';
+import { activity, bargain, poseTime } from './character/acting.js';
 import { low, changing } from './character/acts.js';
 import { elderly } from './character/posture.js';
+import { stairGround } from './world/footing.js';
 import { stairAt } from './world/stair-plan.js';
 import { sill, DOOR } from './world/race-plan.js';
 import { inShop, shopSolids } from './world/shop-plan.js';
 import { holds, opening } from './talk.js';
-import { express, attend, plainly } from './mood.js';
+import { express, attend, plainly, lookAt } from './mood.js';
 import { stroll, headFor, STROLL, JOG, BODY, ahead } from './walk.js';
 
 export function createFolk(scene,solids,story,yard) {
@@ -56,7 +58,7 @@ export function createFolk(scene,solids,story,yard) {
       let one = all.get(person.id);
       if (!one) {
         const i = gone.findIndex(([,o])=>o.person.name===person.name), before = i<0 ? null : gone.splice(i,1)[0][1];
-        one = { character:before?.character ?? grown.get(person.id) ?? createCharacter(person.look,{ shadows:true }),held:before?.held,solid:{ r:0.26 },here:false,age:all.size*41.3,...plainly() };
+        one = { character:before?.character ?? grown.get(person.id) ?? createCharacter(person.look,{ shadows:true }),held:before?.held,solid:{ r:0.26 },here:false,time:0,age:all.size*41.3,...plainly() };
         one.character.advance(all.size*41.3,{ speed:0 }); scene.add(one.character.root); all.set(person.id,one); grown.delete(person.id);
       }
       const moved = one.at && (one.person.x!==person.x || one.person.z!==person.z); one.person = person;
@@ -82,6 +84,7 @@ export function createFolk(scene,solids,story,yard) {
   // Goes on with their round, in sight or not. In the race (world/race.js) they run instead.
   function go(one,delta,walker,talking) {
     const { person,at,solid } = one, stops = person.walk ? [person,...person.walk] : [person], to = next(one); if (!one.here) return;
+    one.time += delta;
     if (one.runs) { one.runs(delta,walker); return stand(one); }
     if (to) {
       const { way = [] } = to.person, others = solids.filter(s=>s!==solid); if (walker) others.push({ x:walker.x,z:walker.z,r:BODY });
@@ -94,23 +97,39 @@ export function createFolk(scene,solids,story,yard) {
   // Where they look, [yaw, pitch], as far as a neck goes: at the hero, the more often the closer, at whoever is in a talk (`speaker`) or talks with their hands beside
   // them, into the camera (`lens`, ambush.js), at whom they chat with (`heeds`, chatter.js), or at the nearest neighbour in sight. Now and then at nobody, by a clock of their own.
   const eyes = new Vector3(), theirs = new Vector3();
-  function regard(one,hero,speaker) {
+  function regard(one,hero,speaker,other) {
     const { person } = one;
-    const { root,anchors } = one.character, mind = Math.sin(0.9*one.age)+Math.sin(0.37*one.age), far = c => Math.hypot(c.root.position.x-root.position.x,c.root.position.z-root.position.z);
-    const beside = [...all.values()].filter(o=>o!==one && o.here && far(o.character)<3).sort((a,b)=>far(a.character)-far(b.character)), company = mind>-0.6 ? [...beside.filter(o=>o.person.act==='talk'),...beside] : [];
-    const wanted = [one.meets?.character,one.lens,(speaker===one || one.stares) && hero,!speaker && one.heeds?.character,mind>-1 && beside.includes(speaker) && speaker.character,hero && mind>0.45*far(hero)-2.9 && hero,...company.map(o=>o.character)];
+    const { root,anchors } = one.character, mind = Math.sin(0.9*one.age)+Math.sin(0.37*one.age);
+    const distance2 = c => (c.root.position.x-root.position.x)**2+(c.root.position.z-root.position.z)**2;
+    const nearby = speaker && speaker!==one && speaker.here && mind>-1 && distance2(speaker.character)<9;
+    const wanted = [one.meets?.character,one.lens,(speaker===one || one.stares) && hero,!speaker && one.heeds?.character,
+      other?.character,nearby && speaker.character,hero && distance2(hero)<((mind+2.9)/0.45)**2 && hero];
     anchors.head.getWorldPosition(eyes);
-    for (const c of wanted) if (c) {
-      c.anchors.head.getWorldPosition(theirs); const dx = eyes.x-theirs.x, dz = eyes.z-theirs.z, yaw = Math.atan2(dx,dz)-root.rotation.y, turn = Math.atan2(Math.sin(yaw),Math.cos(yaw));
-      const wheel = person.act==='sit car' && Math.abs(turn)<2.4; if (wheel || Math.abs(turn)<1.3) return [Math.max(-1.3,Math.min(1.3,turn)),Math.max(-0.45,Math.min(0.45,Math.atan2(theirs.y-eyes.y,Math.hypot(dx,dz))))];
+    const toward = c => lookAt(eyes,c.anchors.head.getWorldPosition(theirs),root.rotation.y,person.act==='sit car' ? 2.4 : 1.3);
+    for (const c of wanted) if (c) { const look = toward(c); if (look) return look; }
+    // Only search the crowd when nobody already has their attention.
+    let best = null, least = 9;
+    if (mind>-0.6) for (const o of all.values()) if (o!==one && o.here) {
+      const d = distance2(o.character);
+      if (d>=9) continue;
+      const rank = o.person.act==='talk' ? d-9 : d;
+      if (rank>=least) continue;
+      const look = toward(o.character); if (look) { best = look; least = rank; }
     }
-    return null;
+    return best;
   }
   // Lives on for a moment. `hero` is there while one walks about, and `saying` is for whoever is in a talk (mood.js). Whoever is in a scene has an `act`, a `gaze` and a `mood` of their own there (way-home.js).
   function live(one,delta,hero,saying,speaker) {
-    const { character:{ advance },person,at } = one; one.age += delta; const does = one.act ?? person.act;
-    const heed = attend(one,one.gaze!==undefined ? one.gaze : regard(one,one.blind ? null : hero,speaker),delta), act = changing(one,!does || does==='stand' ? 'idle' : does,delta,!!one.act);
-    advance(delta,{ speed:at.speed,heading:at.heading,act,heed,...express(one,delta,saying || one.mood && { tone:one.mood }) });
+    const { character:{ advance,root },at } = one; one.age += delta;
+    const distant = root.userData.far===2 && !one.act && !one.runs && !saying && !one.heeds && one!==speaker;
+    delta = poseTime(one,delta,distant); if (!delta) return;
+    const exchange = bargain(one,all,speaker), near = hero && hero.root.position.distanceToSquared(root.position)<16;
+    const does = activity(one,saying,exchange,near);
+    const look = one.gaze!==undefined ? one.gaze : regard(one,one.blind ? null : hero,speaker,exchange?.other);
+    const listening = saying?.listening || (!saying && (one.heeds || exchange?.listening));
+    const heed = attend(one,look,delta,listening), act = changing(one,does,delta,!one.runs || !!one.act);
+    advance(delta,{ speed:at.speed,heading:at.heading,ground:stairGround(at),act,heed,...express(one,delta,saying || one.mood && { tone:one.mood }) });
+    one.held?.thing?.userData.write?.();
   }
   // Whoever still has something to say and stands within reach. Nobody is held up who runs.
   function near(x,z,height = 0,reach = 2) {

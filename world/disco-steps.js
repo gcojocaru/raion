@@ -24,10 +24,17 @@ export function stepAt(who,song,beat) {
   const now = chosen(who,song,beat), t = (beat-now.since)/INTO, step = act(now); step.close = now.dance==='lambada'; if (now.since>0 && t<1) Object.assign(step,{ past:act(chosen(who,song,now.since-0.01)),t }); return step;
 }
 
+// Accumulate only the beats spent turning. Letting go or switching songs
+// must never wind back the angle the couple has already travelled.
+export function turnPair(pair,close,delta,bpm) {
+  pair.hold += Math.max(-delta/1.4,Math.min(delta/1.4,Number(close)-pair.hold));
+  pair.travel += delta*bpm/60*pair.hold;
+}
+
 // Where the two of a pair are around the middle { x, z } of theirs: apart and face to face, or `hold` 1 in each other's arms and going round. Says { x, z, turn } as in disco-plan.js.
 const ROUND = 0.62, APART = 0.46, CLOSE = 0.265;
 export function pairAt({ x,z },led,beat,hold) {
-  const way = DANCES.lambada.goes*beat/DANCES.lambada.beats/ROUND*hold, s = led ? 1 : -1, gap = APART+(CLOSE-APART)*hold, out = ROUND*hold;
+  const way = DANCES.lambada.goes*beat/DANCES.lambada.beats/ROUND, s = led ? 1 : -1, gap = APART+(CLOSE-APART)*hold, out = ROUND*hold;
   // He comes forward along the circle, she goes back before him.
   return { x:x+out*Math.cos(way)-s*gap*Math.sin(way),z:z-out*Math.sin(way)-s*gap*Math.cos(way),turn:way+(led ? Math.PI : 0) };
 }

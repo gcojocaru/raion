@@ -6,7 +6,7 @@ import { createBirds } from './world/birds.js';
 import { buildDisco } from './world/disco.js';
 import { createShow, show } from './world/disco-lights.js';
 import { createDeck } from './world/disco-music.js';
-import { DESK, HALL, LAMPS, POSTS, depth, floorAt, toLocal, toWorld } from './world/disco-plan.js';
+import { DESK, HALL, LAMPS, POSTS, depth, floorAt, steps, toLocal, toWorld } from './world/disco-plan.js';
 import { rankFade } from './world/geom.js';
 import { makeMaterials } from './world/materials.js';
 import { STREET } from './world/power.js';
@@ -40,7 +40,7 @@ export function buildClub(scene,hero,on) {
     const open = places.map(p=>({ p,d:Math.hypot(p.x-x,p.z-z)/Math.sqrt(p.power)/(p.pull ?? 1),much:Math.min(1,Math.max(0,(deep-p.from)/0.12))*Math.min(1,Math.max(0,(p.to-deep)/0.12)) })).filter(o=>o.much>0).sort((a,b)=>a.d-b.d), weigh = rankFade(open.map(o=>o.d),bulbs.length);
     bulbs.forEach((bulb,i)=>{ const o = open[i]; bulb.intensity = 0; if (!o) return; const { p,much } = o; bulb.position.set(p.x,p.y,p.z); bulb.color.copy(p.tone); bulb.distance = p.reach; bulb.intensity = p.power*much*weigh[i]*(p.show && heard ? 0.15+1.1*heard[p.show] : 1); });
   }
-  const own = { deck,crowd,disco,lamps:[[post.x,6.7,post.z,STREET]],
+  const own = { deck,crowd,disco,steps,lamps:[[post.x,6.7,post.z,STREET]],
     // The sound knows the yard: two doors that bang and a lamp that hums. Here these are the door of the house, twice, and the first post.
     doors:[[door.x,door.z],[door.x-4,door.z+0.6]],birds:createBirds(scene,[]),ground:disco.ground,does,offer,illuminate,
     // Those of the crowd who do not dance live like the residents of the yard, and all others by the beat.
