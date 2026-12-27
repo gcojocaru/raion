@@ -13,9 +13,10 @@ import { DRAW as SOLD, FINE_ATTIC, atticMaterials } from '../world/attic.js';
 import { FINE_FLOWERS, flowerMaterials, sprig, stem } from '../world/flowers.js';
 import { cornetMaterials, cornetOf } from '../world/seeds.js';
 import { bothOf, galoshMaterials } from '../world/galoshes.js';
+import { SUIT_SHAPES, foldSuits, suitMaterials } from '../world/tracksuits.js';
 import { allSausage, halfOf, ringOf, servedOf, sliceOf } from '../world/sausages.js';
 import { bulbOf, hammerOf, nailOf, oilerOf, toolMaterials } from '../world/tools.js';
-import { BRICK, ATTIC, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, TAPES, TOYS } from '../world/stall-goods.js';
+import { BRICK, ATTIC, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, SUITS, TAPES, TOYS } from '../world/stall-goods.js';
 import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
 import { thermos, portable } from '../world/wares.js';
 import { WARES } from '../world/kiosk-goods.js';
@@ -199,6 +200,19 @@ THINGS.sausage_hot = { from:[0.25,0.75,1],make() { const g = servedOf(Stock,allS
 THINGS.sausage_ring = { from:[0.15,0.1,1],make() { const g = ringOf(Stock,allSausage()); g.rotation.set(0,0.12,0.05); return group(g); } };
 THINGS.sausage_bread = { from:[0.75,0.55,1],make() { const g = halfOf(Stock,allSausage()); g.rotation.set(0,-1.15,0); return group(g); } };
 for (const kind of ['lefts','pair']) THINGS['galosh_'+kind] = { from:[0.1,1.5,0.75],make() { const g = bothOf(Stock,galoshMaterials(),kind); g.rotation.set(0,Math.PI-0.2,0); return group(g); } };
+let suits = null; for (const ware of SUITS) THINGS[ware.id] = { from:[-0.3,1.1,1],make() { suits ??= suitMaterials(); const g = stocked(s=>foldSuits(s,ware,0,0,0,1,()=>0.5),suits,{ ...FINER,...SUIT_SHAPES }); g.rotation.y = 0.12; return group(g); } };
+// A round case with a crown and a ring for the cord, and on the dial a long hand for the seconds and a small one for the minutes.
+THINGS.stopwatch = { from:[-0.22,0.2,1],make() {
+  const steel = metal('#c9c8c4',0.24), R = 0.027, face = drawn(1024,1024,(c,w)=>{
+    const m = w/2, at = (a,r) => [m+r*Math.sin(a),m-r*Math.cos(a)], text = (says,x,y,size,tone = '#1a1a1c') => { c.fillStyle = tone; c.font = `700 ${size}px ${SANS}`; c.fillText(says,x,y); }, hand = (x,y,a,far,back,wide,tone) => { c.strokeStyle = tone; c.lineWidth = wide; c.lineCap = 'round'; c.beginPath(); c.moveTo(x-back*Math.sin(a),y+back*Math.cos(a)); c.lineTo(x+far*Math.sin(a),y-far*Math.cos(a)); c.stroke(); };
+    c.fillStyle = '#e9e4d4'; c.fillRect(0,0,w,w); c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i=0;i<300;i++) { const a = 2*PI*i/300, long = i%25===0 ? 46 : i%5===0 ? 34 : 18; c.strokeStyle = '#1a1a1c'; c.lineWidth = i%25===0 ? 8 : i%5===0 ? 4 : 2; c.beginPath(); c.moveTo(...at(a,486)); c.lineTo(...at(a,486-long)); c.stroke(); }
+    for (let n=5;n<=60;n+=5) text(n,...at(2*PI*n/60,388),n===60 ? 74 : 60,n%15 ? '#1a1a1c' : '#a3271c'); text('АГАТ',m,m+150,52); text('СДЕЛАНО В СССР',m,m+262,22); c.strokeStyle = '#1a1a1c'; c.lineWidth = 3; c.beginPath(); c.arc(m,m-160,104,0,7); c.stroke(); for (let i=0;i<30;i++) { const a = 2*PI*i/30, p = r => [m+r*Math.sin(a),m-160-r*Math.cos(a)]; c.beginPath(); c.moveTo(...p(100)); c.lineTo(...p(i%5 ? 90 : 80)); c.stroke(); } for (const n of [10,20,30]) { const a = 2*PI*n/30; text(n,m+58*Math.sin(a),m-160-58*Math.cos(a),26); }
+    hand(m,m-160,0.35,74,14,7,'#1a1a1c'); hand(m,m,2*PI*21.4/60,452,110,9,'#1a1a1c'); c.fillStyle = '#1a1a1c'; c.beginPath(); c.arc(m,m,22,0,7); c.fill();
+  });
+  const body = lathe([[0,-0.0075],[R*0.9,-0.0075],[R*1.05,-0.004],[R*1.09,0],[R*1.06,0.004],[R*0.99,0.0068],[R*0.95,0.0062]],steel), glass = mesh(new THREE.SphereGeometry(0.075,64,24,0,2*PI,0,0.35).translate(0,-0.0683,0),made('#ffffff',0.04,0,{ transparent:true,opacity:0.14,clearcoat:1 })), dial = mesh(new THREE.CircleGeometry(R*0.955,96),made('#ffffff',0.55,0,{ map:face }),[0,0.0046,0],[-PI/2,0,0]);
+  const crown = lathe([[0.0024,0],[0.0024,0.006],[0.0058,0.0066],[0.0062,0.008],[0.0062,0.0125],[0.005,0.014],[0,0.0145]],steel,28); crown.rotation.x = -PI/2; crown.position.z = -R*1.06; const ring = mesh(new THREE.TorusGeometry(0.0092,0.0011,12,60),steel,[0,0.001,-R*1.06-0.0085],[PI/2+0.25,0,0]), button = lathe([[0.0016,0],[0.0016,0.004],[0.0036,0.0045],[0.0036,0.0075],[0,0.008]],steel,24); button.rotation.set(-PI/2,0,0); button.rotation.order = 'YXZ'; button.rotation.y = -0.72; button.position.set(R*1.05*Math.sin(0.72),0,-R*1.05*Math.cos(0.72));
+  const cord = tube([[-0.002,0.001,-0.045],[-0.012,-0.002,-0.052],[-0.03,-0.004,-0.04],[-0.036,-0.006,-0.012],[-0.031,-0.007,0.018],[-0.02,-0.0075,0.034]],0.0011,made('#7a2016',0.95)); const all = group(body,glass,dial,crown,ring,button,cord); all.rotation.set(1.22,0,0.1); return group(all);
+} };
 THINGS.sausage_slice = { from:[0.2,0.8,1],make() { const g = sliceOf(Stock,allSausage()); g.rotation.set(0.35,0,0.12); return group(g); } };
 // Pieces torn along their edges, still bent the way they went round the seeds.
 THINGS.seeds_scrap = { from:[0.1,1,0.75],make() {

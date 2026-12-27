@@ -12,7 +12,7 @@ import { STREET as LINE } from './world/power.js';
 import { buildRoadside } from './world/roadside.js';
 import { LEFT, taken } from './world/search-plan.js';
 import { TALKS } from './world/bazaar-talk.js';
-import { LEFTS, MET, bought } from './world/stall-goods.js';
+import { LEFTS, MET, STOPWATCH, bought } from './world/stall-goods.js';
 
 // Pigeons live well where people eat out of paper. They sit on the wire that comes from the gate.
 export const FLOCKS = [{ kind:'pigeon',count:7,ground:[-34.4,64.2,1.3],perches:Array.from({ length:10 },(_,i)=>hangs(WIRES[0],WIRES[1],SAG,0.25+0.07*i)) }];
@@ -23,8 +23,9 @@ export const brought = (who,story) => [...(who.some(p=>p.name==='Vadic') ? [{ ..
 // Once he has the left ones, too, he stands beside the man who had nothing else to sell.
 const bed = STALLS.find(s=>s.goods==='galoshes');
 export const partner = story => story.has(MET) ? peopleOf(CHAPTERS[2],places.people).filter(p=>p.name===TALKS.rights.name).map(p=>({ ...p,...TALKS.rights,id:'bazaar-rights',if:undefined,...at(bed,0.44,-0.85),turn:bed.turn+Math.PI })) : [];
-export function buildMarket(scene,story) {
-  const materials = makeMaterials(), here = guests(story), things = brought(here,story), bazaar = buildBazaar(materials,things,{ met:story.has(MET),lefts:story.has(bought(LEFTS)) }), place = buildRoadside(scene,materials,'bazaar'), { solids,step } = place, folk = createFolk(scene,solids,story,BOUNDS), people = [...SELLERS,...CUSTOMERS,...here,...partner(story)].sort((a,b)=>a.x-b.x);
+// `record` is the best time of the run (lap.js), which is on the cardboard once he has the stopwatch.
+export function buildMarket(scene,story,record = null) {
+  const materials = makeMaterials(), here = guests(story), things = brought(here,story), bazaar = buildBazaar(materials,things,{ met:story.has(MET),lefts:story.has(bought(LEFTS)),record:story.has(STOPWATCH) && record }), place = buildRoadside(scene,materials,'bazaar'), { solids,step } = place, folk = createFolk(scene,solids,story,BOUNDS), people = [...SELLERS,...CUSTOMERS,...here,...partner(story)].sort((a,b)=>a.x-b.x);
   scene.add(bazaar.root); solids.push(...bazaar.solids,...things);
   // The sound knows the yard: doors that bang, a waltz on a radio four metres beside the second of them, and a lamp that hums. Here these are the hall, the player among the cassettes, and the first post.
   let turn = 0; const player = at(STALLS.find(s=>s.goods==='cassettes'),0.9,0.1), birds = createBirds(scene,FLOCKS);

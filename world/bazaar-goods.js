@@ -6,6 +6,7 @@ import { thermos, glasses, roll } from './wares.js';
 import { JEANS_SHAPES, layJeans } from './jeans.js';
 import { STALL_SHAPES, layToys } from './toys.js';
 import { LEATHER_SHAPES, layLeather } from './leather.js';
+import { SUIT_SHAPES, layTracksuits } from './tracksuits.js';
 import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
 import { ELECTRIC_SHAPES, layElectrics } from './electrics.js';
@@ -18,7 +19,7 @@ import { SAUSAGE_SHAPES, laySausages } from './sausages.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,...GALOSH_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,...GALOSH_SHAPES,...SUIT_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
@@ -90,12 +91,7 @@ export const GOODS = {
   cassettes:layTapes,
   sneakers:laySneakers,
   galoshes:layGaloshes,
-  tracksuits(stock,{ w,d,y,back },pick) {
-    const loud = ['#1f7a72','#5a2f86','#c23a5a','#26407c','#d9a02a','#2f7a4a'];
-    for (let x=-w/2+0.25;x<w/2-0.1;x+=0.4) for (const z of [-0.19,0.2]) for (let k=0;k<2+Math.floor(4*pick());k++) stock.box('cloth',[x,y+0.025+0.048*k,z],[0.33,0.045,0.3],any(loud,pick),[0,0.16*(pick()-0.5),0]);
-    line(stock,back,w,0.62,(x,i)=>{ const a = loud[i%6], b = loud[(i+2)%6]; garment(stock,'jacket','cloth',[x,1.98,back],[0.8,0.66],a,0,0.06); stock.box('cloth',[x,1.72,back+0.004],[0.4,0.14,0.062],b); garment(stock,'trousers','cloth',[x,1.36,back+0.01],[0.36,0.9],a); });
-    for (const x of [-w/2+0.2,w/2-0.2]) garment(stock,'jacket','cloth',[x,2.02,-0.5],[0.8,0.66],any(loud,pick),Math.PI/2,0.06);
-  },
+  tracksuits:layTracksuits,
   batteries:layElectrics,
   spares(stock,_,pick) {
     // Beside the car, for the other cars.

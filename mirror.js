@@ -3,9 +3,10 @@
 import { headFor, turnTo } from './walk.js';
 import { plainly, attend } from './mood.js';
 import { el } from './tools/dom.js';
+import { piecesOf } from './world/stall-goods.js';
 
 // How far before it he stands, and from where one looks at what: beside it, how high, and before it. On the cardboard he stands with his side to the street (`spin`), because that is where the stripes are.
-const PLACES = { mirror:{ stands:1.95,spin:0,eye:[0.3,1.52,0.14],aim:[-0.2,1.32,1.95],fov:50 },carton:{ stands:0,spin:1,eye:[0.3,0.44,-1.05],aim:[0.17,0.14,0],fov:40 } }, placeOf = ware => ware.wears[0]==='footwear' ? 'carton' : 'mirror';
+const PLACES = { mirror:{ stands:1.95,spin:0,eye:[0.3,1.52,0.14],aim:[-0.2,1.32,1.95],fov:50 },carton:{ stands:0,spin:1,eye:[0.3,0.44,-1.05],aim:[0.17,0.14,0],fov:40 } }, SUIT = { ...PLACES.mirror,eye:[0.34,1.5,-0.15],aim:[-0.24,1.02,1.95],fov:58 }, placeOf = ware => ware.wears[0]==='footwear' ? 'carton' : 'mirror';
 // How fast he goes there and turns, and the seconds until the counter hides him when he gives it back.
 const PACE = 1.25, TURNS = 2.4, HIDDEN = 0.5, TURN = { KeyA:1,ArrowLeft:1,KeyD:-1,ArrowRight:-1 }, ENDS = ['KeyF','Enter','Space','Escape','KeyW','KeyS','ArrowUp','ArrowDown'];
 const glide = t => t*t*(3-2*t);
@@ -16,7 +17,7 @@ export function createMirror(game,root) {
   const next = part => { Object.assign(now,{ part,t:0 }); delete walker.leg; root.hidden = part!=='look'; };
   // `ware` is what he puts on. With `again` it is on loan, and that opens the counter to give it back.
   function start(ware,again) {
-    const kind = placeOf(ware), at = game.place[kind], look = PLACES[kind]; if (!at || now) return false; down.clear(); game.held.clear(); sound.rustle(); shown = { at,look }; now = { kind,at,ware,again,stand:from(at,0,look.stands),spin:look.spin,back:again ? game.lend(ware.wears) : null }; if (!again) game.wear(ware.wears);
+    const kind = placeOf(ware), at = game.place[kind], look = ware.with ? SUIT : PLACES[kind]; if (!at || now) return false; down.clear(); game.held.clear(); sound.rustle(); shown = { at,look }; now = { kind,at,ware,again,stand:from(at,0,look.stands),spin:look.spin,back:again ? game.lend(ware.wears) : null }; if (!again) piecesOf(ware).forEach(game.wear);
     root.replaceChildren(el('h3',{ textContent:ware.name }),el('footer',{},key('A'),key('D'),'întoarce-te',key('F'),again ? kind==='carton' ? 'dă-i înapoi' : 'dă-o înapoi' : 'gata')); next('come'); return true;
   }
   // Whatever else begins finds him in his own clothes.

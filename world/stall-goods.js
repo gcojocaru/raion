@@ -1,5 +1,5 @@
-// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers, the cassettes, whatever runs on batteries, what the lady with the books has, the flowers, the sunflower seeds, the tools, the sausages and the galoshes; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js, cassettes.js, electrics.js, attic.js, flowers.js, seeds.js, tools.js, sausages.js and galoshes.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
-// `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on.
+// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers, the cassettes, whatever runs on batteries, what the lady with the books has, the flowers, the sunflower seeds, the tools, the sausages, the galoshes and the tracksuits; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js, cassettes.js, electrics.js, attic.js, flowers.js, seeds.js, tools.js, sausages.js, tracksuits.js, sausages.js and galoshes.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
+// `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on. What comes as two pieces has the other one in `with`.
 // Of the cloth itself `dye` is the colour on the stall, `thread` how much the stitches show in it, 0 to 1, `worn` how far it is rubbed pale, 0 to 1, and `boiled` how blotched.
 const jeans = (id,lei,name,says,piece,dye,more) => ({ id:'jeans_'+id,from:'stall',goods:'jeans',lei,name,says,wears:['bottom',piece,dye],dye,thread:1,worn:0.5,boiled:0,...more });
 
@@ -131,8 +131,20 @@ export const LEFTS = galosh('lefts',3,'Doi galoși stîngi','Se trag peste înc�
 export const SWAP = { id:'galosh_swap',goods:'galoshes',swaps:has=>has('stall_galosh_lefts') && !has(SWAPPED) ? SWAPPED : undefined,brings:'swap',name:'Un drept pentru un stîng',says:'Dai unu’ de-al tău, iei unu’ de-al lui. Lei nu cere nimeni.' };
 export const galoshesOf = has => has('stall_galosh_pair') || has(SWAPPED) ? 'pair' : has('stall_galosh_lefts') ? 'lefts' : null;
 const GALOSH_FLAGS = [{ id:SWAPPED,name:'A left galosh for a right one',chapter:3,takes:'stall_galosh_lefts',ware:PAIR.id,gives:`${PAIR.name}. ${PAIR.says}` }];
+// The tracksuits, each a jacket and trousers (`with`). Whoever sells them runs against him, to the hall and back (../lap.js): when she is first he gets one of them for less, once (`off`: how much, and the flag of that), and when she is second again he gets her stopwatch.
+export const FIRST = 'lap_first', CHEAPER = 'lap_cheaper', STOPWATCH = 'lap_stopwatch', LESS = 3;
+const suit = (id,lei,name,says,dye) => ({ id:'suit_'+id,from:'stall',goods:'tracksuits',lei,name,says,wears:['jacket',id,dye],with:['bottom',id+' pants',dye],dye,off:has=>has(FIRST) && !has(CHEAPER) ? { lei:LESS,flag:CHEAPER } : null });
+export const SUITS = [
+  suit('parachute',18,'Costum „Parașută”','Fîșîie. Cine te așteaptă știe de la colț că vii.','#4b2478'),
+  suit('abibas',16,'Costum „Abibas”','O dungă în plus, la același preț.','#17181c'),
+  suit('cccp',14,'Costum „СССР”','Țara nu mai este. Guma ține.','#1d2c55')
+];
+export const piecesOf = ({ wears,with:other }) => other ? [wears,other] : [wears];
+// Whoever wears the silk one is heard.
+export const rustles = look => ['jacket','bottom'].some(slot=>/parachute/.test(look[slot]));
+const LAP_FLAGS = [{ id:FIRST,name:'She was first, at last: a tracksuit costs less',chapter:2 },{ id:CHEAPER,name:'A tracksuit for less',chapter:2,lei:LESS },{ id:STOPWATCH,name:'The stopwatch of the woman with the tracksuits',chapter:2,ware:'stopwatch',gives:'Secundometru. „Агат”, din Zlatoust. Amu fiecare fugă pînă la hală și înapoi are timp.' }];
 export const STALL_LOOKS = [PLANE,WANTED,TASTE,SWAP];
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS,CORNET,...TOOLS,SAUSAGE,RING,LEFTS,PAIR];
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS,CORNET,...TOOLS,SAUSAGE,RING,LEFTS,PAIR,...SUITS];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
-export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE,RING].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS,...SEED_FLAGS,...TOOL_FLAGS,...SAUSAGE_FLAGS,...GALOSH_FLAGS];
+export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE,RING].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS,...SEED_FLAGS,...TOOL_FLAGS,...SAUSAGE_FLAGS,...GALOSH_FLAGS,...LAP_FLAGS];

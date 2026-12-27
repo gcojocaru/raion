@@ -85,7 +85,7 @@ export const leatherMaterials = () => {
 
 // --- Shapes, in metres ---
 // Points on a grid that are smooth where two edges meet.
-function solid(sheets) {
+export function solid(sheets) {
   const P = [], U = [], index = []; for (const { rows,cols,at,flip } of sheets) { const first = P.length/3; for (let j=0;j<=rows;j++) for (let i=0;i<=cols;i++) { const [x,y,z,u,v] = at(i/cols,j/rows); P.push(x,y,z); U.push(u,v); if (j<rows && i<cols) { const a = first+j*(cols+1)+i, b = a+1, c = a+cols+1, d = c+1; index.push(...(flip ? [a,b,c,b,d,c] : [a,c,b,b,c,d])); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex(index); g.computeVertexNormals();
   const n = g.attributes.normal, met = new Map(); for (let i=0;i<n.count;i++) { const key = [0,1,2].map(k=>Math.round(P[3*i+k]*5000)).join(); met.set(key,[...(met.get(key) ?? []),i]); } for (const all of met.values()) if (all.length>1) { const v = new THREE.Vector3(); for (const i of all) v.add(new THREE.Vector3().fromBufferAttribute(n,i)); v.normalize(); for (const i of all) n.setXYZ(i,...v); } return g;
@@ -103,14 +103,14 @@ function coat() {
 }
 // Something soft that lies flat, one by one by one: a folded jacket, or a wallet.
 // From the middle it goes out to where the edge begins, and then around that, half a circle down to the ground.
-const lying = () => { const at = [0,0.36,0.68,0.78,0.89,1], put = t => { const k = Math.round(10*t)-5; return Math.sign(k)*at[Math.abs(k)]; };
-  return solid([{ rows:10,cols:10,at(i,j) { const a = put(i), b = put(j), edge = Math.max(Math.abs(a),Math.abs(b)), turn = Math.PI*Math.max(0,edge-0.68)/0.32, out = edge<0.68 ? edge/0.68*0.92 : 0.92+0.08*Math.sin(turn), k = edge ? out/edge/(((a/edge)**10+(b/edge)**10)**0.1) : 0; return [a*k/2,(0.5+0.5*Math.cos(turn))*(0.94+0.06*Math.cos(4*a+1)*Math.cos(3*b)),b*k/2,a*k/2+0.5,0.5-b*k/2]; } }]); };
+export const lying = (face = (u,v)=>[u,v],n = 10) => { const at = [0,0.36,0.68,0.78,0.89,1], put = t => { const k = Math.round(10*t)-5; return Math.sign(k)*at[Math.abs(k)]; };
+  return solid([{ rows:n,cols:n,at(i,j) { const a = put(i), b = put(j), edge = Math.max(Math.abs(a),Math.abs(b)), turn = Math.PI*Math.max(0,edge-0.68)/0.32, out = edge<0.68 ? edge/0.68*0.92 : 0.92+0.08*Math.sin(turn), k = edge ? out/edge/(((a/edge)**10+(b/edge)**10)**0.1) : 0; return [a*k/2,(0.5+0.5*Math.cos(turn))*(0.94+0.06*Math.cos(4*a+1)*Math.cos(3*b)),b*k/2,...face(a*k/2+0.5,0.5-b*k/2)]; } }]); };
 // A cap for a head that is not in it: round, wide and low, sunk in a little on top, with the peak in front.
 const cap = () => solid([
   { rows:5,cols:16,flip:true,at(i,j) { const a = 2*Math.PI*i, up = Math.PI/2*j, out = Math.cos(up)**0.8+0.14*Math.sin(Math.PI*Math.min(1,1.5*j)); return [0.1*out*Math.sin(a),0.012+0.075*Math.sin(up)**0.8-0.01*soft(0.75,1,j)-0.012*Math.cos(a)*Math.sin(Math.PI*j),0.12*out*Math.cos(a)+0.012*j,i,0.24+0.76*j]; } },
   { rows:2,cols:10,flip:true,at(i,j) { const a = 1.15*(2*i-1), reach = 0.048*Math.cos(a/1.15*Math.PI/2)*(1-j); return [(0.098+0.2*reach)*Math.sin(a),0.02-0.014*(1-j)-0.3*reach,0.112*Math.cos(a)+reach,0.2+0.6*i,0.02+0.18*j]; } }
 ]);
-export const LEATHER_SHAPES = { coat,lying,cap,face:() => new THREE.PlaneGeometry(1,1) };
+export const LEATHER_SHAPES = { coat,lying:()=>lying(),cap,face:() => new THREE.PlaneGeometry(1,1) };
 
 const label = (stock,id,at,[w,h],turn) => stock.add('face','tag',at,[w,h,1],'#ffffff',turn,part(id));
 // A jacket on its hanger at the height `y`, looking along +z before it is turned.

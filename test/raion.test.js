@@ -309,7 +309,7 @@ test('every hairstyle is whole, and its loose layers stay close to the head',asy
 
 test('everything one can wear is whole and stays on the body',async()=>{
   registerHooks({ resolve:(name,context,next)=>next(name==='three' ? new URL('../vendor/three-0.184.0/build/three.module.js',import.meta.url).href : name,context) });
-  const { reference } = await import('../character/human-model.js'), { sewOutfit,foldRegion } = await import('../character/wardrobe.js'), { default:folds } = await import('../character/folds.js'), { hatShapes } = await import('../character/hats.js');
+  const { reference } = await import('../character/human-model.js'), { sewOutfit,foldRegion,SAME } = await import('../character/wardrobe.js'), { default:folds } = await import('../character/folds.js'), { hatShapes } = await import('../character/hats.js');
   for (const sex of ['male','female']) for (const [i,jacket] of JACKETS.entries()) {
     // Every top and every bottom comes round under some jacket.
     const wear = { jacket,top:TOPS[i%TOPS.length],bottom:BOTTOMS[i%BOTTOMS.length] }, name = [sex,...Object.values(wear)].join(), base = reference(sex), steps = sewOutfit(sex,base,base.bones,wear);
@@ -322,7 +322,7 @@ test('everything one can wear is whole and stays on the body',async()=>{
     for (const { position,edge,index } of step.value.extras) assert.ok(position.every(v=>Math.abs(v)<1) && edge.every(Number.isFinite) && index.every(k=>k<edge.length),name);
   }
   // The folds were made for these very bodies. After a change to a body or a cut: node tools/cloth-folds.mjs
-  for (const sex of ['male','female']) for (const kind of ['tee','sailor','shirt','sweater',...JACKETS.filter(j=>j!=='none'),'jeans','trousers','track pants']) {
+  for (const sex of ['male','female']) for (const kind of ['tee','sailor','shirt','sweater',...JACKETS.filter(j=>j!=='none' && !SAME[j]),'jeans','trousers','track pants']) {
     const base = reference(sex); assert.equal(atob(folds[`${kind} ${sex}`] ?? '').length,foldRegion(base.limbs,base.skin.position,/jeans|trousers|pants/.test(kind)).length,`${kind} ${sex}`);
   }
   // The thinnest jacket still lies over each top, all the way round.
