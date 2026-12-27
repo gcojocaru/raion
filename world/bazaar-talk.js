@@ -1,11 +1,14 @@
 // What those who sell at the bazaar say, by the `goods` of their stall in bazaar-plan.js: `name` is how they are called while they speak, and `talk` is a talk of talk.js.
 // The first line opens the first talk and its `next` the one after, and then they fall silent. Nobody names a price, because those are not decided. A `sound` is a file in sounds/talk, and `tone` is how it was asked for, which also sets the face (mood.js).
 export const TALKS = {
-  socks:{ name:'Bădia de la ciorapi',talk:[
+  // `leaves` is what he says before he goes to his lesson (../sock-hour.js), and `all` or `some` when he is back.
+  socks:{ name:'Bădia de la ciorapi',leaves:{ id:'leaves',says:'Ești liber o oră? Am lecție la a opta. Tu stai aici, și perechile le cauți în grămadă.',tone:'brisk, a little shy' },
+    all:{ id:'all',says:'Tăte perechile? Zece. Al doilea zece pe anu’ ista, și tot la ciorapi.',tone:'impressed, dry' },some:{ id:'some',says:'Unu’ a plecat cu unu negru și unu albastru. Nu-i nimic. La istorie tot așa îi.',tone:'dry, forgiving' },talk:[
     { id:'1',says:'Ciorapi, bumbac curat! Stai drept cînd vorbesc cu tine. … Scuze. Obișnuința.',sound:'badia-de-la-ciorapi-ciorapi-bumbac-curat-stai-drept-cind-v.mp3',tone:'stern, then embarrassed',replies:[{ says:'Sînteți profesor?',sound:'player-sinteti-profesor.mp3',tone:'curious',to:'2' }],next:'4' },
     { id:'2',says:'De istorie, douăzeci și nouă de ani. În ultimii cinci s-a schimbat de trei ori. Ciorapii măcar rămîn ciorapi.',sound:'badia-de-la-ciorapi-de-istorie-douazeci-si-noua-de-ani-in.mp3',tone:'wistful, dry',replies:[{ says:'Și la lecții cine-i?',sound:'player-si-la-lectii-cine-i.mp3',tone:'curious',to:'3' },{ says:'Asta-i materie grea.',sound:'player-asta-i-materie-grea.mp3',tone:'sympathetic' }] },
     { id:'3',says:'Tot eu. Dimineața istorie, după-amiază ciorapi. La ciorapi vin mai mulți.',sound:'badia-de-la-ciorapi-tot-eu-dimineata-istorie-dupa-amiaza-c.mp3',tone:'dry',replies:[{ says:'Și ascultă mai bine.',sound:'player-si-asculta-mai-bine.mp3',tone:'reassuring' }] },
-    { id:'4',says:'Ieri a cumpărat de la mine o fostă elevă. S-a făcut că nu mă cunoaște, să nu-mi fie mie rușine. I-aș pune zece.',sound:'badia-de-la-ciorapi-ieri-a-cumparat-de-la-mine-o-fosta-eleva.mp3',tone:'wistful, warm',replies:[{ says:'Zece îi puțin.',sound:'player-zece-ii-putin.mp3',tone:'amused' }] }
+    { id:'4',says:'Ieri a cumpărat de la mine o fostă elevă. S-a făcut că nu mă cunoaște, să nu-mi fie mie rușine. I-aș pune zece.',sound:'badia-de-la-ciorapi-ieri-a-cumparat-de-la-mine-o-fosta-eleva.mp3',tone:'wistful, warm',replies:[{ says:'Zece îi puțin.',sound:'player-zece-ii-putin.mp3',tone:'amused' }] },
+    { id:'5',if:'socks_lesson',says:'Azi au venit tăți. Am crezut că-i interesant. Nu. Numai la noi în clasă mergea caloriferu’.',tone:'wistful, dry',next:'5',replies:[] }
   ] },
   // `tries` is what she says without being asked, once, while somebody is behind the sheet (../fitting.js) or before the mirror (../mirror.js), `returned` when what was on loan comes back, and `sister` when somebody buys the two sneakers that do not match.
   jeans:{ name:'Femeia de la blugi',tries:{ id:'tries',says:'Băietu’ meu fix de iștia poartă. Se îmbracă foarte ușor și țin foarte mult.',sound:'femeia-de-la-blugi-baietu-meu-fix-de-istia-poarta-se-imbr.mp3',tone:'warm, brisk' },talk:[

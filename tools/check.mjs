@@ -51,10 +51,23 @@ async function play(site,number) {
     const send = (method,params = {}) => new Promise(done=>{ answers.set(++id,done); socket.send(JSON.stringify({ id,method,params })); });
     const run = async text => { const { result,exceptionDetails:bad } = await send('Runtime.evaluate',{ expression:`(async()=>{ ${text} })()`,awaitPromise:true,returnByValue:true }); if (bad) throw new Error(bad.exception?.description ?? bad.text); return result.value; };
     const until = async (what,seconds) => { if (noPaint) seconds *= 3; for (let n=0;n<4*seconds;n++) { if (await run(`return ${what}`)) return; await sleep(0.25); } throw new Error(`not within ${seconds} s: ${what}`); };
-    // Triangles and not time, so this says the same on every machine. The shadows are drawn on every second frame.
+    // Count submissions over two frames so the shadow pass runs once.
     const count = async (name,x,z,yaw) => {
-      const { sum,seen } = await run(`Object.assign(raion.walker,{ x:${x},z:${z},height:0,speed:0 }); raion.view({ yaw:${yaw},pitch:0.08,k:1 }); for (let i=0;i<12;i++) raion.frame(0.05); let sum = 0; for (let i=0;i<2;i++) { raion.frame(0.001); sum += raion.renderer.info.render.triangles/2e6; } return { sum,seen:[...raion.folk.all.values()].filter(o=>o.character.root.visible).length };`);
-      console.log(`  ${name}: ${sum.toFixed(2)} million triangles with ${seen} neighbours`); if (sum>MOST[name]) wrong.push(`${name} draws ${sum.toFixed(2)} million triangles, more than ${MOST[name]}`); return seen;
+      const { sum,calls,seen } = await run(`
+        Object.assign(raion.walker,{ x:${x},z:${z},height:0,speed:0 });
+        raion.view({ yaw:${yaw},pitch:0.08,k:1 });
+        for (let i=0;i<12;i++) raion.frame(0.05);
+        let sum = 0, calls = 0;
+        for (let i=0;i<2;i++) {
+          raion.frame(0.001);
+          const frame = raion.renderer.info.render;
+          sum += frame.triangles/2e6; calls += frame.calls/2;
+        }
+        return { sum,calls,seen:[...raion.folk.all.values()].filter(o=>o.character.root.visible).length };
+      `);
+      console.log(`  ${name}: ${sum.toFixed(2)} million triangles, ${calls} draw calls with ${seen} neighbours`);
+      if (sum>MOST[name]) wrong.push(`${name} draws ${sum.toFixed(2)} million triangles, more than ${MOST[name]}`);
+      return seen;
     };
     for (const part of ['Runtime','Page','Network']) await send(part+'.enable');
     if (noPaint) await send('Page.addScriptToEvaluateOnNewDocument',{ source:UNPAINTED });
