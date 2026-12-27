@@ -9,27 +9,28 @@ export const ROUND = [[-27.8,-11.6],[-25,-13.2],[6,-13.4],[9.5,-15.6],[15,-15.6]
 export const DIRECT = [[-28.6,-9],[13.8,5.2],[33,16],[38.4,19.2]];
 // How firm the ground is, 0 to 1, from the plan of it (district.js): asphalt and slabs.
 export const firm = ([asphalt,,slabs]) => Math.max(asphalt,slabs);
-// Along the nearer of the two ways: the point to run at, a few steps further on, and how many metres are left to the door.
+// Along the nearest of the `ways`: the point to run at, a few steps further on, and how many metres are left to the door.
 const AHEAD = 5;
-export function onward({ x,z },ahead = AHEAD) {
+export const along = ways => ({ x,z },ahead = AHEAD) => {
   let best = null;
-  for (const way of [DIRECT,ROUND]) for (let i=1;i<way.length;i++) {
+  for (const way of ways) for (let i=1;i<way.length;i++) {
     const [ax,az] = way[i-1], dx = way[i][0]-ax, dz = way[i][1]-az, t = Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz))), at = [ax+t*dx,az+t*dz], off = Math.hypot(x-at[0],z-at[1]);
     if (!best || off<best.off) best = { off,at,rest:way.slice(i) };
   }
   let { at,off:left,rest } = best, go = ahead, aim = null;
   for (const to of rest) { const long = Math.hypot(to[0]-at[0],to[1]-at[1]); if (!aim && long>=go) aim = at.map((v,i)=>v+(to[i]-v)*go/long); go -= long; left += long; at = to; }
   return { aim:aim ?? at,left };
-}
+};
+export const onward = along([DIRECT,ROUND]);
 // Puddles across both ways, so many metres from the start. `heading` is the way one runs over them. One jumps from `TAKEOFF` before the edge.
 const spot = ([way,d]) => { for (let i=1;;i++) { const [ax,az] = way[i-1], [bx,bz] = way[i], long = Math.hypot(bx-ax,bz-az); if (d<=long || i===way.length-1) return { x:ax+(bx-ax)*d/long,z:az+(bz-az)*d/long,heading:Math.atan2(ax-bx,az-bz) }; d -= long; } };
-export const TAKEOFF = 1, PUDDLES = [[DIRECT,21],[DIRECT,39],[DIRECT,56],[ROUND,28],[ROUND,57]].map(at=>({ ...spot(at),wide:1.7,long:0.75 }));
+export const TAKEOFF = 1, puddle = at => ({ ...spot(at),wide:1.7,long:0.75 }), PUDDLES = [[DIRECT,21],[DIRECT,39],[DIRECT,56],[ROUND,28],[ROUND,57]].map(puddle);
 export function inPuddle({ x,z },p,more = 0) {
   const dx = x-p.x, dz = z-p.z, c = Math.cos(p.heading), s = Math.sin(p.heading); return ((dx*c-dz*s)/p.wide)**2+((dx*s+dz*c)/(p.long+more))**2<1;
 }
 // The puddle somebody runs towards, unless it is the one already `done` with, and in how many seconds they have to jump.
-export function puddleAhead({ x,z,heading,speed },done) {
-  let best = null; for (const puddle of PUDDLES) {
+export function puddleAhead({ x,z,heading,speed },done,all = PUDDLES) {
+  let best = null; for (const puddle of all) {
     const dx = x-puddle.x, dz = z-puddle.z, c = Math.cos(puddle.heading), s = Math.sin(puddle.heading), along = dx*s+dz*c, left = (along-puddle.long-TAKEOFF)/Math.max(speed,1.7);
     if (puddle!==done && Math.abs(dx*c-dz*s)<puddle.wide && along>puddle.long && Math.cos(heading-puddle.heading)>0.5 && !(best?.left<left)) best = { puddle,left };
   }

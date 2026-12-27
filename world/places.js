@@ -507,6 +507,13 @@ export default {
       "chapter": 3
     },
     {
+      "id": "key_late",
+      "name": "The key is still here after the three have listened",
+      "quest": "Cliuciu’ de 13, iară",
+      "note": "A trecut de opt, și cliuciu’ îi tăt la mine. De dus la bădia Vasile, în mașină, și pe urmă la somn.",
+      "chapter": 3
+    },
+    {
       "id": "key_home",
       "name": "Vasile has his key back the same day",
       "quest": "Cliuciu’ de 13, iară",
@@ -554,7 +561,7 @@ export default {
       "id": "guard_saw",
       "name": "The guard saw nobody",
       "quest": "Depozitu’",
-      "note": "Paznicu’ a zis că nu-i nimeni. Se uita drept la mine.",
+      "note": "Paznicu’ a strigat că nu-i nimeni. Se uita drept la mine.",
       "ends": true,
       "chapter": 3
     },
@@ -664,10 +671,31 @@ export default {
       "chapter": 3
     },
     {
-      "id": "chapter_three",
-      "name": "Chapter 3 is over: the three listen to the cassette",
+      "id": "listened",
+      "name": "The three have listened to the cassette",
       "quest": "Caseta",
-      "note": "Trei oameni, două casete și un magnitofon. Amu știm și cum sună.",
+      "note": "Trei oameni, două casete și un magnitofon. Amu știm și cum sună. De amu, la somn.",
+      "chapter": 3
+    },
+    {
+      "id": "slept",
+      "name": "The morning after",
+      "quest": "Caseta",
+      "note": "Geanta la bazar, cu troleibuzu’ 7. Vadic și Jora îs la poartă.",
+      "chapter": 3
+    },
+    {
+      "id": "galoshes_left",
+      "name": "Only the left galoshes are still to be sold",
+      "quest": "Caseta",
+      "note": "Rămîn galoșii. Undeva la bazar îi un om cu tăți drepții.",
+      "chapter": 3
+    },
+    {
+      "id": "chapter_three",
+      "name": "Chapter 3 is over: the bag is sold, or there was nothing in it",
+      "quest": "Caseta",
+      "note": "Caseta-i ascultată, geanta-i goală. Împărțit drept la trei.",
       "ends": true,
       "chapter": 3
     },
@@ -8872,7 +8900,7 @@ export default {
         },
         {
           "id": "D9",
-          "says": "Ăi.",
+          "says": "Ăi! Cine-i acolo?!",
           "by": "Paznicu’",
           "replies": [
             {
@@ -8887,12 +8915,11 @@ export default {
               "sound": "player-fugi.mp3"
             }
           ],
-          "tone": "young, calm, not loud",
-          "sound": "paznicu-ai.mp3"
+          "tone": "shouting, angry, from outside"
         },
         {
           "id": "D10",
-          "says": "Aici lumină n-a fost niciodată.",
+          "says": "De la lumină?! Aici lumină n-a fost niciodată!",
           "by": "Paznicu’",
           "replies": [
             {
@@ -8901,12 +8928,11 @@ export default {
               "sound": "player-de-asta-si-am-venit.mp3"
             }
           ],
-          "tone": "calm",
-          "sound": "paznicu-aici-lumina-n-a-fost-niciodata.mp3"
+          "tone": "shouting, outraged"
         },
         {
           "id": "D11",
-          "says": "Logic.",
+          "says": "Apăi faceți mai repede, că nu văd nică!",
           "by": "Paznicu’",
           "replies": [
             {
@@ -8914,8 +8940,7 @@ export default {
               "sound": "player-spor-la-lucru.mp3"
             }
           ],
-          "tone": "calm, after a while",
-          "sound": "paznicu-logic.mp3"
+          "tone": "shouting, impatient"
         },
         {
           "id": "D12",
@@ -9020,27 +9045,31 @@ export default {
               "if": "!wares&!loot_galoshes",
               "to": "E1",
               "tone": "calm",
-              "sound": "player-ajunge-hai-acasa.mp3"
+              "sound": "player-ajunge-hai-acasa.mp3",
+              "hint": "Cu magnitofonu’ și cu ce-i în geantă."
             },
             {
               "says": "Ajunge. Hai acasă.",
               "if": "wares&!bag_full|loot_galoshes&!bag_full",
               "to": "E2",
               "tone": "calm",
-              "sound": "player-ajunge-hai-acasa.mp3"
+              "sound": "player-ajunge-hai-acasa.mp3",
+              "hint": "Cu magnitofonu’ și cu ce-i în geantă."
             },
             {
               "says": "Ajunge. Hai acasă.",
               "if": "bag_full",
               "to": "E3",
               "tone": "calm",
-              "sound": "player-ajunge-hai-acasa.mp3"
+              "sound": "player-ajunge-hai-acasa.mp3",
+              "hint": "Cu magnitofonu’ și cu ce-i în geantă."
             },
             {
               "says": "Mai caut oleacă.",
               "set": "greedy",
               "tone": "whispering, tempted",
-              "sound": "player-mai-caut-oleaca.mp3"
+              "sound": "player-mai-caut-oleaca.mp3",
+              "hint": "Cît mai ține filmu’. Dacă vă aud, geanta rămîne la paznic."
             }
           ],
           "tone": "excited, breathless",
@@ -9100,7 +9129,7 @@ export default {
         },
         {
           "id": "R1",
-          "says": "Îi grea sumca?",
+          "says": "Stai! Îi grea sumca?!",
           "replies": [
             {
               "says": "Oleacă.",
@@ -9109,19 +9138,17 @@ export default {
               "sound": "player-oleaca.mp3"
             }
           ],
-          "tone": "calm, not loud",
+          "tone": "shouting, he has caught somebody",
           "by": "Paznicu’",
-          "if": "grabbed&!tape_on",
-          "sound": "paznicu-ii-grea-sumca.mp3"
+          "if": "grabbed&!tape_on"
         },
         {
           "id": "R2",
-          "says": "Las-o. Te ajut eu.",
+          "says": "Las-o jos! Jos, că-ți rupi spatele!",
           "replies": [],
-          "tone": "calm, kind",
+          "tone": "shouting, bossy",
           "by": "Paznicu’",
-          "to": "R3",
-          "sound": "paznicu-las-o-te-ajut-eu.mp3"
+          "to": "R3"
         },
         {
           "id": "R3",
@@ -9226,12 +9253,11 @@ export default {
         },
         {
           "id": "D28",
-          "says": "Nimeni.",
+          "says": "Nimeni!",
           "by": "Paznicu’",
           "replies": [],
           "to": "D29",
-          "tone": "calm, after a long pause",
-          "sound": "paznicu-nimeni.mp3"
+          "tone": "shouting back across the road"
         },
         {
           "id": "D29",
@@ -9244,51 +9270,24 @@ export default {
         },
         {
           "id": "D30",
-          "says": "Galoșii.",
+          "says": "Galoșii!",
           "by": "Paznicu’",
           "replies": [],
           "to": "D31",
-          "tone": "flat, deadpan",
-          "sound": "paznicu-galosii.mp3"
+          "tone": "shouting back across the road, annoyed"
         },
         {
           "id": "D31",
-          "says": "Aici nu-i nimeni. Da’ nimeni să strîngă bolturile la loc.",
+          "says": "Măi, nimenilor! Număr pînă la trei, și să nu vă mai văd! Doi!",
           "by": "Paznicu’",
           "replies": [
             {
-              "says": "Mersi.",
+              "says": "Fugi!",
               "set": "guard_saw",
-              "to": "D32",
-              "sound": "player-mersi-2.mp3"
-            },
-            {
-              "says": "Da’ pe tine cum te cheamă?",
-              "set": "guard_saw",
-              "to": "D33",
-              "sound": "player-da-pe-tine-cum-te-cheama.mp3"
+              "sound": "player-fugi.mp3"
             }
           ],
-          "tone": "quietly, only to you",
-          "sound": "paznicu-aici-nu-i-nimeni-da-nimeni-sa-stringa-bolturile-la-l.mp3"
-        },
-        {
-          "id": "D32",
-          "says": "Cui? Nu-i nimeni.",
-          "by": "Paznicu’",
-          "replies": [],
-          "to": "C1",
-          "tone": "calm, already leaving",
-          "sound": "paznicu-cui-nu-i-nimeni.mp3"
-        },
-        {
-          "id": "D33",
-          "says": "Nici aici nu-i nimeni.",
-          "by": "Paznicu’",
-          "replies": [],
-          "to": "C1",
-          "tone": "calm, already leaving",
-          "sound": "paznicu-nici-aici-nu-i-nimeni.mp3"
+          "tone": "shouting at the top of his voice, furious"
         },
         {
           "id": "C1",
@@ -9296,7 +9295,6 @@ export default {
           "replies": [],
           "tone": "whispering, shaken",
           "if": "guard_saw&!keep&!light_men&!grabbed",
-          "next": "C2",
           "to": "C2",
           "sound": "vadic-ne-a-vazut-drept-la-noi-s-a-uitat-si-a-zis-ca-nu-i-nim.mp3"
         },
@@ -9306,7 +9304,7 @@ export default {
           "replies": [],
           "tone": "softly, no joke in it",
           "by": "Jora",
-          "if": "guard_saw&!keep",
+          "if": "guard_saw&!keep&light_men|guard_saw&!keep&grabbed",
           "to": "C3",
           "sound": "jora-da-incaltarile-lui-le-ai-vazut-is-ude-tate-mine-ii-duc.mp3"
         },
@@ -9465,7 +9463,7 @@ export default {
           "says": "Trei pațani, două casete și un mafon. Dacă află raionu’, vine tăt aicea.",
           "replies": [],
           "tone": "content, leaning back",
-          "if": "let_in&!chapter_three",
+          "if": "let_in&!listened",
           "to": "H10",
           "sound": "vadic-trei-patani-doua-casete-si-un-mafon-daca-afla-raionu-v.mp3"
         },
@@ -9492,7 +9490,7 @@ export default {
           "replies": [
             {
               "says": "Încă o dată?",
-              "set": "chapter_three",
+              "set": "listened",
               "tone": "warm",
               "sound": "player-inca-o-data.mp3"
             }
@@ -9513,7 +9511,7 @@ export default {
             }
           ],
           "tone": "a merchant, far too loud",
-          "if": "chapter_three&wares&!sold_dear&!sold_cheap",
+          "if": "slept&wares&!sold_dear&!sold_cheap",
           "sound": "vadic-marfa-firma-din-import-nu-intreba-din-care.mp3"
         },
         {
@@ -9572,6 +9570,27 @@ export default {
           "replies": [],
           "tone": "counting, moved",
           "sound": "vadic-doua-parti-mie-las-drept-la-trei-da-sa-nu-afle-raionu.mp3"
+        },
+        {
+          "id": "P1",
+          "says": "Trei! Stai, măi!",
+          "by": "Paznicu’",
+          "replies": [],
+          "tone": "shouting, running"
+        },
+        {
+          "id": "P2",
+          "says": "Te văd, măi! Tăt te văd!",
+          "by": "Paznicu’",
+          "replies": [],
+          "tone": "shouting, out of breath, running"
+        },
+        {
+          "id": "P3",
+          "says": "Fugiți, fugiți! Bolturile le strîng eu!",
+          "by": "Paznicu’",
+          "replies": [],
+          "tone": "shouting after them from far away, out of breath"
         }
       ],
       "voice": "mi9VH6tUBXzOLS3T4Zhl"
@@ -10055,7 +10074,7 @@ export default {
       "turn": 0,
       "height": 0,
       "look": {},
-      "notes": "Only his voice and his torch. Young, calm, says little. Nobody sent him: he is only a guard, and his shoes are wet.",
+      "notes": "Only his voice and his torch. Young, loud, shouts at everybody and means nobody harm. Nobody sent him: he is only a guard, and his shoes are wet.",
       "voice": "Fz5f9ouyMrCdFUEJGpA1"
     },
     {
@@ -10105,9 +10124,9 @@ export default {
       "x": -33.95,
       "z": 60.3,
       "turn": 1.571,
-      "if": "chapter_three&wares&!sold_dear&!sold_cheap",
+      "if": "slept&wares&!sold_dear&!sold_cheap",
       "act": "hips",
-      "notes": "Buys at the bazaar, after the chapter. Has been lied to by professionals.",
+      "notes": "Buys at the bazaar, on the morning after. Has been lied to by professionals.",
       "look": {
         "body": "female",
         "hairStyle": "bun",
@@ -10144,7 +10163,7 @@ export default {
       "x": -29.75,
       "z": 58.1,
       "turn": 1.2,
-      "if": "chapter_three&loot_galoshes&!galoshes_sold",
+      "if": "slept&loot_galoshes&!galoshes_sold",
       "act": "warm",
       "notes": "The second shift: the factory paid him in right galoshes, and he has stood at the bazaar with them for two years.",
       "look": {

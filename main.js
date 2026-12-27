@@ -78,7 +78,7 @@ import { createAlarm } from './alarm.js';
 import { BOOK, BRICK, CALC, CAMERA, bought } from './world/stall-goods.js';
 import { LEGS } from './tap.js';
 import { waking, YAWN, LONG, UP } from './wake.js';
-import { firm, onward, sill } from './world/race-plan.js';
+import { firm, sill } from './world/race-plan.js';
 import { hold } from './character/held.js';
 import { detail } from './character/detail.js';
 import { mountReport, named, fresh, turnPage, yardReport, sugarReport, cassetteReport } from './report.js';
@@ -103,6 +103,8 @@ try { const json = store.get(SAVED); if (json) kept = parseCharacter(json); own 
 // What has happened so far: the flags that replies have set, without those the yard no longer knows.
 const flags = new Set();
 try { for (const id of JSON.parse(store.get(STORY)) ?? []) if (withKiosks(places.flags).some(f=>f.id===id)) flags.add(id); } catch { /* an unreadable story starts over */ }
+// Chapter 3 used to end that same evening.
+if (flags.has('chapter_three')) for (const id of ['listened','slept']) flags.add(id);
 // Before one had to put things in their place at home, chapter 2 ended on the bench, with the sugar.
 if (flags.has('chapter_two')) flags.add('sugar_got');
 // The lines that were heard, as 'person:line', so that nobody begins with the same one again.
@@ -130,7 +132,7 @@ const report = mountReport($('report'),lines=>sound.say(lines.map(text=>[VOICED[
   // Tanti Liuba’s knees have never lied.
   if (first && chapter===CHAPTERS[0]) $('report').addEventListener('close',()=>{ if (!ruled()) { setHour(chapter.fades.to,40); setWeather('snow'); say(SNOW); } },{ once:true });
   sound[first ? 'chapter' : 'stamp'](0.5); const mine = of===chapter ? stats : { ...fresh(),...past[at],found:stats.found };
-  report.show(at===1 ? sugarReport(mine,story.has) : at===2 ? cassetteReport(mine,story.has) : yardReport(mine,new Set(peopleOf(of,places.people).filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')),of,letterOf(of,id=>flags.has(id)),next && { chapter:next,begin:next.soon ? null : ()=>startChapter(next) }); };
+  const by = byNow(of,story); report.show(at===1 ? sugarReport(mine,story.has) : at===2 ? cassetteReport(mine,story.has) : yardReport(mine,new Set(peopleOf(of,places.people).filter(p=>p.talk?.length).map(p=>p.name)).size,flags.has('pillowcase_quiet')),by,letterOf(of,id=>flags.has(id)),next && { chapter:next,begin:next.soon ? null : ()=>startChapter(next) }); };
 const journal = mountJournal({ page:$('journal'),track:$('track'),title:()=>chapter.name,idle:()=>chapter.idle,past:()=>CHAPTERS.slice(0,CHAPTERS.indexOf(chapter)),flags:()=>flagsOf(chapter,places.flags),set:flags,over:()=>flags.has(chapter.done),found:()=>stats.found,onReport:of=>showReport(false,of),onFold:open=>sound.paper(open),onNews({ name,done },count) { news = news.filter(n=>n.name!==name); news.push({ name,done,count,left:done ? 6 : 7 }); quiet = -5; } });
 const photos = createPhotos(); let picture = '', money = purse(withKiosks(places.flags),flags);
 const bag = mountPage($('pockets'),()=>drawPockets(withKiosks(places.flags),flags,{ [bought(BRICK)]:['Joacă-te',()=>{ show(); brick.open(); }],[bought(CALC)]:['Socotește',()=>{ show(); calc.open(); }],[bought(BOOK)]:['Citește',()=>{ show(); book.open(); }],[bought(CAMERA)]:photos.prints.length ? ['Uită-te la poze',()=>{ show(); album.open(); }] : ['Ridică-l la ochi',()=>{ show(); smena.raise(); }] }),open=>sound.click(open)), card = mountPage($('buletin'),()=>drawCard(hero.value,picture),open=>sound.click(open));
@@ -202,7 +204,7 @@ const game = { renderer,scene,camera,look,ruled,folk,sound,hero,walker,story,dis
   get place() { return ride.place; },get stop() { return ride.here; },get edges() { return atHome() ? HOME : ride.yard; },get solids() { return around(); },get people() { return ride.folk; },get home() { return atHome(); },
   get mode() { return mode; },get ready() { return ready; },get gathering() { return gathering || !ride.peopled; },get chapter() { return chapter; },get time() { return timeNow(); },get stairs() { return ride.stairs(walker.x,walker.z,walker.height); },once,get stats() { return stats; },get held() { return held; },get ratio() { return ratio; },get remark() { return remark; },flow,get talking() { return !!talk.person; },get homeward() { return shopping.way.on; },get talk() { return talk; },get shop() { return shop; },get depot() { return depot; },get flat() { return flat; },get yaw() { return yaw; },get pitch() { return pitch; },get dragging() { return !!drag; },get partner() { return speaker(); },
   get cues() { return cues; },set cues(list) { cues = list; },
-  say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; conversation.reset(); },turn(yaw,pitch) { glance = { yaw,pitch }; },quit() { show(); talk.end(); play.stop(); bench.stop(); fitting.stop(); mirror.stop(); },clear() { race.stop(); queue.stop(); bench.stop(); fitting.stop(); mirror.stop(); kiosks.leave(); ride.home(); },opens:place=>shopping.opens(place),lineUp:()=>queue.start(),visit:inside=>shopping.visit(inside),stockShop:()=>stockShop(),stockDepot:()=>stockDepot() };
+  say:(...what)=>say(...what),face(way,down) { yaw = way; pitch = down; k = 1; conversation.reset(); },turn(yaw,pitch) { glance = { yaw,pitch }; },quit() { show(); talk.end(); play.stop(); bench.stop(); fitting.stop(); mirror.stop(); },clear() { race.stop(); queue.stop(); bench.stop(); fitting.stop(); mirror.stop(); kiosks.leave(); ride.home(); },opens:place=>shopping.opens(place),lineUp:()=>queue.start(),flee:(...how)=>sprint.flee(...how),get guard() { return sprint.guard; },get racing() { return race.on; },doze,get dozing() { return dozing!==null; },visit:inside=>shopping.visit(inside),stockShop:()=>stockShop(),stockDepot:()=>stockDepot() };
 const sprint = createRaceGame(game), queue = createQueueGame(game), ride = createRide(game,stays), shopping = createShopping(game), breakIn = createBreakIn(game), ambush = createAmbush(game), cassette = createCassette(game,breakIn.visit), shelf = createShelf(game,$('shelf')), kiosks = createKiosks(game,$('ware')), unpacking = createUnpacking(game), toys = createToys(game), tapes = createTapeDeck(game,kiosks,()=>{ tuned = false; }), brick = createBrick(game,$('brick')), torch = createTorch(game,kiosks), wrist = createWatch(game,$('montana')), calc = createCalculator(game,$('calc')), alarm = createAlarm(game), book = createBook(game,$('book')), smena = createSmena(game,kiosks,photos,$('finder')), album = createAlbum(game,photos,$('album')), darkroom = createDarkroom(game,photos,album,$('does')), phone = createTelephone(game), coffee = createCoffee(game), bench = createBench(game,()=>shopping.loaded), fitting = createFitting(game,()=>(Object.fromEntries(owned(own,flags)).bottom ?? []).map(piece=>['bottom',...piece])), mirror = createMirror(game,$('worn')), soil = createSoil(hero,store), { race,taps } = sprint, { line } = queue;
 // A word or two flies up in the middle, and is gone.
 function cheer(text,bad = false) {
@@ -216,9 +218,13 @@ const BEFORE_HOME = ['sugar_wanted','in_line','ira_behind','eight','tin','inside
 function walkHome() { if (!ready) return; turns.clear(); talk.end(); play.stop(); replay(CHAPTERS[1]); for (const id of BEFORE_HOME) flags.add(id); opening = false; paused = null; obey(); restage(); tell(); }
 // The garages on the evening of chapter 3, as soon as its door is open.
 function toDepot() { if (!ready) return; replay(CHAPTERS[2]); for (const id of ['rap','depot_plan','key_again','depot_go']) flags.add(id); opening = false; paused = null; obey(); restage(); tell(); if (mode!=='walk') setMode('walk'); const { heading } = PASS.in; ride.visit('quarter',{ ...PASS.out,heading }).then(()=>game.face(heading,0.08)); }
+// The same evening when the power is out and the guard has counted to two, with a bag.
+function toFlee() { if (!ready) return; replay(CHAPTERS[2]); for (const id of ['rap','depot_plan','key_again','depot_go','box_shaken','loot_dura','loot_game','wares','tape_on']) flags.add(id); opening = false; paused = null; obey(); restage(); tell(); if (mode!=='walk') setMode('walk'); ride.visit('quarter',PASS.out).then(()=>breakIn.visit(true)).then(()=>story.set('guard_saw')); }
+// The next morning in bed, with a bag to sell.
+function toMarket() { if (!ready) return; replay(CHAPTERS[2]); for (const id of ['rap','depot_plan','depot_go','box_shaken','tape_on','guard_saw','loot_dura','loot_game','loot_galoshes','wares','bag_full','keep','key_again','key_home','knock','let_in','listened','slept']) flags.add(id); flags.delete('key_again'); opening = false; obey(); restage(); tell(); go(); }
 // The end of the same evening, at home with the player and a bag, just before somebody knocks.
 function toKnock() { if (!ready) return; replay(CHAPTERS[2]); for (const id of ['rap','depot_plan','key_again','depot_go','box_shaken','tape_on','guard_saw','loot_dura','loot_game','loot_galoshes','wares','bag_full','keep']) flags.add(id); opening = false; obey(); restage(); tell(); go(); }
-const debug = { home:walkHome,race:()=>sprint.start() || ready && say('Cursa încă nu poate începe: vecinii se încarcă.'),line:()=>queue.start() || ready && say('Rîndu’ încă nu poate începe: vecinii se încarcă.'),tail:()=>jump({ x:TAIL.x+1.2,z:TAIL.z-1.2 }),shop:()=>jump({ x:35.5,z:20.1 }),trolley:()=>{ if (mode==='walk') { talk.end(); play.stop(); bench.stop(); fitting.stop(); mirror.stop(); ride.choose(); } },one:()=>location.assign('?capitol=1'),two:()=>location.assign('?capitol=2'),three:()=>location.assign('?capitol=3'),depot:toDepot,knock:toKnock };
+const debug = { home:walkHome,race:()=>sprint.start() || ready && say('Cursa încă nu poate începe: vecinii se încarcă.'),line:()=>queue.start() || ready && say('Rîndu’ încă nu poate începe: vecinii se încarcă.'),tail:()=>jump({ x:TAIL.x+1.2,z:TAIL.z-1.2 }),shop:()=>jump({ x:35.5,z:20.1 }),trolley:()=>{ if (mode==='walk') { talk.end(); play.stop(); bench.stop(); fitting.stop(); mirror.stop(); ride.choose(); } },one:()=>location.assign('?capitol=1'),two:()=>location.assign('?capitol=2'),three:()=>location.assign('?capitol=3'),depot:toDepot,flee:toFlee,knock:toKnock,market:toMarket };
 $('debug').hidden = !local; for (const id of ['race','line']) $('debug').querySelector(`[data-do=${id}]`).disabled = !chapter.queue;
 $('debug').addEventListener('click',e=>{ const act = debug[e.target.closest('button')?.dataset.do]; if (act) { act(); canvas.focus({ preventScroll:true }); } });
 // Small things to find (eggs.js). What there is to say about one stands where the hints do, for as long as it takes to read.
@@ -233,7 +239,7 @@ const say = (says,{ door,at,y,wait = door ? 1.1 : 0.4 } = {}) => {
 // What the hero thinks in this chapter (chapter.js), each once, and what a neighbour says without being asked: a line of theirs in world/places.js, by its id. `cues` holds such things to come one after the other.
 function think(id,wait = 0.4) { const key = 'me:'+id; if (!chapter.thinks?.[id] || said.has(key) || talk.person || remark) return; said.add(key); store.set(HEARD,JSON.stringify([...said])); say(chapter.thinks[id],{ wait }); return true; }
 function call(name,id) {
-  const all = [...folk.all.values()].filter(o=>o.here), line = all.find(o=>o.person.name===name && o.person.talk?.some(l=>l.id===id)).person.talk.find(l=>l.id===id); remarks(all.find(o=>o.person.name===(line.by ?? name)),line);
+  const all = [...folk.all.values()].filter(o=>o.here), line = all.find(o=>o.person.name===name && o.person.talk?.some(l=>l.id===id)).person.talk.find(l=>l.id===id); remarks(all.find(o=>o.person.name===(line.by ?? name)) ?? { person:offstage(line),at:{ height:0,...sprint.guard ?? offstage(line) } },line);
 }
 function remarks({ person,at },{ says,sound:file }) { remark = { says:`${person.name}: „${says}”`,left:1.8+0.06*says.length,list:file ? [[file,[at.x,at.height+1.6,at.z]]] : [],wait:0 }; }
 // What whoever sells the clothes says about them while one tries them on, or when one gives them back or has bought them (`tries`, `returned` and `sister` in world/bazaar-talk.js), each once. At the cassettes it is what he says once one has heard what is on them, and his mother is on one of them (`by`). `goods` is what they sell.
@@ -453,10 +459,11 @@ function go() {
   if (!opening && (!paused || !ride.stairs(paused.x,paused.z,paused.height).home)) return setMode('walk');
   // Without the flat there is still the yard.
   const first = opening, says = first ? [el('b',{ textContent:chapter.day+(chapter.at ? `, ${chapter.at}` : '') }),el('span',{ textContent:chapter.name }),el('i',{ textContent:chapter.remark ?? '' })] : dressing ? '' : 'Te trezești…';
-  if (ready) opening = false, through(says,async()=>{ await flatReady(); setMode('walk'); if (first && chapter.asleep) if (calm.matches) { sound.yawn(); think('wake',LONG); } else { dozing = 0; document.body.classList.add('waking'); } },first ? 6000 : 350,first && chapter.view).catch(error=>{ paused = null; setMode('walk'); throw error; });
+  if (ready) opening = false, through(says,async()=>{ await flatReady(); setMode('walk'); if (first && chapter.asleep) doze(); },first ? 6000 : 350,first && chapter.view).catch(error=>{ paused = null; setMode('walk'); throw error; });
 }
 // From the pillow to one's feet (wake.js). `dozing` counts the seconds, and any key or a click ends it.
 let dozing = null;
+function doze() { if (calm.matches) { sound.yawn(); think('wake',LONG); } else { dozing = 0; document.body.classList.add('waking'); } }
 function rouse(delta) {
   const before = dozing; dozing += delta; if (before<YAWN && dozing>=YAWN) sound.yawn(); if (dozing>=UP) return arise();
   const { open,sit,turn:turned,stand } = waking(dozing), mix = THREE.MathUtils.lerp, [,[x,y,z]] = PILLOW, [cx,cz] = place(CLOCK.a,CLOCK.b), cy = HOME.height+CLOCK.y;
@@ -482,7 +489,7 @@ const offers = [
   { where:['flat'],find:()=>!flat.bath.busy && washAt(walker,yaw,flat.bath.dirty),act:find },
   { where:['flat'],find:()=>closetAt(walker,yaw) && choosy(owned(own,flags)) && CLOSET,act:()=>ready && dress() },
   shopping.door,
-  breakIn.door,cassette.offer,
+  breakIn.door,cassette.offer,cassette.bed,
   // Before the sheet one is near enough to talk with the woman beside it, too, who is there from all around.
   fitting.offer,
   { where:['shop','stairs','yard','seat','quarter'],find:where=>ride.folk.near(walker.x,walker.z,['yard','quarter'].includes(where) ? 0 : walker.height,ride.place.reach),says(who) { sound.prepare(soon(who,begins(who,story))); return `vorbește cu ${who.name.replace(/^(Un|O) /,a=>a.toLowerCase())}`; },act:speak },
@@ -613,7 +620,7 @@ const lit = line => Math.max(0,flow.power.value[line]);
 // Seconds spent outside after dark. The power holds while the character is being made, and while a chapter fades into the evening: its `hour` stays the one it began with until it is over.
 let evening = 0, dark = false; const OUTAGE = 100; // So many seconds into the evening it is dark everywhere (world/power.js).
 function lightLamps(delta,stairs,spot) {
-  evening = hour==='evening' && !ride.place.hour && flow.dusk.value>0.95 && mode==='walk' && !(chapter.steady && ruled()) ? evening+delta : 0; flow.power.value = powerAt(chapter.out && ruled() && story.has(chapter.out) ? OUTAGE : evening,calm.matches);
+  evening = hour==='evening' && !ride.place.hour && flow.dusk.value>0.95 && mode==='walk' && !(chapter.steady && ruled()) ? evening+delta : 0; flow.power.value = powerAt(chapter.out && ruled() && holds(chapter.out,story) ? OUTAGE : evening,calm.matches);
   const out = flow.power.value[STREET]<=0; if (out!==dark) { dark = out; if (evening) { sound.crowd(!out); if (out) find(BLACKOUT); else say(BLACKOUT.back); } }
   portrait.position.set(walker.x-1.5,stairs.height+2.1,walker.z+1.9); portrait.intensity = mode==='build' || mode==='start' ? 0 : (stairs.home ? 10 : 4.2)*flow.dusk.value*(1-k);
   // While one walks about nobody needs that lamp, and it is the small one under the roof of the car, which reaches no further than its seats.
@@ -680,7 +687,7 @@ function follow(delta) {
 }
 for (const type of ['pointermove','pointerdown','focusin']) addEventListener(type,()=>{ quiet = Math.min(quiet,0); });
 const liveIn = delta => flat.step(delta,{ dusk:flow.dusk.value,power:flow.power.value,walker,camera,calm:calm.matches,yaw,pitch,tuned:+tuned,dial:STATIONS[station].at,
-  day:chapter.asleep && !stats.found.calendar ? CHAPTERS[CHAPTERS.indexOf(chapter)-1].day : chapter.day,time:timeNow() });
+  day:chapter.asleep && !stats.found.calendar ? CHAPTERS[CHAPTERS.indexOf(chapter)-1].day : byNow(chapter,story).day,time:timeNow() });
 function frame(delta) {
   if (flight && delta) {
     flight.t += delta;
@@ -702,7 +709,7 @@ function frame(delta) {
   if (drag || way.some(Boolean) || mode!=='walk') glance = null;
   if (glance) { yaw = turnTo(yaw,glance.yaw,delta*4); pitch += (glance.pitch-pitch)*(1-Math.exp(-delta*7)); if (Math.abs(turnTo(yaw,glance.yaw,Infinity)-yaw)+Math.abs(glance.pitch-pitch)<0.01) glance = null; }
   // In the race the way is known: whoever steers nowhere is led along the nearer one.
-  if (race.on && mode==='walk' && !drag && !steer(held)[0]) { const [x,z] = onward(walker).aim; yaw = turnTo(yaw,Math.atan2(walker.x-x,walker.z-z),delta*2.5); }
+  if (race.on && mode==='walk' && !drag && !steer(held)[0]) { const [x,z] = sprint.onward(walker).aim; yaw = turnTo(yaw,Math.atan2(walker.x-x,walker.z-z),delta*2.5); }
   else if (line.on && mode==='walk') { if (!drag) yaw = turnTo(yaw,ASIDE,delta*2.5); }
   else if (mode==='walk' && !drag && !smena.held) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   if (ready && !crossing) {
@@ -712,7 +719,7 @@ function frame(delta) {
   }
   if (!smena.held && pitch<-0.32) pitch = Math.min(-0.32,pitch+2.2*delta);
   hero.root.visible = ride.on ? ride.seen : !away && !smena.near && !darkroom.near && !phone.near && !coffee.near && (mode==='create' || cassette.seated || stairs.close<0.81); if (flat) { flat.root.visible = !!stairs.home; flat.radio.visible = story.has('radio_home'); flat.player.visible = story.has('keep'); } if (shop && (shop.root.visible = stairs.room==='shop' && !away)) shop.show(story,folk.all.values()); if (depot) depot.root.visible = stairs.room==='depot' && !away; if (ride.there) ride.place.root.visible = !stairs.room || !!posed;
-  if (mode==='walk' && !talk.person && !shopping.way.on && !crossing && dozing===null) lookAround(ride.on || kiosks.on || smena.held || occupied() ? null : ride.there ? stairs.room ? stairs.room : busy?.seated ? 'seat' : busy ? null : 'quarter' : unpacking.on || cassette.seated ? null : busy ? busy.riding ? 'ride' : busy.seated && 'seat' : stairs.room ? stairs.room : stairs.height>0 ? stairs.home && flat ? 'flat' : 'stairs' : !race.on && !line.staged && 'yard');
+  if (mode==='walk' && !talk.person && !shopping.way.on && !crossing && dozing===null) lookAround(ride.on || kiosks.on || smena.held || occupied() ? null : ride.there ? race.on ? null : stairs.room ? stairs.room : busy?.seated ? 'seat' : busy ? null : 'quarter' : unpacking.on || cassette.seated ? null : busy ? busy.riding ? 'ride' : busy.seated && 'seat' : stairs.room ? stairs.room : stairs.height>0 ? stairs.home && flat ? 'flat' : 'stairs' : !race.on && !line.staged && 'yard');
   hero.root.position.set(walker.x,ride.on ? walker.height : Math.max(stairs.height,ride.there ? ride.place.raised?.(walker.x,walker.z) ?? 0 : sill(walker.x,walker.z)),walker.z); hero.root.rotation.set(busy?.tilt ?? 0,walker.heading,0,'YXZ'); if (busy?.k) hero.root.position.lerp(a.set(...busy.at),busy.k);
   // Without a jacket it is cold everywhere but at home.
   const chilled = cold.step(delta,{ cold:bare(hero.value) && !stairs.home && !stairs.floor,speed:walker.speed,seconds:hero.motion.seconds,playing:mode==='walk',act:busy?.act });

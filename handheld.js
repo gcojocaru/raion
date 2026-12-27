@@ -24,7 +24,7 @@ export function createHandheld(canvas) {
     x.strokeStyle = INK; x.lineWidth = 2; for (const px of [99,213,327,441]) { x.globalAlpha = px===99 || px===441 ? 0.8 : 0.25; line([px,0],[px,H]); } x.globalAlpha = 1;
     // Where to catch them: a line across, with a place for each that fills when it is time.
     x.lineWidth = 3; for (const l of [0,1,2]) { x.globalAlpha = now(l) ? 0.3 : 0.1; x.fillStyle = INK; box(LANES[l],LINE,l===2 ? 104 : 62,46,12); x.fill(); x.globalAlpha = 0.75; x.stroke(); } x.globalAlpha = 1;
-    if (waiting) { x.fillStyle = INK; x.font = '800 40px system-ui,sans-serif'; if (blink) x.fillText('STAI…',W/2,72); x.font = '700 15px system-ui,sans-serif'; x.fillText('CÎND SE AUDE ZĂVORU’, FUGI!',W/2,116); }
+    if (waiting) { x.fillStyle = INK; x.font = '800 40px system-ui,sans-serif'; if (blink) x.fillText('STAI…',W/2,72); x.font = '700 15px system-ui,sans-serif'; x.fillText(waiting,W/2,116); }
     for (const [l,t,missed] of falling) { if (t>LEAD) continue; const py = LINE-(LINE-SKY)*t/LEAD; x.globalAlpha = missed ? 0.25 : 1; (l===2 ? pool : tin)(LANES[l],py); } x.globalAlpha = 1;
     for (const c of caught) { c.age += delta; const u = Math.min(1,c.age/SPLASH), px = LANES[c.key], w = (c.key===2 ? 104 : 62)+(calm ? 0 : 26*u); x.globalAlpha = 1-u; x.lineWidth = c.just ? 7 : 3.5; box(px,LINE,w,46+(calm ? 0 : 22*u),14); x.stroke(); }
     x.globalAlpha = 1; while (caught[0]?.age>=SPLASH) caught.shift();
@@ -39,7 +39,7 @@ export function createHandheld(canvas) {
   return {
     // A key went down, 0 for A, 1 for D and 2 for the space bar, and this came of it.
     press(key,how) { down[key] = 1; if (how==='slip') slip = 1; else if (how) caught.push({ key,age:0,just:how!=='good' }); },
-    // Before the race it says to wait, and after it `result` is { win, time, best } until somebody leaves or runs again.
+    // Before a run it says to wait, and for what (`waiting`), and after it `result` is { win, time, best } until somebody leaves or runs again.
     draw(delta,taps,{ waiting,result,calm }) {
       clock += delta; const idle = waiting || !!result, blink = calm || clock%0.8<0.5;
       const { width } = canvas.getBoundingClientRect(), k = width*Math.min(2,devicePixelRatio)/W; if (!k) return; if (canvas.width!==Math.round(W*k)) { canvas.width = Math.round(W*k); canvas.height = Math.round(H*k); }
