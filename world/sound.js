@@ -68,7 +68,7 @@ export const picked = ({ error,paused,readyState },sought,silent) => sought<1.4 
 
 export function createSound(doors,failing) {
   const spots = doors.map(([x,z])=>[x,1.6,z]), between = ([a,b]) => a+(b-a)*Math.random(), any = list => list[Math.floor(Math.random()*list.length)];
-  const behind = {}; let on = true, paused = false, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, bus, road, aerial, whistle, sweep, through, direct, around, dial = null, sought = 0, silent = 0, playing = null; const tape = {}, places = {};
+  const behind = {}; let on = true, paused = false, ctx, out, yard, walls, steps, echo, noise, wait = 0, struck = 0, buzz, had = [], level = {}, wind, whine, bus, road, aerial, whistle, sweep, through, direct, around, dial = null, sought = 0, silent = 0, playing = null; const tape = {}, places = {};
   let passing;
   const ease = (param,value,slow = 0.25) => param.setTargetAtTime(value,ctx.currentTime,slow);
   const filter = (type,frequency,Q = 0.7) => new BiquadFilterNode(ctx,{ type,frequency,Q });
@@ -115,6 +115,8 @@ export function createSound(doors,failing) {
     const mains = new OscillatorNode(ctx,{ type:'sawtooth',frequency:100 }); buzz = new GainNode(ctx,{ gain:0 }); chain(mains,filter('highpass',500),filter('lowpass',3200),buzz,places.buzz = place(failing,2),yard); mains.start();
     wind = filter('bandpass',220,0.5); chain(hiss(),wind,level.wind,yard);
     chain(hiss(),filter('highpass',1900),filter('lowpass',6500),level.leaves,yard);
+    // It whistles where a pane is missing on the stairs (../oilcloth.js).
+    level.draught = new GainNode(ctx,{ gain:0 }); whine = filter('bandpass',620,7); chain(hiss(),whine,level.draught,out);
     // The motor sings higher the faster it turns, and the tyres hiss on the road.
     const motor = filter('lowpass',1500); road = filter('bandpass',650,0.5);
     bus = { at:place([200,1,LANE],9),hum:new GainNode(ctx,{ gain:0 }),tyres:new GainNode(ctx,{ gain:0 }) };
@@ -253,6 +255,9 @@ export function createSound(doors,failing) {
   });
   // A foot against a concrete wall. The second time somebody below answers on the heating pipe.
   // Somebody lets himself down on the planks of a bench, and his clothes when he gets up again.
+  // Scissors in oilcloth: two blades along each other, and the snap at the end. And a drawing pin pushed into old wood.
+  const snip = awake(()=>grains(0.4,[...Array.from({ length:16 },(_,i)=>[0.02*i+0.004*Math.random(),0.004,0.1+0.16*Math.random()]),[0.33,0.0015,0.75]],new BiquadFilterNode(ctx,{ type:'peaking',frequency:4300,Q:1.6,gain:9 }),filter('highpass',1500),new GainNode(ctx,{ gain:0.16 })));
+  const pin = awake(()=>{ grains(0.2,[[0,0.002,0.8],[0.012,0.02,0.35]],filter('lowpass',2300),new GainNode(ctx,{ gain:0.4 })); });
   const rustle = awake(()=>grains(0.5,Array.from({ length:26 },(_,i)=>[0.016*i+0.01*Math.random(),0.012,0.2*Math.random()*Math.sin(Math.PI*(i+2)/29)]),filter('highpass',300),filter('lowpass',2400),new GainNode(ctx,{ gain:0.3 })));
   // Toys: a key that is wound or a spring drawn back, the flywheel of a car that runs down, the bells in a roly-poly, and tin or rubber that knocks against something.
   const ratchet = awake(long=>grains(long+0.1,Array.from({ length:Math.round(16*long) },(_,i)=>[i/16+0.006*Math.random(),0.002,0.7+0.3*Math.random()]),new BiquadFilterNode(ctx,{ type:'peaking',frequency:3100,Q:3,gain:12 }),filter('highpass',900),new GainNode(ctx,{ gain:0.1 })));
@@ -385,7 +390,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,crack,chew,scatter,thread,nail,oil,tap,answer,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,silk,clap,pant,ratchet,whirr,jingle,clack,shutter,dip,trickle,line,beep,chirp,ding,kick,splash,wade,squelch,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,crack,chew,scatter,thread,nail,oil,tap,answer,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,silk,clap,snip,pin,pant,ratchet,whirr,jingle,clack,shutter,dip,trickle,line,beep,chirp,ding,kick,splash,wade,squelch,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },
@@ -399,7 +404,7 @@ export function createSound(doors,failing) {
     },
     // One foot comes down.
     foot(ground,speed) { if (ctx?.state!=='running') return; const [name,loud,bright,rate] = STEPS[ground]; one(name,filter('lowpass',bright),loud*between([0.7,1])*Math.min(1.4,0.6+0.3*speed),rate,steps); },
-    step(delta,{ camera,title,talking,cover = 0,home = false,iron = false,radio = null,tape = false,telly:shouts,air,dusk,asleep,gust,strikes,trolley,power,caller }) {
+    step(delta,{ camera,title,talking,cover = 0,home = false,iron = false,radio = null,tape = false,telly:shouts,air,dusk,asleep,gust,strikes,trolley,power,caller,draught = 0 }) {
       if (ctx?.state!=='running') { struck = strikes; return detune(); }
       if (strikes!==struck) { struck = strikes; thunder(); }
       const ear = camera.position, e = camera.matrixWorld.elements, l = ctx.listener;
@@ -432,6 +437,7 @@ export function createSound(doors,failing) {
       }
       ease(sweep.frequency,lost ? between([900,2800]) : 1500,0.2); ease(whistle.frequency,lost ? between([400,2400]) : 60,0.3);
       ease(places.dull.frequency,mix.dull); ease(level.wind.gain,mix.wind*(0.75+0.5*Math.random()),0.5); ease(wind.frequency,130+330*gust,0.6); ease(level.leaves.gain,mix.leaves*(0.4+1.2*Math.random()),0.12);
+      ease(level.draught.gain,title ? 0 : 0.5*draught*draught*(0.35+0.5*gust+0.5*Math.random()),0.5); ease(whine.frequency,480+260*gust+260*Math.random(),0.7);
       // Water runs down beside the nearest door.
       move(places.gutter,spots.reduce((a,b)=>Math.hypot(a[0]-ear.x,a[2]-ear.z)<Math.hypot(b[0]-ear.x,b[2]-ear.z) ? a : b));
       const [x,speed] = trolley ?? [200,0], v = trolley ? speed/9 : 0; move(bus.at,[x,1,LANE]); ease(bus.hum.gain,0.15*Math.min(1,v*2)*(0.5+0.5*v)); ease(bus.tyres.gain,v**1.5*(0.4+0.4*air.rain));

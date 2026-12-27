@@ -56,6 +56,8 @@ export const STALLS = [
 
 // A point of a stall in the coordinates of the world: the rows look at each other.
 export const at = ({ x,z,side },dx,dz) => ({ x:x-side*dx,z:z-side*dz });
+// Out from behind a counter one goes around its end, the one that is nearer to the stall `to`.
+export function roundCounter(id,to) { const s = STALLS.find(s=>'bazaar-'+s.goods===id); if (!s) return []; const way = Math.sign(to.x-s.x) || 1, x = s.x+way*(s.w/2+0.42); return [{ x,z:s.z+0.9*s.side },{ x,z:s.z-1.4*s.side }]; }
 const wall = (x0,x1,z0,z1) => ({ x:(x0+x1)/2,z:(z0+z1)/2,w:x1-x0,d:z1-z0,turn:0,tall:true });
 // The roof over the four counters of the farmers stands on posts.
 export const SHED = { left:-1.75,right:12.25,posts:[-1.75,1.75,5.25,8.75,12.25] };

@@ -149,8 +149,17 @@ export const SOCKS = [sock('black',1,'Ciorapi negri','Bumbac curat. Scrie și pe
 // While the teacher gives his lesson the player stands behind his counter (../sock-hour.js). For every pair he finds there is a leu, once (`paired`), `LESSON` is that he did it at all, and at the end he gets his mark on a page, or a ten in place of it.
 export const PAIRS_WANTED = ['cherry','mustard','snow','two','rhombs','blues','black','navy'], paired = look => 'socks_pair_'+look, LESSON = 'socks_lesson', MARK = 'socks_mark', TEN = 'socks_ten';
 const SOCK_FLAGS = [...PAIRS_WANTED.map(look=>({ id:paired(look),name:`Found the other sock: ${look}`,chapter:2,lei:1 })),{ id:LESSON,name:'Stood behind the socks for a lesson',chapter:2 },{ id:MARK,name:'A mark for the socks',chapter:2,ware:'socks_mark',gives:'Foaie din catalog. Lucru practic, ciorapi. „Se poate și mai bine.”' },{ id:TEN,name:'A ten for the socks',chapter:2,takes:MARK,ware:'socks_ten',gives:'Foaie din catalog. Lucru practic, ciorapi: 10, zece. Cu semnătură.' }];
+// The oilcloth (../oilcloth.js): two for the kitchen table, of which one lies on top (`lays`), and the end of a roll for the window on the stairs that has no glass. `look` is which pattern of oilcloth.js they have.
+const cloth = (id,look,lei,name,says,more) => ({ id:'oilcloth_'+id,from:'stall',goods:'oilcloth',lei,look,name,says,...more });
+export const CLOTHS = [cloth('blue','blue',5,'Cleioncă cu carouri','Albastră, în carouri. Pe masa din bucătărie. Ce se varsă se șterge.',{ lays:true }),cloth('grapes','grapes',6,'Cleioncă cu struguri','Struguri tăt anu’. Pe masa din bucătărie.',{ lays:true })];
+export const CLOTH_END = cloth('end','roses',1,'Capăt de cleioncă','De la fundu’ sulului. Tocmai bun pentru geamu’ de pe scară, unde nu-i sticlă.');
+export const GLAZED = 'oilcloth_window';
+// While she has her tea the player cuts (../cloth-hour.js). For every piece that is right there is a leu, once (`cut`). Windows get a palm more (`palm`), but nobody says so.
+export const ORDERS = [{ n:1,cm:100,look:'red' },{ n:2,cm:120,look:'blue' },{ n:3,cm:80,look:'green',window:true },{ n:4,cm:140,look:'grapes' },{ n:5,cm:60,look:'roses',window:true },{ n:6,cm:90,look:'lemons' }];
+export const cut = n => 'cloth_cut_'+n, palm = n => 'cloth_palm_'+n;
+const CLOTH_FLAGS = [{ id:GLAZED,name:'Oilcloth in the window on the stairs',chapter:2,takes:'stall_'+CLOTH_END.id },...ORDERS.flatMap(({ n,window })=>[{ id:cut(n),name:`Cut a piece of oilcloth: ${n}`,chapter:2,lei:1 },...(window ? [{ id:palm(n),name:`A palm more for a window: ${n}`,chapter:2 }] : [])])];
 export const STALL_LOOKS = [PLANE,WANTED,TASTE,SWAP];
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS,CORNET,...TOOLS,SAUSAGE,RING,LEFTS,PAIR,...SUITS,...SOCKS];
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS,CORNET,...TOOLS,SAUSAGE,RING,LEFTS,PAIR,...SUITS,...SOCKS,...CLOTHS,CLOTH_END];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
-export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE,RING].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS,...SEED_FLAGS,...TOOL_FLAGS,...SAUSAGE_FLAGS,...GALOSH_FLAGS,...LAP_FLAGS,...SOCK_FLAGS];
+export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE,RING].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS,...SEED_FLAGS,...TOOL_FLAGS,...SAUSAGE_FLAGS,...GALOSH_FLAGS,...LAP_FLAGS,...SOCK_FLAGS,...CLOTH_FLAGS];
