@@ -221,6 +221,8 @@ export function createSound(doors,failing) {
   // A swing that nobody has oiled since it was painted.
   const creak = awake((much = 1)=>{ for (const [type,k,loud] of [['sawtooth',1,0.05],['triangle',2.71,0.04]]) tone(type,[[0,290],[0.28,430],[0.5,390],[0.8,390],[0.81,350],[1.1,255],[1.35,300]].map(([at,hz])=>[at,k*hz]),[[0,0],[0.06,loud],[0.44,loud*0.7],[0.5,0],[0.8,0],[0.87,loud*0.8],[1.25,loud*0.5],[1.35,0]].map(([at,v])=>[at,much*v]),filter('bandpass',1350,3),out); });
   // An old doorbell is a buzzer. It rings through the stairwell, a short press, or a long one inside the flat it calls to, `at` the door.
+  // The horn of a Zhiguli in its place (../spares.js): two voices a third apart, a short press or a long one.
+  const horn = awake((at,loud = 1,long = 0.45)=>{ const to = filter('lowpass',2600); chain(to,new GainNode(ctx,{ gain:0.55*loud }),place(at,3)); for (const [hz,k] of [[418,1],[522,0.8]]) for (const [type,many] of [['sawtooth',0.11],['square',0.05]]) tone(type,[[0,0.94*hz],[0.035,hz],[long,hz],[long+0.05,0.97*hz]],[[0,0],[0.012,many*k],[long,many*k],[long+0.06,0]],to); });
   const bell = awake((at,loud = 1,long = at ? undefined : 0.75)=>once('bell',at ? place(at,3) : filter('lowpass',4200),{ long,loud:0.45*loud,destination:at ? out : steps }));
   // The same bell, a big dog behind the door, and small claws running away from it.
   const bark = awake(()=>{
@@ -392,7 +394,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,crack,chew,scatter,thread,nail,oil,tap,answer,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,silk,clap,snip,pin,mutter,pant,ratchet,whirr,jingle,clack,shutter,dip,trickle,line,beep,chirp,ding,kick,splash,wade,squelch,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,crack,chew,scatter,thread,nail,oil,tap,answer,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,horn,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,silk,clap,snip,pin,mutter,pant,ratchet,whirr,jingle,clack,shutter,dip,trickle,line,beep,chirp,ding,kick,splash,wade,squelch,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },

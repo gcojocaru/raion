@@ -35,7 +35,7 @@ export function createTorch(game,kiosks) {
   const { scene,camera,sound,store,hero,story,walker } = game, has = id => story.has(id), any = () => has(bought(TORCH)) || has(bought(DYNAMO));
   const light = new THREE.SpotLight('#ffe9c4',0,44,0.27,1,0.9); light.name = 'torch'; light.castShadow = true; light.shadow.mapSize.set(1024,1024); light.shadow.camera.near = NEAR; light.shadow.bias = game.renderer.capabilities.reversedDepthBuffer ? 0.0003 : -0.0003; light.shadow.normalBias = 0.02; light.shadow.autoUpdate = false; scene.add(light,light.target);
   const eyes = createEyes(scene), haze = mist(); scene.add(haze);
-  let spent = Math.max(0,Number(store.get(SAVED)) || 0), on = false, down = false, free = false, up = 0, since = 9, beat = 0, lastPack = null, kept = 0, shown = null, model = null, demo = 0, dazzled = 0, used = 1, looked = 0;
+  let spent = Math.max(0,Number(store.get(SAVED)) || 0), on = false, down = false, free = false, up = 0, lend = null, since = 9, beat = 0, lastPack = null, kept = 0, shown = null, model = null, demo = 0, dazzled = 0, used = 1, looked = 0;
   const hand = new THREE.Vector3(), way = new THREE.Vector3(0,0,-1), point = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), ray = new THREE.Vector3(), turned = new THREE.Matrix4(), LEVEL = new THREE.Vector3(0,1,0);
   const pack = () => inside(packets(has),spent), kind = () => pack() ? 'elec_torch' : has(bought(DYNAMO)) ? 'elec_dynamo' : null;
   const save = () => store.set(SAVED,String(Math.round(spent)));
@@ -75,7 +75,8 @@ export function createTorch(game,kiosks) {
   function lights(one) { a.set(one.at.x,(one.at.height ?? 0)+1.3,one.at.z).sub(hand); const far = a.length(); return far<11 && a.divideScalar(far).dot(way)>0.95; }
 
   return {
-    press,release() { down = false; },rest() { down = false; },
+    // Somebody else's lamp may shine in place of his (../hold-lamp.js): `from` and `to`, how strong, how far and how wide.
+    get lend() { return lend; },set lend(v) { lend = v; },press,release() { down = false; },rest() { down = false; },
     // What his arm does for it, and what it is doing: for the poses of the hero, for the hints and for checks.
     get act() { return up<=0 ? undefined : up<1 ? { from:'stand',to:'torch',t:up } : 'torch'; },get held() { return up>0; },get has() { return any(); },get squeezed() { return kind()==='elec_dynamo'; },get much() { return light.intensity; },get left() { return pack(); },get spent() { return spent; },set spent(v) { spent = v; },light,eyes,
     // `can` says whether his hands and the place allow it, `dark` whether the quarter is without light, and `outside` whether one is under the sky.
@@ -93,7 +94,7 @@ export function createTorch(game,kiosks) {
         const now = pack(); spent += delta; if ((kept += delta)>5) { kept = 0; save(); } const { left } = now, g = glow(left); much = g.much*(left<0.05 && Math.sin(flow(spent)*23)+Math.sin(flow(spent)*7.1)>0.9 ? 0.25 : 1); yellow = g.yellow;
         if (pack()?.nth!==now.nth) { on = false; save(); sound.click(false); game.cheer(pack() ? 'S-au dus bateriile!' : 'Nu mai ai baterii!',true); }
       } else if (dynamo && up>0.6) { much = down ? pulse(beat) : whirring(since); yellow = 0.35; if (much<0.02) much = 0; }
-      if (demoing) { haze.visible = false; torchLight.value.set(0,-1e3,0,0); eyes.step(delta,null); return; }
+      if (lend) { a.set(...lend.from); b.set(...lend.to).sub(a).normalize(); shine(lend.much,FULL,lend,a,b,lend.much>0); } if (demoing || lend) { haze.visible = false; torchLight.value.set(0,-1e3,0,0); eyes.step(delta,null); return; }
       if (model) model.userData.glass.visible = much>0.02; const k = KINDS[id ?? 'elec_dynamo'];
       // Near a wall or a trunk the eyes get used to it, or there would only be a white spot.
       if (much && (looked -= delta)<0) { looked = 0.08; const flat = Math.hypot(way.x,way.z) || 1, d = Math.max(0.35,reach(hand,[way.x/flat,way.z/flat],game.solids)); reach.last = Math.min(1,BRIGHT*d**0.9*Math.min(1,0.25+d/4)/k.much); } used += ((reach.last ?? 1)-used)*(1-Math.exp(-delta*6));

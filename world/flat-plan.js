@@ -117,6 +117,8 @@ export const JAR_AT = { a:WINDOWS[0]+0.4,b:DEEP };
 export const ALARM_AT = (([a,b,,,turn],x,z) => { const [X,Z] = place(a,b), c = Math.cos(turn), s = Math.sin(turn); return { x:X+x*c+z*s,z:Z-x*s+z*c,y:0.748,turn:turn+0.25 }; })(THINGS.dining,-0.26,-0.08);
 // Where the radio goes: on the table in the living room, beside the candle.
 export const RADIO = { a:3.67,b:0.27,y:0.754,turn:IN };
+// What comes from the car parts at the bazaar (../spares.js): the dog beside the radio, the horn over the door beside the meter, in place of the bell, and the knob on the chain of the cistern, where its wooden handle was.
+export const DOG_AT = { a:3.98,b:0.33,y:0.754,turn:IN-0.35 }, HORN_AT = { x:HOME.door+0.34,y:2.2,z:HOME.near-0.03 }, KNOB_AT = { a:THINGS.toilet[0]-0.2,b:THINGS.toilet[1]+0.255,y:1.224 };
 // How the radio is heard elsewhere: the sound goes through the doorways, the one nearest to the listener first. From where it seems to come, how far it has gone and through how many.
 const [STORE,BATH,HALL,KITCHEN,BEDROOM] = DOORS.map(([a0,a1,b0,b1])=>[(a0+a1)/2,(b0+b1)/2]), WAYS = { living:[],hall:[HALL],bedroom:[BEDROOM],kitchen:[KITCHEN,HALL],bath:[BATH,HALL],store:[STORE,HALL] };
 // Without a second place, [x, y, z] in the world, it is the radio.
