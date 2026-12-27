@@ -28,7 +28,7 @@ test('a chapter that is being built comes after those that players have, and nev
 
 test('what a flag changes about the hour, the clock and the weather holds only in its own chapter',()=>{
   const [,two,three] = CHAPTERS, all = new Set(places.flags.map(f=>f.id)), at = (c,set) => { const { hour,clock,weather } = byNow(c,set); return [hour,clock,weather]; };
-  assert.deepEqual(at(two,new Set()),['night',5,'rain']); assert.deepEqual(at(two,new Set(['eight'])),['day',8,'rain']); assert.deepEqual(at(two,all),['day',8,'clear']); assert.deepEqual(at(three,all),['evening',19.97,'rain']);
+  assert.deepEqual(at(two,new Set()),['night',5,'rain']); assert.deepEqual(at(two,new Set(['eight'])),['day',8,'rain']); assert.deepEqual(at(two,all),['day',8,'clear']); assert.deepEqual(at(three,all),['day',8,'overcast']); assert.deepEqual(at(three,new Set(['key_again','keep','listened'])),['evening',19.97,'rain']); assert.equal(byNow(three,all).day,'Joi, 30 noiembrie');
 });
 
 test('a save knows its chapter, and one without a chapter, or with one that is not there, is in the first',()=>{

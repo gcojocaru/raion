@@ -51,8 +51,8 @@ export function cassetteReport({ boxes = 0 },has) {
     ['Cutii scuturate',many(boxes,'Una','cutii'),'Cutiile n-au zis nică.'],
     ['Galoși',ran ? many(ran,'O cutie','cutii') : 'Nici unu’',ran ? 'Tăți stîngi.' : 'Jora-i oleacă dezamăgit.'],
     ['Cliuciu’ de 13',...(has('key_home') ? ['Adus în aceeași zi','Bădia Vasile l-a arătat la tăt podiezdu’.'] : ['Încă la tine','Bădia Vasile se uită la ceas.'])],
-    ['Geanta',...(has('grabbed') ? ['La paznic','A ajutat și el.'] : bag ? [many(bag,'Un lucru','lucruri'),'Așteaptă bazaru’.'] : ['Goală','Jora atîta a și zis.'])],
-    ['Vadic','Opt fără două','A intrat. Și pe urmă a ieșit, cu tăt cu ușă.'],['Paznicu’','N-a văzut pe nimeni','S-a uitat bine.']
+    ['Geanta',...(has('grabbed') ? ['La paznic','A ajutat și el.'] : has('sold_dear') ? ['Vîndută','Dintr-un garaj. Au zis că-i cinstit.'] : has('sold_cheap') ? ['Vîndută','Din import. La jumătate.'] : bag ? [many(bag,'Un lucru','lucruri'),'Așteaptă bazaru’.'] : ['Goală','Jora atîta a și zis.'])],
+    ['Vadic','Opt fără două','A intrat. Și pe urmă a ieșit, cu tăt cu ușă.'],['Paznicu’','N-a văzut pe nimeni','Și pe nimeni l-a alergat pînă la stație.']
   ],title:bag ? 'Om cu muzică și cu marfă' : 'Om cu muzică' };
 }
 

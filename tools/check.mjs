@@ -12,6 +12,7 @@ import { PLAYABLE } from '../chapter.js';
 import { toWorld } from '../world/disco-plan.js';
 import { STREET } from '../world/bazaar-plan.js';
 import { BOXES } from '../world/search-plan.js';
+import { BEDSIDE } from '../world/flat-plan.js';
 import { HOME } from '../world/stair-plan.js';
 import { STOPS } from '../world/stops.js';
 import { STOP } from '../world/timetable.js';
@@ -44,7 +45,8 @@ async function play(site,number) {
       if (id) { answers.get(id)(error ? { error } : result); answers.delete(id); }
       else if (method==='Runtime.exceptionThrown') wrong.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
       else if (method==='Runtime.consoleAPICalled' && ['error','warning'].includes(params.type)) { const said = params.args.map(a=>a.value ?? a.description).join(' '); if (!noPaint || !LACKS.test(said)) wrong.push(said); }
-      else if (method==='Network.responseReceived' && params.response.status>=400) wrong.push(`${params.response.status} ${params.response.url}`);
+      // The song of the race belongs to somebody and is not in the repository: without it a tune of our own plays.
+      else if (method==='Network.responseReceived' && params.response.status>=400 && !params.response.url.endsWith('/local/race.mp3')) wrong.push(`${params.response.status} ${params.response.url}`);
     };
     const send = (method,params = {}) => new Promise(done=>{ answers.set(++id,done); socket.send(JSON.stringify({ id,method,params })); });
     const run = async text => { const { result,exceptionDetails:bad } = await send('Runtime.evaluate',{ expression:`(async()=>{ ${text} })()`,awaitPromise:true,returnByValue:true }); if (bad) throw new Error(bad.exception?.description ?? bad.text); return result.value; };
@@ -150,7 +152,7 @@ async function play(site,number) {
         await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyF',key:'f',windowsVirtualKeyCode:70 }); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyF',key:'f',windowsVirtualKeyCode:70 });
         await until(`!!raion.depot?.root.visible && document.body.classList.contains('ready')`,30); await sleep(1);
         if (await run('let o = raion.depot.root; while (o.parent) o = o.parent; return o!==raion.scene;')) wrong.push('the depot is there but not in the picture');
-        // The search: whoever is heard too often is sent out, to a card from which F leads in again. Then a box is opened, what is in it goes into the bag, and the box with the player is opened. Then the whole talk with its first answers, home, the two at the door, and the three round the player.
+        // The search: whoever is heard too often is sent out, to a card from which F leads in again. Then a box is opened, what is in it goes into the bag, and the box with the player is opened. Then the whole talk with its first answers, the run, home, the two at the door, the three round the player, the night, and the bazaar.
         const press = async (code,key,number) => { for (const type of ['rawKeyDown','keyUp']) await send('Input.dispatchKeyEvent',{ type,code,key,windowsVirtualKeyCode:number }); }, answer = `document.querySelector('#talk button')?.click()`;
         const talkTo = async (done,seconds) => { for (let n=0;n<4*seconds;n++) { if (await run(`if (${done}) return true; if (raion.talk.person) ${answer};`)) return; await sleep(0.25); } throw new Error(`the talk does not lead to ${done}`); };
         await until('!!raion.cassette.search',10);
@@ -158,11 +160,20 @@ async function play(site,number) {
         await run(`raion.story.set('light_men'); const { search } = raion.cassette; while (search.fills<2) search.step(0.1,3.6); for (let i=0;i<9;i++) search.shake({ id:99 });`); await until(posed,10); await sleep(0.5); if (!await run(`return raion.story.has('galoshes') && !raion.story.has('depot_go');`)) wrong.push('one is heard three times, and nothing happens');
         await press('KeyF','f',70); await talkTo(`raion.story.has('depot_go')`,20); await until(`raion.cassette.search?.fills===0 && document.body.classList.contains('ready')`,30);
         const [right,other] = await run(`const { right,holds } = raion.cassette.search; return [right,holds.findIndex(id=>id?.startsWith('loot_') && id!=='loot_galoshes')];`), go = async (box,does) => { await run(`raion.cassette.search.calm(); Object.assign(raion.walker,{ x:${BOXES[box].x},z:${BOXES[box].z},speed:0 });`); await until(`document.getElementById('near').textContent.includes('${does}')`,5); await press('KeyF','f',70); };
-        await go(other,'deschide'); await go(other,'F – ia '); await until(`raion.story.has('wares')`,5); if (!await run(`return document.querySelectorAll('#loot .thing:not(.ghost)').length===1 && !document.getElementById('loot').hidden;`)) wrong.push('one does not see in the bag what one has taken'); await go(right,'deschide'); await until(`raion.story.has('box_shaken')`,5);
-        await until(`raion.talk.person?.name==='Vadic'`,30); await talkTo(`raion.story.has('keep')`,40); await talkTo('!raion.talk.person',30); await until(`raion.walker.z<37 && document.body.classList.contains('ready')`,20);
+        await go(other,'deschide'); await go(other,'F – ia '); await until(`raion.story.has('wares')`,5); await until(`document.querySelectorAll('#loot .thing:not(.ghost)').length===1 && !document.getElementById('loot').hidden`,5); await go(right,'deschide'); await until(`raion.story.has('box_shaken')`,5);
+        await until(`raion.talk.person?.name==='Vadic'`,30); await talkTo(`raion.story.has('guard_saw')`,40); await until(`!document.getElementById('toy').hidden`,20);
+        // The run to the stop, with every tin caught and the mouse held down, and what the two say there.
+        const mouse = (type,buttons) => send('Input.dispatchMouseEvent',{ type,button:'left',x:640,y:300,buttons,clickCount:1 }); await mouse('mousePressed',1);
+        await run(`globalThis.runs = setInterval(()=>{ const t = raion.taps, press = (code,key) => dispatchEvent(new KeyboardEvent('keydown',{ code,key,bubbles:true,cancelable:true })); for (const n of t.notes) if (!n.done && !n.off && Math.abs(n.at-t.clock)<0.09) press(n.leg ? 'KeyD' : 'KeyA',n.leg ? 'd' : 'a'); if (t.water!==null && t.water<0.1) press('Space',' '); },15);`);
+        await until(`raion.talk.person?.name==='Vadic'`,45); await run('clearInterval(runs);'); await mouse('mouseReleased',0); await talkTo(`raion.story.has('keep')`,40); await talkTo('!raion.talk.person',30); await until(`![...raion.folk.all.values()].some(o=>o.here && o.person.name==='Vadic') && document.body.classList.contains('ready')`,20);
         await ride('yard');
         await run(`raion.setMode('walk'); Object.assign(raion.walker,{ x:${HOME.door},z:${HOME.near-0.4},height:${HOME.height},speed:0 });`); await until(`raion.story.has('knock')`,40);
-        await until(`document.getElementById('near').textContent.includes('deschide')`,20); await press('KeyF','f',70); await until(`raion.talk.person?.name==='Vadic'`,20); await talkTo(`raion.story.has('let_in')`,40); await talkTo('!raion.talk.person',20); await until('raion.cassette.seated',20); await talkTo(`raion.story.has('chapter_three')`,60); await until(`!document.getElementById('report').hidden`,20); await sleep(1);
+        await until(`document.getElementById('near').textContent.includes('deschide')`,20); await press('KeyF','f',70); await until(`raion.talk.person?.name==='Vadic'`,20); await talkTo(`raion.story.has('let_in')`,40); await talkTo('!raion.talk.person',20); await until('raion.cassette.seated',20); await talkTo(`raion.story.has('listened')`,60); await until('!raion.cassette.seated',20);
+        // The key goes back, and he goes to bed, from where he could also sit on it. In the morning he sells what is in the bag, and that is the end.
+        await run(`raion.story.set('key_home'); Object.assign(raion.walker,{ x:${BEDSIDE.x+0.1},z:${BEDSIDE.z+1.2},height:${BEDSIDE.height},speed:0 }); raion.view({ yaw:4.7,pitch:0.5 });`); await until(`document.getElementById('near').textContent.includes('culcă-te')`,10); await press('KeyF','f',70); await until(`raion.story.has('slept') && document.body.classList.contains('ready') && !document.body.classList.contains('waking')`,30);
+        await ride('bazaar'); const seller = `[...(raion.ride.place.folk?.all.values() ?? [])].find(o=>o.person.name==='Vadic')`; await until(`!!${seller}`,30);
+        await run(`const { at } = ${seller}; Object.assign(raion.walker,{ x:at.x+0.2,z:at.z-1.3,height:0,speed:0 });`); await until(`document.getElementById('near').textContent.includes('Vadic')`,10); await press('KeyF','f',70); await talkTo(`raion.story.has('sold_cheap') || raion.story.has('sold_dear')`,30); await talkTo('!raion.talk.person',30);
+        if (await run(`return raion.story.has('loot_galoshes');`)) await run(`raion.story.set('galoshes_sold');`); await until(`raion.story.has('chapter_three') && document.getElementById('report').open`,20); await sleep(1);
       }
     }
     if (noPaint) await run(PAINT);

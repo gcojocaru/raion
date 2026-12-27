@@ -32,9 +32,13 @@ const MACARA = { place:'quarter' }, HOME = { height:5.1,wears:{ footwear:'shoes'
 const SEATS = [['Vadic','depot_plan',12.5,43.1,3,'cross'],['Jora','depot_plan',14.9,43.1,-2.9,'behind'],['Vadic','key_again',-24.1,36.9,0.5,'squat',MACARA],['Jora','key_again',-28.35,36.7,-0.35,'behind',MACARA],
   // Inside, Vadic listens to the telenovela, and Jora watches the quarter through the crack of the door.
   ['Vadic','depot_go',DEPOT.right-2.5,DEPOT.far+0.6,-1.9,'cross',MACARA],['Jora','depot_go',DEPOT.right-0.45,DEPOT.far+0.5,0.3,'behind',MACARA],
-  // In the evening they knock at flat 79 and then squat round the player, and after the chapter they sell what was in the bag.
-  ['Vadic','knock&!let_in',8.75,-31.6,0.1,'warm',HOME],['Jora','knock&!let_in',7.95,-31.35,-0.35,'behind',HOME],['Vadic','let_in&!chapter_three',10.42,-40.15,round(10.42,-40.15),'squat',HOME],['Jora','let_in&!chapter_three',11.2,-39.5,round(11.2,-39.5),'squat',HOME],
-  ['Vadic','chapter_three&wares',GOODS.x-1.15,GOODS.z-0.35,-1.6,'hips',{ place:'bazaar' }],['Jora','chapter_three&wares',GOODS.x-1.2,GOODS.z+0.6,-1.5,'behind',{ place:'bazaar' }]];
+  // From the garage they run to the stop (chase.js), and catch their breath there.
+  ['Vadic','guard_saw',20.3,43.9,1.3,'hips',MACARA],['Jora','guard_saw',21.5,43,1.4,'behind',MACARA],
+  // In the evening they knock at flat 79 and then squat round the player, and in the morning they sell what was in the bag.
+  ['Vadic','knock&!let_in',8.75,-31.6,0.1,'warm',HOME],['Jora','knock&!let_in',7.95,-31.35,-0.35,'behind',HOME],['Vadic','let_in&!listened',10.42,-40.15,round(10.42,-40.15),'squat',HOME],['Jora','let_in&!listened',11.2,-39.5,round(11.2,-39.5),'squat',HOME],
+  ['Vadic','slept&wares',GOODS.x-1.15,GOODS.z-0.35,-1.6,'hips',{ place:'bazaar' }],['Jora','slept&wares',GOODS.x-1.2,GOODS.z+0.6,-1.5,'behind',{ place:'bazaar' }]];
+// Where the hero is at the stop when nobody has run there with him.
+export const ARRIVED = { x:18.1,z:43,heading:1.3 };
 // `PLAYER` is where the player stands on the floor of flat 79, `LISTENER` where the hero squats before it, and `GOODS` the sheet on the ground of the bazaar with what was in the bag.
 // Down from the landing below flat 79 and out by the door, then across the yard to the stop, clear of what stands there and round the shelter.
 const DOWN = [[8.8,-28.2],[8.8,-31.9],[6.45,-32.1],[6.45,-27.6],[7.5,-25.4],[7.5,-20.6],[8,42.2],[9.8,44]].map(([x,z])=>({ x,z }));
@@ -42,7 +46,7 @@ const DOWN = [[8.8,-28.2],[8.8,-31.9],[6.45,-32.1],[6.45,-27.6],[7.5,-25.4],[7.5
 export function posted(person,story) {
   const seat = person.chapter===3 && SEATS.findLast(([name,when])=>name===person.name && holds(when,story)); if (!seat) return person;
   const [,,x,z,turn,act,{ place,height,wears } = {}] = seat;
-  // It is almost eight, and they have run home.
+  // It is almost eight, and they have gone home.
   if (story.has('keep') && (!place || place===MACARA.place) && !height) return { ...person,height:undefined,if:'!depot_plan' };
   return { ...person,x,z,turn,act,height,...(place && { place }),...(wears && person.name==='Vadic' && { look:{ ...person.look,...wears } }),...(person.height ? { way:DOWN } : {}) };
 }

@@ -25,7 +25,7 @@ test('two left ones cost three lei, and one of them becomes a right one for noth
 });
 
 test('whoever had the right ones is at one place at a time, and then beside the other',()=>{
-  const set = new Set(['chapter_three']), at = () => [guests(storyOf(set)),partner(storyOf(set))].map(list=>list.filter(p=>p.name===TALKS.rights.name).length); assert.deepEqual(at(),[0,0]); set.add('loot_galoshes'); assert.deepEqual(at(),[1,0]); set.add(MET); assert.deepEqual(at(),[0,1]);
+  const set = new Set(['slept']), at = () => [guests(storyOf(set)),partner(storyOf(set))].map(list=>list.filter(p=>p.name===TALKS.rights.name).length); assert.deepEqual(at(),[0,0]); set.add('loot_galoshes'); assert.deepEqual(at(),[1,0]); set.add(MET); assert.deepEqual(at(),[0,1]);
   const [one] = partner(storyOf(set)), other = SELLERS.find(p=>p.id==='bazaar-galoshes'); assert.equal(one.id,'bazaar-rights'); assert.ok(Math.hypot(one.x-other.x,one.z-other.z)>0.7 && Math.hypot(one.x-other.x,one.z-other.z)<1.2); assert.ok(Math.abs(one.z-other.z)<0.01);
   assert.ok(solids.every(o=>o.r ? Math.hypot(o.x-one.x,o.z-one.z)>o.r : Math.abs(o.x-one.x)>o.w/2 || Math.abs(o.z-one.z)>o.d/2)); for (const line of [other.lefts,other.swap,...one.talk]) assert.doesNotMatch(line.says,/[şţŞŢ]|[a-zăîșț]â[a-zăîșț]/);
   // Before that he shouts for himself, and afterwards he does not say that nobody has the right ones.

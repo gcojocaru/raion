@@ -42,7 +42,7 @@ test('at the stall one hears what one looks at, and what he has to say comes onc
 });
 test('at home the player takes what he has bought, one after the other, once chapter 3 is over',()=>{
   const { set,said,log,reels,game,tapes,run } = shop(), F = () => { const what = tapes.offer.find(); if (what) tapes.offer.act(what); return what && what.does; }; game.place = {}; game.home = true;
-  set.add(bought(TAPES[4])); set.add(bought(TAPES[0])); set.add('keep'); assert.equal(tapes.offer.find(),null); set.add('chapter_three'); game.yaw = Math.PI; assert.equal(tapes.offer.find(),null); game.yaw = 0;
+  set.add(bought(TAPES[4])); set.add(bought(TAPES[0])); set.add('keep'); assert.equal(tapes.offer.find(),null); set.add('listened'); game.yaw = Math.PI; assert.equal(tapes.offer.find(),null); game.yaw = 0;
   assert.equal(F(),'pune „Metal 95”'); assert.deepEqual(log,['hush']); run(2); assert.equal(reels.at(-1).plays,'tape_metal'); const stop = tapes.offer.find(); assert.equal(tapes.offer.says(stop),'oprește caseta, R – pune „Rap”'); assert.ok(tapes.skip(stop)); assert.ok(!tapes.skip({})); run(MOTHER+1.2); assert.deepEqual(said,['Mama lui: „Iar!”']);
   run(20); assert.ok(!tapes.on); assert.equal(reels.at(-1).plays,undefined); assert.equal(F(),'pune „Metal 95”'); assert.equal(F(),'oprește caseta'); assert.ok(!tapes.on); assert.equal(F(),'pune „Rap”'); run(MOTHER+1.2); assert.equal(said.length,1); set.delete(bought(TAPES[4])); run(0.1); assert.ok(!tapes.on);
 });
