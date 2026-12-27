@@ -13,7 +13,10 @@ export const ROLLS = {
   carpet:{ path:[[2.916,2.12,3.76],[2.916,0.68,3.76]],cut:[0,-1,0],out:[1,0,0],thick:0.2,wide:2.24/1.2,seconds:1.1,falls:true },
   blanket:{ path:[[2.92,0.886,3.75],[3.11,0.886,3.75],[3.21,0.47,3.75],[3.82,0.46,3.75],[3.82,0.2,3.75]],cut:[1,-1,0],out:[0.7,0.7,0],thick:0.2,wide:1,seconds:1.2,falls:true },
   cloth:{ path:[[2.49,0.747,4.11],[2.49,0.747,5.09]],cut:[0,0,1],out:[0,1,0],thick:0.09,wide:0.62/0.7,turned:true,seconds:0.9 },
-  runner:{ path:[[2.25,0.013,0.67],[2.25,0.013,2.69]],cut:[0,0,1],out:[0,1,0],thick:0.15,wide:1,turned:true,seconds:1.2 }
+  runner:{ path:[[2.25,0.013,0.67],[2.25,0.013,2.69]],cut:[0,0,1],out:[0,1,0],thick:0.15,wide:1,turned:true,seconds:1.2 },
+  // The carpets of the bazaar (../carpets.js): on the wall beside the bed, and before it.
+  hanging:{ path:[[8.799,2.14,2.78],[8.799,0.84,2.78]],cut:[0,-1,0],out:[-1,0,0],thick:0.17,wide:1.96/1.2,seconds:1.0,falls:true },
+  bedside:{ path:[[6.76,0.012,2.2],[6.76,0.012,3.6]],cut:[0,0,1],out:[0,1,0],thick:0.1,wide:1,turned:true,seconds:0.9 }
 };
 const DRAW = { ...WARES,blanket:(s,at)=>roll(s,at,1.5,0.2,['#8a4a1c','#1c130d','#d08432','#8a4a1c']) };
 const dot = (p,q) => p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
@@ -51,7 +54,7 @@ export function createLaying(group,wares,cuts,materials,draw = {}) {
     const { share,w,at } = unrolled(one,t), turning = rolls[id], fly = 1-glide(clamp(t/FLY)), size = Math.max(0.14,Math.sqrt(1-share)), lift = size*one.thick/2+0.4*fly, [x,z] = place(at[0]+one.out[0]*lift,at[2]);
     cuts[id].value.set(...one.cut,w); turning.visible = share<1; turning.scale.set(size,size,one.wide); turning.position.set(x,HOME.height+at[1]+one.out[1]*lift,z);
     // It turns as far as it has come, the faster the thinner it is.
-    turning.rotation.z = -4*(1-Math.sqrt(1-share))*Math.abs(dot(one.path.at(-1),one.cut)-dot(one.path[0],one.cut))/one.thick;
+    turning.rotation.z = (one.out[0]<0 ? 4 : -4)*(1-Math.sqrt(1-share))*Math.abs(dot(one.path.at(-1),one.cut)-dot(one.path[0],one.cut))/one.thick;
   }
   function stop() { if (!now) return; const { id } = now; now = null; wares[id].position.set(0,0,0); wares[id].rotation.set(0,0,0); if (rolls[id]) { rolls[id].visible = false; cuts[id].value.set(0,0,0,1); } }
   return {

@@ -9,6 +9,7 @@ import { LEATHER_SHAPES, layLeather } from './leather.js';
 import { SUIT_SHAPES, layTracksuits } from './tracksuits.js';
 import { SOCK_SHAPES, laySocks } from './socks.js';
 import { CLOTH_SHAPES, layCloth } from './oilcloth.js';
+import { CARPET_SHAPES, layCarpets } from './carpets.js';
 import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
 import { ELECTRIC_SHAPES, layElectrics } from './electrics.js';
@@ -21,7 +22,7 @@ import { SAUSAGE_SHAPES, laySausages } from './sausages.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,...GALOSH_SHAPES,...SUIT_SHAPES,...SOCK_SHAPES,...CLOTH_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,...GALOSH_SHAPES,...SUIT_SHAPES,...SOCK_SHAPES,...CLOTH_SHAPES,...CARPET_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
@@ -97,11 +98,7 @@ export const GOODS = {
     for (let k=0;k<3;k++) stock.add('ring','rubber',[1.6,0.1+0.17*k,0.75],[0.62,0.62,0.62],'#1b1a19',[Math.PI/2,0,0]); box(stock,0.75,0,0.72,[0.5,0.3,0.36],0.1); for (let i=0;i<6;i++) stock.add('tube','metal',[0.6+0.07*i,0.33,0.72+0.06*(i%2)],[0.06,0.1,0.06],any(['#8d8d86','#b5652a','#4a4b48'],pick),[0.3,0,0.6]); stock.box('newsprint',[-0.2,0.008,0.75],[1,0.01,0.55],'#d6cfba'); for (let i=0;i<8;i++) stock.add(i%3 ? 'tube' : 'ring','metal',[-0.55+0.1*i,0.04,0.65+0.2*pick()],[0.09,0.05,0.09],any(['#6d6a62','#8d8d86','#4a4b48'],pick),i%3 ? [0,0,0] : [Math.PI/2,0,0]);
   },
   attic:layAttic,
-  carpets(stock,{ w,d,y,back },pick) {
-    for (const [x,z,k] of [[0,-0.3,0],[0,0,0],[0,0.3,0],[0,-0.15,1],[0,0.15,1]]) stock.bar(['cloth','cloth'][k],[-1.3+x,y+0.14+0.24*k,z],[1.3+x,y+0.14+0.24*k,z],0.27,['#7a1f1c','#3b2a4a','#2f4a3a'][Math.abs(Math.round(10*z+k))%3],'tube');
-    for (const e of [-1.302,1.302]) for (const [z,k] of [[-0.3,0],[0,0],[0.3,0],[-0.15,1],[0.15,1]]) for (let r=0;r<3;r++) stock.add('tube','cloth',[e+0.002*Math.sign(e)*r,y+0.14+0.24*k,z],[0.2-0.07*r,0.004,0.2-0.07*r],['#c8a25a','#7a1f1c','#1f2a44'][r],[0,0,Math.PI/2]);
-    for (const x of [-0.86,0.86]) stock.box(x<0 ? 'persian' : 'tiger',[x,1.52,back+0.02],x<0 ? [1.6,1.02,0.016] : [1.6,1,0.016]);
-  },
+  carpets:layCarpets,
   oilcloth:layCloth,
   boxes(stock,{ w },pick) { for (let i=0;i<4;i++) for (let k=0;k<4;k++) { const deep = -0.35-0.35*pick(); if (k<3 || pick()<0.6) box(stock,-0.84+0.56*i,0.16+0.46*k,deep,[0.54,0.44,0.46],0.08*(pick()-0.5)); } for (const [x,z,n] of [[-0.95,0.7,2],[-0.4,0.78,1]]) for (let k=0;k<n;k++) box(stock,x,0.42*k,z,[0.5,0.42,0.44],0.12*k); for (let k=0;k<3;k++) stock.box('linen',[0.45,0.1+0.17*k,0.75],[0.72,0.18,0.42],'#cfc8b6',[0.03,0.08*k,0]); }
 };

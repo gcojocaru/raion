@@ -22,6 +22,7 @@ import { leatherMaterials } from './leather.js';
 import { suitMaterials } from './tracksuits.js';
 import { sockMaterials } from './socks.js';
 import { clothMaterials } from './oilcloth.js';
+import { carpetMaterials } from './carpets.js';
 import { sneakerMaterials } from './sneakers.js';
 import { tapeMaterials } from './cassettes.js';
 import { electricMaterials } from './electrics.js';
@@ -34,7 +35,7 @@ import { DRAW, THINGS_SHAPES, sign } from './bazaar-things.js';
 import { STREET, ROW, FENCE, GATE, HALL, PAVEMENT, PRESS, STALLS, SHED, LAMPS, THINGS, WIRES, SAG, at, hangs, solids } from './bazaar-plan.js';
 
 const SIZE = 170, print = name => surface({ rough:0.95,uniforms:{ marks:{ value:weave(name) } },declare:'uniform sampler2D marks;',age:'paint = texture2D(marks,vFace).rgb*(0.75+0.3*cloud(at*3.0));' });
-const more = () => ({ ...jeansMaterials(),...leatherMaterials(),...suitMaterials(),...sockMaterials(),...clothMaterials(),...sneakerMaterials(),...toyMaterials(),...tapeMaterials(),...electricMaterials(),...atticMaterials(),...flowerMaterials(),...seedMaterials(),...toolMaterials(),...allSausage(),...galoshMaterials(),
+const more = () => ({ ...jeansMaterials(),...leatherMaterials(),...suitMaterials(),...sockMaterials(),...clothMaterials(),...carpetMaterials(),...sneakerMaterials(),...toyMaterials(),...tapeMaterials(),...electricMaterials(),...atticMaterials(),...flowerMaterials(),...seedMaterials(),...toolMaterials(),...allSausage(),...galoshMaterials(),
   enamel:surface({ rough:0.28,age:'paint *= 0.86+0.18*cloud(at*5.0);' }),
   jar:surface({ rough:0.08,metal:0.05,age:'paint *= 0.45+0.85*cloud(at*vec2(38.0,30.0));' }),
   cloth:surface({ map:'rough_linen.jpg',normal:'rough_linen_nor.jpg',size:0.35,strength:0.5,rough:1,age:'paint *= 0.62+0.6*cloud(at*vec2(11.0,4.0));' }),

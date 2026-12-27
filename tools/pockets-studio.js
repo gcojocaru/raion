@@ -15,10 +15,11 @@ import { cornetMaterials, cornetOf } from '../world/seeds.js';
 import { bothOf, galoshMaterials } from '../world/galoshes.js';
 import { SUIT_SHAPES, foldSuits, suitMaterials } from '../world/tracksuits.js';
 import { SOCK_SHAPES, lookOf, packSocks, sockMaterials } from '../world/socks.js';
+import { carpetWeave } from '../world/carpet-weaves.js';
 import { CLOTH_SHAPES, clothMaterials, clothRoll, lookOf as oilOf } from '../world/oilcloth.js';
 import { allSausage, halfOf, ringOf, servedOf, sliceOf } from '../world/sausages.js';
 import { bulbOf, hammerOf, nailOf, oilerOf, toolMaterials } from '../world/tools.js';
-import { BRICK, ATTIC, CLOTHS, CLOTH_END, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, SOCKS, SUITS, TAPES, TOYS } from '../world/stall-goods.js';
+import { BRICK, ATTIC, CARPETS, CARPET_RUG, CLOTHS, CLOTH_END, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, SOCKS, SUITS, TAPES, TOYS } from '../world/stall-goods.js';
 import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
 import { thermos, portable } from '../world/wares.js';
 import { WARES } from '../world/kiosk-goods.js';
@@ -85,7 +86,7 @@ const paper = (c,w,h,n = 1600) => { for (let i=0;i<n;i++) { c.fillStyle = random
 const text = (c,says,x,y,px,tone,face = SANS,wide = undefined,weight = 900) => { c.fillStyle = tone; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `${weight} ${px}px ${face}`; c.fillText(says,x,y,wide); };
 const engraved = (says,w,h,px) => drawn(w,h,c=>{ text(c,says,w/2+2,h/2+4,px,'#fffa',SERIF,w,700); text(c,says,w/2,h/2,px,'#120b03',SERIF,w,700); });
 const NAP = drawn(512,512,(c,w,h)=>{ c.fillStyle = '#808080'; c.fillRect(0,0,w,h); for (let i=0;i<26000;i++) { const t = Math.floor(70+120*random()); c.fillStyle = `rgb(${t},${t},${t})`; c.fillRect(w*random(),h*random(),1.6,3.2); } }); NAP.colorSpace = THREE.NoColorSpace; NAP.repeat.set(4,2);
-const woollen = name => { const map = weave(name).clone(); map.anisotropy = 16; map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true; return made('#ffffff',1,0,{ map,bumpMap:NAP,bumpScale:2.2,sheen:0.25,sheenRoughness:0.7 }); }, whole = (m,repeat,offset = [0,0]) => { m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.map.repeat.set(...repeat); m.map.offset.set(...offset); return m; };
+const woollen = (name,drawn = weave(name)) => { const map = drawn.clone(); map.anisotropy = 16; map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true; return made('#ffffff',1,0,{ map,bumpMap:NAP,bumpScale:2.2,sheen:0.25,sheenRoughness:0.7 }); }, whole = (m,repeat,offset = [0,0]) => { m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.map.repeat.set(...repeat); m.map.offset.set(...offset); return m; };
 
 const THINGS = {
   // For a mortise lock, on a red thread so that it is not lost.
@@ -211,6 +212,10 @@ let oil = null; for (const { id,look } of [...CLOTHS,CLOTH_END]) THINGS[id] = { 
   oil ??= { ...clothMaterials(),cardboard:made('#a98a5c',0.9) }; const end = id===CLOTH_END.id, wide = end ? 0.3 : 0.62, long = end ? 0.2 : 0.5, thick = end ? 0.05 : 0.13;
   const run = () => { const g = new THREE.PlaneGeometry(1,1,8,60).rotateX(-Math.PI/2), p = g.attributes.position; for (let i=0;i<p.count;i++) { const t = p.getZ(i)+0.5; p.setY(i,0.004+(end ? 0.11 : 0.022)*(end ? t**3 : Math.sin(Math.PI*t)*Math.abs(Math.sin(7.5*t)))+(end ? 0 : 0.05*Math.max(0,(t-0.86)/0.14)**2)); } g.computeVertexNormals(); return g; };
   const g = stocked(s=>{ s.add('run','oilcloth',[0,0,long/2],[wide,1,long],'#ffffff',[0,0,0],oilOf(look,[wide,long])); clothRoll(s,look,[0,0,0],wide,thick); },oil,{ ...FINER,...CLOTH_SHAPES,run }), roll = g.children.filter(o=>!/run/.test(o.name)); for (const o of roll) { o.rotation.y = Math.PI/2; o.position.y = thick/2; } return group(g);
+} };
+// The carpets of the bazaar, half unrolled, with what is on them the right way up.
+for (const { id,look } of [...CARPETS,CARPET_RUG]) THINGS[id] = { from:[-0.28,1.0,0.85],make() {
+  const small = look==='rug', wide = small ? 0.46 : 0.78, tones = { deer:'#7a2a1c',roses:'#17100f',rug:'#7f2320' }, m = woollen(look,carpetWeave(look)); return group(ribbon(rolled(small ? 1.8 : 1.6,0.03,0.03,small ? 0.62 : 0.92),wide,small ? 0.014 : 0.018,whole(m,small ? [1.45,-1] : [1.28,-1],[0,1]),cloth({ color:tones[look] })),fringe(small ? -0.62 : -0.92,0.0,wide,cloth({ color:'#d9cdb0' })));
 } };
 // A page of the class register: the lines, the red margin, the mark in a teacher's hand, and his signature under the ten.
 const marked = ten => { const [w,h] = [640,460], canvas = Object.assign(document.createElement('canvas'),{ width:w,height:h }), c = canvas.getContext('2d'); c.fillStyle = '#e9e4d3'; c.fillRect(0,0,w,h); c.fillStyle = '#6f8fb8'; for (let y=96;y<h-20;y+=44) c.fillRect(0,y,w,2); for (const x of [70,430,540]) c.fillRect(x,56,2,h); c.fillStyle = '#b5443c'; c.fillRect(66,0,3,h); c.fillStyle = '#5a5648'; c.font = '700 26px Georgia,serif'; c.fillText('Numele elevului',92,42); c.fillText('Nota',446,42);

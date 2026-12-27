@@ -79,7 +79,7 @@ test('those who go round get to each of their stops, also when they meet',()=>{
 });
 
 test('every seller says everything they have, each line once, and then falls silent',()=>{
-  assert.deepEqual(Object.keys(TALKS).sort(),['rights','smoke',...STALLS.filter(s=>s.seller).map(s=>s.goods)].sort()); assert.equal(new Set(SELLERS.map(p=>p.name)).size,SELLERS.length);
+  assert.deepEqual(Object.keys(TALKS).sort(),['husband','rights','smoke','wife',...STALLS.filter(s=>s.seller).map(s=>s.goods)].sort()); assert.equal(new Set(SELLERS.map(p=>p.name)).size,SELLERS.length);
   for (const who of SELLERS) {
     // Once with every way through a talk, to see that all of it can be heard, and once with the first reply each time.
     for (const all of [true,false]) {

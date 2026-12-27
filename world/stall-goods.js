@@ -158,8 +158,14 @@ export const GLAZED = 'oilcloth_window';
 export const ORDERS = [{ n:1,cm:100,look:'red' },{ n:2,cm:120,look:'blue' },{ n:3,cm:80,look:'green',window:true },{ n:4,cm:140,look:'grapes' },{ n:5,cm:60,look:'roses',window:true },{ n:6,cm:90,look:'lemons' }];
 export const cut = n => 'cloth_cut_'+n, palm = n => 'cloth_palm_'+n;
 const CLOTH_FLAGS = [{ id:GLAZED,name:'Oilcloth in the window on the stairs',chapter:2,takes:'stall_'+CLOTH_END.id },...ORDERS.flatMap(({ n,window })=>[{ id:cut(n),name:`Cut a piece of oilcloth: ${n}`,chapter:2,lei:1 },...(window ? [{ id:palm(n),name:`A palm more for a window: ${n}`,chapter:2 }] : [])])];
+// The carpets (../carpets.js): two for the wall beside the bed, of which one hangs there, and a small one before it. Whoever carries the long one to the gate (../carry.js) gets a leu for everything he did not hit, once.
+const carpet = (look,lei,name,says,more) => ({ id:'carpet_'+look,from:'stall',goods:'carpets',lei,look,name,says,...more });
+export const CARPETS = [carpet('deer',9,'Covor cu cerbi','De pluș, cu cerbi la izvor. Se atîrnă la pat.',{ hangs:true }),carpet('roses',11,'Covor cu trandafiri','Trandafiri pe negru, ca la bunica. Se atîrnă la pat.',{ hangs:true })];
+export const CARPET_RUG = carpet('rug',3,'Carpetă','Mică, cu romburi. Să nu pui picioarele drept pe linoleum.');
+export const CARRIED = 'carpet_carried', carried = n => 'carpet_leu_'+n;
+const CARPET_FLAGS = [{ id:CARRIED,name:'Carried the carpet to the gate',chapter:2 },...[1,2,3,4,5].map(n=>({ id:carried(n),name:`For the carpet: leu ${n}`,chapter:2,lei:1 }))];
 export const STALL_LOOKS = [PLANE,WANTED,TASTE,SWAP];
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS,CORNET,...TOOLS,SAUSAGE,RING,LEFTS,PAIR,...SUITS,...SOCKS,...CLOTHS,CLOTH_END];
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS,CORNET,...TOOLS,SAUSAGE,RING,LEFTS,PAIR,...SUITS,...SOCKS,...CLOTHS,CLOTH_END,...CARPETS,CARPET_RUG];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
-export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE,RING].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS,...SEED_FLAGS,...TOOL_FLAGS,...SAUSAGE_FLAGS,...GALOSH_FLAGS,...LAP_FLAGS,...SOCK_FLAGS,...CLOTH_FLAGS];
+export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE,RING].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS,...SEED_FLAGS,...TOOL_FLAGS,...SAUSAGE_FLAGS,...GALOSH_FLAGS,...LAP_FLAGS,...SOCK_FLAGS,...CLOTH_FLAGS,...CARPET_FLAGS];

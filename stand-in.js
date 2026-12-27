@@ -60,7 +60,7 @@ export function createStandIn(game,root,job) {
 
   function card() {
     const now = !!run && run.part==='serve' && share>=0.6; if (!now) { if (shown) root.hidden = true; shown = false; return; } const key = [job.goods,job.now()].join(); if (shown && root.dataset.now===key) return;
-    shown = true; root.hidden = false; root.dataset.now = key; root.classList.remove('dear','had','low'); job.draw(root);
+    shown = true; root.hidden = false; root.dataset.now = key; root.classList.remove('dear','had','low','aside'); job.draw(root);
   }
 
   return {

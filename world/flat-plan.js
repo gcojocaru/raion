@@ -29,6 +29,9 @@ export const CLOCK = { a:6.2,b:3.74,turn:RIGHT,y:1.72 };
 // The posters over the bed, none quite straight: which picture of posters.jpg, a, b, way, height of the middle, width, height, tilt, and whether pins hold it or tape.
 export const POSTERS = [['bruce',0,8.8,2.8,LEFT,1.6,0.62,0.8,0.02,true],['nirvana',1,7.72,1.5,IN,1.6,0.53,0.8,-0.026,false],['boys',2,8.38,1.5,IN,1.64,0.6,0.92,0.014,false]]
   .map(([id,n,a,b,turn,y,w,h,tilt,pins])=>({ id,n,a,b,turn,y,w,h,tilt,pins }));
+// A carpet from the bazaar on the wall beside the bed (../carpets.js). It covers the mark of the picture that hung there, and the poster, which then hangs beside the clock (`BESIDE`). The small carpet lies where one gets out of bed.
+export const CARPET_AT = { a:8.799,b:2.78,turn:LEFT,y:1.49,w:1.96,h:1.3 }, BESIDE = { a:6.2,b:3.15,turn:RIGHT }, RUG_AT = { a:6.76,b:2.9,turn:RIGHT,w:0.75,d:1.4 };
+export const postersWith = carpet => carpet ? POSTERS.map(p=>p.id==='bruce' ? { ...p,...BESIDE } : p) : POSTERS;
 
 // Every room has walls of its own, half as thick as the partition, so that each side has its own wallpaper.
 export const WALLS = Object.entries(ROOMS).flatMap(([room,[a0,a1,b0,b1]])=>{
@@ -67,7 +70,8 @@ function seenAt(list,{ x,z },yaw,reach,most) {
 }
 export const switchAt = (who,yaw) => seenAt(SWITCHES,who,yaw,1.3,0.75);
 // The bed keeps one away from the posters, so they are seen from further off, but only from the bedroom.
-export const posterAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] ? seenAt(POSTERS,who,yaw,2.7,0.9) : null;
+export const posterAt = (who,yaw,carpet) => who.x>place(ROOMS.bedroom[0],0)[0] ? seenAt(postersWith(carpet),who,yaw,2.7,0.9) : null;
+export const carpetAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] ? seenAt([CARPET_AT],who,yaw,2.5,0.85) : null;
 
 // Where a nail goes into the wall of the living room, for the pictures from the Smena: beside the door of the bedroom, and beside the table.
 export const NAILS = [[6.1,3.1,LEFT,1.62],[6.1,3.58,LEFT,1.55],[6.1,4.06,LEFT,1.64],[4.72,0,IN,1.6],[5.15,0,IN,1.66],[5.58,0,IN,1.58]].map(([a,b,turn,y])=>({ a,b,turn,y }));

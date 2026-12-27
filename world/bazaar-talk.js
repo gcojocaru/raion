@@ -179,12 +179,18 @@ export const TALKS = {
     { id:'3',says:'O cunoști? Și cu tine vorbește?',sound:'baba-de-la-rasarita-o-cunosti-si-cu-tine-vorbeste.mp3',tone:'elderly, surprised',replies:[{ says:'Mai mult mestecă.',sound:'player-mai-mult-mesteca.mp3',tone:'amused',to:'4' }] },
     { id:'4',says:'Și la mine tăt așa. Vine, șede lîngă sac și tace. Da’ vine.',sound:'baba-de-la-rasarita-si-la-mine-tat-asa-vine-sede-linga-sac.mp3',tone:'elderly, tender',replies:[{ says:'Asta-i vorbă lungă, la dînsa.',sound:'player-asta-i-vorba-lunga-la-dinsa.mp3',tone:'warm' }] }
   ] },
-  carpets:{ name:'Omu’ de la covoare',talk:[
+  // The long one that goes to the gate (../carry.js): what he says when one takes it, and when it comes back because the two were quiet.
+  carpets:{ name:'Omu’ de la covoare',leaves:{ id:'leaves',says:'Ia-l pe umăr și du-l la poartă. La cotituri mai încet: tu te-ai întors, da’ el încă nu.',tone:'businesslike, a warning at the end' },
+    kept:{ id:'kept',says:'Tăceau amîndoi? Pune-l jos. Îl țin deoparte, poate se răzgîndesc.',tone:'worried, quiet' },talk:[
     { id:'1',says:'Covor de perete! Îi și cald, îi și frumos, și nu se aude vecinu’.',sound:'omu-de-la-covoare-covor-de-perete-ii-si-cald-ii-si-frumo.mp3',tone:'proud, loud',replies:[{ says:'Da’ pe jos nu se pune?',sound:'player-da-pe-jos-nu-se-pune.mp3',tone:'curious',to:'2' }],next:'3' },
     { id:'2',says:'Pe jos?! Cu papucii?!',sound:'omu-de-la-covoare-pe-jos-cu-papucii.mp3',tone:'shocked',replies:[{ says:'Am întrebat și eu.',sound:'player-am-intrebat-si-eu.mp3',tone:'apologetic' }] },
     { id:'3',says:'Vin cîte doi și se sfădesc pe culoare. Ista-i semn bun. Cînd nu se mai sfădesc, mi-l aduc înapoi.',sound:'omu-de-la-covoare-vin-cite-doi-si-se-sfadesc-pe-culoare-i.mp3',tone:'knowingly',replies:[{ says:'Și îl iei?',sound:'player-si-il-iei.mp3',tone:'curious',to:'4' }] },
-    { id:'4',says:'Îl iau. Da’ o lună nu-l vînd. Dacă se împacă?',sound:'omu-de-la-covoare-il-iau-da-o-luna-nu-l-vind-daca-se-im.mp3',tone:'worried, soft',replies:[{ says:'Ține-l două.',sound:'player-tine-l-doua.mp3',tone:'warm' }] }
+    { id:'4',says:'Îl iau. Da’ o lună nu-l vînd. Dacă se împacă?',sound:'omu-de-la-covoare-il-iau-da-o-luna-nu-l-vind-daca-se-im.mp3',tone:'worried, soft',replies:[{ says:'Ține-l două.',sound:'player-tine-l-doua.mp3',tone:'warm' }] },
+    { id:'5',if:'carpet_carried',says:'N-au venit înapoi. Se sfădesc, slavă Domnului.',tone:'relieved',next:'5',replies:[] }
   ] },
+  // The two whose carpet it is. They talk to each other only.
+  wife:{ name:'Femeia cu covoru’',all:{ id:'red',says:'Eu am zis roșu. Și tu mi-ai spus că ista-i roșu!',tone:'cross, certain she is right' } },
+  husband:{ name:'Omu’ cu covoru’',all:{ id:'wall',says:'Douăzeci de ani am avut perete gol. Amu măcar avem pe ce ne sfădi.',tone:'tired, content' } },
   // `leaves` is what she says before she goes for her tea (../cloth-hour.js), and one of the others when everything is cut.
   oilcloth:{ name:'Tanti de la cleioncă',leaves:{ id:'leaves',says:'Mă duc să beau un ceai. Ține foarfecele. Pe foaie scrie cît, și scrie și unde.',tone:'brisk, glad of the break' },
     palm:{ id:'palm',says:'Tăte drepte. Și la geamuri cu o palmă mai mult. Eu nu te-am învățat.',tone:'pleased, conspiratorial' },exact:{ id:'exact',says:'Tăte drepte. Și la geam drept. Nu-i nimic, mîna învață și ea să lunece.',tone:'dry, kind' },talk:[

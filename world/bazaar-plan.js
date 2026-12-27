@@ -116,6 +116,9 @@ export const CUSTOMERS = [
   // The man with the cart, the old one who stands in the smoke of the grill with his own bread, and one who waits for the trolleybus.
   person('cart',[4603,false,64,'smoke',{ hat:'cushma',jacket:'sheepskin vest' }],{ x:-30.1,z:67.1,turn:Math.PI-0.4 }),
   { ...person('smoke',[4703,false,74,'plate',{ jacket:'coat',jacketColour:'#4b4a44',hat:'cushma',beard:'moustache',build:'classic',shape:{ weight:45 } }],{ x:17.3,z:61.2,turn:0.82 }),...TALKS.smoke },
+  // They have bought a carpet and are not of one mind about its colour, until it is at the gate (carry-plan.js).
+  { ...person('wife',[5003,true,49,'scold',{ jacket:'coat',jacketColour:'#7a3040',hat:'beret' }],{ ...at(STALLS.find(s=>s.goods==='carpets'),1.05,1.45),turn:Math.PI+0.35 }),line:TALKS.wife.all,until:'carpet_carried' },
+  { ...person('husband',[5107,false,53,'hips',{ jacket:'padded',hat:'flat cap',beard:'moustache' }],{ ...at(STALLS.find(s=>s.goods==='carpets'),1.75,1.5),turn:Math.PI-0.5 }),line:TALKS.husband.all,until:'carpet_carried' },
   person('waits',[4801,true,52,'watch',{ jacket:'coat',hat:'headscarf' }],{ x:-41,z:52.9,turn:0.3 }),
   // These go from stall to stall and stay a while at each. They walk in straight lines, so from each stop they first step out to a line of their own in the middle of the street, or they would run into those who stand and buy.
   ...[['goes-1',[4303,true,45,'stand',{ jacket:'coat' }],'socks','cabbage','kitchen'],['goes-2',[4409,false,61,'behind',{ jacket:'sheepskin',hat:'cushma' }],'tools','sausages','attic'],['goes-3',[4507,true,28,'pockets',{ jacket:'leather' }],'tracksuits','sneakers','toys']]
