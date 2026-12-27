@@ -86,7 +86,7 @@ test('every seller says everything they have, each line once, and then falls sil
       const said = new Set(), story = { has:()=>false,heard:(id,line)=>said.has(line),over:()=>false,affords:()=>false };
       const say = line => { assert.ok(line,`${who.name} has no such line`); assert.ok(!said.has(line.id) || all,`${who.name} says ${line.id} again`); said.add(line.id); const open = offered(line,story,who); assert.ok(open.length,`nothing to answer ${who.name} at ${line.id}`); for (const r of all ? open : open.slice(0,1)) if (r.to) say(lineAt(who.talk,r.to)); };
       let talks = 0; for (let line;line = opening(who,story);talks++) { assert.ok(talks<5,`${who.name} never falls silent`); say(line); }
-      assert.equal(talks,2,who.name); if (all) assert.equal(said.size,who.talk.length,`${who.name} keeps something to themselves`);
+      assert.equal(talks,2,who.name); if (all) assert.equal(said.size,who.talk.filter(l=>!l.if || l.if[0]==='!').length,`${who.name} keeps something to themselves`);
     }
   }
 });

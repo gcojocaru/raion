@@ -78,6 +78,7 @@ export const RING_AT = { a:0.95,b:ROOMS.kitchen[2],turn:IN,y:1.78 };
 export const ringNear = (who,yaw) => who.z<place(0,ROOMS.kitchen[2])[1] && !!seenAt([RING_AT],who,yaw,1.5,0.84);
 
 // The galoshes stand on a newspaper under the coats, the toes inwards (../galoshes.js). The switch of the bath is beside them: what one looks at more directly counts.
+export const SHOES_AT = { a:1.93,b:0.6,turn:Math.PI/2 };
 export const GALOSHES_AT = { a:1.33,b:2.42,turn:RIGHT };
 export const galoshesNear = (who,yaw) => who.x<place(ROOMS.hall[1],0)[0] && seenAt([GALOSHES_AT,...SWITCHES],who,yaw,1.4,0.84)===GALOSHES_AT;
 

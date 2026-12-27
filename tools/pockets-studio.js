@@ -14,9 +14,10 @@ import { FINE_FLOWERS, flowerMaterials, sprig, stem } from '../world/flowers.js'
 import { cornetMaterials, cornetOf } from '../world/seeds.js';
 import { bothOf, galoshMaterials } from '../world/galoshes.js';
 import { SUIT_SHAPES, foldSuits, suitMaterials } from '../world/tracksuits.js';
+import { SOCK_SHAPES, lookOf, packSocks, sockMaterials } from '../world/socks.js';
 import { allSausage, halfOf, ringOf, servedOf, sliceOf } from '../world/sausages.js';
 import { bulbOf, hammerOf, nailOf, oilerOf, toolMaterials } from '../world/tools.js';
-import { BRICK, ATTIC, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, SUITS, TAPES, TOYS } from '../world/stall-goods.js';
+import { BRICK, ATTIC, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, SOCKS, SUITS, TAPES, TOYS } from '../world/stall-goods.js';
 import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
 import { thermos, portable } from '../world/wares.js';
 import { WARES } from '../world/kiosk-goods.js';
@@ -202,6 +203,13 @@ THINGS.sausage_bread = { from:[0.75,0.55,1],make() { const g = halfOf(Stock,allS
 for (const kind of ['lefts','pair']) THINGS['galosh_'+kind] = { from:[0.1,1.5,0.75],make() { const g = bothOf(Stock,galoshMaterials(),kind); g.rotation.set(0,Math.PI-0.2,0); return group(g); } };
 let suits = null; for (const ware of SUITS) THINGS[ware.id] = { from:[-0.3,1.1,1],make() { suits ??= suitMaterials(); const g = stocked(s=>foldSuits(s,ware,0,0,0,1,()=>0.5),suits,{ ...FINER,...SUIT_SHAPES }); g.rotation.y = 0.12; return group(g); } };
 // A round case with a crown and a ring for the cord, and on the dial a long hand for the seconds and a small one for the minutes.
+// A pair in its band, and one sock of the next pair beside it, so that one sees the whole pattern.
+let yarn = null; for (const { id,look } of SOCKS) THINGS[id] = { from:[-0.22,1.25,0.8],make() { yarn ??= { ...sockMaterials(),cardboard:made('#ffffff',0.9) }; const g = stocked(s=>{ packSocks(s,look,[-0.055,0,0.02],0.12); s.add('sock-lies','sock',[0.07,0.004,0],[1,1,1],'#ffffff',[0,Math.PI-0.35,0],lookOf(look)); },yarn,{ ...FINER,...SOCK_SHAPES }); return group(g); } };
+// A page of the class register: the lines, the red margin, the mark in a teacher's hand, and his signature under the ten.
+const marked = ten => { const [w,h] = [640,460], canvas = Object.assign(document.createElement('canvas'),{ width:w,height:h }), c = canvas.getContext('2d'); c.fillStyle = '#e9e4d3'; c.fillRect(0,0,w,h); c.fillStyle = '#6f8fb8'; for (let y=96;y<h-20;y+=44) c.fillRect(0,y,w,2); for (const x of [70,430,540]) c.fillRect(x,56,2,h); c.fillStyle = '#b5443c'; c.fillRect(66,0,3,h); c.fillStyle = '#5a5648'; c.font = '700 26px Georgia,serif'; c.fillText('Numele elevului',92,42); c.fillText('Nota',446,42);
+  const write = (says,x,y,size,tone = '#24388a',turn = -0.03) => { c.save(); c.translate(x,y); c.rotate(turn); c.fillStyle = tone; c.font = `italic ${size}px Georgia,serif`; c.fillText(says,0,0); c.restore(); }; write('Lucru practic:',90,132,38); write('ciorapi',90,178,42); if (ten) { write('10',432,186,96,'#a3271c',-0.08); write('zece',90,268,44,'#a3271c'); c.strokeStyle = '#24388a'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(300,360); for (let i=0;i<=60;i++) c.lineTo(300+3.6*i,360-26*Math.sin(0.5*i)*Math.exp(-i/34)-(i<6 ? 7*i : 0)); c.stroke(); } else { write('se poate',90,268,42,'#a3271c'); write('și mai bine',90,312,42,'#a3271c'); }
+  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const g = new THREE.PlaneGeometry(0.2,0.144,16,8), p = g.attributes.position; for (let i=0;i<p.count;i++) p.setZ(i,0.006*Math.cos(28*p.getX(i)+9*p.getY(i))+0.012*Math.max(0,p.getX(i)*10-0.6)**2); g.computeVertexNormals(); const sheet = new THREE.Mesh(g,new THREE.MeshStandardMaterial({ map,roughness:0.9,side:THREE.DoubleSide })); sheet.rotation.set(-Math.PI/2,0,ten ? 0.08 : -0.1); return group(sheet); };
+THINGS.socks_mark = { from:[0.05,1.4,0.5],make:() => marked(false) }; THINGS.socks_ten = { from:[-0.05,1.4,0.5],make:() => marked(true) };
 THINGS.stopwatch = { from:[-0.22,0.2,1],make() {
   const steel = metal('#c9c8c4',0.24), R = 0.027, face = drawn(1024,1024,(c,w)=>{
     const m = w/2, at = (a,r) => [m+r*Math.sin(a),m-r*Math.cos(a)], text = (says,x,y,size,tone = '#1a1a1c') => { c.fillStyle = tone; c.font = `700 ${size}px ${SANS}`; c.fillText(says,x,y); }, hand = (x,y,a,far,back,wide,tone) => { c.strokeStyle = tone; c.lineWidth = wide; c.lineCap = 'round'; c.beginPath(); c.moveTo(x-back*Math.sin(a),y+back*Math.cos(a)); c.lineTo(x+far*Math.sin(a),y-far*Math.cos(a)); c.stroke(); };

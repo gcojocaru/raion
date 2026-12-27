@@ -12,8 +12,8 @@ import { PAIRS } from './character/kicks.js';
 import { WALK } from './walk.js';
 
 const SAVED = 'raion-galoshes-v1';
-// How long the feet stay wet, in seconds, and how far two left ones turn him in one, in radians.
-export const WET = 60, PULL = 0.13;
+// How long the feet stay wet, in seconds, in socks of cotton and of wool, and how far two left ones turn him in one, in radians.
+export const WET = 60, WOOL = 20, PULL = 0.13;
 // Whoever runs is pulled a little more, but the circle gets wider.
 export const pulled = speed => PULL*Math.min(1.7,Math.max(0,speed)/WALK);
 
@@ -42,10 +42,10 @@ export function createGaloshes(game) {
     pull:speed=>on && out && kind()==='lefts' ? pulled(speed) : 0,
     splash,
     // A foot comes down outside, at `x` and `z`. Says whether that was in water.
-    tread(speed,x,z,{ wet,snow,height }) {
+    tread(speed,x,z,{ wet,snow,height,wool }) {
       const water = snow>0.3 ? 0 : poolAt(game.place.ground,x,z,wet); if (water<DEEP) { if (soaked>0 && !on) sound.squelch(); return false; }
       sound.wade(splash(speed,x,z,height));
-      if (on) waded = true; else { soaked = WET; if (!told) { told = true; game.cheer('Ți-a intrat apă în încălțări.',true); } } return true;
+      if (on) waded = true; else { soaked = wool ? WOOL : WET; if (!told) { told = true; game.cheer('Ți-a intrat apă în încălțări.',true); } } return true;
     },
     // `outside` is under the sky, `home` in flat 79, and `lent` with shoes on that are not his.
     step(delta,{ outside,home:inside,lent,creates }) {

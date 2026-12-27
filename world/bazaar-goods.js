@@ -7,6 +7,7 @@ import { JEANS_SHAPES, layJeans } from './jeans.js';
 import { STALL_SHAPES, layToys } from './toys.js';
 import { LEATHER_SHAPES, layLeather } from './leather.js';
 import { SUIT_SHAPES, layTracksuits } from './tracksuits.js';
+import { SOCK_SHAPES, laySocks } from './socks.js';
 import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
 import { ELECTRIC_SHAPES, layElectrics } from './electrics.js';
@@ -19,7 +20,7 @@ import { SAUSAGE_SHAPES, laySausages } from './sausages.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,...GALOSH_SHAPES,...SUIT_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,...GALOSH_SHAPES,...SUIT_SHAPES,...SOCK_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
@@ -45,10 +46,7 @@ const dyed = ['#a3271c','#26407c','#2f6b4a','#c79a2e','#6a3a6e','#1c1b1a','#d8d3
 
 // Whatever one can buy there answers with where it lies.
 export const GOODS = {
-  socks(stock,{ w,d,y,back },pick) {
-    for (let i=0;i<4;i++) { const x = (i-1.5)*w/4; box(stock,x,y,0,[w/4-0.05,0.09,d-0.14]); for (let a=0;a<4;a++) for (let b=0;b<6;b++) stock.box('cloth',[x+(a-1.5)*0.125,y+0.095,(b-2.5)*0.115],[0.1,0.07,0.09],any(['#1f2124','#3b3f45','#5a4a3a','#7d7f80','#2b3a55','#cfc8b6'],pick),[0,0.3*(pick()-0.5),0]); }
-    line(stock,back,w,0.13,x=>garment(stock,'shoe','cloth',[x,2,back],[0.1,0.3],any(['#1f2124','#5a4a3a','#cfc8b6','#7a2a22','#2b3a55'],pick)));
-  },
+  socks:laySocks,
   jeans:layJeans,
   toys:layToys,
   leather:layLeather,
