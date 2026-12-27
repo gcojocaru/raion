@@ -8915,7 +8915,8 @@ export default {
               "sound": "player-fugi.mp3"
             }
           ],
-          "tone": "shouting, angry, from outside"
+          "tone": "shouting, angry, from outside",
+          "sound": "paznicu-ai-cine-i-acolo.mp3"
         },
         {
           "id": "D10",
@@ -8928,7 +8929,8 @@ export default {
               "sound": "player-de-asta-si-am-venit.mp3"
             }
           ],
-          "tone": "shouting, outraged"
+          "tone": "shouting, outraged",
+          "sound": "paznicu-de-la-lumina-aici-lumina-n-a-fost-nici.mp3"
         },
         {
           "id": "D11",
@@ -8940,7 +8942,8 @@ export default {
               "sound": "player-spor-la-lucru.mp3"
             }
           ],
-          "tone": "shouting, impatient"
+          "tone": "shouting, impatient",
+          "sound": "paznicu-apai-faceti-mai-repede-ca-nu-vad-nica.mp3"
         },
         {
           "id": "D12",
@@ -9138,9 +9141,10 @@ export default {
               "sound": "player-oleaca.mp3"
             }
           ],
-          "tone": "shouting, he has caught somebody",
+          "tone": "shouting, triumphant",
           "by": "Paznicu’",
-          "if": "grabbed&!tape_on"
+          "if": "grabbed&!tape_on",
+          "sound": "paznicu-stai-ii-grea-sumca.mp3"
         },
         {
           "id": "R2",
@@ -9148,7 +9152,8 @@ export default {
           "replies": [],
           "tone": "shouting, bossy",
           "by": "Paznicu’",
-          "to": "R3"
+          "to": "R3",
+          "sound": "paznicu-las-o-jos-jos-ca-ti-rupi-spatele.mp3"
         },
         {
           "id": "R3",
@@ -9257,7 +9262,8 @@ export default {
           "by": "Paznicu’",
           "replies": [],
           "to": "D29",
-          "tone": "shouting back across the road"
+          "tone": "shouting back across the road",
+          "sound": "paznicu-nimeni-2.mp3"
         },
         {
           "id": "D29",
@@ -9274,7 +9280,8 @@ export default {
           "by": "Paznicu’",
           "replies": [],
           "to": "D31",
-          "tone": "shouting back across the road, annoyed"
+          "tone": "shouting back across the road, annoyed",
+          "sound": "paznicu-galosii-2.mp3"
         },
         {
           "id": "D31",
@@ -9287,7 +9294,8 @@ export default {
               "sound": "player-fugi.mp3"
             }
           ],
-          "tone": "shouting at the top of his voice, furious"
+          "tone": "shouting at the top of his voice, furious",
+          "sound": "paznicu-mai-nimenilor-numar-pina-la-trei-si-s.mp3"
         },
         {
           "id": "C1",
@@ -9576,21 +9584,24 @@ export default {
           "says": "Trei! Stai, măi!",
           "by": "Paznicu’",
           "replies": [],
-          "tone": "shouting, running"
+          "tone": "shouting, running",
+          "sound": "paznicu-trei-stai-mai.mp3"
         },
         {
           "id": "P2",
           "says": "Te văd, măi! Tăt te văd!",
           "by": "Paznicu’",
           "replies": [],
-          "tone": "shouting, out of breath, running"
+          "tone": "shouting, out of breath, running",
+          "sound": "paznicu-te-vad-mai-tat-te-vad.mp3"
         },
         {
           "id": "P3",
           "says": "Fugiți, fugiți! Bolturile le strîng eu!",
           "by": "Paznicu’",
           "replies": [],
-          "tone": "shouting after them from far away, out of breath"
+          "tone": "shouting after them from far away, out of breath",
+          "sound": "paznicu-fugiti-fugiti-bolturile-le-string-eu.mp3"
         }
       ],
       "voice": "mi9VH6tUBXzOLS3T4Zhl"
