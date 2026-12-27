@@ -42,7 +42,7 @@ function upperAt(i,z,L) {
   const under = i>4.96 ? 2.6*soft(-112,-100,z)*soft(-24,-40,z) : 0; return [Math.max(0,x),base+Math.max(0,y)-under,z-ahead(z,L)+soft(56,HEEL,z)*(4*soft(0,0.4*H,y)-15*soft(0.4*H,0.8*H,y)+(L.shaft || L.tab>10 ? 9*soft(0.75*H,H,y) : 0))];
 }
 // A skin of points over rows and columns.
-class Skin {
+export class Skin {
   constructor() { this.P = []; this.U = []; this.index = []; }
   add(rows,cols,at,flip) { const first = this.P.length/3; for (let j=0;j<=rows;j++) for (let i=0;i<=cols;i++) { const [x,y,z,u = 0,v = 0] = at(i,j); this.P.push(x/1000,y/1000,z/1000); this.U.push(u,v); if (j<rows && i<cols) { const a = first+j*(cols+1)+i, b = a+1, c = a+cols+1, d = c+1; this.index.push(...(flip ? [a,b,c,b,d,c] : [a,c,b,b,c,d])); } } return this; }
   build() {
@@ -52,6 +52,9 @@ class Skin {
     for (const all of met.values()) if (all.length>1) { v.set(0,0,0); for (const i of all) v.add(a.fromBufferAttribute(n,i)); if (v.lengthSq()<1e-6) continue; v.normalize(); for (const i of all) n.setXYZ(i,v.x,v.y,v.z); } return g;
   }
 }
+// For what is pulled over a shoe (../world/galoshes.js): a point of its upper, in millimetres, or without one its measures along the foot.
+export { TOE, HEEL };
+export const onShoe = (last,i,z) => { const L = LASTS[last]; return i===undefined ? { wide:z=>width(z,L)*(1+0.5*L.flare*soft(-20,60,z)),base:z=>lift(z,L),thick:z=>thick(z,L) } : upperAt(i,z,L); };
 // From how far that begins, beyond the edge of the stall.
 const NEAR = 0.7;
 const slices = (n,near = 0.75) => Array.from({ length:n+1 },(_,j)=>{ const t = j/n; return mix(TOE,HEEL,mix(t,0.5-0.5*Math.cos(Math.PI*t),near)); }), long = z => (z-TOE)/(HEEL-TOE);

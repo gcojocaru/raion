@@ -1,5 +1,5 @@
-// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers, the cassettes, whatever runs on batteries and what the lady with the books has; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js, cassettes.js, electrics.js and attic.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
-// `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on.
+// What one can buy at the stalls of the bazaar, in numbers and words: no page or renderer here. So far that is the jeans, the toys, the leather, the sneakers, the cassettes, whatever runs on batteries, what the lady with the books has, the flowers, the sunflower seeds, the tools, the sausages, the galoshes and the tracksuits; whoever is behind another stall only talks. How they look is in jeans.js, toys.js, leather.js, sneakers.js, cassettes.js, electrics.js, attic.js, flowers.js, seeds.js, tools.js, sausages.js, tracksuits.js, sausages.js and galoshes.js, and ../kiosk.js is the looking and the buying, as at the kiosks.
+// `wears` is what it is on the hero: the slot, the piece and its colour, as in ../closet.js, where it hangs from then on. What comes as two pieces has the other one in `with`.
 // Of the cloth itself `dye` is the colour on the stall, `thread` how much the stitches show in it, 0 to 1, `worn` how far it is rubbed pale, 0 to 1, and `boiled` how blotched.
 const jeans = (id,lei,name,says,piece,dye,more) => ({ id:'jeans_'+id,from:'stall',goods:'jeans',lei,name,says,wears:['bottom',piece,dye],dye,thread:1,worn:0.5,boiled:0,...more });
 
@@ -82,7 +82,69 @@ export const ATTIC = [
   attic('book',2,'Amintiri din copilărie','Creangă, întreg. Pe prima foaie scrie cui i-a fost dăruită. Nu ție.',{ brings:'flower' })
 ];
 export const [CAMERA,FILM,PHONE,COFFEE,BOOK] = ATTIC;
-export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC];
+// The chrysanthemums, by the stem. Each stem is given to a neighbour with G, or goes into a jar at home (../flowers.js). `stacks`: in the inventory those of one colour share a place.
+const FIVE = Array.from({ length:5 }), flower = (id,tone,name,says) => ({ id:'flower_'+id,from:'stall',goods:'flowers',lei:1,name,says,tone,stacks:true,counts:'Fire',series:FIVE.map(()=>[name,says]) });
+export const FLOWERS = [
+  flower('white','#ece8da','Crizantemă albă','Merge la orice. Și la bine, și la rău.'),
+  flower('yellow','#e0b02c','Crizantemă galbenă','Zic unii că-i de despărțire. Baba zice că-i de lîngă gard.'),
+  flower('red','#8e2338','Crizantemă vișinie','Cea mai scumpă la vedere. Costă cît celelalte.'),
+  flower('orange','#c8662a','Crizantemă ruginie','Ultima culoare din noiembrie.'),
+  flower('violet','#8b5a94','Crizantemă violetă','Asta a crescut singură. Baba nu știe de unde.')
+];
+// She sells no even number: one more is hers, up to eight times. Where a stem has gone is a flag too, and either takes it out of the pockets.
+export const FREE_STEMS = Array.from({ length:8 },(_,i)=>({ id:'stall_flower_free_'+(i+1),of:FLOWERS[(3*i+1)%5] })), STEMS = [...FLOWERS.flatMap(of=>of.series.map((_,i)=>({ id:`stall_${of.id}_${i+1}`,of }))),...FREE_STEMS];
+export const gone = ({ id }) => 'gave_'+id, jarred = ({ id }) => 'jar_'+id;
+const FLOWER_FLAGS = [...FREE_STEMS.map(({ id,of })=>({ id,name:'One more, so that it is not even',chapter:2,ware:of.id,stacks:true,gives:`${of.name}. ${of.says}` })),...STEMS.flatMap(s=>[{ id:gone(s),name:`Given to somebody: ${s.id}`,chapter:2,takes:s.id },{ id:jarred(s),name:`In the jar at home: ${s.id}`,chapter:2,takes:s.id }])];
+// The sunflower seeds of Lena’s grandmother, by the glass, each in a cornet of newspaper (../seeds.js). An empty one is unfolded and read (scraps.js, ../scrap.js): the flag that says so takes the cornet and leaves the scrap.
+export const CORNET = { id:'seeds_cornet',from:'stall',goods:'seeds',lei:1,name:'Cornet cu răsărită',says:'Un pahar cu vîrf. Hîrtia îi din „Vocea curții” și intră în preț.',stacks:true,counts:'Cornete',series:Array.from({ length:8 },()=>['Cornet cu răsărită','Q – ronțăi. X – arunci la hulubi. Cojile-s în buzunar, cum te-a învățat Lena.']) };
+export const eaten = n => 'ate_seeds_'+n;
+export const SEED_FLAGS = CORNET.series.map((_,i)=>({ id:eaten(i+1),name:`Emptied a cornet of seeds: ${i+1}`,chapter:2,takes:'stall_seeds_cornet_'+(i+1),ware:'seeds_scrap',stacks:true,gives:'Bucăți din „Vocea curții”. Fiecare a fost cornet. Miros a prăjit.' }));
+// The tools of the old man on the ground (../tools.js). A burnt bulb goes into a lamp on the stairs, and the good one from there into the pocket: which is where are flags, a bulb at a time, and the module keeps on which floor. The plane is only looked at (`keeps` names his line), and in the last box he buys (`wants`).
+export const BULB = { id:'tools_bulb',from:'stall',goods:'tools',lei:1,name:'Bec ars',says:'Nu lucrează, garantat. Pe scară, sub lampă, încape în locu’ unuia bun.',stacks:true,counts:'Becuri',brings:'bulb',series:Array.from({ length:3 },()=>['Bec ars','Nu lucrează, garantat. Pe scară, sub lampă, încape în locu’ unuia bun.']) };
+export const OIL = { id:'tools_oil',from:'stall',goods:'tools',lei:2,name:'Oloi de mașină',says:'Cu cioc lung. Pentru tăt ce scîrțîie: scrînciobu’ din ogradă, ușa de-acasă.' };
+export const HAMMER = { id:'tools_hammer',from:'stall',goods:'tools',lei:4,name:'Ciocan și cuie',says:'Șase cuie drepte, restu’ din pod. Pentru pozele făcute de tine, pe peretele tău din sufragerie.' };
+const TOOLS = [BULB,OIL,HAMMER];
+export const taken = n => 'bulb_out_'+n, soldOn = n => 'bulb_sold_'+n, putBack = n => 'bulb_back_'+n, BULBS = BULB.series.map((_,i)=>i+1);
+// The good bulbs he has in his pocket.
+export const goodBulbs = has => BULBS.filter(n=>has(taken(n)) && !has(soldOn(n)) && !has(putBack(n)));
+export const OILED = { swings:'oiled_swings',door:'oiled_door' };
+const TOOL_FLAGS = [...Object.values(OILED).map(id=>({ id,name:`Some oil on what squeaks: ${id}`,chapter:2 })),...BULBS.flatMap(n=>[{ id:taken(n),name:`A burnt bulb on the stairs, and the good one out: ${n}`,chapter:2,takes:`stall_${BULB.id}_${n}`,ware:'tools_good',stacks:true,gives:'Bec bun. Îi de pe scară. Îl pui la loc, ori îl vinzi la moșu’ de la scule.' },{ id:soldOn(n),name:`Sold a good bulb: ${n}`,chapter:2,takes:taken(n),lei:2 },{ id:putBack(n),name:`Put a good bulb back: ${n}`,chapter:2,takes:taken(n) }])];
+export const PLANE = { id:'tools_plane',goods:'tools',keeps:'plane',name:'Rindea',says:'Fag, neagră de la mînă. Cu dînsa s-au făcut ușile la jumate de Botanica.' };
+export const WANTED = { id:'tools_wanted',goods:'tools',wants:has=>{ const [n] = goodBulbs(has); return n && soldOn(n); },brings:'good',lei:2,name:'Caut becuri bune',says:'Să ardă. De unde-s, nu întreabă nimeni.' };
+// The sausages (../sausages.js). Two pieces are for tasting (`tastes`: the flag of the next one), and at the third he says something. A hot one is held in the hand and eaten with Q, one at a time (`waits`). The smoked ring hangs in the kitchen, and a slice of it is eaten, or left beside the cat of the shop.
+const wurst = (id,lei,name,says,more) => ({ id:'sausage_'+id,from:'stall',goods:'sausages',lei,name,says,...more }), many = n => Array.from({ length:n },(_,i)=>i+1);
+export const HOT = many(6), SLICED = many(6), TASTES = many(3), tasted = n => 'tasted_sausage_'+n, ateHot = n => 'ate_sausage_'+n, sliced = n => 'sausage_slice_'+n, ateSlice = n => 'ate_slice_'+n, catSlice = n => 'cat_slice_'+n;
+export const hotOnes = has => HOT.filter(n=>has('stall_sausage_hot_'+n) && !has(ateHot(n))), slices = has => SLICED.filter(n=>has(sliced(n)) && !has(ateSlice(n)) && !has(catSlice(n)));
+export const TASTE = { id:'sausage_taste',goods:'sausages',tastes:has=>{ const n = TASTES.find(n=>!has(tasted(n))); return n && tasted(n); },name:'De gustat',says:'Pe vîrfu’ cuțitului. Prima bucată-i ca să știi, a doua ca să fii sigur.' };
+const FRESH = ['Cîrnaț fierbinte','Cu muștar și pîine, pe hîrtie. Q – muști. Cît îi cald, ți-i cald și ție.'];
+export const SAUSAGE = wurst('hot',3,...FRESH,{ stacks:true,counts:'Luate',waits:has=>hotOnes(has).length>0,series:HOT.map(()=>FRESH) });
+export const RING = wurst('ring',5,'Cîrnaț afumat','Un cerc întreg. Se ține în cui, în bucătărie, și se taie cîte o felie.');
+// The old man in the smoke: he gets a hot one, he gives half of his bread, and the seller gives the money back.
+export const FED = 'sausage_fed', REPAID = 'sausage_repaid', ATE_BREAD = 'ate_bread';
+const SAUSAGE_FLAGS = [...TASTES.map(n=>({ id:tasted(n),name:`Tasted the sausage: ${n}`,chapter:2 })),...HOT.map(n=>({ id:ateHot(n),name:`A hot sausage eaten or given away: ${n}`,chapter:2,takes:'stall_sausage_hot_'+n })),
+  { id:FED,name:'A sausage for the old man in the smoke, and half his bread',chapter:2,ware:'sausage_bread',gives:'Jumate de pîine. Îi de-acasă, din sobă. Q – rupi din ea.' },{ id:REPAID,name:'The money for his sausage came back',chapter:2,lei:3 },{ id:ATE_BREAD,name:'Ate the half of the bread',chapter:2,takes:FED },
+  ...SLICED.flatMap(n=>[{ id:sliced(n),name:`Cut a slice of the ring: ${n}`,chapter:2,ware:'sausage_slice',stacks:true,gives:'Felie de cîrnaț. Q – o mănînci. Da’ și pisica de la magazin are nas.' },{ id:ateSlice(n),name:`Ate a slice: ${n}`,chapter:2,takes:sliced(n) },{ id:catSlice(n),name:`Left a slice beside the cat: ${n}`,chapter:2,takes:sliced(n) }])];
+// The galoshes (../galoshes.js). At first there are only left ones. Once the man with the right ones has his lefts from the depot (`MET`, a flag of chapter 3) the two stand together: then there are pairs, and whoever has two lefts gives one for a right one (`swaps`: the flag of that).
+export const MET = 'galoshes_sold', SWAPPED = 'galosh_swapped';
+const galosh = (id,lei,name,says,more) => ({ id:'galosh_'+id,from:'stall',goods:'galoshes',lei,name,says,...more });
+export const LEFTS = galosh('lefts',3,'Doi galoși stîngi','Se trag peste încălțări, și baltă nu mai este. Merg bine. Drept – mai puțin.',{ brings:'lefts' }), PAIR = galosh('pair',5,'Galoși, pereche','Un stîng și un drept. Primii de doi ani încoace.');
+export const SWAP = { id:'galosh_swap',goods:'galoshes',swaps:has=>has('stall_galosh_lefts') && !has(SWAPPED) ? SWAPPED : undefined,brings:'swap',name:'Un drept pentru un stîng',says:'Dai unu’ de-al tău, iei unu’ de-al lui. Lei nu cere nimeni.' };
+export const galoshesOf = has => has('stall_galosh_pair') || has(SWAPPED) ? 'pair' : has('stall_galosh_lefts') ? 'lefts' : null;
+const GALOSH_FLAGS = [{ id:SWAPPED,name:'A left galosh for a right one',chapter:3,takes:'stall_galosh_lefts',ware:PAIR.id,gives:`${PAIR.name}. ${PAIR.says}` }];
+// The tracksuits, each a jacket and trousers (`with`). Whoever sells them runs against him, to the hall and back (../lap.js): when she is first he gets one of them for less, once (`off`: how much, and the flag of that), and when she is second again he gets her stopwatch.
+export const FIRST = 'lap_first', CHEAPER = 'lap_cheaper', STOPWATCH = 'lap_stopwatch', LESS = 3;
+const suit = (id,lei,name,says,dye) => ({ id:'suit_'+id,from:'stall',goods:'tracksuits',lei,name,says,wears:['jacket',id,dye],with:['bottom',id+' pants',dye],dye,off:has=>has(FIRST) && !has(CHEAPER) ? { lei:LESS,flag:CHEAPER } : null });
+export const SUITS = [
+  suit('parachute',18,'Costum „Parașută”','Fîșîie. Cine te așteaptă știe de la colț că vii.','#4b2478'),
+  suit('abibas',16,'Costum „Abibas”','O dungă în plus, la același preț.','#17181c'),
+  suit('cccp',14,'Costum „СССР”','Țara nu mai este. Guma ține.','#1d2c55')
+];
+export const piecesOf = ({ wears,with:other }) => other ? [wears,other] : [wears];
+// Whoever wears the silk one is heard.
+export const rustles = look => ['jacket','bottom'].some(slot=>/parachute/.test(look[slot]));
+const LAP_FLAGS = [{ id:FIRST,name:'She was first, at last: a tracksuit costs less',chapter:2 },{ id:CHEAPER,name:'A tracksuit for less',chapter:2,lei:LESS },{ id:STOPWATCH,name:'The stopwatch of the woman with the tracksuits',chapter:2,ware:'stopwatch',gives:'Secundometru. „Агат”, din Zlatoust. Amu fiecare fugă pînă la hală și înapoi are timp.' }];
+export const STALL_LOOKS = [PLANE,WANTED,TASTE,SWAP];
+export const STALL_GOODS = [...STALL_WARES,...TOYS,BRICK,...LEATHER,...SNEAKERS,...TAPES,...ELECTRICS,...ATTIC,...FLOWERS,CORNET,...TOOLS,SAUSAGE,RING,LEFTS,PAIR,...SUITS];
 // Each toy is bought once, and then it is in the pockets, at home, or with the children of Tamara, whose flags are in places.js because she speaks of them.
 export const bought = ({ id }) => 'stall_'+id, atHome = ({ id }) => 'home_'+id, given = ({ id }) => 'tamara_'+id;
-export const HOME_FLAGS = [...TOYS,ALARM,PHONE,COFFEE].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) }));
+export const HOME_FLAGS = [...[...TOYS,ALARM,PHONE,COFFEE,RING].map(t=>({ id:atHome(t),name:`At home: ${t.id}`,chapter:2,takes:bought(t) })),...FLOWER_FLAGS,...SEED_FLAGS,...TOOL_FLAGS,...SAUSAGE_FLAGS,...GALOSH_FLAGS,...LAP_FLAGS];

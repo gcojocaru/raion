@@ -23,10 +23,14 @@ function pierced(from,to,doors) {
 const plaster = '#e5d9be', ceiling = TOP+FLOOR;
 const rearLamp = [0,2.36,-8.14], windowLamp = [0,2.36,-2.98];
 
+// The lamps before the doors of the flats, a floor each, in the world. `LIT` is what is in each: 1 a good bulb, 0 a burnt one, -1 none, and -2 light although the bulb there is drawn by whoever turns it (../tools.js).
+export const LAMPS = Array.from({ length:LEVELS },(_,i)=>[ENTRY.x+rearLamp[0],BASE+RISE+i*FLOOR+rearLamp[1],ENTRY.z+rearLamp[2]]), LIT = { value:new THREE.Vector3(1,1,1) };
+const BURNS = 'uniform vec3 lamps; float lampOf(float n) { float v = n<0.5 ? lamps.x : n<1.5 ? lamps.y : lamps.z; return v>0.5 || v<-1.5 ? 1.0 : 0.0; }';
+
 // Light only the surfaces on the same storey. Each bay repeats vertically,
 // so the upstairs fixtures cost no extra point lights across the whole yard.
-function interior(options) {
-  const material = surface({ indoor:true,...options,age:'float gloss = 0.0;'+options.age+`
+export function indoors(options) {
+  const material = surface({ indoor:true,...options,uniforms:{ ...options.uniforms,lamps:LIT },declare:BURNS+(options.declare ?? ''),age:'float gloss = 0.0;'+options.age+`
     {
       vec3 local = vSpot-vec3(${ENTRY.x},${BASE},${ENTRY.z.toFixed(1)});
       float storey = ${FLOOR}, line = max(0.0,power[${ENTRY.line}]);
@@ -38,10 +42,10 @@ function interior(options) {
         float floorY = rear ? ${RISE} : 0.0;
         floorY += storey*clamp(floor((local.y-floorY+0.025)/storey),rear ? 0.0 : 1.0,${LEVELS-1}.0);
         vec3 ray = (rear ? vec3(${rearLamp.map(v=>v.toFixed(2))}) : vec3(${windowLamp.map(v=>v.toFixed(2))}))+vec3(0.0,floorY,0.0)-local;
-        float dist = dot(ray,ray);
+        float dist = dot(ray,ray), burns = rear ? lampOf(floor((floorY-${RISE})/storey+0.5)) : 1.0;
         float diffuse = 0.17+0.83*max(0.0,dot(normalize(ray),vOut));
-        light += line*vec3(1.0,0.69,0.38)*diffuse*(rear ? 1.2 : 0.75)/(0.6+dist);
-        if (gloss>0.0) sheen += line*vec3(1.0,0.72,0.42)*pow(max(0.0,dot(skin,normalize(normalize(ray)+eye))),90.0)*(rear ? 0.5 : 0.3)/(0.6+dist);
+        light += burns*line*vec3(1.0,0.69,0.38)*diffuse*(rear ? 1.2 : 0.75)/(0.6+dist);
+        if (gloss>0.0) sheen += burns*line*vec3(1.0,0.72,0.42)*pow(max(0.0,dot(skin,normalize(normalize(ray)+eye))),90.0)*(rear ? 0.5 : 0.3)/(0.6+dist);
       }
       if (local.y>storey-0.01) {
         light += vec3(0.16,0.22,0.29)*(1.0-0.94*dusk)*smoothstep(-6.0,-1.3,local.z);
@@ -80,7 +84,7 @@ const TERRAZZO = `
 
 // Enamel up to the waist, whitewash above. A fine dark line follows the stairs.
 function materials(hung = false) {
-  const wall = interior({ map:'plastered_wall_02.jpg',normal:'plastered_wall_02_nor.jpg',size:2.6,depth:0.65,age:`
+  const wall = indoors({ map:'plastered_wall_02.jpg',normal:'plastered_wall_02_nor.jpg',size:2.6,depth:0.65,age:`
     vec3 p = vSpot-vec3(${ENTRY.x},${BASE},${ENTRY.z.toFixed(1)});
     float rise = clamp((-p.z${FLIGHT.start})*${FLIGHT.rise/FLIGHT.run},0.0,${RISE});
     if (p.x>${FLIGHT.right}) rise = -rise;
@@ -114,7 +118,7 @@ function materials(hung = false) {
       paint *= mix(vec3(1.0),vec3(0.032,0.022,0.018),soot); gloss *= 1.0-soot;
     }` });
   // Landings: terrazzo above, whitewash below. The hall downstairs has the small fired tiles of every entrance, some of them gone and filled with cement.
-  const floor = interior({ map:'plastered_wall_02.jpg',normal:'plastered_wall_02_nor.jpg',size:2.6,depth:0.5,rough:0.9,age:`
+  const floor = indoors({ map:'plastered_wall_02.jpg',normal:'plastered_wall_02_nor.jpg',size:2.6,depth:0.5,rough:0.9,age:`
     if (vOut.y>0.5) {
       if (abs(vSpot.y-${BASE})<0.01) {
         vec2 tile = at/0.1, id = floor(tile), f = min(fract(tile),1.0-fract(tile))*0.1; float px = max(fwidth(at.x),fwidth(at.y)), joint = smoothstep(0.0025+px,0.0012-px*0.3,min(f.x,f.y))*smoothstep(0.05,0.01,px), h = hash2(id+0.5);
@@ -134,7 +138,7 @@ function materials(hung = false) {
       if (vSpot.y<${(BASE+FLOOR).toFixed(2)}) paint *= mix(0.3,1.0,smoothstep(0.05,1.0,distance(vSpot.xz,vec2(${ENTRY.x+lamp[0]},${(ENTRY.z+lamp[2]).toFixed(2)}))+0.2*(cloud(at*4.0)-0.5)));
     } else { paint *= vec3(0.16,0.2,0.17); gloss = 0.4; }` });
   // A flight. Down both sides goes a painted border, and between the two the stone is bare.
-  const march = interior({ map:'plastered_wall_02.jpg',normal:'plastered_wall_02_nor.jpg',size:2.6,depth:0.4,rough:0.9,age:`
+  const march = indoors({ map:'plastered_wall_02.jpg',normal:'plastered_wall_02_nor.jpg',size:2.6,depth:0.4,rough:0.9,age:`
     float back = fract((vFace.y+0.03)/${FLIGHT.run}), worn = smoothstep(0.35,0.8,vFace.x);
     if (vOut.y<-0.3) {${WHITEWASH}}
     else if (abs(vOut.x)>0.6) { paint = vec3(0.13,0.045,0.028)*(0.8+0.4*cloud(at*6.0)); gloss = 0.6; }
@@ -146,29 +150,29 @@ function materials(hung = false) {
       float rim = vFace.x+0.012*grain(at*8.0), coat = smoothstep(0.176,0.172,rim), gone = smoothstep(0.55,0.6,cloud(at*7.0)*0.66+cloud(at*39.0)*0.34+(tread ? 0.05 : -0.06));
       coat *= 1.0-gone; paint = mix(paint,vec3(0.15,0.05,0.03)*(0.75+0.4*cloud(at*5.0)),coat); gloss = mix(gloss,0.6,coat);
     }` });
-  const slab = interior({ map:'concrete_pavement_02.jpg',size:1.8,rough:0.8,age:'paint *= 0.68+0.45*cloud(at*2.7);' });
-  const paint = interior({ hung,rough:0.6,age:`
+  const slab = indoors({ map:'concrete_pavement_02.jpg',size:1.8,rough:0.8,age:'paint *= 0.68+0.45*cloud(at*2.7);' });
+  const paint = indoors({ hung,rough:0.6,age:`
     float rust = smoothstep(0.628,0.69,cloud(at*9.0)*0.65+cloud(at*47.0)*0.35);
     paint = mix(paint,vec3(0.16,0.063,0.027),rust);
     paint *= 0.72+0.46*grain(at*38.0); gloss = 0.35*(1.0-rust);` });
   // Joinery, painted over every few years without scraping: grey wood where it has come off.
-  const timber = interior({ hung,rough:0.55,age:`
+  const timber = indoors({ hung,rough:0.55,age:`
     float flake = cloud(at*vec2(6.0,3.4)+3.0)*0.6+cloud(at*vec2(38.0,21.0))*0.4, bare = smoothstep(0.635,0.65,flake);
     paint *= (0.86+0.22*grain(at*vec2(75.0,2.6)))*(0.74+0.42*cloud(at*2.1));
     paint = mix(paint,vec3(0.175,0.135,0.095)*(0.55+0.75*grain(at*vec2(80.0,3.0))),bare); rough = mix(rough,0.9,bare); gloss = 0.75*(1.0-bare);` });
-  const vinyl = interior({ rough:0.56,age:`
+  const vinyl = indoors({ rough:0.56,age:`
     vec2 stitch = 0.5-abs(fract(vFace)-0.5);
     paint *= (0.58+0.48*smoothstep(0.0,0.09,min(stitch.x,stitch.y)))*(0.8+0.36*grain(at*145.0));
     paint = mix(vec3(0.4,0.26,0.115),paint,smoothstep(0.035,0.055,length(stitch)));` });
-  const bulb = surface({ indoor:true,rough:0.32,extra:true,age:`glow = vec3(5.5,3.3,1.25)*vExtra.x*max(0.0,power[${ENTRY.line}]);` });
-  const glass = interior({ transparent:true,opacity:0.14,depthWrite:false,rough:0.32,age:`
+  const bulb = surface({ indoor:true,rough:0.32,extra:true,uniforms:{ lamps:LIT },declare:BURNS,age:`float own = vExtra.y>0.5 ? lampOf(vExtra.y-1.0) : 1.0, there = vExtra.y<0.5 ? 1.0 : vExtra.y<1.5 ? lamps.x : vExtra.y<2.5 ? lamps.y : lamps.z; if (there<-0.5) discard; paint *= mix(0.12,1.0,own); glow = vec3(5.5,3.3,1.25)*vExtra.x*own*max(0.0,power[${ENTRY.line}]);` });
+  const glass = indoors({ transparent:true,opacity:0.14,depthWrite:false,rough:0.32,age:`
     float streak = grain(at*vec2(90.0,2.0))*cloud(at*vec2(14.0,1.0));
     diffuseColor.a *= 0.32+streak*2.0;
     glow += vec3(0.15,0.17,0.19)*(1.0-dusk);` });
   glass.userData.noShadow = true;
   // Bottles and jars, dusty at the shoulders.
-  const ware = interior({ transparent:true,opacity:0.62,rough:0.2,age:'float dust = cloud(at*30.0)*smoothstep(-0.2,0.9,vOut.y); paint = mix(paint*0.6,vec3(0.4,0.38,0.33),0.6*dust); gloss = 1.6; diffuseColor.a = mix(0.42,0.8,dust);' }); ware.userData.noShadow = true;
-  const mat = interior({ rough:1,age:`
+  const ware = indoors({ transparent:true,opacity:0.62,rough:0.2,age:'float dust = cloud(at*30.0)*smoothstep(-0.2,0.9,vOut.y); paint = mix(paint*0.6,vec3(0.4,0.38,0.33),0.6*dust); gloss = 1.6; diffuseColor.a = mix(0.42,0.8,dust);' }); ware.userData.noShadow = true;
+  const mat = indoors({ rough:1,age:`
     vec2 border = abs(vFace-0.5);
     float binding = max(border.x,border.y);
     paint *= 0.6+0.5*grain(at*135.0);
@@ -180,7 +184,7 @@ function materials(hung = false) {
 // Paper, chalk and felt pen, all from one picture. `extra` says which part of it.
 function papers() {
   const map = makeTex(SHEET,SHEET,drawPapers); map.generateMipmaps = true;
-  const material = interior({ extra:true,rough:0.85,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:{ drawn:{ value:map } },declare:'uniform sampler2D drawn;',
+  const material = indoors({ extra:true,rough:0.85,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:{ drawn:{ value:map } },declare:'uniform sampler2D drawn;',
     age:`vec4 ink = texture2D(drawn,vExtra.xy+vFace*vExtra.zw); paint = ink.rgb*(0.82+0.25*cloud(at*7.0)); diffuseColor.a *= ink.a*(0.72+0.28*smoothstep(0.3,0.5,cloud(at*19.0)+0.2*step(0.99,ink.a)));` });
   material.userData.noShadow = true; return material;
 }
@@ -297,7 +301,7 @@ function stairStack(room,home) {
     flight(room,false);
     room.at(ENTRY.x,ENTRY.z,0,base+RISE);
     room.box('floor',[0,-0.08,(END-BACK)/2],[2*HALF,0.16,BACK+END],'#cfc6b0');
-    fixture(room,rearLamp,0.84);
+    fixture(room,rearLamp,0.84,floor+1);
     flight(room,true);
     if (floor===LEVELS-1) {
       // The upper stair is behind a locked steel grille.
@@ -335,11 +339,11 @@ function flight(room,back) {
   for (const e of [rail,other]) room.add('ball','timber',[e,y,out],[0.05,0.05,0.05],brown);
 }
 
-function fixture(room,position,strength) {
+function fixture(room,position,strength,own = 0) {
   const [x,y,z] = position;
   room.bar('paint',[x,2.66,z],[x,y+0.12,z],0.022,iron);
   room.add('cone','paint',[x,y+0.1,z],[0.26,0.11,0.26],'#aa9981');
-  room.add('ball','bulb',position,[0.135,0.16,0.135],'#c1a991',undefined,[strength,0,0,0]);
+  room.add('ball','bulb',position,[0.135,0.16,0.135],'#c1a991',undefined,[strength,own,0,0]);
 }
 
 function windowBay(room,floor) {
@@ -468,7 +472,7 @@ function numberPlates(hung) {
       }
     }
   });
-  return interior({ hung,extra:true,rough:0.45,uniforms:{ labels:{ value:map } },declare:'uniform sampler2D labels;',
+  return indoors({ hung,extra:true,rough:0.45,uniforms:{ labels:{ value:map } },declare:'uniform sampler2D labels;',
     age:`paint = texture2D(labels,(vExtra.xy+0.012+vFace*0.976)/4.0).rgb*(0.7+0.5*grain(at*39.0));` });
 }
 

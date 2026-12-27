@@ -223,6 +223,7 @@ export function groundMaterial(plan,size,mud = false) {
     paint = mix(paint,slab,flag); rough = mix(rough,0.86,flag);
     // Rain stands in the dips. Mud washes to the edges of the asphalt.
     float edgeMud = hard*smoothstep(0.98,0.55,what.r); paint = mix(paint,soil,0.55*edgeMud);
+    // Where water stands. The feet know it from the same sum in pools.js: change both.
     float dip = cloud(at*0.42+33.0)+0.09*(small-0.5), full = 0.03+0.07*clamp(wet*2.0-1.0,0.0,1.0), pool = smoothstep(0.585-full,0.6-full,dip)*wet*max(hard,0.8*earth*(1.0-flag)), rim = smoothstep(0.52-full,0.585-full,dip)*wet*max(hard,earth);
     paint *= 1.0-0.42*rim; rough = mix(rough,0.5,rim*0.7);
     paint = mix(paint,vec3(0.028,0.026,0.022),pool*0.9); rough = mix(rough,0.035,pool); still = max(pool,0.55*hard); tread = max(hard,max(0.55*flag,0.8*smoothstep(0.35,0.7,what.g)));

@@ -14,25 +14,30 @@ import { seeded } from './geom.js';
 import { flow } from './light.js';
 import { STREET as LINE, SHOP } from './power.js';
 import { TOP } from './seats.js';
-import { GOODS, GOODS_SHAPES, GRILL } from './bazaar-goods.js';
+import { GOODS, GOODS_SHAPES } from './bazaar-goods.js';
+import { GRILL, allSausage } from './sausages.js';
+import { galoshMaterials } from './galoshes.js';
 import { jeansMaterials } from './jeans.js';
 import { leatherMaterials } from './leather.js';
+import { suitMaterials } from './tracksuits.js';
 import { sneakerMaterials } from './sneakers.js';
 import { tapeMaterials } from './cassettes.js';
 import { electricMaterials } from './electrics.js';
 import { atticMaterials } from './attic.js';
+import { flowerMaterials } from './flowers.js';
+import { seedMaterials } from './seeds.js';
+import { toolMaterials } from './tools.js';
 import { toyMaterials } from './toys.js';
 import { DRAW, THINGS_SHAPES, sign } from './bazaar-things.js';
 import { STREET, ROW, FENCE, GATE, HALL, PAVEMENT, PRESS, STALLS, SHED, LAMPS, THINGS, WIRES, SAG, at, hangs, solids } from './bazaar-plan.js';
 
 const SIZE = 170, print = name => surface({ rough:0.95,uniforms:{ marks:{ value:weave(name) } },declare:'uniform sampler2D marks;',age:'paint = texture2D(marks,vFace).rgb*(0.75+0.3*cloud(at*3.0));' });
-const more = () => ({ ...jeansMaterials(),...leatherMaterials(),...sneakerMaterials(),...toyMaterials(),...tapeMaterials(),...electricMaterials(),...atticMaterials(),
+const more = () => ({ ...jeansMaterials(),...leatherMaterials(),...suitMaterials(),...sneakerMaterials(),...toyMaterials(),...tapeMaterials(),...electricMaterials(),...atticMaterials(),...flowerMaterials(),...seedMaterials(),...toolMaterials(),...allSausage(),...galoshMaterials(),
   enamel:surface({ rough:0.28,age:'paint *= 0.86+0.18*cloud(at*5.0);' }),
   jar:surface({ rough:0.08,metal:0.05,age:'paint *= 0.45+0.85*cloud(at*vec2(38.0,30.0));' }),
   cloth:surface({ map:'rough_linen.jpg',normal:'rough_linen_nor.jpg',size:0.35,strength:0.5,rough:1,age:'paint *= 0.62+0.6*cloud(at*vec2(11.0,4.0));' }),
   leather:surface({ map:'brown_leather.jpg',normal:'brown_leather_nor.jpg',size:0.6,strength:0.5,rough:0.42,age:'paint *= 0.6+0.7*cloud(at*vec2(9.0,5.0));' }),
   fruit:surface({ rough:0.55,age:'paint *= 0.66+0.55*cloud(vFace*5.0+vSpot.xz*31.0);' }),
-  petals:surface({ rough:0.95,age:'paint *= 0.45+0.7*abs(sin(vFace.x*44.0+3.0*grain(vFace*9.0)))*(0.6+0.4*vFace.y);' }),
   newsprint:surface({ rough:0.95,age:'vec2 set = at*vec2(26.0,90.0); paint *= 1.0-0.55*step(0.5,fract(set.y))*step(0.3,hash2(floor(set*vec2(4.0,1.0))))*step(0.12,fract(at.x*7.0));' }),
   ember:surface({ rough:1,age:'float hot = smoothstep(0.42,0.75,cloud(at*31.0+vec2(0.0,now*0.05))); paint = vec3(0.03); glow = vec3(1.0,0.22,0.03)*2.2*hot;' }),
   cardboard:surface({ rough:0.95,age:'paint *= 0.72+0.4*cloud(at*2.7)+0.05*sin(at.x*900.0); paint = mix(paint,vec3(0.42,0.33,0.2),0.7*step(abs(vFace.x-0.5),0.06)*step(0.7,abs(vOut.y)));' }),
@@ -54,12 +59,13 @@ const SHAPES = { ...DOORWAY,...GOODS_SHAPES,...THINGS_SHAPES,
   sag:() => { const g = new THREE.PlaneGeometry(1,1,12,8).rotateX(-Math.PI/2), p = g.attributes.position; for (let i=0;i<p.count;i++) p.setY(i,-0.09*(1-4*p.getX(i)**2)*(1-4*p.getZ(i)**2)-0.03*Math.abs(Math.sin(p.getX(i)*9))); g.computeVertexNormals(); return g; } };
 
 // `brought` is what stands there besides THINGS, because the story has brought it (bazaar-place.js).
-export function buildBazaar(materials = makeMaterials(),brought = []) {
+// `news` is what the story has changed on the stalls: whether the two with the galoshes have `met`, whether one has `lefts`, and the best time of the run (`record`).
+export function buildBazaar(materials = makeMaterials(),brought = [],news = {}) {
   const root = new THREE.Group(); root.name = 'bazaar';
   const stock = new Stock({ ...materials,...more() },SHAPES), kit = { scene:root,stock,kiosks:[] }, moving = [], pick = seeded(1995), plan = ways();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE,FENCE.near+0.2-PAVEMENT.far).rotateX(-Math.PI/2).translate(0,0.004,(FENCE.near+0.2+PAVEMENT.far)/2),groundMaterial(plan.texture,SIZE)); ground.name = 'bazaar-ground'; ground.receiveShadow = true; root.add(ground);
   fences(kit); pavement(kit,pick); hall(kit); shed(stock); lights(stock);
-  STALLS.forEach((s,i)=>{ stock.at(s.x,s.z,s.turn); const lay = KINDS[s.kind](kit,s,pick,i); const wares = GOODS[s.goods]?.(stock,{ w:s.w,...lay },pick); if (!wares) return; kit.kiosks.push({ x:s.x,z:s.z,turn:s.turn,w:s.w,goods:s.goods,wares,stock,open:true,top:lay.y }); if (wares.live) moving.push(wares.live(root,Stock)); });
+  STALLS.forEach((s,i)=>{ stock.at(s.x,s.z,s.turn); const lay = KINDS[s.kind](kit,s,pick,i); const wares = GOODS[s.goods]?.(stock,{ w:s.w,...lay,...news },pick); if (!wares) return; kit.kiosks.push({ x:s.x,z:s.z,turn:s.turn,w:s.w,goods:s.goods,wares,stock,open:true,top:lay.y }); if (wares.live) moving.push(wares.live(root,Stock)); });
   [...THINGS,...brought].forEach(t=>{ stock.at(t.x,t.z,t.turn); DRAW[t.kind](kit,t,pick); });
   litter(stock,pick); stock.build(root);
   const smoke = fires(root);
@@ -106,7 +112,8 @@ const KINDS = {
   ground(kit,{ w,goods,sign:text,seller }) {
     const { stock } = kit; stock.box(goods==='attic' ? 'plaid' : 'newsprint',[0,0.012,0],[w,0.008,1],goods==='attic' ? '#26407c' : '#c9c2ac',[0,0.02,0]);
     if (/sit/.test(seller[3])) { stock.box('wood',[0,0.231,-0.87],[0.46,0.462,0.36],'#8c6d45'); stock.box('linen',[0,TOP-0.01,-0.87],[0.48,0.02,0.38],'#7a3a34'); }
-    if (text) { const x = w/2-0.1; stock.bar('wood',[x,0,0.38],[x,0.75,0.36],0.025,'#a5825a'); sign(kit,text,[x,0.72,0.385],[0.13*text.length+0.12,0.24]); } return { d:1,y:0.018 };
+    // Beside sacks it stands further off, so that one sees into them.
+    if (text) { const by = goods==='seeds', x = w/2+(by ? 0.42 : -0.1), z = by ? -0.5 : 0; stock.bar('wood',[x,0,z+0.38],[x,0.75,z+0.36],0.025,'#a5825a'); sign(kit,text,[x,0.72,z+0.385],[0.13*text.length+0.12,0.24]); } return { d:1,y:0.018 };
   },
   kiosk:(kit,stall) => kiosk(kit,stall),
   // A container that crossed two seas, its doors laid back along the sides.

@@ -26,7 +26,26 @@ export const TALKS = {
     { id:'3',says:'Nu fumegă. Respiră. Pielea adevărată respiră.',sound:'omu-de-la-scurte-nu-fumega-respira-pielea-adevarata-res.mp3',tone:'defensive, serious',replies:[{ says:'Atunci las-o să doarmă.',sound:'player-atunci-las-o-sa-doarma.mp3',tone:'amused' }] },
     { id:'4',says:'Asta de pe mine îi tăt marfă. Seara o pun la loc pe umeraș și mă duc acasă în fufaică.',sound:'omu-de-la-scurte-asta-de-pe-mine-ii-tat-marfa-seara-o-pu.mp3',tone:'amused, lowering his voice',replies:[{ says:'Da’ ziua îți stă bine.',sound:'player-da-ziua-iti-sta-bine.mp3',tone:'friendly' }] }
   ] },
-  flowers:{ name:'Baba de la flori',talk:[
+  flowers:{ name:'Baba de la flori',pair:{ id:'pair',says:'Cu soț nu-ți dau. Cu soț îi la țintirim. Na, ține una de la mine.',tone:'elderly, stern, then tender' },
+    // What everybody says to a flower (../flowers.js), and she herself to one of her own.
+    thanks:[
+      { id:'thanks',by:'Tanti Liuba',says:'O pun în geam. Cine vine de la tren să vadă că-i cineva acasă.',tone:'elderly, warm, a little proud' },
+      { id:'thanks',by:'Marcel',says:'Mie? … Și eu amu ce zic la oameni?',tone:'taken aback, embarrassed' },
+      { id:'thanks',by:'Bădia Vasile',says:'Pune-o în mașină. Ea-i cea supărată.',tone:'gruff, dry' },
+      { id:'thanks',by:'Tanti Valentina',says:'Una. Bine-i. Una nici nu trebuie s-o număr.',tone:'brisk, softening' },
+      { id:'thanks',by:'Galina, poștărița',says:'Tătă viața duc la alții. Amu nici nu știu unde se semnează.',tone:'moved, amused' },
+      { id:'thanks',by:'Ira',says:'Lu’ Andrei să nu-i zici. … Ba da. Zi-i.',tone:'conspiratorial, then mischievous' },
+      { id:'thanks',by:'Andrei',says:'Mersi! I-o dau lu’ Ira. Îi zic că-i de la tine. … Ba nu-i zic.',tone:'eager, then sheepish' },
+      { id:'thanks',by:'Natașa',says:'Nu-mi da, că pe urmă nu mai plec.',tone:'dry, wistful' },
+      { id:'thanks',by:'Lena',says:'Din asta semințe nu ies. … Da’ îi frumoasă.',tone:'flat, then shyly' },
+      { id:'thanks',by:'Iurii',says:'Cît ceri? … Nică? Atunci ceva nu-i în regulă.',tone:'suspicious, brisk' },
+      { id:'thanks',by:'Moș Grigore',says:'Una, deci nu-i de mort. Da’ mă uit și în gazetă, să fiu sigur.',tone:'elderly, deadpan' },
+      { id:'thanks',by:'Pavel Ivanovici',says:'Treizeci și șase de ani am primit flori pe întîi septembrie, tinere. În noiembrie, niciodată.',tone:'elderly, precise, moved' },
+      { id:'thanks',by:'Tamara',says:'Repede, pînă n-o văd copiii. Că o mănîncă.',tone:'hurried, amused' },
+      { id:'thanks',by:'Sandu',says:'Pune-mi-o după ureche. Eu îs cu mînele în motor.',tone:'busy, deadpan' },
+      { id:'thanks',by:'Vitalik',says:'O iau la Moscova. Luni. Pînă luni ține?',tone:'cocky, then unsure' },
+      { id:'thanks',says:'Mie?! … Da’ asta-i din ograda mea. … Dă-ncoace. Tot îi altfel.',tone:'elderly, stunned, then moved' }
+    ],talk:[
     { id:'1',says:'Crizanteme, puiule! Ia. Și dacă n-ai cui le da, tăt ia.',sound:'baba-de-la-flori-crizanteme-puiule-ia-si-daca-n-ai-cui.mp3',tone:'elderly, tender',replies:[{ says:'Și ce fac cu dînsele?',sound:'player-si-ce-fac-cu-dinsele.mp3',tone:'curious',to:'2' }],next:'3' },
     { id:'2',says:'Le ții în mînă și te duci prin oraș. Pînă la capăt se găsește cui.',sound:'baba-de-la-flori-le-tii-in-mina-si-te-duci-prin-oras-pin.mp3',tone:'elderly, gently',replies:[{ says:'Asta-i plan.',sound:'player-asta-i-plan.mp3',tone:'amused' }] },
     { id:'3',says:'Moșneagu’ mi-a adus flori numai o dată, cînd eram supărată pe dînsu’. Amu le cresc singură, da’ nu mai am pe cine fi supărată.',sound:'baba-de-la-flori-mosneagu-mi-a-adus-flori-numai-o-data.mp3',tone:'elderly, wistful',replies:[{ says:'Frumoase le-ai crescut.',sound:'player-frumoase-le-ai-crescut.mp3',tone:'warmly' }] }
@@ -53,11 +72,21 @@ export const TALKS = {
     { id:'3',says:'Castraveții-s ca la soacră-mea. Treizeci de ani ne-am sfădit, da’ la castraveți avea dreptate.',sound:'tanti-de-la-muraturi-castravetii-s-ca-la-soacra-mea-treizeci.mp3',tone:'wistful, amused',replies:[{ says:'Asta să-i zici ei.',sound:'player-asta-sa-i-zici-ei.mp3',tone:'gently',to:'4' }] },
     { id:'4',says:'Îi zic. Sîmbăta, la țintirim. Duc și un borcan.',sound:'tanti-de-la-muraturi-ii-zic-simbata-la-tintirim-duc-si-un.mp3',tone:'tender',replies:[{ says:'Se bucură, cred.',sound:'player-se-bucura-cred.mp3',tone:'warm' }] }
   ] },
-  sausages:{ name:'Bădia de la cîrnați',talk:[
+  sausages:{ name:'Bădia de la cîrnați',
+    // At the third piece from his knife, and once somebody has bought one for the old man (../sausages.js).
+    taste:{ id:'taste',says:'Al treilea gust nu mai îi gust. Al treilea îi masă.',tone:'amused' },
+    fed:{ id:'fed',says:'Lui i-ai luat? Ține banii. Pe ista trebuia să-l pun eu, demult.',tone:'quietly, ashamed' },
+    talk:[
     { id:'1',says:'Cîrnaț de casă! Gustă, că gustatu’ nu costă nică.',sound:'badia-de-la-cirnati-cirnat-de-casa-gusta-ca-gustatu-nu-co.mp3',tone:'cheerful, loud',replies:[{ says:'Da’ din ce-i?',sound:'player-da-din-ce-i.mp3',tone:'curious',to:'2' }],next:'4' },
     { id:'2',says:'Din inimă.',sound:'badia-de-la-cirnati-din-inima.mp3',tone:'proud',replies:[{ says:'A cui?',sound:'player-a-cui.mp3',tone:'suspicious',to:'3' }] },
     { id:'3',says:'Vot de asta nu le mai pun nume la porci.',sound:'badia-de-la-cirnati-vot-de-asta-nu-le-mai-pun-nume-la-porci.mp3',tone:'resigned',replies:[{ says:'Îmi pare rău pentru dînsu’.',sound:'player-imi-pare-rau-pentru-dinsu.mp3',tone:'sympathetic' }] },
     { id:'4',says:'Vine aici un moș cu pîinea de acasă și șede în fum. Nu cere nică. Eu numai suflu în partea lui.',sound:'badia-de-la-cirnati-vine-aici-un-mos-cu-piinea-de-acasa-si-s.mp3',tone:'warmly, quietly',replies:[{ says:'Suflă mai tare.',sound:'player-sufla-mai-tare.mp3',tone:'warm' }] }
+  ] },
+  // The old man of whom he speaks. He sells nothing: he stands in the smoke with his own bread.
+  smoke:{ name:'Moșu’ din fum',
+    bread:{ id:'bread',says:'Stai. Fără pîine nu se mănîncă. Ține jumate, îi de-acasă.',tone:'elderly, tender' },
+    talk:[
+    { id:'1',if:'!sausage_fed',says:'Eu numai după miros vin. Mirosu’ nu costă.',tone:'elderly, calm',replies:[] }
   ] },
   kitchen:{ name:'Tanti de la termosuri',talk:[
     { id:'1',says:'Termos chinezesc, cu păsări. Pui ceai azi, și mîine-i tăt fierbinte. Numai că-i de ieri.',sound:'tanti-de-la-termosuri-termos-chinezesc-cu-pasari-pui-ceai-az.mp3',tone:'friendly',replies:[{ says:'Da’ păsările ce păsări îs?',sound:'player-da-pasarile-ce-pasari-is.mp3',tone:'curious',to:'2' }],next:'3' },
@@ -83,14 +112,21 @@ export const TALKS = {
     { id:'3',says:'Foarte originali. Doi la fel nu găsești.',sound:'tanti-de-la-adidasi-foarte-originali-doi-la-fel-nu-gasesti.mp3',tone:'proud',replies:[{ says:'Nici în pereche?',sound:'player-nici-in-pereche.mp3',tone:'surprised' }] },
     { id:'4',says:'Băietu’ i-a vrut pe cei albi. Tătă toamna i-am zis că-s marfă. Duminică i i-am dat. Amu doarme încălțat.',sound:'tanti-de-la-adidasi-baietu-i-a-vrut-pe-cei-albi-tata-toamn.mp3',tone:'tender, amused',replies:[{ says:'Las’ să doarmă.',sound:'player-las-sa-doarma.mp3',tone:'warmly' }] }
   ] },
-  galoshes:{ name:'Bădia de la galoși',talk:[
-    { id:'1',says:'Galoși. Direct de la fabrică. Asta-i leafa mea pe trei luni.',sound:'badia-de-la-galosi-galosi-direct-de-la-fabrica-asta-i-lea.mp3',tone:'tired, dry',replies:[{ says:'Da’ tăți îs de stînga.',sound:'player-da-tati-is-de-stinga.mp3',tone:'surprised',to:'2' }],next:'4' },
+  // The one who has the right ones, once he stands beside him.
+  rights:{ name:'Un om cu galoși',talk:[
+    { id:'1',says:'Amu strigăm pe rînd. El stîngu’, eu dreptu’.',tone:'content, a little proud',replies:[] }
+  ] },
+  galoshes:{ name:'Bădia de la galoși',lefts:{ id:'lefts',says:'Amîndoi îs de stînga. Dacă vezi că faci cerc, nu te speria.',tone:'deadpan, kind' },
+    swap:{ id:'swap',says:'Doi ani am strigat amîndoi „galoși”, și nu ne-am auzit. Dă-ncoa’ un stîng. Ține un drept.',tone:'moved, then matter-of-fact' },talk:[
+    { id:'1',if:'!galoshes_sold',says:'Galoși. Direct de la fabrică. Asta-i leafa mea pe trei luni.',sound:'badia-de-la-galosi-galosi-direct-de-la-fabrica-asta-i-lea.mp3',tone:'tired, dry',replies:[{ says:'Da’ tăți îs de stînga.',sound:'player-da-tati-is-de-stinga.mp3',tone:'surprised',to:'2' }],next:'4' },
     { id:'2',says:'Cei de dreapta i-au dat la smena a doua.',sound:'badia-de-la-galosi-cei-de-dreapta-i-au-dat-la-smena-a-doua.mp3',tone:'deadpan',replies:[{ says:'Și unde-i smena a doua?',sound:'player-si-unde-i-smena-a-doua.mp3',tone:'curious',to:'3' }] },
     { id:'3',says:'La celălalt bazar. Duminică ne întîlnim și facem perechi.',sound:'badia-de-la-galosi-la-celalalt-bazar-duminica-ne-intilnim.mp3',tone:'matter-of-fact',replies:[{ says:'Asta-i producție.',sound:'player-asta-i-productie.mp3',tone:'amused' }] },
     { id:'4',says:'Douăzeci și șase de ani am încălțat orașu’ ista. Eu cînd plouă, nu mă uit la cer. Mă uit la picioare.',sound:'badia-de-la-galosi-douazeci-si-sase-de-ani-am-incaltat-oras.mp3',tone:'proud, tired',replies:[{ says:'Și cum stăm?',sound:'player-si-cum-stam.mp3',tone:'curious',to:'5' }] },
     { id:'5',says:'Tu? Rău. Da’ nu-i nică, plouă pînă în aprilie.',sound:'badia-de-la-galosi-tu-rau-da-nu-i-nica-ploua-pina-in-ap.mp3',tone:'dry',replies:[{ says:'Mă mai gîndesc pînă atunci.',sound:'player-ma-mai-gindesc-pina-atunci.mp3',tone:'amused' }] }
   ] },
-  tracksuits:{ name:'Femeia de la costume',talk:[
+  // What she says at the line of chalk and after the run (../lap.js), each once.
+  tracksuits:{ name:'Femeia de la costume',runs:{ id:'runs',says:'Hai pînă la hală și înapoi. De la opt sute încoace nu m-a mai chemat nimeni.',tone:'surprised, pleased, brisk' },stumbles:{ id:'stumbles',says:'Cu doi stîngi? Bun. La stadion tot la stînga se aleargă.',tone:'dry, amused' },
+    first:{ id:'first',says:'Locu’ întîi! Primu’ din viața mea. Îți las trei lei din costum.',tone:'out of breath, overjoyed' },second:{ id:'second',says:'Iar locu’ doi. Da’ amu măcar știu care republică. Ține secundometru’.',tone:'out of breath, warm, wry' },talk:[
     { id:'1',says:'Costum sportiv! Îi bun la nuntă, la grădină și la spital. La sport n-am văzut pe nimeni.',sound:'femeia-de-la-costume-costum-sportiv-ii-bun-la-nunta-la-grad.mp3',tone:'brisk, dry',replies:[{ says:'Eu mai alerg. După troleibuz.',sound:'player-eu-mai-alerg-dupa-troleibuz.mp3',tone:'amused' }],next:'2' },
     { id:'2',says:'Eu am alergat opt sute de metri pentru republică. Care republică, amu nu mai știu. Da’ locu’ doi îi al meu.',sound:'femeia-de-la-costume-eu-am-alergat-opt-sute-de-metri-pentru.mp3',tone:'proud, wistful',replies:[{ says:'Și nu ți-l ia nimeni.',sound:'player-si-nu-ti-l-ia-nimeni.mp3',tone:'warm' }] }
   ] },
@@ -109,7 +145,11 @@ export const TALKS = {
     { id:'3',says:'Asta din spate-i a mea. În august încă mergea. Amu o vînd cîte oleacă. Volanu’ l-am lăsat la urmă.',sound:'omu-de-la-piese-asta-din-spate-i-a-mea-in-august-inca-m.mp3',tone:'wistful',replies:[{ says:'Și acasă cu ce te duci?',sound:'player-si-acasa-cu-ce-te-duci.mp3',tone:'curious',to:'4' }] },
     { id:'4',says:'Cu șaptele. Da’ volanu’ îl iau cu mine.',sound:'omu-de-la-piese-cu-saptele-da-volanu-il-iau-cu-mine.mp3',tone:'deadpan',replies:[{ says:'Să nu te pună să conduci.',sound:'player-sa-nu-te-puna-sa-conduci.mp3',tone:'amused' }] }
   ] },
-  tools:{ name:'Moșu’ de la scule',talk:[
+  tools:{ name:'Moșu’ de la scule',
+    // At the first burnt bulb, at the first good one he buys, and when somebody touches the plane (../tools.js, ../kiosk.js).
+    bulb:{ id:'bulb',says:'Pe ista nu-l pune acasă. Acasă se pune cel bun.',tone:'elderly, matter-of-fact' },
+    good:{ id:'good',says:'Îi cald încă. Nu te întreb de unde.',tone:'elderly, dry, low' },
+    plane:{ id:'plane',says:'Rindeaua nu-i de vînzare. Da’ pune mîna, că se bucură.',tone:'elderly, tender' },talk:[
     { id:'1',says:'Uită-te, nu te grăbi. Aici tăt lucrează, afară de becuri.',sound:'mosu-de-la-scule-uita-te-nu-te-grabi-aici-tat-lucreaza.mp3',tone:'elderly, slow, gruff',replies:[{ says:'Și cine cumpără becuri arse?',sound:'player-si-cine-cumpara-becuri-arse.mp3',tone:'curious',to:'2' }],next:'4' },
     { id:'2',says:'Cine are lucru. Pe cel ars îl pui la serviciu, și pe cel bun îl iei acasă.',sound:'mosu-de-la-scule-cine-are-lucru-pe-cel-ars-il-pui-la-ser.mp3',tone:'elderly, matter-of-fact',replies:[{ says:'Și la serviciu cum vezi?',sound:'player-si-la-serviciu-cum-vezi.mp3',tone:'curious',to:'3' }] },
     { id:'3',says:'Da’ ce-i de văzut acolo?',sound:'mosu-de-la-scule-da-ce-i-de-vazut-acolo.mp3',tone:'elderly, gruff',replies:[{ says:'Și asta-i un răspuns.',sound:'player-si-asta-i-un-raspuns.mp3',tone:'amused' }] },
@@ -125,7 +165,12 @@ export const TALKS = {
     { id:'3',says:'Nu are fir. Zice nepotu’ că așa-s amu cele mai moderne.',sound:'doamna-de-la-carti-nu-are-fir-zice-nepotu-ca-asa-s-amu-ce.mp3',tone:'dry, courteous',replies:[{ says:'Înainte de vreme.',sound:'player-inainte-de-vreme.mp3',tone:'dry' }] },
     { id:'4',says:'Cărțile le aduc duminică de duminică, și tăt așa le duc înapoi. Greu nu-i. Mai greu ar fi să le ia cineva.',sound:'doamna-de-la-carti-cartile-le-aduc-duminica-de-duminica-si.mp3',tone:'wistful, dignified',replies:[{ says:'Atunci numai le răsfoiesc.',sound:'player-atunci-numai-le-rasfoiesc.mp3',tone:'gently' }] }
   ] },
-  seeds:{ name:'Baba de la răsărită',talk:[
+  seeds:{ name:'Baba de la răsărită',
+    // When the pigeons come for what he throws, at his third cornet, and what Lena says to one of them (../seeds.js).
+    flock:{ id:'flock',says:'Iaca, și hulubii. Ai cumpărat pentru unu’ și mănîncă șapte.',tone:'elderly, amused' },
+    third:{ id:'third',says:'Iar? Tu mesteci ca Lena.',tone:'elderly, tender' },
+    lena:{ id:'cornet',by:'Lena',says:'Îi de la bunica. … Cornetu’ îl cunosc.',tone:'chewing, quietly pleased' },
+    talk:[
     { id:'1',says:'Răsărită! Cornetu’ îi din gazetă. Întîi mănîncă, pe urmă citește. Invers îți trece pofta.',sound:'baba-de-la-rasarita-rasarita-cornetu-ii-din-gazeta-intii.mp3',tone:'elderly, cheerful',replies:[{ says:'Numai mănînc.',sound:'player-numai-maninc.mp3',tone:'amused' }],next:'2' },
     { id:'2',says:'Lena mea zicea că numai ea și hulubii mănîncă din asta. Amu am trecut la oameni.',sound:'baba-de-la-rasarita-lena-mea-zicea-ca-numai-ea-si-hulubii-ma.mp3',tone:'elderly, amused',replies:[{ says:'Lena de la magazin?',sound:'player-lena-de-la-magazin.mp3',tone:'surprised',to:'3' }] },
     { id:'3',says:'O cunoști? Și cu tine vorbește?',sound:'baba-de-la-rasarita-o-cunosti-si-cu-tine-vorbeste.mp3',tone:'elderly, surprised',replies:[{ says:'Mai mult mestecă.',sound:'player-mai-mult-mesteca.mp3',tone:'amused',to:'4' }] },

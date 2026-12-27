@@ -38,7 +38,7 @@ export function createBreath(scene) {
     for (const who of people) {
       const { motion,root } = who, out = outflow(motion);
       if (!out || !root.visible || root.position.distanceTo(camera.position)>FAR) continue;
-      const head = who.anchors.head, blow = 0.5*air.wind*(1-cover); let due = (lungs.get(who) ?? 0)+delta*EACH*out;
+      const head = who.anchors.head, blow = 0.5*air.wind*(1-cover); let due = (lungs.get(who) ?? 0)+delta*EACH*out*(1+1.6*(who.winded ?? 0));
       if (due>=1) { head.updateWorldMatrix(true,false); head.getWorldQuaternion(turn); }
       for (;due>=1;due--) {
         // The mouth, as far from the joint of the head as in the model. It looks along -z.

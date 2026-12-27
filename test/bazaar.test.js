@@ -30,11 +30,11 @@ test('each kind of jeans lies on the counter once, beside the others, in the ord
 test('from the jeans one gets behind the sheet and out again in the new pair, also when something ends it',()=>{
   const { x,z,turn } = THINGS.find(t=>t.kind==='fitting'), stall = STALLS.find(s=>s.goods==='jeans'), drawn = [], piece = ['bottom','jeans','#22314f'], old = ['bottom','track pants','#1c2b45'];
   const set = () => { const worn = [], walker = { ...at(stall,-1,1.2),height:0,heading:0,speed:0 }, game = { walker,solids,edges:BOUNDS,mode:'walk',calm:{ matches:false },sound:{ rustle() {} },held:new Set(),place:{ fitting:{ x,z,turn,draw:shut=>drawn.push(shut) } },face() {},cheer() {},praise() {},wear:what=>worn.push(what),wearing:what=>(worn.at(-1) ?? old)===what }; return { worn,walker,fitting:createFitting(game,()=>[old,piece]) }; };
-  const { worn,walker,fitting } = set(), outside = () => Math.hypot(walker.x-x,walker.z-z); assert.ok(fitting.start(piece)); assert.ok(!fitting.start(piece)); let seconds = 0,near = 9; for (;fitting.on && seconds<30;seconds+=0.02) { fitting.step(0.02); near = Math.min(near,outside()); if (worn.length && worn.length<2 && drawn.at(-1)<1) assert.ok(near<0.1); }
+  const { worn,walker,fitting } = set(), outside = () => Math.hypot(walker.x-x,walker.z-z); assert.ok(fitting.start([piece])); assert.ok(!fitting.start([piece])); let seconds = 0,near = 9; for (;fitting.on && seconds<30;seconds+=0.02) { fitting.step(0.02); near = Math.min(near,outside()); if (worn.length && worn.length<2 && drawn.at(-1)<1) assert.ok(near<0.1); }
   assert.ok(seconds<16,String(seconds)); assert.ok(near<0.1); assert.deepEqual(worn,[piece]); assert.equal(Math.max(...drawn),1); assert.equal(drawn.at(-1),0); assert.ok(free(walker)); assert.ok(Math.abs(walker.z-z-1.05)<0.25);
   // There he can change back into what he had.
   assert.ok(fitting.offer.find()); fitting.offer.act(); fitting.step(0.02); fitting.stop(); assert.deepEqual(worn,[piece]); assert.ok(!fitting.on);
-  const other = set(); other.fitting.start(piece); while (drawn.at(-1)!==1) other.fitting.step(0.02); other.fitting.stop(); assert.deepEqual(other.worn,[piece]); assert.equal(drawn.at(-1),0); assert.ok(free(other.walker));
+  const other = set(); other.fitting.start([piece]); while (drawn.at(-1)!==1) other.fitting.step(0.02); other.fitting.stop(); assert.deepEqual(other.worn,[piece]); assert.equal(drawn.at(-1),0); assert.ok(free(other.walker));
 });
 
 test('no stall stands in another',()=>{
@@ -79,7 +79,7 @@ test('those who go round get to each of their stops, also when they meet',()=>{
 });
 
 test('every seller says everything they have, each line once, and then falls silent',()=>{
-  assert.deepEqual(Object.keys(TALKS).sort(),STALLS.filter(s=>s.seller).map(s=>s.goods).sort()); assert.equal(new Set(SELLERS.map(p=>p.name)).size,SELLERS.length);
+  assert.deepEqual(Object.keys(TALKS).sort(),['rights','smoke',...STALLS.filter(s=>s.seller).map(s=>s.goods)].sort()); assert.equal(new Set(SELLERS.map(p=>p.name)).size,SELLERS.length);
   for (const who of SELLERS) {
     // Once with every way through a talk, to see that all of it can be heard, and once with the first reply each time.
     for (const all of [true,false]) {
@@ -92,5 +92,5 @@ test('every seller says everything they have, each line once, and then falls sil
 });
 
 test('every line of the sellers and every reply has its recording: nobody speaks in silence',()=>{
-  const silent = textsOf(SELLERS).filter(({ of })=>!of.sound || !existsSync('sounds/talk/'+of.sound)); assert.equal(silent.length,0,`${silent.length} texts of the bazaar are not recorded yet`);
+  const silent = textsOf(Object.values(TALKS)).filter(({ of })=>!of.sound || !existsSync('sounds/talk/'+of.sound)); assert.equal(silent.length,0,`${silent.length} texts of the bazaar are not recorded yet`);
 });

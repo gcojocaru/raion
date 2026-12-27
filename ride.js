@@ -1,6 +1,7 @@
 // The ride on trolleybus 7 to any of its stops (world/stops.js): the yard, the bazaar, the House of Culture and the other quarter, La Macara. While a chapter goes on the driver takes nobody (`trolley` in eggs.js), or only where its story leads (`rides` in chapter.js).
 // One chooses on the board at the stop, gets on, rides, and gets off elsewhere. All of it is played in the world as it is and filmed (ride-shots.js), and whoever wants no motion gets a card instead.
 // All places lie around the same road, so only one of them is in the scene. What one leaves is let go of, because a crowd takes hundreds of megabytes: the bazaar and the others are built anew on the next ride. The yard is only taken out, and its people come anew.
+import { bestOf } from './world/lap-plan.js';
 import * as THREE from 'three';
 import { el } from './tools/dom.js';
 import { byNow } from './chapter.js';
@@ -37,7 +38,7 @@ export function createRide(game,stays) {
 
   const BUILD = {
     async quarter(root) { const { buildQuarter,YARD,OFF:off } = await import('./world/quarter.js'); return Object.assign(buildQuarter(root),{ yard:YARD,off }); },
-    async bazaar(root) { return (await import('./bazaar-place.js')).buildMarket(root,game.story); },
+    async bazaar(root) { return (await import('./bazaar-place.js')).buildMarket(root,game.story,bestOf(game.store)); },
     async disco(root) { return (await import('./disco-place.js')).buildClub(root,game.hero,sound.on); }
   };
   async function make(id) {

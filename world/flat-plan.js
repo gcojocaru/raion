@@ -69,6 +69,18 @@ export const switchAt = (who,yaw) => seenAt(SWITCHES,who,yaw,1.3,0.75);
 // The bed keeps one away from the posters, so they are seen from further off, but only from the bedroom.
 export const posterAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] ? seenAt(POSTERS,who,yaw,2.7,0.9) : null;
 
+// Where a nail goes into the wall of the living room, for the pictures from the Smena: beside the door of the bedroom, and beside the table.
+export const NAILS = [[6.1,3.1,LEFT,1.62],[6.1,3.58,LEFT,1.55],[6.1,4.06,LEFT,1.64],[4.72,0,IN,1.6],[5.15,0,IN,1.66],[5.58,0,IN,1.58]].map(([a,b,turn,y])=>({ a,b,turn,y }));
+export const nailAt = (who,yaw) => { const a = who.x-HOME.left; return a>ROOMS.living[0] && a<ROOMS.living[1] ? seenAt(NAILS,who,yaw,1.5,0.82) : null; };
+
+// The nail for the smoked sausage, in the corner of the kitchen beside the stove (../sausages.js).
+export const RING_AT = { a:0.95,b:ROOMS.kitchen[2],turn:IN,y:1.78 };
+export const ringNear = (who,yaw) => who.z<place(0,ROOMS.kitchen[2])[1] && !!seenAt([RING_AT],who,yaw,1.5,0.84);
+
+// The galoshes stand on a newspaper under the coats, the toes inwards (../galoshes.js). The switch of the bath is beside them: what one looks at more directly counts.
+export const GALOSHES_AT = { a:1.33,b:2.42,turn:RIGHT };
+export const galoshesNear = (who,yaw) => who.x<place(ROOMS.hall[1],0)[0] && seenAt([GALOSHES_AT,...SWITCHES],who,yaw,1.4,0.84)===GALOSHES_AT;
+
 // The heights in pencil on the frame of the kitchen door, seen only from the hall. The switch of the kitchen is close behind them: what one looks at more directly counts.
 export const PENCIL = { a:2.68,b:2.8,turn:OUT };
 export const pencilAt = (who,yaw) => who.x<place(ROOMS.hall[1],0)[0] && seenAt([PENCIL,...SWITCHES],who,yaw,1.3,0.9)===PENCIL;
@@ -92,6 +104,8 @@ export const roomOf = ({ x,z }) => { const a = x-HOME.left, b = HOME.near-z, [na
 export const COFFEE_AT = (([a,b,,,turn],[x,z])=>({ x,z,y:0.7485,turn }))(THINGS.dining,place(THINGS.dining[0],THINGS.dining[1])), SAUCERS = [[-0.08,0.14],[0.065,0.2],[0.38,0.02],[0.37,-0.19],[0.22,-0.2],[-0.24,0.18]];
 // The red telephone on the floor of the hall, under the three sockets, and the middle of the board over the tub.
 export const PHONE_AT = { a:2.63,b:0.8 }, DARK = { a:THINGS.tub[0],b:THINGS.tub[1] };
+// The jar with the flowers, on the sill of the kitchen.
+export const JAR_AT = { a:WINDOWS[0]+0.4,b:DEEP };
 export const ALARM_AT = (([a,b,,,turn],x,z) => { const [X,Z] = place(a,b), c = Math.cos(turn), s = Math.sin(turn); return { x:X+x*c+z*s,z:Z-x*s+z*c,y:0.748,turn:turn+0.25 }; })(THINGS.dining,-0.26,-0.08);
 // Where the radio goes: on the table in the living room, beside the candle.
 export const RADIO = { a:3.67,b:0.27,y:0.754,turn:IN };

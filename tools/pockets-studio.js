@@ -10,7 +10,13 @@ import { SNEAKER_SHAPES, drawPair, sneakerMaterials } from '../world/sneakers.js
 import { TAPE_SHAPES, drawCase, drawCassette, tapeMaterials } from '../world/cassettes.js';
 import { DRAW as DRAWN, FINE as CLOSE, electricMaterials } from '../world/electrics.js';
 import { DRAW as SOLD, FINE_ATTIC, atticMaterials } from '../world/attic.js';
-import { BRICK, ATTIC, ELECTRICS, LEATHER, SNEAKERS, STALL_WARES, TAPES, TOYS } from '../world/stall-goods.js';
+import { FINE_FLOWERS, flowerMaterials, sprig, stem } from '../world/flowers.js';
+import { cornetMaterials, cornetOf } from '../world/seeds.js';
+import { bothOf, galoshMaterials } from '../world/galoshes.js';
+import { SUIT_SHAPES, foldSuits, suitMaterials } from '../world/tracksuits.js';
+import { allSausage, halfOf, ringOf, servedOf, sliceOf } from '../world/sausages.js';
+import { bulbOf, hammerOf, nailOf, oilerOf, toolMaterials } from '../world/tools.js';
+import { BRICK, ATTIC, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, SUITS, TAPES, TOYS } from '../world/stall-goods.js';
 import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
 import { thermos, portable } from '../world/wares.js';
 import { WARES } from '../world/kiosk-goods.js';
@@ -183,6 +189,35 @@ let tapes = null; for (const ware of TAPES) THINGS[ware.id] = { from:[0.28,0.42,
 // What the lady with the books sells. The book stands up a little, so that one can read it.
 let relics = null; const SEEN = { attic_camera:[[0.4,0.35,1],[0,0,0]],attic_film:[[0.5,0.45,1],[0,0,0]],attic_phone:[[0.5,0.55,1],[0,0,0]],attic_coffee:[[0.3,0.6,1],[0,0,0]],attic_book:[[0.12,0.16,1],[1.25,-0.3,0]] };
 for (const { id } of ATTIC) THINGS[id] = { from:SEEN[id][0],make() { relics ??= atticMaterials(); return group(stocked(s=>{ SOLD[id](s,[0,0,0],SEEN[id][1]); if (id==='attic_film') { SOLD.attic_film(s,[-0.045,0,-0.03],[0,-0.35,0]); SOLD.can(s,[0.02,0,0.042],[0,0,0]); } },relics,{ ...FINER,...FINE_ATTIC })); } };
+// One chrysanthemum, laid across the picture with its face towards whoever looks.
+let blooms = null; for (const { id,tone } of FLOWERS) THINGS[id] = { from:[0,0.1,1],make() { blooms ??= flowerMaterials(); const g = stocked(s=>stem(s,[0,0,0],[0,-1,0],tone),blooms,{ ...FINE_FLOWERS,sprig:() => sprig(0.17,8,2) }); g.rotation.set(0.75,0,-0.5); return group(g); } };
+THINGS.seeds_cornet = { from:[0.1,0.75,1],make() { const g = cornetOf(1,Stock,cornetMaterials()); g.rotation.set(0.1,0.5,-0.32); return group(g); } };
+// The bulbs lie on their side, one with its black spot and one without.
+for (const [id,good] of [['tools_bulb',false],['tools_good',true]]) THINGS[id] = { from:[0.1,0.45,1],make() { const g = bulbOf(Stock,toolMaterials(),good); g.rotation.set(0.2,0.4,good ? 2.5 : -2.4); return group(g); } };
+THINGS.tools_oil = { from:[0.1,0.5,1],make() { const g = oilerOf(Stock,toolMaterials()); g.rotation.set(0,0,-0.12); return group(g); } };
+THINGS.tools_hammer = { from:[0.1,1,0.55],make() { const kit = toolMaterials(), h = hammerOf(Stock,kit), nails = Array.from({ length:6 },(_,i)=>{ const n = nailOf(Stock,kit); n.position.set(-0.09+0.034*i,0.003,0.07+0.012*((i*7)%3)); n.rotation.y = 0.5*Math.sin(i*2.7); return n; }); h.rotation.y = 0.35; h.position.z = -0.02; return group(h,...nails); } };
+THINGS.sausage_hot = { from:[0.25,0.75,1],make() { const g = servedOf(Stock,allSausage()); g.rotation.set(0.05,0.35,0); return group(g); } };
+THINGS.sausage_ring = { from:[0.15,0.1,1],make() { const g = ringOf(Stock,allSausage()); g.rotation.set(0,0.12,0.05); return group(g); } };
+THINGS.sausage_bread = { from:[0.75,0.55,1],make() { const g = halfOf(Stock,allSausage()); g.rotation.set(0,-1.15,0); return group(g); } };
+for (const kind of ['lefts','pair']) THINGS['galosh_'+kind] = { from:[0.1,1.5,0.75],make() { const g = bothOf(Stock,galoshMaterials(),kind); g.rotation.set(0,Math.PI-0.2,0); return group(g); } };
+let suits = null; for (const ware of SUITS) THINGS[ware.id] = { from:[-0.3,1.1,1],make() { suits ??= suitMaterials(); const g = stocked(s=>foldSuits(s,ware,0,0,0,1,()=>0.5),suits,{ ...FINER,...SUIT_SHAPES }); g.rotation.y = 0.12; return group(g); } };
+// A round case with a crown and a ring for the cord, and on the dial a long hand for the seconds and a small one for the minutes.
+THINGS.stopwatch = { from:[-0.22,0.2,1],make() {
+  const steel = metal('#c9c8c4',0.24), R = 0.027, face = drawn(1024,1024,(c,w)=>{
+    const m = w/2, at = (a,r) => [m+r*Math.sin(a),m-r*Math.cos(a)], text = (says,x,y,size,tone = '#1a1a1c') => { c.fillStyle = tone; c.font = `700 ${size}px ${SANS}`; c.fillText(says,x,y); }, hand = (x,y,a,far,back,wide,tone) => { c.strokeStyle = tone; c.lineWidth = wide; c.lineCap = 'round'; c.beginPath(); c.moveTo(x-back*Math.sin(a),y+back*Math.cos(a)); c.lineTo(x+far*Math.sin(a),y-far*Math.cos(a)); c.stroke(); };
+    c.fillStyle = '#e9e4d4'; c.fillRect(0,0,w,w); c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i=0;i<300;i++) { const a = 2*PI*i/300, long = i%25===0 ? 46 : i%5===0 ? 34 : 18; c.strokeStyle = '#1a1a1c'; c.lineWidth = i%25===0 ? 8 : i%5===0 ? 4 : 2; c.beginPath(); c.moveTo(...at(a,486)); c.lineTo(...at(a,486-long)); c.stroke(); }
+    for (let n=5;n<=60;n+=5) text(n,...at(2*PI*n/60,388),n===60 ? 74 : 60,n%15 ? '#1a1a1c' : '#a3271c'); text('АГАТ',m,m+150,52); text('СДЕЛАНО В СССР',m,m+262,22); c.strokeStyle = '#1a1a1c'; c.lineWidth = 3; c.beginPath(); c.arc(m,m-160,104,0,7); c.stroke(); for (let i=0;i<30;i++) { const a = 2*PI*i/30, p = r => [m+r*Math.sin(a),m-160-r*Math.cos(a)]; c.beginPath(); c.moveTo(...p(100)); c.lineTo(...p(i%5 ? 90 : 80)); c.stroke(); } for (const n of [10,20,30]) { const a = 2*PI*n/30; text(n,m+58*Math.sin(a),m-160-58*Math.cos(a),26); }
+    hand(m,m-160,0.35,74,14,7,'#1a1a1c'); hand(m,m,2*PI*21.4/60,452,110,9,'#1a1a1c'); c.fillStyle = '#1a1a1c'; c.beginPath(); c.arc(m,m,22,0,7); c.fill();
+  });
+  const body = lathe([[0,-0.0075],[R*0.9,-0.0075],[R*1.05,-0.004],[R*1.09,0],[R*1.06,0.004],[R*0.99,0.0068],[R*0.95,0.0062]],steel), glass = mesh(new THREE.SphereGeometry(0.075,64,24,0,2*PI,0,0.35).translate(0,-0.0683,0),made('#ffffff',0.04,0,{ transparent:true,opacity:0.14,clearcoat:1 })), dial = mesh(new THREE.CircleGeometry(R*0.955,96),made('#ffffff',0.55,0,{ map:face }),[0,0.0046,0],[-PI/2,0,0]);
+  const crown = lathe([[0.0024,0],[0.0024,0.006],[0.0058,0.0066],[0.0062,0.008],[0.0062,0.0125],[0.005,0.014],[0,0.0145]],steel,28); crown.rotation.x = -PI/2; crown.position.z = -R*1.06; const ring = mesh(new THREE.TorusGeometry(0.0092,0.0011,12,60),steel,[0,0.001,-R*1.06-0.0085],[PI/2+0.25,0,0]), button = lathe([[0.0016,0],[0.0016,0.004],[0.0036,0.0045],[0.0036,0.0075],[0,0.008]],steel,24); button.rotation.set(-PI/2,0,0); button.rotation.order = 'YXZ'; button.rotation.y = -0.72; button.position.set(R*1.05*Math.sin(0.72),0,-R*1.05*Math.cos(0.72));
+  const cord = tube([[-0.002,0.001,-0.045],[-0.012,-0.002,-0.052],[-0.03,-0.004,-0.04],[-0.036,-0.006,-0.012],[-0.031,-0.007,0.018],[-0.02,-0.0075,0.034]],0.0011,made('#7a2016',0.95)); const all = group(body,glass,dial,crown,ring,button,cord); all.rotation.set(1.22,0,0.1); return group(all);
+} };
+THINGS.sausage_slice = { from:[0.2,0.8,1],make() { const g = sliceOf(Stock,allSausage()); g.rotation.set(0.35,0,0.12); return group(g); } };
+// Pieces torn along their edges, still bent the way they went round the seeds.
+THINGS.seeds_scrap = { from:[0.1,1,0.75],make() {
+  const paper = cornetMaterials().gazeta; return group(...[0,1,2].map(n=>{ const g = new THREE.PlaneGeometry(0.2,0.145,60,44), p = g.attributes.position, u = g.attributes.uv; for (let i=0;i<u.count;i++) u.setXY(i,[0.02,0.28,0.1][n]+0.3*u.getX(i),[0.1,0.05,0.62][n]+0.36*u.getY(i)); for (let i=0;i<p.count;i++) { const x = p.getX(i), y = p.getY(i), out = Math.max(Math.abs(x)/0.1,Math.abs(y)/0.0725)>0.99, t = out ? 0.005*Math.sin(63*x+n*2)*Math.cos(71*y+n)+0.0016*Math.sin(230*(x-y)+n) : 0; p.setXYZ(i,x+t,y+t,0.016*Math.cos(17*(x+0.4*y)+n)+0.005*Math.abs(Math.sin(31*(x-0.7*y)+n))); } g.computeVertexNormals(); const m = new THREE.Mesh(g,paper); m.rotation.set(-Math.PI/2,0,[0.45,-0.35,0.06][n],'XYZ'); m.position.set([-0.03,0.035,0][n],0.022*n,[-0.03,-0.02,0.035][n]); return m; }));
+} };
 let volts = null; const HOW = { elec_torch:[[0.1,0.7,1],[-PI/2,2.35,0]],elec_dynamo:[[0.25,0.22,1],[0,-0.55,0]],elec_watch:[[0.12,0.2,1],[-0.25,0.2,0]],elec_calc:[[0.12,0.25,1],[-0.35,0.16,0]],elec_alarm:[[-0.3,0.16,1],[0,0,0]],elec_cells:[[0.45,0.5,1],[0,0.2,0]] };
 for (const { id } of ELECTRICS) THINGS[id] = { from:HOW[id][0],make() { volts ??= electricMaterials(); return group(stocked(s=>DRAWN[id](s,[0,0,0],HOW[id][1]),volts,{ ...FINER,...CLOSE })); } };
 let toys = null; const VIEWS = { toy_chicken:[0.75,0.35,1],toy_ball:[-0.3,0.35,1],toy_car:[0.8,0.55,1],toy_roly:[-0.25,0.2,1],toy_doll:[-0.4,0.2,1],toy_brick:[-0.35,0.25,1] };

@@ -339,10 +339,43 @@ KINDS['striped shirt'] = `
   float s = fract(q.x/0.0125), wide = fwidth(q.x/0.0125), pale = clamp((0.13-abs(s-0.5))/max(wide,1e-4)+0.5,0.0,1.0)*min(1.0,0.26/max(wide,1e-4));
   float hair = clamp((0.035-abs(abs(s-0.5)-0.32))/max(wide,1e-4)+0.5,0.0,1.0);
   paint = mix(dye,vec3(0.62,0.52,0.36),0.85*pale+0.3*hair*(1.0-smoothstep(0.1,0.4,wide)));${KINDS.shirt}`;
+// The suits of the bazaar (../world/tracksuits.js), all three with a zip down the middle and knitted bands. `along` is how far a point is from the outside of an arm or a leg.
+const KNIT = { zip:`if (front>0.5 && trunk>0.5) { float bite = 0.5+0.5*sin(py*2400.0)*fine(py*2400.0), z = stroke(vRest.x,0.003)*step(py,0.31); paint = mix(paint,vec3(0.8)*(0.5+0.5*bite),z); seam(ax-0.012,py,step(py,0.3),dye*0.4); }
+    seam((vLimb.x-0.5)*0.07,vRest.y,step(0.1,vRest.y)*step(0.02,vLimb.x),dye*0.5);
+    rib(q.x,trunk>0.5 ? 1.0-smoothstep(0.038,0.041,vRest.y+0.055) : onArm ? smoothstep(limbs.x-0.052,limbs.x-0.049,run) : 0.0);`,
+  along:`float along = onArm ? abs((turn-1.5708)*0.055) : onLeg ? abs((turn-1.5708)*0.075) : abs(abs(around)-1.62)*0.15;`,
+  cloth:`gloss = 0.7; relief += 0.001*(0.12+0.5*bend)*pow(fold(q*vec2(15.0,20.0)),3.0)+0.00012*sin(q.x*3000.0)*fine(q.x*3000.0); paint *= 0.94+0.05*cloud(q*21.0);` };
+const WHITE = 'vec3(0.8,0.79,0.75)', PINK = 'vec3(0.72,0.1,0.32)', SILK = `
+    // Parachute silk: thin, shiny, and creased all over.
+    float crush = pow(fold(q*vec2(19.0,27.0)),5.0), fineCrush = pow(fold(q*vec2(47.0,61.0)+3.0),4.0); gloss = 0.3+0.12*cloud(q*30.0);
+    relief += 0.0022*crush*(0.5+0.7*bend)+0.0007*fineCrush; paint *= 0.9+0.12*cloud(q*17.0); paint += 0.07*sqrt(paint)*crush;`;
+Object.assign(KINDS,{
+  // A yoke in the other colour comes to a point on the chest and on the back, with a pink line under it, and the arms begin in it.
+  parachute:`${KNIT.along}
+    float cut = py-0.19-0.5*ax, low = vRest.y-0.045; if (trunk>0.5) paint = mix(mix(dye,${PINK},above(cut)),second,above(cut-0.011));
+    if (onArm) { float down = run-0.21-0.6*along; paint = mix(mix(second,${PINK},above(down)),dye,above(down-0.011)); } ${SILK} ${KNIT.zip}`,
+  'parachute pants':`${KNIT.along}
+    if (onLeg || trunk>0.5) { float side = 0.031+0.02*smoothstep(0.1,0.7,run)*float(onLeg); paint = mix(paint,${PINK},above(side+0.008-along)); paint = mix(paint,second,above(side-along)); } ${SILK}
+    if (onLeg) seam(along-0.004,run,step(limbs.z-0.2,run),dye*0.4); rib(q.x,trunk*smoothstep(0.044,0.047,vRest.y));`,
+  // One stripe more than the others have, and four leaves on the chest.
+  abibas:`${KNIT.along} ${KNIT.cloth}
+    if (onArm) paint = mix(paint,${WHITE},max(stroke(along-0.0055,0.0033),stroke(along-0.0175,0.0033))*step(run,limbs.x-0.054));
+    if (front>0.5 && trunk>0.5) { vec2 p = vec2(-vRest.x-0.088,py-0.305); float leaf = 0.0; for (int i=0;i<4;i++) { float a = -0.84+0.56*float(i); vec2 r = vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a))-vec2(0.0,0.011); leaf = max(leaf,above(0.0092-length(r*vec2(2.3,1.0)))); }
+      leaf *= step(0.0014,abs(p.y-0.0042)); vec2 k = abs(p+vec2(0.0,0.0115))-vec2(0.0165,0.003); leaf = max(leaf,above(-max(k.x,k.y))); paint = mix(paint,${WHITE},leaf); } ${KNIT.zip}`,
+  'abibas pants':`${KNIT.along} ${KNIT.cloth}
+    if (onLeg) paint = mix(paint,${WHITE},max(stroke(along-0.0065,0.0038),stroke(along-0.0205,0.0038))); rib(q.x,trunk*smoothstep(0.044,0.047,vRest.y));`,
+  // The four letters of a country, between the shoulder blades: three rings that are open on the right, and one closed around half of itself on a post.
+  cccp:`${KNIT.along} ${KNIT.cloth}
+    if (onArm) paint = mix(paint,${WHITE},stroke(along-0.009,0.0042)*step(run,limbs.x-0.054));
+    if (trunk>0.5 && front<0.5) { vec2 p = vec2(vRest.x+0.148,py-0.262); float n = floor(p.x/0.074), ink = 0.0; vec2 k = vec2(p.x-(n+0.5)*0.074,p.y); if (n>-0.5 && n<2.5) { vec2 r = vec2(k.x/0.0255,k.y/0.043); float ring = abs(length(r)-0.75)-0.25; ink = above(-max(ring*0.026,(k.x-0.009)-0.6*max(0.0,abs(k.y)-0.02))); }
+      else if (n>2.5 && n<3.5) { float post = max(abs(k.x+0.016)-0.0075,abs(k.y)-0.042); vec2 b = vec2(max(0.0,k.x+0.002),k.y-0.019); float bow = max(abs(length(b)-0.0168)-0.007,-(k.x+0.023)); ink = above(-min(post,bow)); } paint = mix(paint,${WHITE},ink); } ${KNIT.zip}`,
+  'cccp pants':`${KNIT.along} ${KNIT.cloth}
+    if (onLeg) paint = mix(paint,${WHITE},stroke(along-0.011,0.005)); rib(q.x,trunk*smoothstep(0.044,0.047,vRest.y));`
+});
 const EDGE = { denim:0.007,jeans:0.009,'boiled jeans':0.009,leather:0.004,tracksuit:0.004,sweater:0.004 };
 // The colour that goes with another on a tracksuit or a patterned sweater: by hue from red to violet, and one for greys.
 const PAIRS = [[0.06,'#22335a'],[0.17,'#5e2226'],[0.46,'#a98232'],[0.56,'#5a2c50'],[0.72,'#8a2a2b'],[0.9,'#2b5a5c'],[1,'#22335a']];
-const second = ({ h,s }) => s<0.12 ? '#6a2529' : PAIRS.find(([to])=>h<=to)[1];
+const SECOND = { parachute:'#118f8a','parachute pants':'#118f8a' }, second = ({ h,s }) => s<0.12 ? '#6a2529' : PAIRS.find(([to])=>h<=to)[1];
 
 export function clothMaterial(kind,colour,measures) {
   const dye = new THREE.Color(colour), hsl = dye.getHSL({}), edge = EDGE[kind] ?? 0.006;
@@ -350,7 +383,7 @@ export function clothMaterial(kind,colour,measures) {
   material.alphaToCoverage = true;
   // Keep the canvas opaque where a softened edge covers skin.
   Object.assign(material,{ blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendEquationAlpha:THREE.MaxEquation });
-  const uniforms = { dye:{ value:dye },second:{ value:new THREE.Color(second(hsl)) },
+  const uniforms = { dye:{ value:dye },second:{ value:new THREE.Color(SECOND[kind] ?? second(hsl)) },
     limbs:{ value:new THREE.Vector4(measures.arm,measures.elbow,measures.leg,measures.knee) },chest:{ value:measures.chest } };
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms,uniforms);
