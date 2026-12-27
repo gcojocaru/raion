@@ -56,3 +56,19 @@ test('everybody who talks is in the same chapter, near the other, and has a voic
 test('whatever they say is heard: `npm run voices` makes the recordings that are missing',()=>{
   assert.deepEqual(CHATTER.flatMap(({ who,lines })=>lines.map(([n,text])=>nameOf(who[n])+': '+text)).filter(said=>!voices[said]),[]);
 });
+
+test('the listener reacts to each turn and never borrows the speaker’s lips',()=>{
+  const { chatter } = yard(), sound = { mouth:()=>[0.42,0.3] };
+  chatter.step(0.1,true,garages);
+  const speaker = chatter.part('17',sound), listener = chatter.part('16',sound);
+  assert.equal(listener.listening,speaker.line);
+  assert.equal(listener.heard,speaker.tone);
+  assert.equal(listener.lips,undefined);
+  assert.equal(chatter.part('1',sound),null);
+  chatter.step(0.1,false,garages);
+  assert.equal(chatter.part('16',sound),null);
+  chatter.step(0.1,true,garages);
+  chatter.step(6,true,garages);
+  assert.deepEqual(chatter.part('16',sound).lips,sound.mouth());
+  assert.equal(chatter.part('17',sound).listening,chatter.part('16',sound).line);
+});

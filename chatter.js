@@ -49,7 +49,17 @@ export function createChatter({ find,story,heard,keep,files,say,prepare }) {
     }
   }
   const line = () => now && !now.cut ? now.chat.lines[now.n] : null;
-  return { step,stop,
+  // Share a turn between speaker and listener, but give the voice only to
+  // the speaker. An interrupted exchange stays quiet on both sides.
+  function part(id,sound) {
+    const l = line();
+    if (!l) return null;
+    const [whose,,tone] = l;
+    if (now.chat.who[whose]===id) return { line:l,tone,lips:sound.mouth() };
+    if (now.chat.who[1-whose]===id) return { listening:l,heard:tone };
+    return null;
+  }
+  return { step,stop,part,
     // The words, for as long as one is near enough to hear them.
     get says() { const l = line(); return l && near ? `${find(now.chat.who[l[0]]).person.name.split(',')[0]}: „${l[1]}”` : ''; },
     // How somebody is saying something right now, or null when they are not.

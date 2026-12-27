@@ -782,14 +782,14 @@ function frame(delta) {
   soil.step(delta,{ speed:mode==='walk' ? walker.speed : 0,outside:outdoors && !galoshes.on,home:!!stairs.home && !ride.there,lent:mirror.lent });
   // His face goes with what he says, and beside tanti Liuba he looks at her.
   const answer = conversation.turn.step(delta,sound); talk.caption(conversation.turn.pending);
-  const danced = ride.place.does?.(delta,!!busy || way.some(Boolean)), { face:mien,hands,says } = reply(mine,delta,sound,answered,shopping.way.ending ? 0.4 : ride.place.happy,conversation.turn.answering);
   const partner = talk.person && !offstage(talk.line) && ride.folk.all.get(speaker().id);
+  const danced = ride.place.does?.(delta,!!busy || way.some(Boolean)), { face:mien,hands,says } = reply(mine,delta,sound,answered,shopping.way.ending ? 0.4 : ride.place.happy,conversation.turn.answering,partner && talk.line);
   const facing = partner && lookAt(hero.anchors.head.getWorldPosition(a),partner.character.anchors.head.getWorldPosition(b),walker.heading);
   const attention = attend(mine,facing,delta,partner && !says && talk.line);
   // With a torch he stands so that he does not shine over his own shoulder.
   if ((torch.held || smena.held) && !way.some(Boolean) && !busy && mode==='walk' && !talk.person && Math.abs(turnTo(walker.heading,yaw,Infinity)-walker.heading)>0.5) walker.heading = turnTo(walker.heading,yaw,delta*4);
   if (busy?.act?.sit && snacks) Object.assign(busy.act,{ snack,snacks:snacks*snacks*(3-2*snacks) });
-  if (!queue.sneak(delta,mien)) hero.advance(delta,{ ground:ride.there ? ride.place.steps?.(walker) : stairGround(walker),speed:walker.speed,heading:walker.heading,act:busy?.act ? busy.act==='free' && danced || chilled : shopping.does(delta) ?? ride.sits ?? (cassette.seated ? 'squat' : null) ?? danced ?? (mode==='create' ? null : carry.act ?? pots.act ?? pickling.act ?? peeling.act ?? catching.act ?? listening.act ?? pantry.act ?? wrist.act(torch.held) ?? torch.act ?? sausages.act ?? fruit.act ?? seeds.act ?? (flowers.on ? null : sausages.held) ?? flowers.act ?? seeds.held ?? hands ?? chilled ?? null),heed:shopping.way.heed ?? busy?.heed ?? attention,sneak:0,...mien });
+  if (!queue.sneak(delta,mien)) hero.advance(delta,{ ground:ride.there ? ride.place.steps?.(walker) : stairGround(walker),speed:walker.speed,heading:walker.heading,act:busy?.act ? busy.act==='free' && danced || chilled : shopping.does(delta) ?? ride.sits ?? (cassette.seated ? 'squat' : null) ?? danced ?? (mode==='create' ? null : carry.act ?? pots.act ?? pickling.act ?? peeling.act ?? catching.act ?? listening.act ?? pantry.act ?? wrist.act(torch.held) ?? torch.act ?? sausages.act ?? fruit.act ?? seeds.act ?? (flowers.on ? null : sausages.held) ?? flowers.act ?? seeds.held ?? hands ?? chilled ?? (mode==='walk' && !busy && !ride.on && walker.speed<1 ? 'stand' : null)),heed:shopping.way.heed ?? busy?.heed ?? attention,sneak:0,...mien });
   sprint.step(delta); line.rest(!!chapter.queue && !race.on && (!story.has('inside') || story.has('served') && !stairs.room && !story.has('sugar')),story.has('served') ? { x:34.55,z:18.95 } : undefined); queue.after();
   follow(delta); if (!ride.there) pillowcase(story.has('pillowcase_told'),walker);
   // Two steps in every stride.
@@ -828,7 +828,7 @@ function frame(delta) {
     ball.center.copy(c.root.position); ball.center.y += 0.9; const inView = sight.intersectsSphere(ball) && (ride.there || !(!stairs.room && behindShop(eye,ball.center)) && !behindWall(eye,ball.center));
     // People come and go behind the walker's back, never before their eyes. Whoever goes to another place walks there.
     if (mode==='create' || starting || mode==='walk' && !inView && !speaks && !crowd.next(one)) crowd.settle(one);
-    if (c.root.visible = one.here && inView && present && (!stairs.home || cassette.seated && inFlat(one.at)) && (!ride.lived || roomAt(one.at)===stairs.room) && !ride.place.hides?.(one,eye)) crowd.live(one,delta,mode==='walk' && hero,talk.person ? partner?.person===person && speaking(talk.line,sound,conversation.turn.answering) : chatter.tone(person.id) && { tone:chatter.tone(person.id),lips:sound.mouth() },talk.person && crowd.all.get(speaker().id));
+    if (c.root.visible = one.here && inView && present && (!stairs.home || cassette.seated && inFlat(one.at)) && (!ride.lived || roomAt(one.at)===stairs.room) && !ride.place.hides?.(one,eye)) crowd.live(one,delta,mode==='walk' && hero,talk.person ? partner?.person===person && speaking(talk.line,sound,conversation.turn.answering,answered) : chatter.part(person.id,sound),talk.person && crowd.all.get(speaker().id));
     if (c.root.visible) detail(c.root,eye.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
   }
   if (chapter.fades && !ride.place.hour && hour===chapter.hour && (ended || ruled()) && (posed || !starting)) light.between(hour,chapter.fades.to,faded(chapter,stats.seconds));

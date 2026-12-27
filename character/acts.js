@@ -28,9 +28,22 @@ export const CRUNCH = 2, CHEW = 2.4, STREW = 1.9, SCOOP = { grips:0.6,takes:0.5,
 // In a scene (`fresh`) what one does once, like a wave, begins when they begin with it. For everybody else it comes by the clock.
 const ONCE = /^(wave|scratch|watch)$|(^| )(take|scoop|spear|serve|share)$/, AHEAD = 0.8;
 export function changing(one,act,delta,fresh = false) {
-  if (one.does!==act) { one.did = low(act) || low(one.does) ? undefined : one.does; one.left = one.done; one.does = act; one.since = 0; one.done = fresh && ONCE.test(act) ? /take|scoop|spear|serve|share/.test(act) ? 0 : AHEAD : undefined; }
+  if (one.does!==act) {
+    // A second gesture can interrupt the first before the hands get there.
+    // Take a single sample so rapid interruptions never nest transitions.
+    one.did = low(act) || low(one.does) ? undefined : one.does;
+    one.left = one.done;
+    if (one.did && one.blend) {
+      const seconds = one.character?.motion.seconds ?? one.age ?? 0;
+      one.did = { held:between(one.blend,seconds,one.person?.look?.sex ?? 'male') };
+      one.left = undefined;
+    }
+    one.does = act; one.since = 0; one.done = fresh && ONCE.test(act) ? /take|scoop|spear|serve|share/.test(act) ? 0 : AHEAD : undefined;
+  }
   one.since += delta/0.7; if (one.done!==undefined) one.done += delta; if (one.left!==undefined) one.left += delta;
-  const now = one.done===undefined ? act : { does:act,at:one.done }; return one.did && one.since<1 ? { from:one.left===undefined ? one.did : { does:one.did,at:one.left },to:now,t:one.since } : now;
+  const now = one.done===undefined ? act : { does:act,at:one.done };
+  one.blend = one.did && one.since<1 ? { from:one.left===undefined ? one.did : { does:one.did,at:one.left },to:now,t:one.since } : null;
+  return one.blend ?? now;
 }
 
 // How high the hips are on a bench, and how much of that is over the bench itself (TOP in world/seats.js).
@@ -182,7 +195,7 @@ function along(act,pose,seconds) {
 
 // On the way from one act to another: `t` from 0 to 1.
 function between({ from,to,t },seconds,sex) {
-  const a = perform(from,seconds,sex), b = perform(to,seconds,sex), play = {}, k = eased(t,0,1);
+  const a = from.held ?? perform(from,seconds,sex), b = perform(to,seconds,sex), play = {}, k = eased(t,0,1);
   for (const key of ['busy','lean','yaw','pitch','hunch','loose']) play[key] = (a[key] ?? 0)+((b[key] ?? 0)-(a[key] ?? 0))*k;
   for (const arm of ['right','left']) if (a[arm] || b[arm]) play[arm] = passing(a[arm],b[arm],k);
   // Off the wall or back to it the legs go with the rest, and from one way to lean to another they stand up in between.

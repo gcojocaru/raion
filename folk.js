@@ -5,6 +5,7 @@ import { createCharacter, growCharacter } from './character/character-three.js';
 import { hold } from './character/held.js';
 import { thin } from './character/detail.js';
 import { activity, bargain, poseTime } from './character/acting.js';
+import { notice } from './character/reactions.js';
 import { low, changing } from './character/acts.js';
 import { elderly } from './character/posture.js';
 import { stairGround } from './world/footing.js';
@@ -39,6 +40,7 @@ export function createFolk(scene,solids,story,yard) {
     if (one.at.leg!==undefined && !one.runs && !next(one)) { one.at = home(one.person); one.ready = false; stand(one); }
     if (one.here===here) return;
     one.here = one.character.root.visible = here;
+    one.visit = null;
     if (here) solids.push(one.solid); else solids.splice(solids.indexOf(one.solid),1);
   }
   // Makes somebody for `show` and returns their body, in small steps, and waits for `pause` whenever they have taken a while. A hidden page has nothing to draw in between, and its timers are slow.
@@ -85,6 +87,8 @@ export function createFolk(scene,solids,story,yard) {
   function go(one,delta,walker,talking) {
     const { person,at,solid } = one, stops = person.walk ? [person,...person.walk] : [person], to = next(one); if (!one.here) return;
     one.time += delta;
+    // They may leave and return while the camera is looking the other way.
+    if (one.visit && (!walker || (at.x-walker.x)**2+(at.z-walker.z)**2>16)) one.visit = null;
     if (one.runs) { one.runs(delta,walker); return stand(one); }
     if (to) {
       const { way = [] } = to.person, others = solids.filter(s=>s!==solid); if (walker) others.push({ x:walker.x,z:walker.z,r:BODY });
@@ -97,13 +101,13 @@ export function createFolk(scene,solids,story,yard) {
   // Where they look, [yaw, pitch], as far as a neck goes: at the hero, the more often the closer, at whoever is in a talk (`speaker`) or talks with their hands beside
   // them, into the camera (`lens`, ambush.js), at whom they chat with (`heeds`, chatter.js), or at the nearest neighbour in sight. Now and then at nobody, by a clock of their own.
   const eyes = new Vector3(), theirs = new Vector3();
-  function regard(one,hero,speaker,other) {
+  function regard(one,hero,speaker,other,reaction) {
     const { person } = one;
     const { root,anchors } = one.character, mind = Math.sin(0.9*one.age)+Math.sin(0.37*one.age);
     const distance2 = c => (c.root.position.x-root.position.x)**2+(c.root.position.z-root.position.z)**2;
     const nearby = speaker && speaker!==one && speaker.here && mind>-1 && distance2(speaker.character)<9;
     const wanted = [one.meets?.character,one.lens,(speaker===one || one.stares) && hero,!speaker && one.heeds?.character,
-      other?.character,nearby && speaker.character,hero && distance2(hero)<((mind+2.9)/0.45)**2 && hero];
+      other?.character,nearby && speaker.character,hero && (reaction || !one.visit && distance2(hero)<((mind+2.9)/0.45)**2) && hero];
     anchors.head.getWorldPosition(eyes);
     const toward = c => lookAt(eyes,c.anchors.head.getWorldPosition(theirs),root.rotation.y,person.act==='sit car' ? 2.4 : 1.3);
     for (const c of wanted) if (c) { const look = toward(c); if (look) return look; }
@@ -123,12 +127,12 @@ export function createFolk(scene,solids,story,yard) {
     const { character:{ advance,root },at } = one; one.age += delta;
     const distant = root.userData.far===2 && !one.act && !one.runs && !saying && !one.heeds && one!==speaker;
     delta = poseTime(one,delta,distant); if (!delta) return;
-    const exchange = bargain(one,all,speaker), near = hero && hero.root.position.distanceToSquared(root.position)<16;
-    const does = activity(one,saying,exchange,near);
-    const look = one.gaze!==undefined ? one.gaze : regard(one,one.blind ? null : hero,speaker,exchange?.other);
-    const listening = saying?.listening || (!saying && (one.heeds || exchange?.listening));
+    const exchange = bargain(one,all,speaker), reaction = notice(one,hero,solids,story,speaker || saying || exchange);
+    const does = activity(one,saying,exchange,reaction?.nod,reaction);
+    const look = one.gaze!==undefined ? one.gaze : regard(one,one.blind ? null : hero,speaker,exchange?.other,reaction);
+    const listening = saying?.listening || (!saying && (exchange?.listening || reaction?.nod));
     const heed = attend(one,look,delta,listening), act = changing(one,does,delta,!one.runs || !!one.act);
-    advance(delta,{ speed:at.speed,heading:at.heading,ground:stairGround(at),act,heed,...express(one,delta,saying || one.mood && { tone:one.mood }) });
+    advance(delta,{ speed:at.speed,heading:at.heading,ground:stairGround(at),act,heed,...express(one,delta,saying || one.mood && { tone:one.mood } || reaction) });
     one.held?.thing?.userData.write?.();
   }
   // Whoever still has something to say and stands within reach. Nobody is held up who runs.
