@@ -27,6 +27,7 @@ test('whoever is far away has fewer triangles without a hole, a coarse shadow at
   body.onBeforeShadow(); assert.deepEqual(range(),[start,count]); body.onAfterShadow(); assert.deepEqual(range(),[0,fine]);
   detail(root,1); assert.deepEqual(range(),[0,fine]); assert.ok(eye.castShadow);
   detail(root,2.1); assert.deepEqual(range(),[start,count]); assert.ok(!eye.castShadow);
+  body.onBeforeShadow(); assert.deepEqual(range(),[begin,rest]); body.onAfterShadow(); assert.deepEqual(range(),[start,count]);
   detail(root,1.9); assert.deepEqual(range(),[start,count]); detail(root,1.7); assert.deepEqual(range(),[0,fine]); assert.ok(eye.castShadow);
   // Across the yard the third list is enough, for the shadow too.
   detail(root,9.1); assert.deepEqual(range(),[begin,rest]); body.onBeforeShadow(); assert.deepEqual(range(),[begin,rest]); body.onAfterShadow(); assert.deepEqual(range(),[begin,rest]);
@@ -36,6 +37,72 @@ test('from across the yard an eye is still there, and what is no surface keeps t
   const root = new THREE.Group(), eye = new THREE.Mesh(new THREE.SphereGeometry(0.012,40,28)), beard = new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.1,20,20)); root.add(eye,beard); beard.geometry.userData.farther = [0,1,2];
   const fine = eye.geometry.index.count; [...thin(root)]; detail(root,3); assert.equal(eye.geometry.drawRange.count,fine); detail(root,10);
   assert.ok(eye.geometry.drawRange.count>=60 && eye.geometry.drawRange.count<fine/4,`${eye.geometry.drawRange.count} of ${fine}`); assert.equal(beard.geometry.drawRange.count,3);
+});
+
+test('small details return for a close-up and a small mesh can bring its own middle distance triangles',()=>{
+  const root = new THREE.Group(), eye = new THREE.Mesh(new THREE.SphereGeometry(0.014,40,28)), lashes = new THREE.Mesh(new THREE.PlaneGeometry());
+  eye.castShadow = lashes.castShadow = true;
+  const g = eye.geometry, fine = g.index.count;
+  g.userData.coarse = g.index.array.slice(0,1200);
+  lashes.geometry.userData.closeOnly = true;
+  root.add(eye,lashes); [...thin(root)];
+  for (const distance of [3,12,4,1]) {
+    detail(root,distance);
+    assert.equal(lashes.visible,distance===1);
+    assert.equal(eye.visible,true);
+    if (distance===1) assert.deepEqual(g.drawRange,{ start:0,count:fine });
+    else if (distance<9) assert.equal(g.drawRange.count,1200);
+    else assert.ok(g.drawRange.count<=1200);
+  }
+});
+
+test('crowd hair keeps the sculpted surface from hairline to crown and restores every strand up close',async()=>{
+  const { hairGeometry } = await import('../character/runner-hair.js'), { joinNormals,section } = await import('../character/runner-head.js');
+  for (const style of ['buzz','curls','long','side part']) {
+    const g = hairGeometry(style,false,216,40,{ r:1,g:1,b:1 },section,joinNormals), hair = new THREE.Mesh(g), root = new THREE.Group();
+    hair.castShadow = true; root.add(hair);
+    const fine = g.index.array;
+    [...thin(root)];
+    for (const distance of [3,12]) {
+      detail(root,distance);
+      const { start,count } = g.drawRange, list = g.index.array.subarray(start,start+count);
+      assert.ok(count/3 <= (distance===3 ? 3600 : 1100),style);
+      assert.ok(list.every(i=>i<217*41));
+      // Both sides of the UV seam, from the first row to the last.
+      for (const corner of [0,40,216*41,217*41-1]) assert.ok(list.includes(corner),style);
+      let area = 0;
+      for (let k=0;k<count;k+=3) {
+        const a = list[k], b = list[k+1], c = list[k+2], x = i => Math.floor(i/41), y = i => i%41;
+        const twice = (y(b)-y(a))*(x(c)-x(a))-(y(c)-y(a))*(x(b)-x(a));
+        assert.ok(twice>0); area += twice;
+      }
+      assert.equal(area,216*40*2);
+    }
+    detail(root,1);
+    assert.deepEqual(g.index.array.subarray(0,g.drawRange.count),fine);
+  }
+});
+
+test('each pair of socks gets its own valid ranges even when cloned from the same pattern',async()=>{
+  const { sockShape } = await import('../character/runner-sock.js');
+  const pattern = sockShape(()=>0.045), fine = pattern.index.count;
+  for (let i=0;i<2;i++) {
+    const root = new THREE.Group(), g = pattern.clone(), sock = new THREE.Mesh(g);
+    sock.castShadow = true; root.add(sock); [...thin(root)];
+    for (const distance of [3,12,1]) {
+      detail(root,distance);
+      const { start,count } = g.drawRange;
+      assert.ok(start+count<=g.index.count && count>0);
+      if (distance===1) assert.equal(count,fine);
+      else {
+        assert.ok(count/3<=(distance===3 ? 800 : 300));
+        const list = g.index.array.subarray(start,start+count);
+        assert.ok(list.includes(0) && list.includes(g.attributes.position.count-1));
+        assert.ok(list.every(k=>k<g.attributes.position.count));
+      }
+    }
+    assert.equal(pattern.userData.far,undefined);
+  }
 });
 
 test('from across the yard a shirt is not drawn under the jacket, but it is where the jacket ends',()=>{

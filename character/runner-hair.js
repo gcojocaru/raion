@@ -47,6 +47,21 @@ export function combHair(g) {
   g.setAttribute('hairAxis',new THREE.BufferAttribute(axes,3,true));
 }
 
+// The crown is a continuous grid underneath the loose strands. Sample that
+// surface directly, keeping both edges of the seam and the first row of roots.
+function crownGrid(columns,rows,across,up) {
+  const out = [], stride = rows+1;
+  for (let i=0;i<columns;i+=across) {
+    const left = i*stride, right = Math.min(columns,i+across)*stride;
+    for (let j=0;j<rows;) {
+      const next = j===0 ? 1 : Math.min(rows,j+up);
+      out.push(left+j,left+next,right+j,left+next,right+next,right+j);
+      j = next;
+    }
+  }
+  return out;
+}
+
 // Follow the temples and the nape. Ridge height fades towards the crown.
 export function hairGeometry(style,cap,n,rows,roots,section,joinNormals) {
   const vertices = [], colours = [], indices = [], uv = [], edgeUV = [];
@@ -176,6 +191,12 @@ export function hairGeometry(style,cap,n,rows,roots,section,joinNormals) {
   joinNormals(g,n*(rows+1),1,rows+1);
   if (detailed && !cap && !buzz && !curly && !cut.rows)
     addWisps(g,{ columns:n,rows,at:(c,r)=>c*(rows+1)+r,count:tied ? 260 : 420,length:tied ? [22,34] : [24,40],lift:tied ? 1.2 : parted ? 1.6 : 2.6,first:parted ? 6 : 0.6,floor:close ? 0.066 : cut.falls ? 0.02 : -0.01,random });
+  // The crest of a mohawk and the tufts of a crew cut make their own
+  // silhouette. Keep the usual reduction for them and for the braided rows.
+  if (detailed && !facing && !cut.rows) {
+    g.userData.coarse = crownGrid(n,rows,3,2);
+    g.userData.farther = crownGrid(n,rows,6,4);
+  }
   return g;
 }
 

@@ -61,18 +61,30 @@ export function uncovered(one,others) {
 export function* thin(root) {
   const meshes = [], layers = []; root.traverse(o=>{ if (o.isMesh) meshes.push(o); });
   for (const o of meshes) {
-    const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+    const g = o.geometry;
+    if (g.userData.closeOnly) continue;
+    if (!g.boundingSphere) g.computeBoundingSphere();
     if (o.castShadow && g.boundingSphere.radius<SMALL) o.userData.small = true;
     if (!g.index || g.index.count<FEWEST || g.userData.far || layers.some(l=>l.g===g)) continue;
-    const fine = g.index.array, two = o.castShadow && fine.length>=FEW, far = two ? g.userData.coarse ?? coarse(g) : []; yield;
+    const fine = g.index.array, two = o.castShadow && (fine.length>=FEW || !!g.userData.coarse), far = two ? g.userData.coarse ?? coarse(g) : []; yield;
     // What is no surface, such as a beard, brings a list of its own.
     const own = g.userData.farther, less = own ?? coarse(g,two ? far : fine,Math.min(BROAD,PART*g.boundingSphere.radius)); layers.push({ o,g,fine,far,two,own:!!own,farther:two && less.length>far.length ? far : less }); yield;
   }
   for (const one of layers) {
     const { o,g,fine,far,two,own } = one, space = l => l.o.isSkinnedMesh ? null : l.o.parent;
     const farther = own ? one.farther : uncovered(one,layers.filter(l=>l!==one && !l.own && space(l)===space(one))), all = new fine.constructor(fine.length+far.length+farther.length); all.set(fine); all.set(far,fine.length); all.set(farther,fine.length+far.length);
+    // BufferGeometry.clone shares userData with the pattern but not its index.
+    // Keep these ranges private to the geometry that owns the longer index.
+    g.userData = { ...g.userData };
     g.index = new g.index.constructor(all,1); g.userData.far = [[0,fine.length],two ? [fine.length,far.length] : [0,fine.length],[fine.length+far.length,farther.length]]; g.setDrawRange(0,fine.length); delete g.userData.coarse; delete g.userData.farther;
-    let was; o.onBeforeShadow = () => { was = { ...g.drawRange }; g.setDrawRange(...g.userData.far[Math.max(1,root.userData.far ?? 0)]); }; o.onAfterShadow = () => g.setDrawRange(was.start,was.count); yield;
+    // Soft shadows can use the next coarser shape. The colour pass always
+    // gets its original range back, even if a second mesh shares this index.
+    let start,count;
+    o.onBeforeShadow = () => {
+      start = g.drawRange.start; count = g.drawRange.count;
+      g.setDrawRange(...g.userData.far[root.userData.far ? 2 : 1]);
+    };
+    o.onAfterShadow = () => g.setDrawRange(start,count); yield;
   }
 }
 // `away` is how far somebody is, in metres before a lens of 90 degrees.
@@ -80,6 +92,7 @@ export function detail(root,away) {
   const was = root.userData.far ?? 0, from = (least,step) => away>least*(was>=step ? BACK : 1), far = from(FARTHER,2) ? 2 : from(FAR,1) ? 1 : 0; if (far===was) return;
   root.userData.far = far;
   root.traverse(o=>{
+    if (o.geometry?.userData.closeOnly) o.visible = !far;
     if (o.userData.small) o.castShadow = !far;
     const ranges = o.geometry?.userData.far; if (ranges) o.geometry.setDrawRange(...ranges[far]);
   });

@@ -160,7 +160,7 @@ export function shoeParts(look,ghost,{ shoes,sole,midsole,white,trim }) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(laces,3));
-  g.scale(0.001,0.001,0.001); g.computeVertexNormals();
+  g.scale(0.001,0.001,0.001); g.computeVertexNormals(); g.userData.closeOnly = true;
   parts.push([g,white]);
   return parts;
 }
@@ -172,5 +172,9 @@ export function kickParts(colour,shoe,{ upper,sole,laces }) {
   const wear = (material,name,w,h,paint) => { material.color.set('#fff'); (material.userData.soil = soil => { material.map = clamp(sharedTex([name,colour,tone,kind,soil].join(' '),w,h,ctx=>paint(ctx,soil))); })(0); };
   wear(upper,'kicks',1024,1024,(ctx,soil)=>{ ctx.scale(2,2); paintUpper(ctx,colour,shoe,{ soil }); }); wear(sole,'kick sole',256,512,(ctx,soil)=>paintSole(ctx,256,512,colour,shoe,soil));
   Object.assign(upper,{ roughness:shoe.canvas ? 0.92 : 0.5,bumpMap:clamp(sharedTex('kick relief '+kind,1024,1024,ctx=>{ ctx.scale(2,2); paintRelief(ctx,shoe); },false)),bumpScale:2.4 }); sole.roughness = 0.7;
-  return [['upper',upperShape,upper],['sole',soleShape,sole],['laces',laceShape,laces]].map(([name,make,material])=>[shapeOf(name+last,()=>make({ last })),material]);
+  return [['upper',upperShape,upper],['sole',soleShape,sole],['laces',laceShape,laces]].map(([name,make,material])=>{
+    const g = shapeOf(name+last,()=>make({ last }));
+    if (name==='laces') g.userData.closeOnly = true;
+    return [g,material];
+  });
 }
