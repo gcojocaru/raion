@@ -14,7 +14,7 @@ export const doing = act => act?.split?.(' ').at(-1), low = act => /^(sit|squat)
 // The hands can go on with these while the legs walk.
 // A `torch` is held in the right hand (../torch.js), and a `glance` at the watch is one look and no more (../watch.js).
 // On the way home: a `bag` in the right hand, with an arm for a lady besides (`escort`), an arm through his (`hooked`), and `telling` something with the other. `free` lets go of all that.
-export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free|torch|glance|bouquet|offer|cornet|munch|strew|reach|plate|bite|share)$/.test(act);
+export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free|torch|load|glance|bouquet|offer|cornet|munch|strew|reach|plate|bite|share)$/.test(act);
 // Flowers in the left hand (`bouquet`), and one of them held out with the right one (`offer`) to somebody who takes it (`take`), each once (../flowers.js).
 // How long a look at the watch takes.
 export const LOOK = 3.4, OFFER = 2.1, TAKE = 3;
@@ -88,6 +88,8 @@ export const ARMS = {
   raise:{ male:[0.18,-0.61,0.67,1.51,-0.73,-1.11,-0.61,0.8],female:[1.51,-0.55,1,0.8,-0.75,-0.24,-0.62,0.8] },
   hit:{ male:[0.41,0.38,0.39,0.3,0.45,-0.03,-0.62,0.8],female:[0.24,0.59,0.71,0.57,0.16,-0.41,-0.61,0.8] },
   carry:{ male:[-0.04,0.05,0.13,0.1,0,0.1,0,0.95] },
+  // Up around a rolled carpet on the shoulder: when it points straight ahead, and when its front has swung to the right or to the left.
+  load:{ male:[1.405,0.531,1.246,1.473,-0.119,-0.427,-0.328,0.35] },loadRight:{ male:[1.711,-0.125,1.313,1.316,-0.134,-0.093,-0.6,0.35] },loadLeft:{ male:[2.101,-0.183,0.351,1.715,-0.742,0.007,-0.6,0.35] },
   lamp:{ male:[-0.16,0.12,0.17,0.62,0,0.1,0,0.95] },
   crook:{ male:[-0.05,0.35,0.12,1,0,-0.1,0,0.4] },
   hook:{ male:[0.03,-0.85,0.23,2.4,-0.24,0.99,-0.36,0.4] },
@@ -209,6 +211,9 @@ export function perform(act,seconds,sex) {
     play.left = mix(pose('rest'),pose('watch'),up); play.busy = up; play.yaw += (0.12-play.yaw)*up; play.pitch += (-0.42-play.pitch)*up;
   } else if (act==='torch') {
     play.right = pose('lamp'); play.loose = 0.3; play.yaw *= 0.4;
+  } else if (act==='load') {
+    // `seconds` is how far the roll has swung to the left. The head goes to the free side.
+    const off = Math.max(-1,Math.min(1,seconds/0.55)); play.right = mix(pose('load'),pose(off<0 ? 'loadRight' : 'loadLeft'),Math.abs(off)); play.yaw = 0.06; play.pitch = 0; play.lean = -0.03; play.busy = 0.4;
   } else if (act==='bouquet' || act==='offer') {
     play.left = pose('bottle'); play.loose = 0.25; if (act==='offer') { const from = eased(seconds,0,0.35)-eased(seconds,0.35,0.85), out = eased(seconds,0.4,0.95)-eased(seconds,1.45,2.05); play.right = mix(mix(pose('rest'),pose('pick'),from),pose('hand'),out); play.busy = 0.3; play.yaw *= 0.2; play.pitch *= 0.3; }
   } else if (act==='cornet' || act==='plate') {

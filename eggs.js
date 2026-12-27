@@ -35,7 +35,7 @@ export const PINUPS = {
   nirvana:{ id:'nirvana',does:'cîntă cu Nirvana',sound:[null,'strum'],says:['A murit anu’ trecut, la douăzeci și șapte. La noi la vîrsta asta abia te lasă mama fără căciulă.','Avea bani, slavă și America, și tăt i-a fost urît. Tu măcar știi de ce ți-i urît.'] },
   boys:{ id:'boys',does:'uită-te la băieți',says:['L-ai pus ca să le placă la fete. Fete n-au venit. Băieții au rămas.','Pantaloni din folie. La noi cu așa ceva se învelește peretele după calorifer.'] }
 };
-export const pinupAt = (who,yaw) => PINUPS[posterAt(who,yaw)?.id] ?? null;
+export const pinupAt = (who,yaw,carpet) => PINUPS[posterAt(who,yaw,carpet)?.id] ?? null;
 
 // What somebody who lived here before left on the frame of the kitchen door.
 export const HEIGHTS = { id:'heights',does:'uită-te la semnele de pe toc',says:['Ori scădea omu’, ori creștea casa.','Și la noi acasă îs pe toc. Numai că la noi urcă.'] };

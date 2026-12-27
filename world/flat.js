@@ -25,6 +25,7 @@ import { flowerJar } from './flowers.js';
 import { ringAtHome } from './sausages.js';
 import { galoshesAtHome } from './galoshes.js';
 import { createLaying } from './laying.js';
+import { carpetsAtHome } from './carpets-home.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { PLAYER } from './depot-plan.js';
 import { makeTex } from './world-kit.js';
@@ -419,13 +420,15 @@ export function buildFlat(heard) {
     wardrobe() { polish([0,1.05,-0.01],[1.3,2.0,0.52]); for (let k=0;k<3;k++) { polish([-0.43+0.43*k,1.07,0.26],[0.42,1.9,0.022],'#8a4f2c'); knob(-0.43+0.43*k+(k ? -0.16 : 0.16),1.05,0.28); } for (const e of [-1,1]) polish([e*0.6,0.03,0],[0.06,0.06,0.4]); }
   };
   for (const [name,[a,b,,,turn]] of Object.entries(THINGS)) { at(a,b,turn); DRAW[name](); }
-  for (const { n,a,b,turn,y,w,h,tilt,pins } of POSTERS) {
-    at(a,b,turn,y).box('poster',[0,0,0.002],[w,h,0.003],undefined,[0,0,tilt],[n,w,h,0]);
+  // The one of the wall beside the bed changes its place (carpets-home.js).
+  const poster = (s,{ n,w,h,tilt,pins }) => {
+    s.box('poster',[0,0,0.002],[w,h,0.003],undefined,[0,0,tilt],[n,w,h,0]);
     for (const [e,i] of [[-1,1],[1,1],[-1,-1],[1,-1]]) {
       const [x,up] = pins ? [e*(w/2-0.022),i*(h/2-0.022)] : [e*(w/2-0.006),i*(h/2-0.006)], c = x*Math.cos(tilt)-up*Math.sin(tilt), d = x*Math.sin(tilt)+up*Math.cos(tilt);
       if (pins) s.add('ball','metal',[c,d,0.005],[0.017,0.017,0.009],'#d8b45c'); else s.box('tape',[c,d,0.0042],[0.085,0.026,0.0008],'#c9a65a',[0,0,-e*i*(0.72+0.12*Math.sin(n*5+e+2*i))]);
     }
-  }
+  };
+  for (const p of POSTERS) if (p.id!=='bruce') poster(at(p.a,p.b,p.turn,p.y),p);
   // What the one before left: the nails of the carpet, a nail over the poster, the heights on the frame of the kitchen door, and three telephones cut off.
   at(2.9,(GONE.carpet[1]+GONE.carpet[2])/2,Math.PI/2); for (let k=0;k<10;k++) if (k!==3 && k!==8) { const x = -1.06+0.2355*k, y = 2.085+0.004*Math.sin(k*2.7); s.bar('metal',[x,y,0],[x+0.002*Math.sin(k),y+0.006,0.018],0.004,'#6b625a'); s.add('ball','metal',[x+0.002*Math.sin(k),y+0.006,0.018],[0.012,0.012,0.005],'#6b625a'); }
   at(8.8,2.82,-Math.PI/2); s.bar('metal',[0,2.09,0],[0,2.097,0.018],0.004,'#6b625a'); s.add('ball','metal',[0,2.097,0.018],[0.012,0.012,0.005],'#6b625a');
@@ -487,6 +490,8 @@ export function buildFlat(heard) {
     const cut = whole(), name = 'oil_'+look; cloths[name] = tableCloth(own79,look,{ cut },'uniform vec4 cut; ',CUT); const root = bring([da,db,dturn,0.7468],w=>{ w.box(name,[0,0,0],[dw+0.018,0.002,dd+0.018]); for (const e of [-1,1]) { w.box(name,[0,-0.077,e*(dd/2+0.01)],[dw+0.018,0.154,0.002]); w.box(name,[e*(dw/2+0.01),-0.077,0],[0.002,0.154,dd+0.018]); } });
     return [look,{ root,laying:createLaying(group,{ cloth:root },{ cloth:cut },{ ...s.materials,enamel:s.materials.cloth },{ cloth:(w,at)=>roll(w,at,0.7,0.09,look==='blue' ? ['#8fa6c4','#d8d6cc','#28508e'] : ['#d8ceb0','#6a3d86','#d8ceb0']) }) }];
   }));
+  // The carpets from there, beside the bed and before it (../carpets.js).
+  const carpets = carpetsAtHome({ make:own79,bring,cloths,whole,CUT,group,poster,Stock,laying:(ware,cut,draw)=>createLaying(group,ware,cut,{ ...s.materials,enamel:s.materials.cloth },draw) });
   // The toys from the bazaar, on the sill of the living room and on its floor. Along the plan b is towards the windows.
   const toys = toysAtHome({ ...s.materials,...toyMaterials(o=>inside({ ...o,declare:DECLARE+o.declare,uniforms:{ ...LIVE,...o.uniforms } })) },{ ...FITTINGS,...TOY_SHAPES },Stock,({ a,b },y)=>{ const [x,z] = place(a,b); return [x,HOME.height+y,z]; },
     { sill:Object.fromEntries(Object.entries(SILL).map(([id,a])=>[id,{ a,b:DEEP-0.07 }])),high:GLASS.sill+0.0125 }); group.add(toys.root);
@@ -506,7 +511,7 @@ export function buildFlat(heard) {
   const ring = ringAtHome(own79,Stock), [ringX,ringZ] = place(RING_AT.a,RING_AT.b); ring.root.position.set(ringX,HOME.height+RING_AT.y,ringZ); ring.root.rotation.y = RING_AT.turn; group.add(ring.root);
   // The galoshes under the coats (../galoshes.js).
   const galoshes = galoshesAtHome(own79,Stock), [galoshX,galoshZ] = place(GALOSHES_AT.a,GALOSHES_AT.b); galoshes.root.position.set(galoshX,HOME.height,galoshZ); galoshes.root.rotation.y = GALOSHES_AT.turn; group.add(galoshes.root);
-  return { root:group,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,oils,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
+  return { root:group,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,oils,carpets,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
       const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
