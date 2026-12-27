@@ -15,9 +15,10 @@ import { cornetMaterials, cornetOf } from '../world/seeds.js';
 import { bothOf, galoshMaterials } from '../world/galoshes.js';
 import { SUIT_SHAPES, foldSuits, suitMaterials } from '../world/tracksuits.js';
 import { SOCK_SHAPES, lookOf, packSocks, sockMaterials } from '../world/socks.js';
+import { CLOTH_SHAPES, clothMaterials, clothRoll, lookOf as oilOf } from '../world/oilcloth.js';
 import { allSausage, halfOf, ringOf, servedOf, sliceOf } from '../world/sausages.js';
 import { bulbOf, hammerOf, nailOf, oilerOf, toolMaterials } from '../world/tools.js';
-import { BRICK, ATTIC, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, SOCKS, SUITS, TAPES, TOYS } from '../world/stall-goods.js';
+import { BRICK, ATTIC, CLOTHS, CLOTH_END, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, SOCKS, SUITS, TAPES, TOYS } from '../world/stall-goods.js';
 import { DRAW, TOY_SHAPES, toyMaterials } from '../world/toys.js';
 import { thermos, portable } from '../world/wares.js';
 import { WARES } from '../world/kiosk-goods.js';
@@ -205,6 +206,12 @@ let suits = null; for (const ware of SUITS) THINGS[ware.id] = { from:[-0.3,1.1,1
 // A round case with a crown and a ring for the cord, and on the dial a long hand for the seconds and a small one for the minutes.
 // A pair in its band, and one sock of the next pair beside it, so that one sees the whole pattern.
 let yarn = null; for (const { id,look } of SOCKS) THINGS[id] = { from:[-0.22,1.25,0.8],make() { yarn ??= { ...sockMaterials(),cardboard:made('#ffffff',0.9) }; const g = stocked(s=>{ packSocks(s,look,[-0.055,0,0.02],0.12); s.add('sock-lies','sock',[0.07,0.004,0],[1,1,1],'#ffffff',[0,Math.PI-0.35,0],lookOf(look)); },yarn,{ ...FINER,...SOCK_SHAPES }); return group(g); } };
+// A roll of oilcloth with a yard of it run out in waves, and of the end only a short roll that has come loose.
+let oil = null; for (const { id,look } of [...CLOTHS,CLOTH_END]) THINGS[id] = { from:[-0.5,0.95,1],make() {
+  oil ??= { ...clothMaterials(),cardboard:made('#a98a5c',0.9) }; const end = id===CLOTH_END.id, wide = end ? 0.3 : 0.62, long = end ? 0.2 : 0.5, thick = end ? 0.05 : 0.13;
+  const run = () => { const g = new THREE.PlaneGeometry(1,1,8,60).rotateX(-Math.PI/2), p = g.attributes.position; for (let i=0;i<p.count;i++) { const t = p.getZ(i)+0.5; p.setY(i,0.004+(end ? 0.11 : 0.022)*(end ? t**3 : Math.sin(Math.PI*t)*Math.abs(Math.sin(7.5*t)))+(end ? 0 : 0.05*Math.max(0,(t-0.86)/0.14)**2)); } g.computeVertexNormals(); return g; };
+  const g = stocked(s=>{ s.add('run','oilcloth',[0,0,long/2],[wide,1,long],'#ffffff',[0,0,0],oilOf(look,[wide,long])); clothRoll(s,look,[0,0,0],wide,thick); },oil,{ ...FINER,...CLOTH_SHAPES,run }), roll = g.children.filter(o=>!/run/.test(o.name)); for (const o of roll) { o.rotation.y = Math.PI/2; o.position.y = thick/2; } return group(g);
+} };
 // A page of the class register: the lines, the red margin, the mark in a teacher's hand, and his signature under the ten.
 const marked = ten => { const [w,h] = [640,460], canvas = Object.assign(document.createElement('canvas'),{ width:w,height:h }), c = canvas.getContext('2d'); c.fillStyle = '#e9e4d3'; c.fillRect(0,0,w,h); c.fillStyle = '#6f8fb8'; for (let y=96;y<h-20;y+=44) c.fillRect(0,y,w,2); for (const x of [70,430,540]) c.fillRect(x,56,2,h); c.fillStyle = '#b5443c'; c.fillRect(66,0,3,h); c.fillStyle = '#5a5648'; c.font = '700 26px Georgia,serif'; c.fillText('Numele elevului',92,42); c.fillText('Nota',446,42);
   const write = (says,x,y,size,tone = '#24388a',turn = -0.03) => { c.save(); c.translate(x,y); c.rotate(turn); c.fillStyle = tone; c.font = `italic ${size}px Georgia,serif`; c.fillText(says,0,0); c.restore(); }; write('Lucru practic:',90,132,38); write('ciorapi',90,178,42); if (ten) { write('10',432,186,96,'#a3271c',-0.08); write('zece',90,268,44,'#a3271c'); c.strokeStyle = '#24388a'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(300,360); for (let i=0;i<=60;i++) c.lineTo(300+3.6*i,360-26*Math.sin(0.5*i)*Math.exp(-i/34)-(i<6 ? 7*i : 0)); c.stroke(); } else { write('se poate',90,268,42,'#a3271c'); write('și mai bine',90,312,42,'#a3271c'); }

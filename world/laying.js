@@ -31,13 +31,14 @@ export function lowered(t) {
 export const landing = id => FLY+(ROLLS[id]?.seconds ?? DROP);
 
 // `wares` are the things as they lie there in the end, and `cuts` the planes that end their cloth.
-export function createLaying(group,wares,cuts,materials) {
+// `draw` is how a roll looks, where that is not as in the shop.
+export function createLaying(group,wares,cuts,materials,draw = {}) {
   const pale = new THREE.MeshBasicMaterial({ color:'#7dea8d',transparent:true,opacity:0.2,depthWrite:false }), ghosts = {}, rolls = {}; let now = null, time = 0;
   for (const [id,ware] of Object.entries(wares)) {
     const ghost = ghosts[id] = new THREE.Group(); ghost.visible = false; group.add(ghost);
     for (const o of ware.children) ghost.add(Object.assign(new THREE.InstancedMesh(o.geometry,pale,o.count),{ instanceMatrix:o.instanceMatrix,boundingSphere:o.boundingSphere }));
     if (!ROLLS[id]) continue;
-    const stock = new Stock(materials), turning = rolls[id] = new THREE.Group(); DRAW[id](stock,[0,-ROLLS[id].thick/2,0]); stock.build(turning);
+    const stock = new Stock(materials), turning = rolls[id] = new THREE.Group(); (draw[id] ?? DRAW[id])(stock,[0,-ROLLS[id].thick/2,0]); stock.build(turning);
     turning.rotation.set(0,ROLLS[id].turned ? Math.PI/2 : 0,0,'YXZ'); turning.visible = false; group.add(turning);
   }
   function pose({ id,t }) {

@@ -1,6 +1,6 @@
 // The hour at the sock stall in numbers: which sock each shopper holds up, what lies in the heap, how long they wait, and where everybody goes. No page or renderer here: the hour itself is ../sock-hour.js, and the socks are drawn in socks.js.
 import { PAIRS_WANTED as WANTED } from './stall-goods.js';
-import { GATE, STALLS, STREET, at } from './bazaar-plan.js';
+import { GATE, STALLS, STREET, at, roundCounter as round } from './bazaar-plan.js';
 
 export const STALL = STALLS.find(s=>s.goods==='socks');
 // What the shoppers want, one after the other. At first colours tell them apart, then patterns, and at the end it is November and one is black and the other one blue.
@@ -29,9 +29,9 @@ const local = (dx,dz,turn) => ({ ...at(STALL,dx,dz),...(turn!==undefined && { tu
 export const DOOR = local(-END,0.35), IN = [local(-END,BACK),local(PILE.x,BACK,Math.PI)], AWAY = local(-END,1.4,-0.6);
 // The way of the teacher: past the other end, through the gate and to the stop. On the way back he begins at the gate.
 export const LEAVES = [local(END,BACK),local(END,1.75),{ x:GATE.x+1.6,z:STREET.z-1.2 },{ x:GATE.x,z:57 },{ x:GATE.x-1,z:52.6,turn:0.4 }], COMES = [LEAVES[3],...LEAVES.slice(0,3).reverse()];
-// Where one shopper stands, and where the next one waits.
-export const LAID = { x:-0.07,z:0.12 }, FRONT = local(PILE.x+0.2,1.02,0), NEXT = local(0.62,1.95,0.35);
+// Where one shopper stands, where the next one waits, and how one steps aside when one leaves.
+export const LAID = { x:-0.07,z:0.12 }, FRONT = local(PILE.x+0.2,1.02,0), NEXT = local(0.62,1.95,0.35), ASIDE = { x:FRONT.x-1.1,z:FRONT.z+1.1 };
 // Who has time for socks: whoever is only there to look, and some who sell things nearby. The nearest one comes first.
 export const SHOPPERS = ['buys-cassettes','buys-jeans','buys-apples','goes-1','goes-2','goes-3','cart','jeans','cassettes','sneakers','leather','galoshes'].map(id=>'bazaar-'+id);
 // Out from behind a counter one goes around its end, the one that is nearer to the socks.
-export function roundCounter(id) { const s = STALLS.find(s=>'bazaar-'+s.goods===id); if (!s) return []; const side = Math.sign(STALL.x-s.x) || 1, x = s.x+side*(s.w/2+0.42); return [{ x,z:s.z-s.side*-0.9 },{ x,z:s.z-s.side*1.4 }]; }
+export const roundCounter = id => round(id,STALL);

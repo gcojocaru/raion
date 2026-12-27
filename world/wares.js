@@ -1,10 +1,10 @@
 // The goods of chapter 2 as things, for the shelves of the shop and for flat 79. Each stands on the point it is given; `stock` may be of any place that has enamel and metal.
 const blend = (x,y,z) => (dx,dy,dz) => [x+dx,y+dy,z+dz];
-// A Chinese thermos, as in every kitchen: red, with peonies, and a cup for a lid.
-export function thermos(stock,[x,y,z]) {
+// A Chinese thermos, as in every kitchen: red, with peonies, and a cup for a lid. The petals are of the shape `petal`: where five of them stand far away, a plain one will do.
+export function thermos(stock,[x,y,z],petal = 'ball') {
   const at = blend(x,y,z), tube = (up,w,h,tone,kind = 'enamel') => stock.add('tube',kind,at(0,up,0),[w,h,w],tone);
   tube(0.012,0.124,0.024,'#a9a9a2','metal'); tube(0.135,0.118,0.23,'#a3231d'); tube(0.256,0.122,0.014,'#a9a9a2','metal'); tube(0.275,0.1,0.028,'#a3231d'); tube(0.318,0.084,0.066,'#b9b9b2','metal'); tube(0.353,0.074,0.006,'#8d8d86','metal');
-  for (let i=0;i<4;i++) { const t = 0.5+i*Math.PI/2, up = 0.13+0.045*(i%2), on = (across,rise,size,tone) => stock.add('ball','enamel',at(0.058*Math.sin(t+across/0.058),up+rise,0.058*Math.cos(t+across/0.058)),[size,size,0.008],tone,[0,t+across/0.058,0]);
+  for (let i=0;i<4;i++) { const t = 0.5+i*Math.PI/2, up = 0.13+0.045*(i%2), on = (across,rise,size,tone) => stock.add(petal,'enamel',at(0.058*Math.sin(t+across/0.058),up+rise,0.058*Math.cos(t+across/0.058)),[size,size,0.008],tone,[0,t+across/0.058,0]);
     for (const [u,v] of [[-0.03,-0.022],[0.032,-0.018],[-0.026,0.03]]) on(u,v,0.026,'#2f6b3c'); for (let k=0;k<6;k++) on(0.016*Math.cos(k*1.05),0.016*Math.sin(k*1.05),0.024,k%2 ? '#f0b9c0' : '#f6dcd8'); on(0,0,0.02,'#dd6f86'); }
   for (const [from,to] of [[[0.058,0.09],[0.1,0.11]],[[0.1,0.11],[0.1,0.21]],[[0.1,0.21],[0.058,0.23]]]) stock.bar('enamel',at(from[0],from[1],0),at(to[0],to[1],0),0.014,'#1d1b19');
 }

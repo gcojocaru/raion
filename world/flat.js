@@ -9,7 +9,9 @@ import { createClock } from './clock.js';
 import { BEDDING } from './bed.js';
 import { DOORWAY, LEAF, GLASS_AT, TACKS } from './doors.js';
 import { tin as condensed } from './shop.js';
-import { thermos, glasses, portable } from './wares.js';
+import { thermos, glasses, portable, roll } from './wares.js';
+import { tableCloth } from './oilcloth.js';
+import { CLOTHS } from './stall-goods.js';
 import { weave } from './weaves.js';
 import { TOY_SHAPES, toyMaterials, toysAtHome } from './toys.js';
 import { alarmClock, electricMaterials } from './electrics.js';
@@ -466,6 +468,7 @@ export function buildFlat(heard) {
   // The one shelf in the flat, over the place of the fridge, and the tin that may come to stand on it.
   at(0,3.21,Math.PI/2).box('polish',[0,1.5,0.095],[0.62,0.022,0.19],'#9a7350'); for (const e of [-1,1]) { s.box('metal',[e*0.22,1.44,0.006],[0.02,0.13,0.008],'#5d5a52'); s.box('metal',[e*0.22,1.485,0.08],[0.02,0.008,0.15],'#5d5a52'); }
   const milk = new Stock(s.materials), can = new THREE.Group(), [canX,canZ] = place(0.1,3.17); milk.at(canX,canZ,0,HOME.height); condensed(milk,[0,1.511,0]); milk.build(can); can.visible = false; group.add(can);
+  const own79 = o=>inside({ ...o,declare:DECLARE+(o.declare ?? ''),uniforms:{ ...LIVE,...o.uniforms } }); own79.safe = LIVE.safe;
   // What one may bring home from the queue (goods.js). The carpet hangs where the one before it did, and hides its mark on the wall.
   const cuts = { carpet:whole(),runner:whole(),blanket:whole(),cloth:whole() }, cloths = { ...s.materials,carpet:woven(weave('carpet'),cuts.carpet),runner:woven(weave('runner'),cuts.runner),tiger:woven(weave('tiger'),cuts.blanket),fur:woven(weave('fur'),cuts.blanket),checks:inside({ rough:0.28,declare:DECLARE+'uniform sampler2D marks; uniform vec4 cut;',uniforms:{ ...LIVE,cut:cuts.cloth,marks:{ value:weave('checks') } },age:CUT+`vec2 u = abs(n3.y)>0.5 ? vFace : vec2(fract((abs(n3.x)>0.5 ? here.z : here.x)/${f(THINGS.dining[2])}),vFace.y*${f(0.14/THINGS.dining[3])}); paint = texture2D(marks,u).rgb*(0.92+0.1*cloud(at*4.0));` }) };
   const bring = ([a,b,turn,y],draw) => { const [x,z] = place(a,b), one = new Stock(cloths,FITTINGS), g = new THREE.Group(); one.at(x,z,turn,HOME.height+y); draw(one); one.build(g); g.visible = false; group.add(g); return g; }, [,b0,b1,y0,y1] = GONE.carpet;
@@ -479,13 +482,18 @@ export function buildFlat(heard) {
     // Over the back of the sofa and down to the floor, as steep as its cushions.
     blanket:bring([sa,sb,sturn,0],w=>{ w.box('tiger',[0,0.636,-0.207],[1.5,0.5,0.014],undefined,[-0.16,0,0]); w.box('fur',[0,0.879,-0.34],[1.5,0.014,0.2],undefined,[-0.16,0,0]); w.box('fur',[0,0.453,0.11],[1.5,0.014,0.68]); w.box('fur',[0,0.33,0.449],[1.5,0.25,0.014]); })
   }, laying = createLaying(group,wares,cuts,{ ...s.materials,enamel:s.materials.cloth });
+  // The two from the bazaar, over that one or over the bare table (../oilcloth.js). Each comes off a roll of its own.
+  const oils = Object.fromEntries(CLOTHS.map(({ look })=>{
+    const cut = whole(), name = 'oil_'+look; cloths[name] = tableCloth(own79,look,{ cut },'uniform vec4 cut; ',CUT); const root = bring([da,db,dturn,0.7468],w=>{ w.box(name,[0,0,0],[dw+0.018,0.002,dd+0.018]); for (const e of [-1,1]) { w.box(name,[0,-0.077,e*(dd/2+0.01)],[dw+0.018,0.154,0.002]); w.box(name,[e*(dw/2+0.01),-0.077,0],[0.002,0.154,dd+0.018]); } });
+    return [look,{ root,laying:createLaying(group,{ cloth:root },{ cloth:cut },{ ...s.materials,enamel:s.materials.cloth },{ cloth:(w,at)=>roll(w,at,0.7,0.09,look==='blue' ? ['#8fa6c4','#d8d6cc','#28508e'] : ['#d8ceb0','#6a3d86','#d8ceb0']) }) }];
+  }));
   // The toys from the bazaar, on the sill of the living room and on its floor. Along the plan b is towards the windows.
   const toys = toysAtHome({ ...s.materials,...toyMaterials(o=>inside({ ...o,declare:DECLARE+o.declare,uniforms:{ ...LIVE,...o.uniforms } })) },{ ...FITTINGS,...TOY_SHAPES },Stock,({ a,b },y)=>{ const [x,z] = place(a,b); return [x,HOME.height+y,z]; },
     { sill:Object.fromEntries(Object.entries(SILL).map(([id,a])=>[id,{ a,b:DEEP-0.07 }])),high:GLASS.sill+0.0125 }); group.add(toys.root);
   // The alarm clock from there, on the kitchen table (../alarm.js).
   const alarm = alarmClock(Stock,electricMaterials(o=>inside({ ...o,declare:DECLARE+(o.declare ?? ''),uniforms:{ ...LIVE,...o.uniforms } })),FITTINGS), stands = new THREE.Group(); stands.position.set(ALARM_AT.x,HOME.height+ALARM_AT.y,ALARM_AT.z); stands.rotation.y = ALARM_AT.turn; stands.visible = false; stands.add(alarm.root); group.add(stands);
   // From the lady with the books: the telephone, the coffee set, and the darkroom over the tub.
-  const own79 = o=>inside({ ...o,declare:DECLARE+(o.declare ?? ''),uniforms:{ ...LIVE,...o.uniforms } }); own79.safe = LIVE.safe; const attic = atticAtHome(own79,{ ...s.materials,...atticMaterials(own79) },FITTINGS,Stock); group.add(attic.root);
+  const attic = atticAtHome(own79,{ ...s.materials,...atticMaterials(own79) },FITTINGS,Stock); group.add(attic.root);
   // What is left of the flowers, in a jar on the sill of the kitchen (../flowers.js).
   const jar = flowerJar(own79,Stock), [jarX,jarZ] = place(JAR_AT.a,JAR_AT.b-0.07); jar.root.position.set(jarX,HOME.height+GLASS.sill+0.0125,jarZ); group.add(jar.root);
   // The pictures he has hung up himself (../tools.js).
@@ -498,7 +506,7 @@ export function buildFlat(heard) {
   const ring = ringAtHome(own79,Stock), [ringX,ringZ] = place(RING_AT.a,RING_AT.b); ring.root.position.set(ringX,HOME.height+RING_AT.y,ringZ); ring.root.rotation.y = RING_AT.turn; group.add(ring.root);
   // The galoshes under the coats (../galoshes.js).
   const galoshes = galoshesAtHome(own79,Stock), [galoshX,galoshZ] = place(GALOSHES_AT.a,GALOSHES_AT.b); galoshes.root.position.set(galoshX,HOME.height,galoshZ); galoshes.root.rotation.y = GALOSHES_AT.turn; group.add(galoshes.root);
-  return { root:group,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
+  return { root:group,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,oils,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
       const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
