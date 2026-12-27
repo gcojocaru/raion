@@ -159,7 +159,7 @@ async function play(site,number) {
         await run(`raion.story.set('key_home'); Object.assign(raion.walker,{ x:${BEDSIDE.x},z:${BEDSIDE.z},height:${BEDSIDE.height},speed:0 });`); await until(`document.getElementById('near').textContent.includes('culcă-te')`,10); await press('KeyF','f',70); await until(`raion.story.has('slept') && document.body.classList.contains('ready') && !document.body.classList.contains('waking')`,30);
         await ride('bazaar'); const seller = `[...(raion.ride.place.folk?.all.values() ?? [])].find(o=>o.person.name==='Vadic')`; await until(`!!${seller}`,30);
         await run(`const { at } = ${seller}; Object.assign(raion.walker,{ x:at.x+0.2,z:at.z-1.3,height:0,speed:0 });`); await until(`document.getElementById('near').textContent.includes('Vadic')`,10); await press('KeyF','f',70); await talkTo(`raion.story.has('sold_cheap') || raion.story.has('sold_dear')`,30); await talkTo('!raion.talk.person',30);
-        if (await run(`return raion.story.has('loot_galoshes');`)) await run(`raion.story.set('galoshes_sold');`); await until(`!document.getElementById('report').hidden`,20); await sleep(1);
+        if (await run(`return raion.story.has('loot_galoshes');`)) await run(`raion.story.set('galoshes_sold');`); await until(`raion.story.has('chapter_three') && document.getElementById('report').open`,20); await sleep(1);
       }
     }
     if (noPaint) await run(PAINT);
