@@ -486,6 +486,8 @@ const offers = [
   { where:['ride'],find:()=>OFF,act:()=>play.leave() },
   unpacking.offer,
   { where:['flat'],find:()=>chapter.asleep && drowsy(walker,yaw,pitch,stats.found,calling),act:find },
+  // Once he may go to sleep nobody wants to sit on that bed.
+  cassette.bed,
   // What stands on the floor under a switch, or on the table beside the stool, is meant by whoever looks right at it.
   phone.offer,coffee.offer,
   // Over the bed hangs a poster, and by the stool is the switch: whoever looks down means what one sits on.
@@ -500,7 +502,7 @@ const offers = [
   { where:['flat'],find:()=>closetAt(walker,yaw) && choosy(owned(own,flags)) && CLOSET,act:()=>ready && dress() },
   sausages.home,sausages.cat,
   shopping.door,
-  breakIn.door,cassette.offer,cassette.bed,
+  breakIn.door,cassette.offer,
   // Before the sheet one is near enough to talk with the woman beside it, too, who is there from all around.
   fitting.offer,sausages.gift,
   lap.offer,
@@ -615,7 +617,8 @@ function openJournal() { show(journal); did.opened++; news = []; }
 $('notes').onclick = () => { openJournal(); canvas.focus({ preventScroll:true }); }; $('hands').onclick = () => { openPockets(); canvas.focus({ preventScroll:true }); }; $('papers').onclick = () => { show(card); canvas.focus({ preventScroll:true }); };
 addEventListener('keyup',e=>{ held.delete(e.key==='Shift' ? 'Shift' : e.code); brick.up(e); mirror.up(e); if (e.code==='KeyL') torch.release(); }); addEventListener('blur',()=>{ held.clear(); brick.rest(); mirror.rest(); torch.rest(); });
 let drag = null, pressed = [0,0];
-canvas.onpointerdown = e => { if (mode==='build' || mode==='start') return; drag = [e.clientX,e.clientY]; pressed = [...drag]; canvas.setPointerCapture(e.pointerId); };
+// A right click opens the menu of the browser, and the page never hears that the button is up again.
+canvas.onpointerdown = e => { if (mode==='build' || mode==='start' || e.button || e.ctrlKey) return; drag = [e.clientX,e.clientY]; pressed = [...drag]; canvas.setPointerCapture(e.pointerId); };
 canvas.onpointercancel = () => { drag = null; };
 // A click takes a picture, and a drag only looks around.
 canvas.onpointerup = e => { if (drag && smena.held && Math.hypot(e.clientX-pressed[0],e.clientY-pressed[1])<6) smena.snap(); drag = null; };
@@ -733,9 +736,9 @@ function frame(delta) {
   const building = mode==='build', starting = mode==='start', away = building || starting, spot = building ? builder.spot : posed ? { x:(posed.eye[0]+posed.aim[0])/2,z:(posed.eye[2]+posed.aim[2])/2 } : starting ? { x:0,z:-2 } : walker, stairs = away ? stairAt(...START) : ride.stairs(walker.x,walker.z,walker.height);
   if (drag || way.some(Boolean) || mode!=='walk') glance = null;
   if (glance) { yaw = turnTo(yaw,glance.yaw,delta*4); pitch += (glance.pitch-pitch)*(1-Math.exp(-delta*7)); if (Math.abs(turnTo(yaw,glance.yaw,Infinity)-yaw)+Math.abs(glance.pitch-pitch)<0.01) glance = null; }
-  // In the race the way is known: whoever steers nowhere is led along the nearer one.
-  if (race.on && mode==='walk' && !drag && !steer(held)[0]) { const [x,z] = sprint.onward(walker).aim; yaw = turnTo(yaw,Math.atan2(walker.x-x,walker.z-z),delta*2.5); }
-  else if (lap.running && mode==='walk' && !drag && !steer(held)[0]) yaw = lap.lead(yaw,delta);
+  // In the race the way is known: whoever steers nowhere is led along the nearer one, also with the mouse held down.
+  if (race.on && mode==='walk' && !steer(held)[0]) { const [x,z] = sprint.onward(walker).aim; yaw = turnTo(yaw,Math.atan2(walker.x-x,walker.z-z),delta*2.5); }
+  else if (lap.running && mode==='walk' && !steer(held)[0]) yaw = lap.lead(yaw,delta);
   else if (line.on && mode==='walk') { if (!drag) yaw = turnTo(yaw,ASIDE,delta*2.5); }
   else if (mode==='walk' && !drag && !smena.held) yaw = trail(yaw,walker,delta,way.some(Boolean) ? stairs.close : 0);
   if (ready && !crossing) {

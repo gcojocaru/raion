@@ -91,8 +91,8 @@ export function drowsyAt(who,yaw,pitch) {
   const a = who.x-HOME.left; return a<ROOMS.hall[1]+0.1 ? pitch<0.2 && seenAt([CALENDAR],who,yaw,1.35,0.8) ? 'calendar' : null : a>ROOMS.bedroom[0] ? seenAt([{ ...CLOCK,id:'clock' },...(pitch>0.25 ? [{ id:'bed',a:7.35,b:2.7,turn:LEFT }] : [])],who,yaw,1.6,0.8)?.id ?? null : null;
 }
 
-// Beside the bed, on the side one gets out on.
-export const bedAt = ({ x,z }) => { const [bx,bz] = place(7.35,2.7); return x>place(ROOMS.bedroom[0],0)[0] && Math.hypot(x-bx,z-bz)<1.3; };
+// Beside the bed, wherever one could also sit down on it.
+export const bedAt = ({ x,z }) => { const [bx,bz] = place(7.35,2.7); return x>place(ROOMS.bedroom[0],0)[0] && Math.hypot(x-bx,z-bz)<1.5; };
 // The doors of the wardrobe, for who stands before it in the bedroom.
 const [closetA,closetB,,closetD,closetTurn] = THINGS.wardrobe, CLOSET = { a:closetA-closetD/2,b:closetB,turn:closetTurn };
 export const closetAt = (who,yaw) => who.x>place(ROOMS.bedroom[0],0)[0] && !!seenAt([CLOSET],who,yaw,1.3,0.75);
