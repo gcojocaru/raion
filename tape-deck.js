@@ -41,7 +41,7 @@ export function createTapeDeck(game,kiosks,hush = () => {}) {
   function begin(tape) { hush(); put(tape,'flat'); game.held.clear(); game.turn(Math.atan2(walker.x-PLAYER.x,walker.z-PLAYER.z),0.95); }
   return {
     stop,get on() { return !!now; },get plays() { return now && { id:now.is.id,where:now.where,t:Math.max(0,now.t-LOADS),sounds:!!now.tape }; },
-    offer:{ where:['flat'],find:()=>story.has('chapter_three') && story.has('keep') && looks() ? now?.where==='flat' ? STOP : mine().length ? PUT.get(nextOf(last).id) : null : null,
+    offer:{ where:['flat'],find:()=>story.has('listened') && story.has('keep') && looks() ? now?.where==='flat' ? STOP : mine().length ? PUT.get(nextOf(last).id) : null : null,
       says:what=>what.does+(what===STOP && mine().length>1 ? `, R – pune „${nextOf(now.is).name}”` : ''),act(what) { what===STOP ? stop() : begin(what.put); } },
     // R at the player, while something is in it.
     skip(what) { if (what!==STOP || mine().length<2) return false; begin(nextOf(now.is)); return true; },

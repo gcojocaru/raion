@@ -145,8 +145,6 @@ export default {
   "me: Mi-au dat o casetă. Pe-o parte cîntă niște americani, pe cealaltă un vecin.": "gind-mi-au-dat-o-caseta-pe-o-parte-cinta-nis.mp3",
   "me: Mi-au dat o casetă. Învăț engleza.": "gind-mi-au-dat-o-caseta-invat-engleza.mp3",
   "me: Am magnitofon. N-am dat pe dînsu’ nici un leu.": "gind-am-magnitofon-n-am-dat-pe-dinsu-nici-u.mp3",
-  "me: Mai avem de dus niște lucruri la bazar. Îs ca noi.": "gind-mai-avem-de-dus-niste-lucruri-la-bazar.mp3",
-  "me: Era acolo și un băiet, paznic. Nu l-am deranjat.": "gind-era-acolo-si-un-baiet-paznic-nu-l-am-d.mp3",
   "me: Seara au venit doi vecini. Am stat și am ascultat muzică, frumos.": "gind-seara-au-venit-doi-vecini-am-stat-si-am.mp3",
   "me: Mă întrebi dacă-i mai bine. Plouă, da’ plouă la tăți.": "gind-ma-intrebi-daca-i-mai-bine-ploua-da-p.mp3",
   "me: Mănînc. Galoși nu trimite, am. Al matale, știi tu cine.": "gind-maninc-galosi-nu-trimite-am-al-matale.mp3",
@@ -157,7 +155,6 @@ export default {
   "me: Zornăie. Ori îi sticlă, ori a fost.": "gind-zornaie-ori-ii-sticla-ori-a-fost.mp3",
   "me: Nu se mișcă. Ori fier de călcat, ori caldarîm.": "gind-nu-se-misca-ori-fier-de-calcat-ori-cal.mp3",
   "me: Hodorogește, și ceva face «tac». Ista-i!": "gind-hodorogeste-si-ceva-face-tac-ista-i.mp3",
-  "me: Patru bolturi la loc. Din afară nu se vede nică. Din afară.": "gind-patru-bolturi-la-loc-din-afara-nu-se-ve.mp3",
   "me: Am pus caseta, încet, numai pentru mine. Amu o ascultă tăt podiezdu’.": "gind-am-pus-caseta-incet-numai-pentru-mine.mp3",
   "me: Bate cineva. La ora asta vin numai vecinii și grijile.": "gind-bate-cineva-la-ora-asta-vin-numai-vecin.mp3",
   "me: Geanta stă la ușă. Bazaru’ îi pe linia lu’ 7.": "gind-geanta-sta-la-usa-bazaru-ii-pe-linia-l.mp3",
@@ -168,5 +165,7 @@ export default {
   "me: Karate. Tradus de unu’ răcit.": "gind-karate-tradus-de-unu-racit.mp3",
   "me: Un pleier. Muzică pentru un singur om. La noi pe scară așa ceva nu s-a auzit.": "gind-un-pleier-muzica-pentru-un-singur-om-l.mp3",
   "me: Uscător de păr. Cînd îl pornești, se stinge scara.": "gind-uscator-de-par-cind-il-pornesti-se-sti.mp3",
-  "me: Televizor mic. «Santa Barbara» încape, da’ numai în picioare.": "gind-televizor-mic-santa-barbara-incape-d.mp3"
+  "me: Televizor mic. «Santa Barbara» încape, da’ numai în picioare.": "gind-televizor-mic-santa-barbara-incape-d.mp3",
+  "me: Era acolo și un paznic. Ne-a petrecut pînă la stație.": "gind-era-acolo-si-un-paznic-ne-a-petrecut-pi.mp3",
+  "me: Dimineață am fost la bazar cu băieții. Ne-am împărțit drept.": "gind-dimineata-am-fost-la-bazar-cu-baietii-n.mp3"
 };

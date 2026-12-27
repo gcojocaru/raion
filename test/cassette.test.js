@@ -29,7 +29,7 @@ function meet(name,story,random) {
   return said;
 }
 
-test('whatever one answers, takes and dares, the evening ends with the three listening, and nobody says a line twice',()=>{
+test('whatever one answers, takes and dares, the evening ends with the three listening and the morning with an empty bag, and nobody says a line twice',()=>{
   const heard = new Set(), titles = new Set();
   for (let seed=1;seed<=1500;seed++) {
     const random = dice(seed*7919), cassette = random()<0.5 ? 'rap' : 'rock', story = fresh(cassette,'depot_plan'), said = [], hear = name => { const lines = meet(name,story,random); said.push(...lines.map(id=>name+id)); return lines; }, must = (...ids) => assert.ok(ids.some(id=>story.has(id)),`${seed}: no ${ids} after ${said}`);
@@ -44,8 +44,10 @@ test('whatever one answers, takes and dares, the evening ends with the three lis
     take(); weigh(); story.set.add('box_shaken'); const door = hear('Vadic'); assert.equal(door[0],'D19'); let lines = door;
     if (story.has('greedy')) { assert.deepEqual(door,['D19']); if (random()<0.5) { take(); weigh(); story.set.add('enough'); } else { for (const id of taken(story.has)) story.set.delete(id); weigh(); story.set.add('grabbed'); } lines = hear('Vadic'); }
     const bag = taken(story.has).length, tells = story.has('grabbed') ? 'R1' : !bag ? 'E1' : story.has('bag_full') ? 'E3' : 'E2'; assert.ok(lines.includes(tells),`${seed}: ${tells} is not in ${lines}`);
-    must('tape_on'); must('guard_saw'); must('keep'); assert.equal(lines.includes('C5'),bag>0); assert.equal(lines.includes('C1'),!story.has('light_men') && !story.has('grabbed'),'he is only surprised to be seen if nobody has talked to the guard'); assert.ok(lines.includes('C2')); assert.ok(said.includes(cassette==='rap' ? 'VadicD23' : 'VadicD25')); assert.ok(!said.includes(cassette==='rap' ? 'VadicD25' : 'VadicD23'));
-    hear('Marcel'); hear('Bădia Vasile'); must('key_home'); assert.ok(!story.has('key_again')); story.set.add('knock'); hear('Vadic'); must('let_in'); assert.equal(said.at(-1),cassette==='rap' ? 'VadicH6' : 'VadicH8'); assert.equal(hear('Vadic')[0],'H9'); must('chapter_three');
+    must('tape_on'); must('guard_saw'); assert.ok(!story.has('keep')); assert.ok(!lines.includes('C2')); const full = bag>0 && random()<0.8; if (!full) { for (const id of taken(story.has)) story.set.delete(id); weigh(); if (bag) story.set.add('grabbed'); }
+    // At the stop, with the bag or without it.
+    lines = hear('Vadic'); must('keep'); assert.equal(lines.includes('C5'),full); assert.equal(lines.includes('C1'),!story.has('light_men') && !story.has('grabbed'),'he is only surprised to be seen if nobody has talked to the guard'); assert.ok(lines.includes('C2')); assert.ok(said.includes(cassette==='rap' ? 'VadicD23' : 'VadicD25')); assert.ok(!said.includes(cassette==='rap' ? 'VadicD25' : 'VadicD23'));
+    hear('Marcel'); hear('Bădia Vasile'); must('key_home'); assert.ok(!story.has('key_again')); story.set.add('knock'); hear('Vadic'); must('let_in'); assert.equal(said.at(-1),cassette==='rap' ? 'VadicH6' : 'VadicH8'); assert.equal(hear('Vadic')[0],'H9'); must('listened'); assert.deepEqual(guests(story),[]); story.set.add('slept');
     const { rows,title } = cassetteReport({ boxes:3 },story.has); titles.add(title); assert.ok(rows.flat().every(Boolean)); assert.ok(letterOf(third,story.has).length>=6);
     // At the bazaar are only those who have something to sell there, or are waiting for it.
     const there = guests(story).map(p=>p.name); assert.deepEqual(there,[...(story.has('wares') ? ['Vadic','Jora','O femeie'] : []),...(story.has(LEFT) ? ['Un om cu galoși'] : [])]);

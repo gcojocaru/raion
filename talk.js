@@ -1,7 +1,7 @@
 // Conversations. A talk is a list of lines { id,says,replies:[{ says,to }] }. It begins with the first line, and a reply
 // without a `to` ends it. A reply may `set` a flag, and `if` on a reply or a line is a condition: the id of a flag, or '!' and
 // the id while it must not be set; several go together with & (all of them) and | (one of them). A line `by` somebody else who stands there, or whom one only hears (`unseen` in world/places.js), is said by them,
-// and one with a `to` of its own leads on without a question: a press goes on to it. Back at a line that was said in this talk, or in an earlier one if it is said `once`, only its replies come again. A line and a reply may have a `sound`, a file in sounds/talk. `story` holds the flags set so far, and which
+// and one with a `to` of its own leads on without a question: a press goes on to it. Back at a line that was said in this talk, or in an earlier one if it is said `once`, only its replies come again. A line and a reply may have a `sound`, a file in sounds/talk, and a reply a `hint` under it: what comes of it. `story` holds the flags set so far, and which
 // lines were heard. Once a line has opened a talk, its `next` (the id of another line) opens the one after. After one with a `pause` the talk ends without a word from the hero, because the scene goes on by itself.
 export const lineAt = (talk,id) => talk.find(l=>l.id===id);
 export const holds = (condition,story) => !condition || condition.split('|').some(all=>all.split('&').every(one=>one[0]==='!' ? !story.has(one.slice(1)) : story.has(one)));
@@ -48,7 +48,7 @@ export function mountTalk(el,story,onEnd,onSay) {
     }
     const open = choices = offered(next || line,story,person);
     replies.replaceChildren(...(open.length ? open : [{ says:'Hai, pa.',sound:'player-hai-pa.mp3' }]).map((reply,i)=>{
-      const b = document.createElement('button'); b.textContent = `${i+1}. ${reply.says || '…'}`; b.dataset.sets = reply.set ?? ''; b.onclick = () => { if (reply.set) story.set(reply.set); show(lineAt(person.talk,reply.to),reply); }; return b;
+      const b = document.createElement('button'); b.textContent = `${i+1}. ${reply.says || '…'}`; if (reply.hint) b.appendChild(document.createElement('small')).textContent = reply.hint; b.dataset.sets = reply.set ?? ''; b.onclick = () => { if (reply.set) story.set(reply.set); show(lineAt(person.talk,reply.to),reply); }; return b;
     }));
     replies.firstChild.focus({ preventScroll:true });
   }

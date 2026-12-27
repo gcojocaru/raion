@@ -12,7 +12,7 @@ const OPENING = { name:'Al treilea garaj',says:'Se deschide ușa…',view:OUTSID
 // `game` is what main.js shares with the parts of a chapter.
 export function createBreakIn(game) {
   const { story,sound,walker } = game; let seen = false; // Whether the hero has been inside: the card is for the first time.
-  const open = () => game.stop==='quarter' && game.chapter===CHAPTERS[2] && story.has('depot_go') && !story.has('keep'), done = () => !story.has('box_shaken') || story.has('keep');
+  const open = () => game.stop==='quarter' && game.chapter===CHAPTERS[2] && story.has('depot_go') && !story.has('guard_saw'), done = () => !story.has('box_shaken');
   // Once the player is found, the way out leads through what the three have to say (cassette.js).
   const door = () => atGate(walker) && (inDepot(walker) ? done() && LEAVE : open() && !game.gathering && ENTER);
   function visit(inside) {

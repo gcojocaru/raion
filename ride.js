@@ -4,6 +4,7 @@
 import { bestOf } from './world/lap-plan.js';
 import * as THREE from 'three';
 import { el } from './tools/dom.js';
+import { byNow } from './chapter.js';
 import { headFor, isWalkKey } from './walk.js';
 import { flow } from './world/light.js';
 import { letGo } from './let-go.js';
@@ -47,7 +48,7 @@ export function createRide(game,stays) {
   }
   // Whoever is there comes one by one during the ride, so that most of them are there when one gets off. For each of them somebody goes who is not seen from the trolleybus, so there is never more than one crowd.
   const gather = place => place.gather?.(game.pause,body=>{ fewer(); return look.prepare(body); }).catch(error=>console.error(error));
-  const lived = () => LIVED.includes(here), rides = () => { const to = game.ruled() ? game.chapter.rides : null; return !game.ruled() ? STOPS.map(s=>s.id) : to && game.story.has(to.once) ? to.to : []; };
+  const lived = () => LIVED.includes(here), rides = () => { const to = game.ruled() ? byNow(game.chapter,game.story).rides : null; return !game.ruled() ? STOPS.map(s=>s.id) : to && game.story.has(to.once) ? to.to : []; };
   function fewer() { if (bound && bound!==here) (lived() ? game.folk : places.get(here)).fewer?.(); }
   function people() { if (!peopled) { peopled = true; game.gather(); } }
   // Built for every ride there. What failed is tried again.
@@ -70,7 +71,7 @@ export function createRide(game,stays) {
   // The board at the stop. The trolleybus waits while one reads it.
   function choose() {
     if (!game.ready || on || dialog.open) return; const place = places.get(here); game.held.clear(); place.late = lateness(now(),OPENED+1); dialog.returnValue = '';
-    const open = rides(); list.replaceChildren(...STOPS.map(({ id,name,says })=>el('button',{ value:id,disabled:id===here || !!open.length && !open.includes(id) },el('b',{ textContent:name }),el('span',{ textContent:id===here ? 'aici ești' : open.length && !open.includes(id) ? 'nu în seara asta' : says })))); dialog.showModal(); list.querySelector('button:enabled').focus();
+    const open = rides(); list.replaceChildren(...STOPS.map(({ id,name,says })=>el('button',{ value:id,disabled:id===here || !!open.length && !open.includes(id) },el('b',{ textContent:name }),el('span',{ textContent:id===here ? 'aici ești' : open.length && !open.includes(id) ? 'nu amu' : says })))); dialog.showModal(); list.querySelector('button:enabled').focus();
   }
   dialog.addEventListener('close',()=>{ const to = dialog.returnValue; game.focus(); if (to) go(to); });
   dialog.addEventListener('keydown',e=>{

@@ -49,7 +49,7 @@ test('what stands in there stays within its walls and clear of the rest',()=>{
 test('the garage opens only in its own chapter and once the story says so, and lets one out again at any time',()=>{
   const at = (where,chapter,...flags) => createBreakIn({ chapter:CHAPTERS[chapter-1],stop:'quarter',walker:{ ...where },story:{ has:id=>flags.includes(id) },sound:{},gathering:false }).door.find();
   assert.ok(!at(PASS.out,3)); assert.ok(!at(PASS.out,3,'depot_plan')); assert.ok(!at(PASS.out,2,'depot_go')); assert.equal(at(PASS.out,3,'depot_go').does,'intră în garaj');
-  assert.ok(!at({ x:doorAt(4),z:PASS.out.z },3,'depot_go')); assert.equal(at(PASS.in,3).does,'ieși din garaj'); assert.ok(!at(PASS.in,3,'box_shaken'),'with the player one first hears what the two have to say'); assert.ok(at(PASS.in,3,'box_shaken','keep')); assert.ok(!at({ x:BAYS[2],z:PASS.in.z },3));
+  assert.ok(!at({ x:doorAt(4),z:PASS.out.z },3,'depot_go')); assert.equal(at(PASS.in,3).does,'ieși din garaj'); assert.ok(!at(PASS.in,3,'box_shaken'),'with the player one first hears what the two have to say'); assert.ok(!at({ x:BAYS[2],z:PASS.in.z },3));
 });
 test('the first time there is a card with the garages behind it while the depot is built, and later one goes straight in, although it is built anew',async t=>{
   t.after(()=>delete globalThis.document); globalThis.document = { createElement:()=>({ append() {} }) };
@@ -72,7 +72,7 @@ test('everybody of chapter 3 stands on free ground: the two on the stairs can be
   // Inside they stand clear of the way in and of the boxes, and at eight they have run home.
   const inside = new Set(['depot_plan','depot_go']); for (const name of ['Vadic','Jora']) { const p = by(name,inside); assert.ok(inDepot(p) && free(depotSolids,p) && Math.hypot(p.x-PASS.in.x,p.z-PASS.in.z)>0.6,name); for (const b of BOXES) assert.ok(Math.hypot(p.x-b.x,p.z-b.z)>0.6,`${name} at box ${b.id}`); assert.equal(by(name,new Set([...inside,'keep'])).if,'!depot_plan'); }
   // In the evening they stand on the landing of flat 79, clear of whoever comes out of its door, and then squat round the player on free ground. Whoever has nothing to sell is not at the bazaar.
-  const home = new Set([...inside,'keep','knock']), circle = new Set([...home,'let_in']), over = new Set([...circle,'chapter_three']), sells = new Set([...over,'wares']); for (const name of ['Vadic','Jora']) {
+  const home = new Set([...inside,'keep','knock']), circle = new Set([...home,'let_in']), over = new Set([...circle,'listened']), sells = new Set([...over,'slept','wares']); for (const name of ['Vadic','Jora']) {
     const door = by(name,home), sits = by(name,circle), stall = by(name,sells); assert.ok(door.place===undefined && !door.if && Math.abs(stairAt(door.x,door.z,door.height).height-door.height)<0.01 && free(stairWalls(-20,40,-36),door) && Math.hypot(door.x-LANDING.x,door.z-LANDING.z)>0.9,name);
     assert.ok(sits.act==='squat' && stairAt(sits.x,sits.z,sits.height).home && free(flatSolids,sits) && Math.hypot(sits.x-LISTENER.x,sits.z-LISTENER.z)>0.7 && Math.hypot(sits.x-PLAYER.x,sits.z-PLAYER.z)>0.5,name); assert.ok(stall.place==='bazaar' && stall.height===undefined,name); assert.equal(by(name,over).if,'!depot_plan'); }
   assert.ok(free(flatSolids,LISTENER));
@@ -83,5 +83,5 @@ test('rain drums on the sheet iron louder than behind the walls of the stairs, a
   const iron = shelter(1,false,false,true), stairs = shelter(1,false,false); assert.ok(iron.level>stairs.level && iron.cutoff>stairs.cutoff && shelter(1,true,false,true).level<iron.level/2);
 });
 test('the page offers both ways into the chapter for trying it out',()=>{
-  const page = readFileSync('index.html','utf8'); for (const id of ['three','depot','knock']) assert.ok(page.includes(`data-do="${id}"`),id);
+  const page = readFileSync('index.html','utf8'); for (const id of ['three','depot','flee','knock','market']) assert.ok(page.includes(`data-do="${id}"`),id);
 });
