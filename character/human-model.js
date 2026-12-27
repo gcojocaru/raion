@@ -390,6 +390,6 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
   }
   yield; setShape(first);
   pose(0,0);
-  const joints = { head,chest:rig.ribs,hips:rig.pelvis,leftHand:rig.left.hand,rightHand:rig.right.hand };
+  const joints = { head,chest:rig.ribs,hips:rig.pelvis,leftHand:rig.left.hand,rightHand:rig.right.hand,leftFoot:limbs[0].shoe,rightFoot:limbs[1].shoe };
   return { root,joints,portrait,pose,setFace,setShape,setComplexion,outfit,dispose:()=>disposeModel(root) };
 }

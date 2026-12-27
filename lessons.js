@@ -1,5 +1,5 @@
 // How to play, one hint at a time. Each stays until the player has done it once. `seen` counts what the player does, and `rung` stands instead of `says` in a chapter that begins with somebody at the door.
-export const unseen = () => ({ walked:0,turned:0,jogged:0,replies:0,notes:0,opened:0,items:0,pocketed:0,talking:false,home:true,torch:false,squeezed:false,shone:false,pumped:false,watch:false,looked:false,camera:false,taken:false,flowers:false,gave:false,seeds:false,munched:false,scrap:false,read:false,sausage:false,bitten:false });
+export const unseen = () => ({ walked:0,turned:0,jogged:0,replies:0,notes:0,opened:0,items:0,pocketed:0,talking:false,home:true,torch:false,squeezed:false,shone:false,pumped:false,watch:false,looked:false,camera:false,taken:false,flowers:false,gave:false,seeds:false,munched:false,scrap:false,read:false,sausage:false,bitten:false,galoshes:false,waded:false });
 export const LESSONS = [
   { id:'reply',says:'1, 2, 3 – alegi ce zici · Esc – pleci',when:s=>s.talking,learned:s=>s.replies>0 },
   { id:'walk',says:'W A S D – mergi. Încet, că apartamentu’ se termină repede.',when:s=>!s.talking,learned:s=>s.walked>2 },
@@ -10,6 +10,7 @@ export const LESSONS = [
   { id:'camera',says:'V – te uiți prin aparat. F – faci poza.',when:s=>!s.talking && s.camera && !s.home,learned:s=>s.taken },
   { id:'flower',says:'G – dai o floare la un vecin. Fără vorbe.',when:s=>!s.talking && s.flowers && !s.home,learned:s=>s.gave },
   { id:'sausage',says:'Q – muști din cîrnaț, cît îi cald.',when:s=>!s.talking && s.sausage && !s.home,learned:s=>s.bitten },
+  { id:'galoshes',says:'Galoșii-s pe tine. Calcă în bălți, că pentru asta-s.',when:s=>!s.talking && s.galoshes && !s.home,learned:s=>s.waded },
   { id:'seeds',says:'Q – ronțăi. X – arunci la hulubi.',when:s=>!s.talking && s.seeds && !s.home,learned:s=>s.munched },
   { id:'scrap',says:'Cornetu’ îi gol. Q – citești ce scrie pe el.',when:s=>!s.talking && s.scrap,learned:s=>s.read },
   { id:'squeeze',says:'Ține L – strîngi fonaru’, și el luminează.',when:s=>!s.talking && s.torch && s.squeezed,learned:s=>s.pumped },
