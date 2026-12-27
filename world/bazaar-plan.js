@@ -41,7 +41,7 @@ export const STALLS = [
   { x:25,side:-1,w:2.5,kind:'container',goods:'boxes',sign:'ANGRO · ОПТ',at:[1.75,0.2],seller:[2309,false,29,'note',{ jacket:'tracksuit',bottom:'track pants',footwear:'sneakers',hat:'none' }] },
   { x:-27.2,side:1,w:2.6,kind:'frame',goods:'cassettes',sign:'CASETE · КАССЕТЫ',cover:'#4c7350',seller:[2411,false,22,'pockets',{ jacket:'denim',hairStyle:'mullet',hat:'none' }] },
   { x:-22.8,side:1,w:3.2,kind:'frame',goods:'sneakers',sign:'ADIDAȘI',cover:'#2f5f86',seller:[2503,true,41,'seeds',{ jacket:'padded',hat:'none' }] },
-  { x:-18.6,side:1,w:1.9,kind:'cot',goods:'galoshes',sign:'GALOȘI · КАЛОШИ',seller:[2609,false,52,'smoke',{ jacket:'quilted',hat:'ushanka' }] },
+  { x:-18.6,side:1,w:1.9,kind:'cot',goods:'galoshes',sign:'GALOȘI · КАЛОШИ',at:[-0.42,-0.85],seller:[2609,false,52,'smoke',{ jacket:'quilted',hat:'ushanka' }] },
   { x:-14.4,side:1,w:3.2,kind:'frame',goods:'tracksuits',sign:'COSTUME SPORTIVE',cover:'#c79a2e',seller:[2707,true,30,'talk',{ jacket:'tracksuit',hat:'none' }] },
   { x:-10.2,side:1,w:1.9,kind:'cot',goods:'batteries',sign:'BATERII',seller:[2801,false,67,'behind',{ jacket:'blazer',hat:'flat cap' }] },
   { x:-6.2,side:1,w:1.7,kind:'kiosk',goods:'money',sign:'SCHIMB VALUTAR',tone:'#4d6a80',seed:317 },

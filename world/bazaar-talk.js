@@ -112,8 +112,13 @@ export const TALKS = {
     { id:'3',says:'Foarte originali. Doi la fel nu găsești.',sound:'tanti-de-la-adidasi-foarte-originali-doi-la-fel-nu-gasesti.mp3',tone:'proud',replies:[{ says:'Nici în pereche?',sound:'player-nici-in-pereche.mp3',tone:'surprised' }] },
     { id:'4',says:'Băietu’ i-a vrut pe cei albi. Tătă toamna i-am zis că-s marfă. Duminică i i-am dat. Amu doarme încălțat.',sound:'tanti-de-la-adidasi-baietu-i-a-vrut-pe-cei-albi-tata-toamn.mp3',tone:'tender, amused',replies:[{ says:'Las’ să doarmă.',sound:'player-las-sa-doarma.mp3',tone:'warmly' }] }
   ] },
-  galoshes:{ name:'Bădia de la galoși',talk:[
-    { id:'1',says:'Galoși. Direct de la fabrică. Asta-i leafa mea pe trei luni.',sound:'badia-de-la-galosi-galosi-direct-de-la-fabrica-asta-i-lea.mp3',tone:'tired, dry',replies:[{ says:'Da’ tăți îs de stînga.',sound:'player-da-tati-is-de-stinga.mp3',tone:'surprised',to:'2' }],next:'4' },
+  // The one who has the right ones, once he stands beside him.
+  rights:{ name:'Un om cu galoși',talk:[
+    { id:'1',says:'Amu strigăm pe rînd. El stîngu’, eu dreptu’.',tone:'content, a little proud',replies:[] }
+  ] },
+  galoshes:{ name:'Bădia de la galoși',lefts:{ id:'lefts',says:'Amîndoi îs de stînga. Dacă vezi că faci cerc, nu te speria.',tone:'deadpan, kind' },
+    swap:{ id:'swap',says:'Doi ani am strigat amîndoi „galoși”, și nu ne-am auzit. Dă-ncoa’ un stîng. Ține un drept.',tone:'moved, then matter-of-fact' },talk:[
+    { id:'1',if:'!galoshes_sold',says:'Galoși. Direct de la fabrică. Asta-i leafa mea pe trei luni.',sound:'badia-de-la-galosi-galosi-direct-de-la-fabrica-asta-i-lea.mp3',tone:'tired, dry',replies:[{ says:'Da’ tăți îs de stînga.',sound:'player-da-tati-is-de-stinga.mp3',tone:'surprised',to:'2' }],next:'4' },
     { id:'2',says:'Cei de dreapta i-au dat la smena a doua.',sound:'badia-de-la-galosi-cei-de-dreapta-i-au-dat-la-smena-a-doua.mp3',tone:'deadpan',replies:[{ says:'Și unde-i smena a doua?',sound:'player-si-unde-i-smena-a-doua.mp3',tone:'curious',to:'3' }] },
     { id:'3',says:'La celălalt bazar. Duminică ne întîlnim și facem perechi.',sound:'badia-de-la-galosi-la-celalalt-bazar-duminica-ne-intilnim.mp3',tone:'matter-of-fact',replies:[{ says:'Asta-i producție.',sound:'player-asta-i-productie.mp3',tone:'amused' }] },
     { id:'4',says:'Douăzeci și șase de ani am încălțat orașu’ ista. Eu cînd plouă, nu mă uit la cer. Mă uit la picioare.',sound:'badia-de-la-galosi-douazeci-si-sase-de-ani-am-incaltat-oras.mp3',tone:'proud, tired',replies:[{ says:'Și cum stăm?',sound:'player-si-cum-stam.mp3',tone:'curious',to:'5' }] },

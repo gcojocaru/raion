@@ -11,13 +11,14 @@ import { TAPE_SHAPES, layTapes } from './cassettes.js';
 import { ELECTRIC_SHAPES, layElectrics } from './electrics.js';
 import { ATTIC_SHAPES, layAttic } from './attic.js';
 import { FLOWER_SHAPES, layFlowers } from './flowers.js';
+import { GALOSH_SHAPES, layGaloshes } from './galoshes.js';
 import { SEED_SHAPES, laySeeds } from './seeds.js';
 import { TOOL_SHAPES, layTools } from './tools.js';
 import { SAUSAGE_SHAPES, laySausages } from './sausages.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,...GALOSH_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
@@ -88,7 +89,7 @@ export const GOODS = {
   },
   cassettes:layTapes,
   sneakers:laySneakers,
-  galoshes(stock,{ w,d,y },pick) { for (let r=0;r<2;r++) for (let i=0;i<6;i++) { const x = -0.78+0.31*i, z = 0.17-0.33*r; pair(stock,x,y,z,0.29,'#141312','#1d1b1a'); for (const s of [-1,1]) stock.box('cloth',[x-s*0.055,y+0.118,z+0.075],[0.05,0.012,0.09],'#8a2a2a'); } box(stock,-0.5,0,0.1,[0.5,0.32,0.4]); box(stock,0.45,0,0.05,[0.55,0.32,0.4],0.1); },
+  galoshes:layGaloshes,
   tracksuits(stock,{ w,d,y,back },pick) {
     const loud = ['#1f7a72','#5a2f86','#c23a5a','#26407c','#d9a02a','#2f7a4a'];
     for (let x=-w/2+0.25;x<w/2-0.1;x+=0.4) for (const z of [-0.19,0.2]) for (let k=0;k<2+Math.floor(4*pick());k++) stock.box('cloth',[x,y+0.025+0.048*k,z],[0.33,0.045,0.3],any(loud,pick),[0,0.16*(pick()-0.5),0]);

@@ -12,6 +12,7 @@ import { DRAW as DRAWN, FINE as CLOSE, electricMaterials } from '../world/electr
 import { DRAW as SOLD, FINE_ATTIC, atticMaterials } from '../world/attic.js';
 import { FINE_FLOWERS, flowerMaterials, sprig, stem } from '../world/flowers.js';
 import { cornetMaterials, cornetOf } from '../world/seeds.js';
+import { bothOf, galoshMaterials } from '../world/galoshes.js';
 import { allSausage, halfOf, ringOf, servedOf, sliceOf } from '../world/sausages.js';
 import { bulbOf, hammerOf, nailOf, oilerOf, toolMaterials } from '../world/tools.js';
 import { BRICK, ATTIC, ELECTRICS, FLOWERS, LEATHER, SNEAKERS, STALL_WARES, TAPES, TOYS } from '../world/stall-goods.js';
@@ -197,6 +198,7 @@ THINGS.tools_hammer = { from:[0.1,1,0.55],make() { const kit = toolMaterials(), 
 THINGS.sausage_hot = { from:[0.25,0.75,1],make() { const g = servedOf(Stock,allSausage()); g.rotation.set(0.05,0.35,0); return group(g); } };
 THINGS.sausage_ring = { from:[0.15,0.1,1],make() { const g = ringOf(Stock,allSausage()); g.rotation.set(0,0.12,0.05); return group(g); } };
 THINGS.sausage_bread = { from:[0.75,0.55,1],make() { const g = halfOf(Stock,allSausage()); g.rotation.set(0,-1.15,0); return group(g); } };
+for (const kind of ['lefts','pair']) THINGS['galosh_'+kind] = { from:[0.1,1.5,0.75],make() { const g = bothOf(Stock,galoshMaterials(),kind); g.rotation.set(0,Math.PI-0.2,0); return group(g); } };
 THINGS.sausage_slice = { from:[0.2,0.8,1],make() { const g = sliceOf(Stock,allSausage()); g.rotation.set(0.35,0,0.12); return group(g); } };
 // Pieces torn along their edges, still bent the way they went round the seeds.
 THINGS.seeds_scrap = { from:[0.1,1,0.75],make() {
