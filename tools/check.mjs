@@ -45,7 +45,8 @@ async function play(site,number) {
       if (id) { answers.get(id)(error ? { error } : result); answers.delete(id); }
       else if (method==='Runtime.exceptionThrown') wrong.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
       else if (method==='Runtime.consoleAPICalled' && ['error','warning'].includes(params.type)) { const said = params.args.map(a=>a.value ?? a.description).join(' '); if (!noPaint || !LACKS.test(said)) wrong.push(said); }
-      else if (method==='Network.responseReceived' && params.response.status>=400) wrong.push(`${params.response.status} ${params.response.url}`);
+      // The song of the race belongs to somebody and is not in the repository: without it a tune of our own plays.
+      else if (method==='Network.responseReceived' && params.response.status>=400 && !params.response.url.endsWith('/local/race.mp3')) wrong.push(`${params.response.status} ${params.response.url}`);
     };
     const send = (method,params = {}) => new Promise(done=>{ answers.set(++id,done); socket.send(JSON.stringify({ id,method,params })); });
     const run = async text => { const { result,exceptionDetails:bad } = await send('Runtime.evaluate',{ expression:`(async()=>{ ${text} })()`,awaitPromise:true,returnByValue:true }); if (bad) throw new Error(bad.exception?.description ?? bad.text); return result.value; };
@@ -146,7 +147,7 @@ async function play(site,number) {
         await run(`raion.story.set('light_men'); const { search } = raion.cassette; while (search.fills<2) search.step(0.1,3.6); for (let i=0;i<9;i++) search.shake({ id:99 });`); await until(posed,10); await sleep(0.5); if (!await run(`return raion.story.has('galoshes') && !raion.story.has('depot_go');`)) wrong.push('one is heard three times, and nothing happens');
         await press('KeyF','f',70); await talkTo(`raion.story.has('depot_go')`,20); await until(`raion.cassette.search?.fills===0 && document.body.classList.contains('ready')`,30);
         const [right,other] = await run(`const { right,holds } = raion.cassette.search; return [right,holds.findIndex(id=>id?.startsWith('loot_') && id!=='loot_galoshes')];`), go = async (box,does) => { await run(`raion.cassette.search.calm(); Object.assign(raion.walker,{ x:${BOXES[box].x},z:${BOXES[box].z},speed:0 });`); await until(`document.getElementById('near').textContent.includes('${does}')`,5); await press('KeyF','f',70); };
-        await go(other,'deschide'); await go(other,'F – ia '); await until(`raion.story.has('wares')`,5); if (!await run(`return document.querySelectorAll('#loot .thing:not(.ghost)').length===1 && !document.getElementById('loot').hidden;`)) wrong.push('one does not see in the bag what one has taken'); await go(right,'deschide'); await until(`raion.story.has('box_shaken')`,5);
+        await go(other,'deschide'); await go(other,'F – ia '); await until(`raion.story.has('wares')`,5); await until(`document.querySelectorAll('#loot .thing:not(.ghost)').length===1 && !document.getElementById('loot').hidden`,5); await go(right,'deschide'); await until(`raion.story.has('box_shaken')`,5);
         await until(`raion.talk.person?.name==='Vadic'`,30); await talkTo(`raion.story.has('guard_saw')`,40); await until(`!document.getElementById('toy').hidden`,20);
         // The run to the stop, with every tin caught, and what the two say there.
         await run(`globalThis.runs = setInterval(()=>{ const t = raion.taps, press = (code,key) => dispatchEvent(new KeyboardEvent('keydown',{ code,key,bubbles:true,cancelable:true })); for (const n of t.notes) if (!n.done && !n.off && Math.abs(n.at-t.clock)<0.09) press(n.leg ? 'KeyD' : 'KeyA',n.leg ? 'd' : 'a'); if (t.water!==null && t.water<0.1) press('Space',' '); },15);`);
