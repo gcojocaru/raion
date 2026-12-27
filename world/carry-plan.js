@@ -6,7 +6,7 @@ const local = (dx,dz,turn = 0) => ({ ...at(STALL,dx,dz),turn:STALL.turn+turn });
 // Where the roll leans at the end of the counter, where one stands to take it and from where one sets out, and the two whose it is, before the counter.
 export const LEANS = { ...local(-STALL.w/2-0.22,0.12),turn:0 }, DOOR = local(-STALL.w/2-0.45,1.15), OUT = { x:LEANS.x-0.2,z:STREET.z+0.1,turn:Math.PI/2 }, COUPLE = { her:local(1.05,1.45,0.35),him:local(1.75,1.5,-0.5) };
 // Beyond the gate, back at the counter, and where the two then wait for the trolleybus.
-export const GOAL = { x:GATE.x,z:FENCE.far-1.5,near:1.5 }, BACK = { x:DOOR.x-0.4,z:DOOR.z-0.2,near:1.3 }, STOP = { him:{ x:-36.2,z:53.3,turn:0.1 },her:{ x:-37.1,z:53.5,turn:-0.5 } };
+export const GOAL = { x:GATE.x,z:FENCE.far-1.5,near:1.5 }, BACK = { x:DOOR.x-0.4,z:DOOR.z-0.2,near:1.3 }, STOP = { him:{ x:-35,z:52.8,turn:0.1 },her:{ x:-34.2,z:53.1,turn:0.7 } };
 // --- The roll ---
 // How far it is before and behind his shoulder, how thick, how high, and how far the shoulder is to his right.
 export const ROLL = { front:1.1,rear:1.65,r:0.105,high:1.56,side:0.2 };

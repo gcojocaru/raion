@@ -1,5 +1,5 @@
 // How to play, one hint at a time. Each stays until the player has done it once. `seen` counts what the player does, and `rung` stands instead of `says` in a chapter that begins with somebody at the door.
-export const unseen = () => ({ walked:0,turned:0,jogged:0,replies:0,notes:0,opened:0,items:0,pocketed:0,talking:false,home:true,torch:false,squeezed:false,shone:false,pumped:false,watch:false,chalk:false,raced:false,hour:false,held:false,scissors:false,cut:false,roll:false,carried:false,lap:false,sprinted:false,looked:false,camera:false,taken:false,flowers:false,gave:false,seeds:false,munched:false,scrap:false,read:false,sausage:false,bitten:false,galoshes:false,waded:false });
+export const unseen = () => ({ walked:0,turned:0,jogged:0,replies:0,notes:0,opened:0,items:0,pocketed:0,talking:false,home:true,torch:false,squeezed:false,shone:false,pumped:false,watch:false,chalk:false,raced:false,hour:false,held:false,scissors:false,cut:false,roll:false,carried:false,lies:false,rose:false,lap:false,sprinted:false,looked:false,camera:false,taken:false,flowers:false,gave:false,seeds:false,munched:false,scrap:false,read:false,sausage:false,bitten:false,galoshes:false,waded:false });
 export const LESSONS = [
   { id:'reply',says:'1, 2, 3 – alegi ce zici · Esc – pleci',when:s=>s.talking,learned:s=>s.replies>0 },
   { id:'walk',says:'W A S D – mergi. Încet, că apartamentu’ se termină repede.',when:s=>!s.talking,learned:s=>s.walked>2 },
@@ -15,6 +15,7 @@ export const LESSONS = [
   { id:'socks',says:'Profesoru’ are lecție. La capătu’ tejghelei, F – stai tu în locu’ lui.',when:s=>s.hour,learned:s=>s.held },
   { id:'oilcloth',says:'Tanti vrea un ceai. La capătu’ tejghelei, F – rămîi tu cu foarfecele.',when:s=>s.scissors,learned:s=>s.cut },
   { id:'roll',says:'Sulu’ cel lung îi vîndut deja. Stai la capătu’ tarabei, și F – îl duci la poartă.',when:s=>s.roll,learned:s=>s.carried },
+  { id:'finger',says:'Mausu’ sau W A S D – degetu’ pe covor. R – îl netezești. F – te scoli.',when:s=>s.lies,learned:s=>s.rose },
   { id:'sprint',says:'Shift – tragi tare, cît te ține suflu’. Pînă la hală și înapoi.',when:s=>s.lap,learned:s=>s.sprinted },
   { id:'seeds',says:'Q – ronțăi. X – arunci la hulubi.',when:s=>!s.talking && s.seeds && !s.home,learned:s=>s.munched },
   { id:'scrap',says:'Cornetu’ îi gol. Q – citești ce scrie pe el.',when:s=>!s.talking && s.scrap,learned:s=>s.read },

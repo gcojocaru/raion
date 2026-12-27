@@ -20,7 +20,7 @@ const two = v => Math.round(clamp(v)*1295).toString(36).padStart(2,'0'); export 
 
 export function createCarpets(game) {
   const { story,store,sound,walker,hero } = game, close = createCloseup(0.9), { a,b,y,w,h } = CARPET_AT, sees = { eye:inWorld([7.94,0.99,2.62]),aim:inWorld([8.8,1.33,2.8]),fov:58 }, watch = { eye:inWorld([6.7,1.62,3.5]),aim:inWorld([8.6,1.15,2.8]),fov:52 }, below = { eye:inWorld([7.0,1.75,4.3]),aim:inWorld([6.8,0,2.75]),fov:50 };
-  let up = null, rug = null, seen = [], slept = 0, lines = [], laying = null, lies = null, drawn = null, line = null, traced = false; try { const had = JSON.parse(store.get(SAVED)) ?? {}; ({ up = null,rug = null,seen = [],slept = 0 } = had); lines = unpack(had.lines); } catch { /* unreadable: the wall is bare */ }
+  let up = null, rug = null, seen = [], slept = 0, lines = [], laying = null, lies = null, drawn = null, line = null, rose = false; try { const had = JSON.parse(store.get(SAVED)) ?? {}; ({ up = null,rug = null,seen = [],slept = 0 } = had); lines = unpack(had.lines); } catch { /* unreadable: the wall is bare */ }
   const save = () => store.set(SAVED,JSON.stringify({ up,rug,seen,slept,lines:pack(lines) })), owned = () => CARPETS.filter(c=>story.has(bought(c))), top = () => owned().find(c=>c.look===up) ?? null, small = () => story.has(bought(CARPET_RUG)), down = new Set();
   // Where the finger is on the carpet and where it wants to be, from 0 to 1 from its lower left.
   let at = [0.5,0.42], to = null, still = 0, heavy = null; const ray = new Raycaster(), wall = new Plane(new Vector3(1,0,0),0), hit = new Vector3(), mouse = new Vector2(), [wx,wz] = place(a-0.017,b);
@@ -32,8 +32,8 @@ export function createCarpets(game) {
   }
   function spread() { if (laying || lies) return; if (!game.home || !game.flat) { game.cheer('Acasă, la pat',true); return; } laying = { rug:true,t:0 }; game.held.clear(); walker.speed = 0; rug = true; game.flat.carpets.rug.laying.start('bedside'); sound.unroll(landing('bedside'),true); save(); }
   function strip() { if (laying) return; up = null; save(); sound.rustle(); } function take() { if (laying) return; rug = false; save(); sound.rustle(); }
-  function lie() { lies = { t:0 }; still = 0; heavy = null; to = null; line = null; at = [0.5,0.42]; game.held.clear(); down.clear(); walker.speed = 0; sound.rustle(); traced = true; }
-  function rise() { if (!lies || lies.leaves) return; lies.leaves = true; line = null; heavy = null; down.clear(); save(); sound.rustle(); }
+  function lie() { lies = { t:0 }; still = 0; heavy = null; to = null; line = null; at = [0.5,0.42]; game.held.clear(); down.clear(); walker.speed = 0; sound.rustle(); }
+  function rise() { if (!lies || lies.leaves) return; lies.leaves = true; rose = true; line = null; heavy = null; down.clear(); save(); sound.rustle(); }
   function smooth() { if (!lines.length) return; lines = []; line = null; lies.smooths = 0.45; sound.rustle(); }
 
   // Along the pattern, no faster than a finger goes. Every centimetre is a point of the line.
@@ -51,7 +51,7 @@ export function createCarpets(game) {
       if (laying || lies || !game.home) return null; const near = carpetAt(walker,game.yaw), fresh = near && owned().find(c=>!seen.includes(c.look)); if (fresh) return { does:'pune covoru’ pe perete',act:()=>hang(fresh) }; if (near && small() && rug===null) return { does:'pune carpeta lîngă pat',act:spread };
       return near && top() ? { does:'culcă-te lîngă covor',act:lie } : null;
     },act:({ act })=>act() },
-    get on() { return !!laying || !!lies; },get lies() { return !!lies; },get near() { return close.near; },get up() { return top()?.look ?? null; },get traced() { return traced; },get state() { return { at,lines,slept,heavy,still,rug,up }; },view:close.view,hang,spread,strip,take,lie,rise,
+    get on() { return !!laying || !!lies; },get lies() { return !!lies && !lies.leaves; },get near() { return close.near; },get up() { return top()?.look ?? null; },get rose() { return rose; },get state() { return { at,lines,slept,heavy,still,rug,up }; },view:close.view,hang,spread,strip,take,lie,rise,
     // How far the eyes are open, or nothing while they are.
     get lids() { return lies && heavy!==null ? lids(heavy) : null; },
     key(e) { if (laying) return e.code!=='KeyM'; if (!lies) return false; if (e.code==='KeyM') return false; if (e.code==='KeyF' || e.key==='Escape') rise(); else if (e.code==='KeyR') smooth(); else down.add(e.code); return true; },
