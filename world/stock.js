@@ -129,11 +129,11 @@ export class Stock {
   }
   box(material,at,size,colour,turn,extra) { this.add('box',material,at,size,colour,turn,extra); }
   // A bar between two points.
-  bar(material,a,b,thick,colour,shape = 'thin') {
+  bar(material,a,b,thick,colour,shape = 'thin',extra) {
     const from = new THREE.Vector3(...a), way = new THREE.Vector3(...b).sub(from), length = way.length();
     const turn = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),way.clone().divideScalar(length)));
     const mid = from.addScaledVector(way,0.5);
-    this.add(shape,material,mid.toArray(),[thick,length,thick],colour,[turn.x,turn.y,turn.z]);
+    this.add(shape,material,mid.toArray(),[thick,length,thick],colour,[turn.x,turn.y,turn.z],extra);
   }
   // A door on its hinge. `behind` is what one sees when it opens, dark until it gets a picture: where that is, [x, y, z], and how large.
   hang(scene,[x,y,z],middle,size) {

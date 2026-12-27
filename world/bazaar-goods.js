@@ -8,6 +8,7 @@ import { STALL_SHAPES, layToys } from './toys.js';
 import { LEATHER_SHAPES, layLeather } from './leather.js';
 import { SUIT_SHAPES, layTracksuits } from './tracksuits.js';
 import { SOCK_SHAPES, laySocks } from './socks.js';
+import { CLOTH_SHAPES, layCloth } from './oilcloth.js';
 import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
 import { ELECTRIC_SHAPES, layElectrics } from './electrics.js';
@@ -20,7 +21,7 @@ import { SAUSAGE_SHAPES, laySausages } from './sausages.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,...GALOSH_SHAPES,...SUIT_SHAPES,...SOCK_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,...GALOSH_SHAPES,...SUIT_SHAPES,...SOCK_SHAPES,...CLOTH_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
@@ -81,7 +82,7 @@ export const GOODS = {
   },
   sausages:laySausages,
   kitchen(stock,{ w,d,y },pick) {
-    for (let i=0;i<5;i++) thermos(stock,[-1.35+0.17*i,y,-0.22]); for (let i=0;i<3;i++) glasses(stock,[-1.3+0.16*i,y,0.2]);
+    for (let i=0;i<5;i++) thermos(stock,[-1.35+0.17*i,y,-0.22],'bead'); for (let i=0;i<3;i++) glasses(stock,[-1.3+0.16*i,y,0.2]);
     for (const [x,s,tone] of [[-0.35,0.3,'#2456a6'],[0.02,0.26,'#a3271c'],[0.35,0.22,'#d8d2c2']]) { stock.add('tube','enamel',[x,y+s*0.36,-0.1],[s,s*0.72,s],tone); stock.add('ball','enamel',[x,y+s*0.73,-0.1],[s*1.03,s*0.2,s*1.03],tone); stock.add('ball','metal',[x,y+s*0.86,-0.1],[0.04,0.04,0.04],'#1c1b1a'); for (const e of [-1,1]) stock.box('metal',[x+e*s*0.55,y+s*0.55,-0.1],[0.05,0.014,0.08],'#1c1b1a'); }
     for (let k=0;k<6;k++) stock.add('cone','enamel',[0.95,y+0.09+0.03*k,0],[0.5,0.15,0.5],['#c23a2a','#2c5fa0','#e0b030','#2f7a4a'][k%4],[Math.PI,0,0]); for (let i=0;i<6;i++) stock.box('metal',[-0.55+0.13*i,y+0.008,0.28],[0.02,0.008,0.2],'#b3aa8e');
     for (const [x,tone] of [[-1.62,'#b59a5c'],[1.62,'#b59a5c'],[1.7,'#a3271c']]) { stock.bar('wood',[x,0.35,0.35],[x*0.98,1.5,0.2],0.028,'#a5825a'); stock.add('cone','linen',[x,0.2,0.36],[0.34,0.4,0.14],tone); }
@@ -101,9 +102,6 @@ export const GOODS = {
     for (const e of [-1.302,1.302]) for (const [z,k] of [[-0.3,0],[0,0],[0.3,0],[-0.15,1],[0.15,1]]) for (let r=0;r<3;r++) stock.add('tube','cloth',[e+0.002*Math.sign(e)*r,y+0.14+0.24*k,z],[0.2-0.07*r,0.004,0.2-0.07*r],['#c8a25a','#7a1f1c','#1f2a44'][r],[0,0,Math.PI/2]);
     for (const x of [-0.86,0.86]) stock.box(x<0 ? 'persian' : 'tiger',[x,1.52,back+0.02],x<0 ? [1.6,1.02,0.016] : [1.6,1,0.016]);
   },
-  oilcloth(stock,{ w,d,y,back },pick) {
-    const tones = ['#a3271c','#2f6b4a','#26407c','#c79a2e','#8a4a86','#d8d2bd']; for (let i=0;i<6;i++) { const z = -0.32+0.13*i; stock.bar('plaid',[-1.2,y+0.07,z],[1.05-0.15*(i%2),y+0.07,z],0.125,tones[i],'tube'); stock.bar('cardboard',[-1.24,y+0.07,z],[1.12,y+0.07,z],0.04,'#a98a5c','tube'); }
-    for (let i=0;i<4;i++) stock.box('plaid',[-1.08+0.72*i,1.36,back],[0.66,1.3,0.012],tones[(i*2+1)%6]);
-  },
+  oilcloth:layCloth,
   boxes(stock,{ w },pick) { for (let i=0;i<4;i++) for (let k=0;k<4;k++) { const deep = -0.35-0.35*pick(); if (k<3 || pick()<0.6) box(stock,-0.84+0.56*i,0.16+0.46*k,deep,[0.54,0.44,0.46],0.08*(pick()-0.5)); } for (const [x,z,n] of [[-0.95,0.7,2],[-0.4,0.78,1]]) for (let k=0;k<n;k++) box(stock,x,0.42*k,z,[0.5,0.42,0.44],0.12*k); for (let k=0;k<3;k++) stock.box('linen',[0.45,0.1+0.17*k,0.75],[0.72,0.18,0.42],'#cfc8b6',[0.03,0.08*k,0]); }
 };

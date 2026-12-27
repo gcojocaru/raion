@@ -185,9 +185,12 @@ export const TALKS = {
     { id:'3',says:'Vin cîte doi și se sfădesc pe culoare. Ista-i semn bun. Cînd nu se mai sfădesc, mi-l aduc înapoi.',sound:'omu-de-la-covoare-vin-cite-doi-si-se-sfadesc-pe-culoare-i.mp3',tone:'knowingly',replies:[{ says:'Și îl iei?',sound:'player-si-il-iei.mp3',tone:'curious',to:'4' }] },
     { id:'4',says:'Îl iau. Da’ o lună nu-l vînd. Dacă se împacă?',sound:'omu-de-la-covoare-il-iau-da-o-luna-nu-l-vind-daca-se-im.mp3',tone:'worried, soft',replies:[{ says:'Ține-l două.',sound:'player-tine-l-doua.mp3',tone:'warm' }] }
   ] },
-  oilcloth:{ name:'Tanti de la cleioncă',talk:[
+  // `leaves` is what she says before she goes for her tea (../cloth-hour.js), and one of the others when everything is cut.
+  oilcloth:{ name:'Tanti de la cleioncă',leaves:{ id:'leaves',says:'Mă duc să beau un ceai. Ține foarfecele. Pe foaie scrie cît, și scrie și unde.',tone:'brisk, glad of the break' },
+    palm:{ id:'palm',says:'Tăte drepte. Și la geamuri cu o palmă mai mult. Eu nu te-am învățat.',tone:'pleased, conspiratorial' },exact:{ id:'exact',says:'Tăte drepte. Și la geam drept. Nu-i nimic, mîna învață și ea să lunece.',tone:'dry, kind' },talk:[
     { id:'1',says:'Cleioncă la metru! Măsor de la nas pînă la deget. Nasu’ îi verificat.',sound:'tanti-de-la-cleionca-cleionca-la-metru-masor-de-la-nas-pina.mp3',tone:'amused, lively',replies:[{ says:'Și iese un metru?',sound:'player-si-iese-un-metru.mp3',tone:'curious',to:'2' }],next:'3' },
     { id:'2',says:'La mine iese. La bărbatu-meu ieșea optzeci, de asta stau eu aici.',sound:'tanti-de-la-cleionca-la-mine-iese-la-barbatu-meu-iesea-optze.mp3',tone:'proud, amused',replies:[{ says:'Cu nasu’ nu te pui.',sound:'player-cu-nasu-nu-te-pui.mp3',tone:'amused' }] },
-    { id:'3',says:'Unii iau pentru masă, alții pentru geam, că sticlă nu-i. Eu nu întreb. La geam tai cu o palmă mai mult și zic că mi-a lunecat mîna.',sound:'tanti-de-la-cleionca-unii-iau-pentru-masa-altii-pentru-geam.mp3',tone:'conspiratorial, warm',replies:[{ says:'Bună mînă.',sound:'player-buna-mina.mp3',tone:'warm' }] }
+    { id:'3',says:'Unii iau pentru masă, alții pentru geam, că sticlă nu-i. Eu nu întreb. La geam tai cu o palmă mai mult și zic că mi-a lunecat mîna.',sound:'tanti-de-la-cleionca-unii-iau-pentru-masa-altii-pentru-geam.mp3',tone:'conspiratorial, warm',replies:[{ says:'Bună mînă.',sound:'player-buna-mina.mp3',tone:'warm' }] },
+    { id:'4',if:'oilcloth_window',says:'Sticla-i cît o pensie, cleionca-i un leu. De asta se vede tulbure afară.',tone:'wry, matter-of-fact',next:'4',replies:[] }
   ] }
 };

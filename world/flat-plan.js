@@ -1,6 +1,6 @@
 // Flat 79, the hero's own. Its place in the world is HOME (stair-plan.js), right behind the block, because the block has no room for it inside.
 // Seen from the front door: `a` runs to the right, `b` towards the windows. Metres.
-import { HOME, ENTRY, BACK } from './stair-plan.js';
+import { HOME, ENTRY, BACK, BASE, FLOOR, WINDOW } from './stair-plan.js';
 import { EDGE } from './seats.js';
 
 export const TALL = 2.6, HEAD = 2.05, DEEP = 5.4;
@@ -78,6 +78,9 @@ export const RING_AT = { a:0.95,b:ROOMS.kitchen[2],turn:IN,y:1.78 };
 export const ringNear = (who,yaw) => who.z<place(0,ROOMS.kitchen[2])[1] && !!seenAt([RING_AT],who,yaw,1.5,0.84);
 
 // The galoshes stand on a newspaper under the coats, the toes inwards (../galoshes.js). The switch of the bath is beside them: what one looks at more directly counts.
+// The window on the stairs that has no glass, on the first floor: the middle of the hole, the floor before it, and how one looks at it from close by.
+const HOLE = { x:ENTRY.x-0.28,y:BASE+FLOOR+1.33,z:ENTRY.z-WINDOW.depth+0.05-0.069 };
+export const PANE_AT = { ...HOLE,floor:BASE+FLOOR,sees:{ eye:[HOLE.x+0.34,HOLE.y+0.22,HOLE.z-1.5],aim:[HOLE.x+0.03,HOLE.y-0.03,HOLE.z],fov:46 } };
 export const SHOES_AT = { a:1.93,b:0.6,turn:Math.PI/2 };
 export const GALOSHES_AT = { a:1.33,b:2.42,turn:RIGHT };
 export const galoshesNear = (who,yaw) => who.x<place(ROOMS.hall[1],0)[0] && seenAt([GALOSHES_AT,...SWITCHES],who,yaw,1.4,0.84)===GALOSHES_AT;

@@ -25,12 +25,14 @@ const rearLamp = [0,2.36,-8.14], windowLamp = [0,2.36,-2.98];
 
 // The lamps before the doors of the flats, a floor each, in the world. `LIT` is what is in each: 1 a good bulb, 0 a burnt one, -1 none, and -2 light although the bulb there is drawn by whoever turns it (../tools.js).
 export const LAMPS = Array.from({ length:LEVELS },(_,i)=>[ENTRY.x+rearLamp[0],BASE+RISE+i*FLOOR+rearLamp[1],ENTRY.z+rearLamp[2]]), LIT = { value:new THREE.Vector3(1,1,1) };
-const BURNS = 'uniform vec3 lamps; float lampOf(float n) { float v = n<0.5 ? lamps.x : n<1.5 ? lamps.y : lamps.z; return v>0.5 || v<-1.5 ? 1.0 : 0.0; }';
+// How yellow the day is that comes in by the window with the oilcloth (../oilcloth.js), 0 to 1.
+export const TINTED = { value:0 };
+const BURNS = 'uniform vec3 lamps; uniform float tinted; float lampOf(float n) { float v = n<0.5 ? lamps.x : n<1.5 ? lamps.y : lamps.z; return v>0.5 || v<-1.5 ? 1.0 : 0.0; }';
 
 // Light only the surfaces on the same storey. Each bay repeats vertically,
 // so the upstairs fixtures cost no extra point lights across the whole yard.
 export function indoors(options) {
-  const material = surface({ indoor:true,...options,uniforms:{ ...options.uniforms,lamps:LIT },declare:BURNS+(options.declare ?? ''),age:'float gloss = 0.0;'+options.age+`
+  const material = surface({ indoor:true,...options,uniforms:{ ...options.uniforms,lamps:LIT,tinted:TINTED },declare:BURNS+(options.declare ?? ''),age:'float gloss = 0.0;'+options.age+`
     {
       vec3 local = vSpot-vec3(${ENTRY.x},${BASE},${ENTRY.z.toFixed(1)});
       float storey = ${FLOOR}, line = max(0.0,power[${ENTRY.line}]);
@@ -48,7 +50,7 @@ export function indoors(options) {
         if (gloss>0.0) sheen += burns*line*vec3(1.0,0.72,0.42)*pow(max(0.0,dot(skin,normalize(normalize(ray)+eye))),90.0)*(rear ? 0.5 : 0.3)/(0.6+dist);
       }
       if (local.y>storey-0.01) {
-        light += vec3(0.16,0.22,0.29)*(1.0-0.94*dusk)*smoothstep(-6.0,-1.3,local.z);
+        light += mix(vec3(0.16,0.22,0.29),vec3(0.27,0.2,0.1),tinted*step(local.y,2.0*storey-0.01))*(1.0-0.94*dusk)*smoothstep(-6.0,-1.3,local.z);
         vec3 pane = vec3(0.0,storey*clamp(floor((local.y+0.025)/storey),1.0,${LEVELS-1}.0)+1.5,-0.25)-local;
         if (gloss>0.0) sheen += vec3(0.13,0.16,0.19)*(1.0-0.94*dusk)*pow(max(0.0,dot(skin,normalize(normalize(pane)+eye))),26.0)*3.0/(1.5+dot(pane,pane));
       }
@@ -358,7 +360,8 @@ function windowBay(room,floor) {
   room.box('wall',[0,2.49,-depth-0.03],[1.5,0.62,0.06],plaster);
   for (const x of [-0.73,0.17,0.73]) room.box('timber',[x,1.48,pane],[0.075,1.4,0.13],frame);
   for (const y of [0.8,1.86,2.15]) room.box('timber',[0,y,pane],[1.5,0.067,0.135],frame);
-  room.box('glass',[0,1.48,pane],[1.47,1.36,0.008],'#94a09d');
+  // On the first floor the large pane is gone (../oilcloth.js).
+  if (floor===1) { room.box('glass',[0.45,1.48,pane],[0.57,1.36,0.008],'#94a09d'); room.box('glass',[-0.28,2.0,pane],[0.89,0.32,0.008],'#94a09d'); } else room.box('glass',[0,1.48,pane],[1.47,1.36,0.008],'#94a09d');
   room.box('timber',[0,0.77,pane-0.17],[1.75,0.045,0.38],frame);
   // Strips of newspaper are glued over the gaps for the winter. The handle has been painted along with the rest.
   for (const x of [-0.685,0.125,0.215,0.685]) room.box('slab',[x,1.32,pane-0.067],[0.035,1.04,0.002],'#d8cfb4',[0,0,0.006]);
