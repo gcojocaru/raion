@@ -7,13 +7,13 @@ import { ROLL, handLamp, toolRoll } from './world/spares.js';
 import { WALK, headFor, turnTo } from './walk.js';
 import { el } from './tools/dom.js';
 
-const ID = 'bazaar-spares', LAST = '4', LINES = TALKS.spares, CLOSE = 0.75, LAMP_MUCH = 5.5, DOES = { does:'ții lampa' }, glide = t => t*t*(3-2*t), key = textContent => el('kbd',{ textContent }), lei = n => `${n} ${n===1 ? 'leu' : 'lei'}`, part = (v,a,b) => Math.max(0,Math.min(1,(v-a)/(b-a)));
+const ID = 'bazaar-spares', LAST = '4', LINES = TALKS.spares, CLOSE = 0.75, LAMP_MUCH = 7, DOES = { does:'ții lampa' }, glide = t => t*t*(3-2*t), key = textContent => el('kbd',{ textContent }), lei = n => `${n} ${n===1 ? 'leu' : 'lei'}`, part = (v,a,b) => Math.max(0,Math.min(1,(v-a)/(b-a)));
 // Where he stands to reach a bolt, in the measures of the car: at the other wing, a little to its left. His hand stops short of it by the length of the spanner.
 const STANDS = -1.02, ASIDE = 0.15, SHORT = 0.18, FLIES = 0.4, TRIES = 0.95;
 // Where the four lie in the end, on the newspaper beside the car: [x, y, z, turned].
 const LAID = { battery:[-0.58,0.1,1.42,0.3],distributor:[-0.28,0.055,1.3,0.9],generator:[-0.02,0.08,1.45,0.5],carburettor:[0.2,0.078,1.26,-0.4] };
 // What is seen while he works, and while one looks for a spanner.
-const SEES = { work:{ eye:[-1.5,1.6,0.98],aim:[-1.6,0.88,-0.3],fov:50 },ask:{ eye:[-1.5,1.74,1.36],aim:[-1.5,0.93,0.08],fov:56 } };
+const SEES = { work:{ eye:[-1.5,1.6,0.98],aim:[-1.6,0.88,-0.3],fov:50 },ask:{ eye:[-1.68,1.74,1.36],aim:[-1.68,0.93,0.08],fov:56 } };
 
 export function createHoldLamp(game,root,torch) {
   const { walker,story,sound,hero,calm,camera } = game, tried = new WeakSet(), ray = new THREE.Raycaster(), a = new THREE.Vector3(), b = new THREE.Vector3(), X = new THREE.Vector3(1,0,0), point = new THREE.Vector2();
@@ -28,7 +28,7 @@ export function createHoldLamp(game,root,torch) {
   function start() {
     if (!ready()) return; const one = who(), all = wares(); tools ??= toolRoll(); light ??= handLamp(); const steel = new THREE.MeshStandardMaterial({ color:'#c9c6bc',roughness:0.25,metalness:0.6,emissive:'#fff2cf',emissiveIntensity:0 });
     nut ??= new THREE.Mesh(new THREE.CylinderGeometry(0.013,0.013,0.01,6),steel); bolt ??= new THREE.Mesh(new THREE.CylinderGeometry(0.0006,0.0006,0.009,6),new THREE.MeshStandardMaterial({ color:'#b3aea2',roughness:0.35,metalness:0.5 })); all.car.add(tools.root,light,nut,bolt); light.visible = nut.visible = bolt.visible = false; for (const o of Object.values(tools.items)) { o.position.copy(o.userData.rests); o.userData.turn ??= o.quaternion.clone(); o.quaternion.copy(o.userData.turn); }
-    run = { place:game.place,all,one,part:'come',t:0,n:0,phase:'ask',p:0,j:0,dark:0,stops:0,whole:0,aim:[-1.4,-0.1],shine:[-1.4,-0.1],on:0,pick:0,hand:null,out:0,looks:0,down:0,x:PARTS[0].spots[0][0]+ASIDE,at:[ASIDE,0.55],coin:false,solids:null }; held = true; tried.add(game.place); game.held.clear(); delete walker.leg; delete one.at.leg; one.runs = move;
+    run = { place:game.place,all,one,part:'come',t:0,n:0,phase:'ask',p:0,j:0,dark:0,stops:0,whole:0,aim:[-1.4,-0.1],shine:[-1.4,-0.1],on:0,pick:0,high:REACH.y,hand:null,out:0,looks:0,down:0,x:PARTS[0].spots[0][0]+ASIDE,at:[ASIDE,0.55],coin:false,solids:null }; held = true; tried.add(game.place); game.held.clear(); delete walker.leg; delete one.at.leg; one.runs = move;
   }
   function stop() {
     if (!run) return; const { one,all } = run; one.runs = undefined; one.act = undefined; Object.assign(one.at,{ x:one.person.x,z:one.person.z,heading:one.person.turn,speed:0 }); delete one.at.leg; delete walker.leg; tools.root.removeFromParent(); for (const o of [light,nut,bolt]) o.removeFromParent(); torch.lend = null; if (!story.has(LAMP) && !['ends','out'].includes(run.part)) tried.delete(run.place); lay(all); run = null; share = 0; card();
@@ -94,11 +94,11 @@ export function createHoldLamp(game,root,torch) {
     run.paid = true; if (run.quit && !run.n) { tried.delete(run.place); return; } const many = run.quit ? run.whole : wage(run.whole,run.stops); story.set(LAMP); for (let n=1;n<=many;n++) story.set(leu(n)); for (const p of PARTS) rests(run.all.parts[p.id],p); if (many>run.whole) game.cheer('Nici n-a strigat. +1 leu'); else if (many) game.cheer(lei(many)); sound.rustle();
   }
 
-  // The light goes where the mouse points or the keys push it, and sways because an arm gets tired. While he holds out his hand one shows him the bolt, and then looks for the spanner with it.
+  // The light goes where the mouse points or the keys push it, and sways because an arm gets tired. While he holds out his hand one shows him the bolt, and then looks for the spanner with it, from nearer, because the wing is higher than the engine.
   function shine(delta) {
     const h = game.held, x = +(h.has('KeyD') || h.has('ArrowRight'))-(h.has('KeyA') || h.has('ArrowLeft')), z = +(h.has('KeyS') || h.has('ArrowDown'))-(h.has('KeyW') || h.has('ArrowUp')); if (run.phase!=='ask' && (x || z)) run.aim = kept([run.aim[0]+x*SPEED*delta,run.aim[1]+z*SPEED*delta]);
-    const [u,v] = calm.matches || run.phase==='ask' ? [0,0] : sway(run.t), k = 1-Math.exp(-11*delta), to = run.phase!=='ask' ? null : run.p<1 && run.hand===null ? now().spots[0] : ROLL.at(run.pick), goal = to ? [to[0],to[2]] : [run.aim[0]+u,run.aim[1]+v]; run.shine = run.shine.map((w,i)=>w+(goal[i]-w)*k);
-    const [sx,sz] = run.shine, from = [-1.06+0.35*(sx+1.4),1.17,0.5+0.25*Math.min(0.5,sz)]; light.position.set(...from); light.lookAt(...inWorld([sx,REACH.y,sz]).map((w,i)=>w)); torch.lend = { from:inWorld(from),to:inWorld([sx,REACH.y,sz]),much:LAMP_MUCH*run.on*Math.hypot(from[0]-sx,from[1]-REACH.y,from[2]-sz)**1.6,far:4,angle:0.27 };
+    const [u,v] = calm.matches || run.phase==='ask' ? [0,0] : sway(run.t), k = 1-Math.exp(-11*delta), to = run.phase!=='ask' ? null : run.p<1 && run.hand===null ? now().spots[0] : ROLL.at(run.pick), goal = to ? [to[0],to[2]] : [run.aim[0]+u,run.aim[1]+v]; run.shine = run.shine.map((w,i)=>w+(goal[i]-w)*k); run.high += ((to ? to[1] : REACH.y)-run.high)*k;
+    const [sx,sz] = run.shine, over = Math.max(0,Math.min(1,(run.high-REACH.y)/0.12)), hang = -1.06+0.35*(sx+1.4), from = [hang+over*(sx+0.27-hang),1.17+0.17*over,0.5+0.25*Math.min(0.5,sz)-0.12*over]; light.position.set(...from); light.lookAt(...inWorld([sx,run.high,sz])); torch.lend = { from:inWorld(from),to:inWorld([sx,run.high,sz]),much:LAMP_MUCH*run.on*Math.hypot(from[0]-sx,from[1]-run.high,from[2]-sz)**1.6,far:4,angle:0.27 };
   }
 
   function card() {
