@@ -209,7 +209,7 @@ The man with the sausages has a grill, a board and what hangs over his head (`wo
 
 The man with the galoshes has only left ones, and two years ago somebody else got the right ones (`world/galoshes.js` draws them, the rules are in `test/galoshes.test.js`). The rest is in `galoshes.js`:
 
-- **Two left ones** go on over whatever shoes he wears, so his sneakers stay white (`soil.js`). Whoever holds only W with them on is turned to the left, once around in about 70 metres (`PULL`). With any other key, in the race and indoors nothing pulls.
+- **Two left ones** go on over whatever shoes he wears, so his sneakers stay white (`soil.js`). Whoever holds only W with them on is turned to the left, once around in about 65 metres (`PULL`). With any other key, in the race and indoors nothing pulls.
 - **Every puddle is real.** `world/pools.js` does the same sum as the shader that draws them (`groundMaterial` in `world/materials.js`): change one and change the other. A step into one splashes, more so when he runs. In shoes alone every step then squelches for a minute (`WET`), or until he is home.
 - **At home** they come off by themselves and stand on a newspaper under the coats (`GALOSHES_AT` in `world/flat-plan.js`). They go out with him again unless he leaves them there with F.
 - **The two halves** meet through chapter 3: whoever carries the box with the left ones out of the depot and sells it to the man with the right ones (`galoshes_sold`) finds both at the stall from the next ride on (`partner` in `bazaar-place.js`), with real pairs for five lei. Whoever has two left ones swaps one for nothing (`swaps` in `kiosk.js`).
