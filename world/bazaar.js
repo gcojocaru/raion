@@ -19,6 +19,7 @@ import { GRILL, allSausage } from './sausages.js';
 import { galoshMaterials } from './galoshes.js';
 import { jeansMaterials } from './jeans.js';
 import { leatherMaterials } from './leather.js';
+import { suitMaterials } from './tracksuits.js';
 import { sneakerMaterials } from './sneakers.js';
 import { tapeMaterials } from './cassettes.js';
 import { electricMaterials } from './electrics.js';
@@ -31,7 +32,7 @@ import { DRAW, THINGS_SHAPES, sign } from './bazaar-things.js';
 import { STREET, ROW, FENCE, GATE, HALL, PAVEMENT, PRESS, STALLS, SHED, LAMPS, THINGS, WIRES, SAG, at, hangs, solids } from './bazaar-plan.js';
 
 const SIZE = 170, print = name => surface({ rough:0.95,uniforms:{ marks:{ value:weave(name) } },declare:'uniform sampler2D marks;',age:'paint = texture2D(marks,vFace).rgb*(0.75+0.3*cloud(at*3.0));' });
-const more = () => ({ ...jeansMaterials(),...leatherMaterials(),...sneakerMaterials(),...toyMaterials(),...tapeMaterials(),...electricMaterials(),...atticMaterials(),...flowerMaterials(),...seedMaterials(),...toolMaterials(),...allSausage(),...galoshMaterials(),
+const more = () => ({ ...jeansMaterials(),...leatherMaterials(),...suitMaterials(),...sneakerMaterials(),...toyMaterials(),...tapeMaterials(),...electricMaterials(),...atticMaterials(),...flowerMaterials(),...seedMaterials(),...toolMaterials(),...allSausage(),...galoshMaterials(),
   enamel:surface({ rough:0.28,age:'paint *= 0.86+0.18*cloud(at*5.0);' }),
   jar:surface({ rough:0.08,metal:0.05,age:'paint *= 0.45+0.85*cloud(at*vec2(38.0,30.0));' }),
   cloth:surface({ map:'rough_linen.jpg',normal:'rough_linen_nor.jpg',size:0.35,strength:0.5,rough:1,age:'paint *= 0.62+0.6*cloud(at*vec2(11.0,4.0));' }),
@@ -58,7 +59,7 @@ const SHAPES = { ...DOORWAY,...GOODS_SHAPES,...THINGS_SHAPES,
   sag:() => { const g = new THREE.PlaneGeometry(1,1,12,8).rotateX(-Math.PI/2), p = g.attributes.position; for (let i=0;i<p.count;i++) p.setY(i,-0.09*(1-4*p.getX(i)**2)*(1-4*p.getZ(i)**2)-0.03*Math.abs(Math.sin(p.getX(i)*9))); g.computeVertexNormals(); return g; } };
 
 // `brought` is what stands there besides THINGS, because the story has brought it (bazaar-place.js).
-// `news` is what the story has changed on the stalls: whether the two with the galoshes have `met`, and whether one has `lefts`.
+// `news` is what the story has changed on the stalls: whether the two with the galoshes have `met`, whether one has `lefts`, and the best time of the run (`record`).
 export function buildBazaar(materials = makeMaterials(),brought = [],news = {}) {
   const root = new THREE.Group(); root.name = 'bazaar';
   const stock = new Stock({ ...materials,...more() },SHAPES), kit = { scene:root,stock,kiosks:[] }, moving = [], pick = seeded(1995), plan = ways();

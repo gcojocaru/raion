@@ -19,6 +19,10 @@ export const CUTS = {
   denim:{ hem:-0.045, open:[0.034,0.03], collar:'fold', lapel:0.062, thick:0.013, wide:[0.064,0.052] },
   leather:{ hem:-0.03, open:[0.03,0.055], collar:'fold', lapel:0.075, thick:0.017, rib:true, pads:0.008 },
   tracksuit:{ hem:-0.055, zip:0.3, collar:'stand', thick:0.018, rib:true },
+  // The three suits of the bazaar (../world/tracksuits.js). The one of parachute silk is cut for somebody bigger.
+  parachute:{ hem:-0.055, zip:0.3, collar:'stand', stand:0.042, thick:0.02, rib:true, wide:[0.079,0.064] },
+  abibas:{ hem:-0.055, zip:0.3, collar:'stand', thick:0.018, rib:true },
+  cccp:{ hem:-0.055, zip:0.3, collar:'stand', thick:0.018, rib:true },
   padded:{ hem:-0.05, zip:0.33, collar:'stand', stand:0.056, thick:0.026, rib:true, wide:[0.088,0.072], puff:0.062 },
   quilted:{ hem:-0.045, low:-0.125, zip:0.34, collar:'stand', stand:0.04, thick:0.021, wide:[0.081,0.066] },
   sheepskin:{ hem:-0.045, low:-0.2, zip:0.27, collar:'fold', fall:0.08, lapel:0.05, lift:0.02, thick:0.024, wide:[0.085,0.07], trim:'fleece' },
@@ -352,7 +356,7 @@ export const FOLD_STEP = 0.0003;
 // Only a part of each fold is shown, or whoever stands still would look as if the wind was in their clothes.
 const SOFT = { trunk:0.22,arm:0.5,leg:0.55 };
 export const foldRegion = ({ arms,legs },P,low) => { const out = []; for (let i=0;i<arms.length;i++) if (low ? arms[i]<0.02 && P[3*i+1]<0.1 && (legs[i]>0 || P[3*i+1]>-0.2) : P[3*i+1]>-0.12 && P[3*i+1]<0.56 && legs[i]<0.9) out.push(i); return out; };
-const SAME = { 'cable sweater':'sweater',turtleneck:'sweater','checked shirt':'shirt','striped shirt':'shirt',camouflage:'trousers','boiled jeans':'jeans' }, bytes = {};
+export const SAME = { 'cable sweater':'sweater',turtleneck:'sweater','checked shirt':'shirt','striped shirt':'shirt',camouflage:'trousers','boiled jeans':'jeans',parachute:'tracksuit',abibas:'tracksuit',cccp:'tracksuit','parachute pants':'track pants','abibas pants':'track pants','cccp pants':'track pants' }, bytes = {};
 // Which way is out, at every point of a garment, as it was cut or as it `hangs`. In the armpit the cut can cross itself and face
 // inwards, and in the middle of the back a point can face anywhere, so each one asks its neighbours.
 export function outward(flat,skin,hangs = flat) {
@@ -414,7 +418,7 @@ export function* sewOutfit(sex,base,bones,{ top,jacket,bottom }) {
     const leg = hangs ? null : hose(position,'leg',legs,0.12,legs2);
     if (!hangs) for (let i=0;i<count;i++) if (legs[i]>0.25) {
       const { r,out,dir,spin } = locate(position,i,'leg',way), t = along[i], k = smooth(legs[i],0.35,0.9)*smooth(t,0.1,0.3);
-      const wide = scale*(jeans ? lerp(0.08,0.064,smooth(t,0.08,0.44)) : lerp(0.088,bottom==='track pants' ? 0.067 : 0.071,smooth(t,0.1,0.6)));
+      const wide = scale*(jeans ? lerp(0.08,0.064,smooth(t,0.08,0.44)) : lerp(0.088,bottom==='parachute pants' ? 0.074 : / pants/.test(bottom) ? 0.067 : 0.071,smooth(t,0.1,0.6)));
       const push = k*(Math.max(r,wide,leg(t,Math.atan2(spin[0],spin[1])))-r);
       // They are cut longer than the leg: the hem rests on the shoe, and just above it the front gives way.
       const front = smooth(spin[1]/Math.hypot(...spin),-0.2,0.9), up = legs2-t, dent = Math.exp(-(((up-0.055)/0.018)**2)), bulge = Math.exp(-(((up-0.095)/0.022)**2));

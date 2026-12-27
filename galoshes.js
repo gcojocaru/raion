@@ -31,15 +31,20 @@ export function createGaloshes(game) {
 
   const TAKE = { does:'încalță galoșii' }, LEAVE = { does:'lasă galoșii acasă' };
   const home = { where:['flat'],find:()=>kind() && galoshesNear(walker,game.yaw) ? worn && bare ? LEAVE : worn ? { does:'scoate galoșii',off:true } : TAKE : null,act(what) { worn = what===TAKE; bare = false; sound.settle('cloth',1); if (what===LEAVE) game.cheer('Azi rămîn acasă.'); save(); } };
+  // Whoever steps into water, he or somebody else. Answers with how fast that was, 0 to 1.
+  function splash(speed,x,z,height) {
+    const run = Math.min(1,Math.max(0,(speed-1)/2.4)); drops.uniforms.pixels.value = height/2; drops.uniforms.tone.value.copy(scene.fog.color).multiplyScalar(1.15);
+    for (let i=0;i<36+60*run;i++) { const by = 6.283*Math.random(), v = (0.25+0.75*Math.random())*(1+0.9*run); drops.puff(a.set(x+0.1*Math.cos(by),0.03,z+0.1*Math.sin(by)),way.set(v*Math.cos(by),(0.9+1.1*Math.random())*(1+0.7*run),v*Math.sin(by))); } return run;
+  }
   return {
     home,get on() { return on; },get worn() { return worn; },get soaked() { return soaked; },get waded() { return waded; },
     // How much further to the left he looks each second.
     pull:speed=>on && out && kind()==='lefts' ? pulled(speed) : 0,
+    splash,
     // A foot comes down outside, at `x` and `z`. Says whether that was in water.
     tread(speed,x,z,{ wet,snow,height }) {
       const water = snow>0.3 ? 0 : poolAt(game.place.ground,x,z,wet); if (water<DEEP) { if (soaked>0 && !on) sound.squelch(); return false; }
-      const run = Math.min(1,Math.max(0,(speed-1)/2.4)); sound.wade(run); drops.uniforms.pixels.value = height/2; drops.uniforms.tone.value.copy(scene.fog.color).multiplyScalar(1.15);
-      for (let i=0;i<36+60*run;i++) { const by = 6.283*Math.random(), v = (0.25+0.75*Math.random())*(1+0.9*run); drops.puff(a.set(x+0.1*Math.cos(by),0.03,z+0.1*Math.sin(by)),way.set(v*Math.cos(by),(0.9+1.1*Math.random())*(1+0.7*run),v*Math.sin(by))); }
+      sound.wade(splash(speed,x,z,height));
       if (on) waded = true; else { soaked = WET; if (!told) { told = true; game.cheer('Ți-a intrat apă în încălțări.',true); } } return true;
     },
     // `outside` is under the sky, `home` in flat 79, and `lent` with shoes on that are not his.

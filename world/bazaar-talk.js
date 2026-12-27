@@ -124,7 +124,9 @@ export const TALKS = {
     { id:'4',says:'Douăzeci și șase de ani am încălțat orașu’ ista. Eu cînd plouă, nu mă uit la cer. Mă uit la picioare.',sound:'badia-de-la-galosi-douazeci-si-sase-de-ani-am-incaltat-oras.mp3',tone:'proud, tired',replies:[{ says:'Și cum stăm?',sound:'player-si-cum-stam.mp3',tone:'curious',to:'5' }] },
     { id:'5',says:'Tu? Rău. Da’ nu-i nică, plouă pînă în aprilie.',sound:'badia-de-la-galosi-tu-rau-da-nu-i-nica-ploua-pina-in-ap.mp3',tone:'dry',replies:[{ says:'Mă mai gîndesc pînă atunci.',sound:'player-ma-mai-gindesc-pina-atunci.mp3',tone:'amused' }] }
   ] },
-  tracksuits:{ name:'Femeia de la costume',talk:[
+  // What she says at the line of chalk and after the run (../lap.js), each once.
+  tracksuits:{ name:'Femeia de la costume',runs:{ id:'runs',says:'Hai pînă la hală și înapoi. De la opt sute încoace nu m-a mai chemat nimeni.',tone:'surprised, pleased, brisk' },stumbles:{ id:'stumbles',says:'Cu doi stîngi? Bun. La stadion tot la stînga se aleargă.',tone:'dry, amused' },
+    first:{ id:'first',says:'Locu’ întîi! Primu’ din viața mea. Îți las trei lei din costum.',tone:'out of breath, overjoyed' },second:{ id:'second',says:'Iar locu’ doi. Da’ amu măcar știu care republică. Ține secundometru’.',tone:'out of breath, warm, wry' },talk:[
     { id:'1',says:'Costum sportiv! Îi bun la nuntă, la grădină și la spital. La sport n-am văzut pe nimeni.',sound:'femeia-de-la-costume-costum-sportiv-ii-bun-la-nunta-la-grad.mp3',tone:'brisk, dry',replies:[{ says:'Eu mai alerg. După troleibuz.',sound:'player-eu-mai-alerg-dupa-troleibuz.mp3',tone:'amused' }],next:'2' },
     { id:'2',says:'Eu am alergat opt sute de metri pentru republică. Care republică, amu nu mai știu. Da’ locu’ doi îi al meu.',sound:'femeia-de-la-costume-eu-am-alergat-opt-sute-de-metri-pentru.mp3',tone:'proud, wistful',replies:[{ says:'Și nu ți-l ia nimeni.',sound:'player-si-nu-ti-l-ia-nimeni.mp3',tone:'warm' }] }
   ] },
