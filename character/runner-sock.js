@@ -41,6 +41,22 @@ export function sockShape(radius) {
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
   g.setIndex(indices);
+  // The ankle has to bend and the rolled cuff has to close, even when the
+  // folds of the knit are too small to see. Keep whole rings at each level.
+  function rings(around,up) {
+    const out = [];
+    for (let j=0;j<count;j+=up) join(j,Math.min(count,j+up));
+    join(count,count+2); join(count+2,rows.length-1);
+    function join(low,high) {
+      for (let i=0;i<COLUMNS;i+=around) {
+        const a = low*stride+i, b = high*stride+i;
+        out.push(a,b,a+around,a+around,b,b+around);
+      }
+    }
+    return out;
+  }
+  g.userData.coarse = rings(4,4);
+  g.userData.farther = rings(6,7);
   return smoothSock(g);
 }
 

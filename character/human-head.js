@@ -222,7 +222,7 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 
   lash.setIndex(lashIndex); lash.morphTargetsRelative = true;
   lash.morphAttributes.position = [new THREE.Float32BufferAttribute(shut,3)];
   const lashes = mesh(head,lash,new THREE.MeshStandardMaterial({ color:'#281a15',roughness:1,side:THREE.DoubleSide }));
-  lashes.castShadow = false;
+  lashes.castShadow = false; lash.userData.closeOnly = true;
 
   const teethQuads = part('teeth'), bite = [...new Set(teethQuads)], teeth = new THREE.BufferGeometry();
   const bitePoints = new Float32Array(bite.flatMap(i=>mm(position.subarray(3*i,3*i+3)).map(v=>v/1000)));
