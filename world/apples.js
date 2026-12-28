@@ -27,7 +27,7 @@ export function apple({ r = R,kind = 0,bites = 0,wasp = 0,peeled = false } = {},
   for (let i=0;i<p.count;i++) { w.fromBufferAttribute(p,i); const a = Math.atan2(w.z,w.x), v = Math.acos(Math.max(-1,Math.min(1,w.y/(r*0.95))))/Math.PI; skin(kind,a,v,t); if (chance(i,kind)>0.94) t.lerp(pale,0.35); if (peeled) t.copy(pale).multiplyScalar(0.96+0.06*Math.sin(TAU*(v*6-a/TAU)));
     if (wasp && Math.hypot(a-0.4,(v-0.36)*3)<0.2) { t.set('#3a2412'); w.multiplyScalar(0.94); }
     // Whatever is inside a bite goes back to where the teeth were, in small ridges.
-    for (const h of holes) { const R1 = r*0.56*(1+0.05*Math.sin(9*a+14*v)), d = w.distanceTo(h); if (d<R1) { w.sub(h).multiplyScalar(R1/Math.max(d,1e-5)).add(h); if (w.length()>r) w.setLength(r*0.93); t.copy(pale).multiplyScalar(0.92+0.1*chance(i)); } }
+    for (const h of holes) { const R1 = r*0.74*(1+0.05*Math.sin(9*a+14*v)), d = w.distanceTo(h); if (d<R1) { w.sub(h).multiplyScalar(R1/Math.max(d,1e-5)).add(h); if (w.length()>r) w.setLength(r*0.93); t.copy(pale).multiplyScalar(0.92+0.1*chance(i)); } }
     p.setXYZ(i,w.x,w.y,w.z); t.toArray(c,3*i); }
   s.setAttribute('color',new THREE.BufferAttribute(c,3)); s.computeVertexNormals(); made(g,[s,...stalk(r),...eye(r)],make({ rough:peeled ? 0.5 : 0.3 })); return g;
 }

@@ -41,7 +41,7 @@ export function createFruit(game,torch) {
     if (flies) { flies.t += delta; const { thing,from,to,t } = flies, k = part(t,0,0.62); thing.position.set(...from.map((v,i)=>v+(to[i]-v)*k)); thing.position.y += 1.5*k*(1-k); thing.rotation.set(9*k,2,5*k); if (k===1 && !flies.lies) { flies.lies = true; sound.scatter(to); } if (t>40 || thing.parent!==root()) { drop(thing); flies = null; } }
     if (does && !can) does = null; if (does) { does.at += delta; if (does.does==='crunch') { if (!does.done && does.at>0.95) { does.done = true; bites++; save(); sound.crack(); sound.chew(); if (bites===1 && nth()===STUNG) game.cheer('Ista-i cel mușcat de viespe. Cel mai dulce.'); else if (core()) game.cheer('Numa’ cotoru’. X – la hulubi.',true); } if (does.at>CRUNCH) does = null; } else { if (!does.done && does.at>0.98) { does.done = true; fling(); } if (does?.at>STREW) does = null; } }
     // The one he has bitten into stays in his hand.
-    const n = nth(), on = !!n && (does || bites>0 && holds) && !(does?.does==='strew' && does.done), key = on ? [n,bites].join() : ''; if (key!==shown) { shown = key; for (const o of [...hand.children]) drop(o); if (on) { const one = apple({ kind:kindOf(n),bites,wasp:n===STUNG && bites<BITES }); one.rotation.set(0.3,-1.2,0.2); hand.add(one); } } hand.visible = on;
+    const n = nth(), on = !!n && (does || bites>0 && holds) && !(does?.does==='strew' && does.done), key = on ? [n,bites].join() : ''; if (key!==shown) { shown = key; for (const o of [...hand.children]) drop(o); if (on) { const one = apple({ kind:kindOf(n),bites,wasp:n===STUNG && bites<BITES }); one.rotation.set(0.3,1.9,0.2); hand.add(one); } } hand.visible = on;
   }
 
   // --- At home ---

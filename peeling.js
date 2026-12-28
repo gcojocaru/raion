@@ -129,4 +129,4 @@ export function createPeeling(game,root,torch) {
   };
 }
 const mix = (a,b,k) => ({ eye:mixed(a.eye,b.eye,k),aim:mixed(a.aim,b.aim,k),fov:a.fov+(b.fov-a.fov)*k });
-const WAYS = { pick:{ eye:[0.36,1.72,-0.12],aim:[0.4,0.95,0.27],fov:44 },knife:{ eye:[0.06,1.5,-0.24],aim:[0.035,1.09,0.36],fov:27 },eat:{ eye:[0.3,1.62,-0.75],aim:[0.02,1.28,0.55],fov:38 },row:{ eye:[-1.25,1.45,1.55],aim:[-0.62,0.86,0.4],fov:38 },crate:{ eye:[0.34,1.62,-0.06],aim:[0.36,0.92,0.25],fov:38 },letter:{ eye:[LETTER.x-0.035,TOP+0.115+0.36*Math.sin(LETTER.lean),LETTER.z-0.05+0.36*Math.cos(LETTER.lean)],aim:[LETTER.x-0.035,TOP+0.105,LETTER.z-0.05],fov:42 } };
+const WAYS = { pick:{ eye:[0.36,1.72,-0.12],aim:[0.4,0.95,0.27],fov:44 },knife:{ eye:[0.06,1.5,-0.24],aim:[0.035,1.09,0.36],fov:27 },eat:{ eye:[0.3,1.62,-0.75],aim:[0.02,1.28,0.55],fov:38 },row:{ eye:[-1.5,1.3,1.5],aim:[-0.62,0.86,0.4],fov:36 },crate:{ eye:[0.34,1.62,-0.06],aim:[0.36,0.92,0.25],fov:38 },letter:{ eye:[LETTER.x-0.035,TOP+0.115+0.36*Math.sin(LETTER.lean),LETTER.z-0.05+0.36*Math.cos(LETTER.lean)],aim:[LETTER.x-0.035,TOP+0.105,LETTER.z-0.05],fov:42 } };

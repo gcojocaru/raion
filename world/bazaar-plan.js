@@ -115,7 +115,7 @@ export const SELLERS = STALLS.filter(s=>s.seller).map(s=>({ ...person(s.goods,s.
 const before = (goods,dx = 0) => { const s = STALLS.find(s=>s.goods===goods); return { ...at(s,dx,1.3),turn:s.turn }; };
 export const CUSTOMERS = [
   person('buys-jeans',[4001,false,24,'scratch',{ jacket:'padded' }],before('jeans',1.25)),
-  person('buys-apples',[4111,true,58,'point',{ jacket:'coat',hat:'beret' }],before('apples',-0.5)),
+  person('buys-apples',[4111,true,58,'point',{ jacket:'coat',hat:'beret' }],before('apples',-0.8)),
   person('buys-cassettes',[4211,true,19,'stand',{ jacket:'denim',bottom:'jeans' }],before('cassettes',0.3)),
   // The man with the cart, the old one who stands in the smoke of the grill with his own bread, and one who waits for the trolleybus.
   person('cart',[4603,false,64,'smoke',{ hat:'cushma',jacket:'sheepskin vest' }],{ x:-30.1,z:67.1,turn:Math.PI-0.4 }),
