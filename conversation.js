@@ -89,9 +89,8 @@ export function createConversation(camera,hero) {
   }
 
   function frame(delta,{ one,both,walker,line,solids,calm,ordinary,answer,eye,aim,focus }) {
-    const key = both ? 'both' : one?.person.id;
     if (one) {
-      const { person,at,character } = one, drives = person.act==='sit car';
+      const { person,at,character } = one, key = both ? 'both' : person.id, drives = person.act==='sit car';
       character.anchors.head.getWorldPosition(head);
       if (both) {
         head.set(0,0,0);

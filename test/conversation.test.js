@@ -72,6 +72,16 @@ function scene() {
   return { hero,one,camera,shots,options,frame,screen };
 }
 
+test('the walk home keeps its own camera while tanti Liuba speaks',()=>{
+  const { options,frame,camera,hero } = scene();
+  options.one = false; // main.js disables the ordinary speaker shot during the walk.
+  options.ordinary = false;
+  frame(2);
+  assert.deepEqual(camera.position.toArray(),[0,2,4]);
+  assert.equal(camera.fov,48);
+  assert.ok(hero.root.visible);
+});
+
 test('a muted choice cuts to the hero and back, keeping both faces above the subtitles',()=>{
   const { hero,one,options,shots,frame,screen } = scene();
   frame(30);
