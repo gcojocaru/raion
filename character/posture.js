@@ -27,8 +27,8 @@ export function carriage({ phase,speed,worn = 0,seconds = 0,moisture,smile = 0,f
   }
   // The old stoop, and hold their head up again to see.
   const stoop = age*(1-gait.run)*(low ? 0.3 : 1); for (const name of ['left','right']) gait[name].shoulderY += 0.012*stoop;
-  // Whoever waits shifts their weight as recorded, over feet that stay where they are (`feet`, see tread.js).
-  const { steps } = play, dances = steps ? steps.on*still : 0, waits = act && !(low && low.part===undefined) && act.beat===undefined && act.swing===undefined ? still*up-dances : 0, wait = key => waits*waited(key,seconds);
+  // Whoever waits shifts their weight as recorded, over feet that stay where they are (`feet`, see tread.js). What asks for a sure hand holds them still (`steady`, 0 to 1).
+  const { steps } = play, dances = steps ? steps.on*still : 0, waits = act && !(low && low.part===undefined) && act.beat===undefined && act.swing===undefined ? (still*up-dances)*(1-(act.steady ?? 0)) : 0, wait = key => waits*waited(key,seconds);
   if (low?.still) {
     // On the way down to a bench and up again the feet stay on the ground where they are, and the hips go away from over them.
     const at = Object.fromEntries(Object.entries(feet ?? homes(seconds)).map(([side,[x,z,yaw,lift = 0]])=>{ const shut = skirt ? low.sink : 0; return [side,[x*(1-0.25*shut),z-low.moved/scale,yaw*(1-shut),lift]]; })), stands = wait('drop');

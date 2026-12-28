@@ -10,6 +10,7 @@ import { SOCK_SHAPES, laySocks } from './socks.js';
 import { CLOTH_SHAPES, layCloth } from './oilcloth.js';
 import { laySpares } from './spares.js';
 import { layKitchen } from './kitchenware.js';
+import { layJars } from './pickles.js';
 import { CARPET_SHAPES, layCarpets } from './carpets.js';
 import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
@@ -74,14 +75,7 @@ export const GOODS = {
     for (const [x,z,s] of [[-1.2,0.72,0.42],[-0.7,0.8,0.34],[1.1,0.75,0.4]]) { for (let k=0;k<6;k++) stock.add('ball','fruit',[x+0.2*s*Math.cos(k*1.047),0.36*s,z+0.2*s*Math.sin(k*1.047)],[0.62*s,0.74*s,0.62*s],'#b9702c'); stock.bar('wood',[x,0.7*s,z],[x+0.02,0.88*s,z],0.03,'#5a4a30'); }
     for (let i=0;i<14;i++) stock.add('ball','fruit',[2.6*(pick()-0.5),0.012,0.75+0.7*pick()],[0.13+0.08*pick(),0.018,0.11],any(green,pick),[0.1,6*pick(),0.1]);
   },
-  jars(stock,{ w,d,y },pick) {
-    for (let i=0;i<8;i++) for (const z of [-0.24,-0.06]) { const x = -1.45+0.18*i, tone = ['#5a6a2a','#a33a22','#7f8a3a','#c98a4a'][Math.floor(i/2)]; stock.add('tube','jar',[x,y+0.12,z],[0.15,0.24,0.15],tone); stock.add('tube','metal',[x,y+0.255,z],[0.095,0.03,0.095],'#b3aa8e'); }
-    // Oil in bottles that held something else, then cheese in blocks on a tray, and more of it in a pot.
-    for (let i=0;i<9;i++) { const x = -1.42+0.15*i; stock.add('tube','jar',[x,y+0.13,0.2],[0.085,0.26,0.085],'#c99a2a'); stock.add('tube','enamel',[x,y+0.275,0.2],[0.03,0.03,0.03],any(['#a3271c','#26407c','#d8d3c6'],pick)); }
-    stock.box('enamel',[0.75,y+0.015,0],[0.75,0.03,0.55],'#d8d2c2'); for (let i=0;i<3;i++) for (let j=0;j<2;j++) for (let k=0;k<2-(i%2);k++) stock.box('enamel',[0.52+0.23*i,y+0.08+0.095*k,-0.12+0.24*j],[0.2,0.09,0.2],'#e3dfcc',[0,0.16*(pick()-0.5),0]);
-    stock.add('tube','enamel',[1.4,y+0.12,-0.05],[0.32,0.24,0.32],'#4a6a8a'); stock.add('tube','enamel',[1.4,y+0.243,-0.05],[0.3,0.01,0.3],'#e3dfcc');
-    for (const x of [-1,0.9]) { stock.add('tube','enamel',[x,0.3,0.75],[0.44,0.6,0.44],'#3a6a72'); stock.add('tube','fruit',[x,0.6,0.75],[0.4,0.02,0.4],'#6a7434'); }
-  },
+  jars:layJars,
   sausages:laySausages,
   kitchen:layKitchen,
   cassettes:layTapes,

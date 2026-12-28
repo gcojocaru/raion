@@ -6,12 +6,12 @@ import { glasses, thermos } from './wares.js';
 import { KETTLE, MUGS, SIEVE } from './stall-goods.js';
 import { CRATE, HEAP, POTS, SHELF, SHELF_Z, TOP } from './pot-plan.js';
 
-const TAU = 2*Math.PI, ball = (r,x,y,z,[a,b,c] = [1,1,1],n = 14) => new THREE.SphereGeometry(r,n,Math.max(5,Math.round(n*0.6))).scale(a,b,c).translate(x,y,z);
+export const TAU = 2*Math.PI, ball = (r,x,y,z,[a,b,c] = [1,1,1],n = 14) => new THREE.SphereGeometry(r,n,Math.max(5,Math.round(n*0.6))).scale(a,b,c).translate(x,y,z);
 const plain = ({ metal = 0,rough = 0.6,picture,...more } = {}) => new THREE.MeshStandardMaterial({ roughness:rough,metalness:metal,...(picture && { map:picture }),...more });
-const made = (g,list,material,shadow = true) => { material.vertexColors = true; return part(g,list,material,shadow); };
-const lathe = (points,n = 34) => new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(...p)),n), ring = (r,thick,y,n = 34) => new THREE.TorusGeometry(r,thick,6,n).rotateX(Math.PI/2).translate(0,y,0);
+export const made = (g,list,material,shadow = true) => { material.vertexColors = true; return part(g,list,material,shadow); };
+export const lathe = (points,n = 34) => new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(...p)),n), ring = (r,thick,y,n = 34) => new THREE.TorusGeometry(r,thick,6,n).rotateX(Math.PI/2).translate(0,y,0);
 // A handle, bent and not folded.
-const tube = (points,r,closed = false,n = 6,each = 4) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),closed),points.length*each,r,n,closed);
+export const tube = (points,r,closed = false,n = 6,each = 4) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),closed),points.length*each,r,n,closed);
 const RIM = '#1c2430', INSIDE = '#dedacb', CHIP = '#15130f', IRON = '#1b1a18';
 
 // --- The pots ---

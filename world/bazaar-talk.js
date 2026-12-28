@@ -69,11 +69,18 @@ export const TALKS = {
     { id:'2',says:'Nevasta zice că vorbesc cu verzele. Vorbesc. De la patru dimineața îs aici, cu cine altu’?',sound:'badia-de-la-varza-nevasta-zice-ca-vorbesc-cu-verzele-vorb.mp3',tone:'matter-of-fact',replies:[{ says:'Și ce zic verzele?',sound:'player-si-ce-zic-verzele.mp3',tone:'curious',to:'3' }] },
     { id:'3',says:'Nică. Ascultă. Acasă așa ceva nu mi s-a întîmplat.',sound:'badia-de-la-varza-nica-asculta-acasa-asa-ceva-nu-mi-s-a.mp3',tone:'dry, amused',replies:[{ says:'Hai, nu vă țin de vorbă.',sound:'player-hai-nu-va-tin-de-vorba.mp3',tone:'politely' }] }
   ] },
-  jars:{ name:'Tanti de la murături',talk:[
+  // What she says while somebody closes her jars (../pickling.js), about the tea mushroom, and when she has tasted the one with the cherry leaf.
+  jars:{ name:'Tanti de la murături',
+    leaves:{ id:'leaves',says:'Eu mă duc la brînză, tu la borcane. Foaia-i acolo. Ce-i cu creionu’ am scris eu.',tone:'brisk, matter-of-fact' },
+    right:{ id:'right',says:'Nici unu’ nu plînge. La mine în primu’ an au plîns tăte, și eu cu dînsele.',tone:'pleased, amused at herself' },
+    mushroom:{ id:'mushroom',says:'Dă-i ceai dulce și nu te sfădi lîngă dînsa. Se lasă la fund.',tone:'confidential, serious' },
+    cherry:{ id:'cherry',says:'Cine ți-a zis cu frunză de vișin? … Bine. Pe ista i-l duc ei.',tone:'suspicious, then very quiet and moved' },
+    talk:[
     { id:'1',says:'Oloiu’ îi de casă. Pe butîlcă scrie limonad, da’ tu nu te lua după dînsa. Nepotu’ s-a luat.',sound:'tanti-de-la-muraturi-oloiu-ii-de-casa-pe-butilca-scrie-limo.mp3',tone:'knowingly',replies:[{ says:'Și ce-a zis?',sound:'player-si-ce-a-zis.mp3',tone:'curious',to:'2' }],next:'3' },
     { id:'2',says:'Nică. Da’ de atunci miroase tăt ce toarnă.',sound:'tanti-de-la-muraturi-nica-da-de-atunci-miroase-tat-ce-toarn.mp3',tone:'dry',replies:[{ says:'Om învățat.',sound:'player-om-invatat.mp3',tone:'dry' }] },
     { id:'3',says:'Castraveții-s ca la soacră-mea. Treizeci de ani ne-am sfădit, da’ la castraveți avea dreptate.',sound:'tanti-de-la-muraturi-castravetii-s-ca-la-soacra-mea-treizeci.mp3',tone:'wistful, amused',replies:[{ says:'Asta să-i zici ei.',sound:'player-asta-sa-i-zici-ei.mp3',tone:'gently',to:'4' }] },
-    { id:'4',says:'Îi zic. Sîmbăta, la țintirim. Duc și un borcan.',sound:'tanti-de-la-muraturi-ii-zic-simbata-la-tintirim-duc-si-un.mp3',tone:'tender',replies:[{ says:'Se bucură, cred.',sound:'player-se-bucura-cred.mp3',tone:'warm' }] }
+    { id:'4',says:'Îi zic. Sîmbăta, la țintirim. Duc și un borcan.',sound:'tanti-de-la-muraturi-ii-zic-simbata-la-tintirim-duc-si-un.mp3',tone:'tender',replies:[{ says:'Se bucură, cred.',sound:'player-se-bucura-cred.mp3',tone:'warm' }],next:'5' },
+    { id:'5',if:'jars_cherry',says:'Am gustat din cel cu vișin. Treizeci de ani, și avea dreptate și la pătlăgele. Să nu-i zici.',tone:'quiet, rueful, amused',replies:[] }
   ] },
   sausages:{ name:'Bădia de la cîrnați',
     // At the third piece from his knife, and once somebody has bought one for the old man (../sausages.js).

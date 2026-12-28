@@ -9,7 +9,7 @@ export const BOILS = 24, LOUDEST = 30, DRY = 150, STAYS = 240;
 const part = (v,a,b) => Math.max(0,Math.min(1,(v-a)/(b-a))), glide = t => t*t*(3-2*t);
 // What one hears and sees of it `t` seconds after the match: the water, the whistle, the steam.
 export const boiling = t => ({ simmer:0.75*part(t,3,BOILS-4)*(1-0.55*part(t,BOILS,LOUDEST)),whistles:t>DRY-6 ? 1-part(t,DRY-6,DRY) : part(t,BOILS,LOUDEST)**0.7,steam:part(t,BOILS*0.6,LOUDEST)*(1-part(t,DRY-6,DRY)) });
-const TAKES = { tea:3.4,drink:2.8,bath:4 }, CUPS = ['Ceai de tei','Frige. Bun','Amu poți dormi la amiază'], HIGH = 0.056;
+const TAKES = { tea:3.4,drink:2.8,bath:4,feed:3.8 }, CUPS = ['Ceai de tei','Frige. Bun','Amu poți dormi la amiază'], HIGH = 0.056;
 const IDS = [...MUGS.map(w=>[bought(w),atHome(w)]),[SNAIL,SNAIL_HOME]];
 
 export function createKettle(game) {
@@ -29,14 +29,16 @@ export function createKettle(game) {
     if (hot && bathAt(walker,yaw)?.id==='tub' && !game.flat.dark?.root.visible) return BATH;
     return !hung() && has(bought(SIEVE)) && under() && pitch<0.35 ? HANG : null;
   }
+  // Tea for somebody else (pantry.js): `at` is where on the plan of the flat, and `top` how high over that the spout has to be.
+  const feed = (at,top,then) => { doing = { what:'feed',t:0,to:inWorld([at.a,at.y,at.b]),top,then,shot:{ eye:inWorld([at.a+0.2,at.y+0.42,at.b-0.78]),aim:inWorld([at.a-0.04,at.y+0.18,at.b]),fov:44 } }; sound.trickle(1.8); };
   // From where one sees what is poured: over the sill, and over the edge of the tub.
   const SHOTS = { bath:{ eye:inWorld([THINGS.tub[0]+0.15,1.45,1.35]),aim:inWorld([THINGS.tub[0]-0.05,0.55,0.35]),fov:52 } }, shots = MUGS_AT.map(({ a,b,y })=>({ eye:inWorld([a+0.13,y+0.27,b-0.52]),aim:inWorld([a+0.03,y+0.075,b]),fov:34 }));
   return {
-    offer:{ where:['flat'],find,act(what) { game.held.clear(); what.act(); } },get on() { return !!doing; },get near() { return close.near; },get fire() { return fire?.t ?? null; },get hot() { return hot; },get full() { return full; },view:close.view,key(e) { return !!doing && e.code!=='KeyM'; },
+    offer:{ where:['flat'],find,act(what) { game.held.clear(); what.act(); } },feed,get feeds() { return doing?.what==='feed'; },get on() { return !!doing; },get near() { return close.near; },get fire() { return fire?.t ?? null; },get hot() { return hot; },get full() { return full; },view:close.view,key(e) { return !!doing && e.code!=='KeyM'; },
     // For tests, and to look at it: how far the water is.
     boil(t) { fire = { t }; },
     step(delta) {
-      const { flat } = game; close.step(delta,doing ? SHOTS[doing.what] ?? shots[doing.mug] : null); if (!flat?.kitchen) { if (fire) sound.kettle({ at:inWorld([KETTLE_AT.a,1,KETTLE_AT.b]) }); fire = doing = null; hot = 0; full = -1; return; }
+      const { flat } = game; close.step(delta,doing ? doing.shot ?? SHOTS[doing.what] ?? shots[doing.mug] : null); if (!flat?.kitchen) { if (fire) sound.kettle({ at:inWorld([KETTLE_AT.a,1,KETTLE_AT.b]) }); fire = doing = null; hot = 0; full = -1; return; }
       const { kitchen } = flat, all = mugs(); kitchen.show({ kettle:stands(),mugs:all,sieve:hung() }); hot = Math.max(0,hot-delta); let pours = null, gas = 0, much = hot>STAYS-25 ? 0.35*part(hot,STAYS-25,STAYS) : 0;
       if (fire) {
         const was = fire.t; fire.t += delta; gas = part(fire.t,0.5,0.8); const { simmer,whistles,steam } = boiling(fire.t), { at,far,doors } = earshot(walker,inWorld([KETTLE_AT.a,1,KETTLE_AT.b])); much = steam; sound.kettle({ at:[at[0],HOME.height+1.1,at[1]],simmer,whistles,loud:0.72**doors/(1+0.22*far),dull:11000*0.5**doors });
@@ -48,10 +50,10 @@ export function createKettle(game) {
         doing.t += delta; const { what,t,mug } = doing, long = TAKES[what];
         if (what==='drink') { const m = kitchen.mugs[mug], up = glide(part(t,0.2,0.9))-glide(part(t,2,2.7)), eye = shots[mug].eye, at = kitchen.stands[mug], sip = part(t,0.9,2); m.position.set(at.x+(eye[0]-at.x)*0.62*up,at.y+(eye[1]-at.y)*0.5*up,at.z+(eye[2]-at.z)*0.62*up); m.rotation.x = 0.95*up*Math.min(1,2*sip)*(eye[2]>at.z ? 1 : -1); kitchen.tea(mug,1-sip); much = 0; }
         else {
-          const tips = glide(part(t,0.55,1))-glide(part(t,long-0.75,long-0.35)), [x,y,z] = what==='tea' ? kitchen.stands[mug].toArray() : inWorld([THINGS.tub[0]-0.05,0.42,THINGS.tub[1]]), top = what==='tea' ? 0.105 : 0.42; kettle.rotation.set(0,what==='tea' ? 0 : 0.5,-0.72*tips); const s = -0.72*tips, sx = 0.163*Math.cos(s)-0.142*Math.sin(s), sy = 0.163*Math.sin(s)+0.142*Math.cos(s), c = Math.cos(kettle.rotation.y); kettle.position.set(x-sx*c,y+top-sy+0.05*(1-tips),z+sx*Math.sin(kettle.rotation.y));
-          const runs = part(t,0.95,1.1)*(1-part(t,long-0.85,long-0.7)); if (what==='tea') { const k = part(t,1,long-0.75); kitchen.tea(mug,k); if (runs>0.5) pours = y+0.012+HIGH*k; much = 0.5; } else { if (runs>0.5) pours = y-0.2; much = 0.3+0.7*tips; }
+          const tips = glide(part(t,0.55,1))-glide(part(t,long-0.75,long-0.35)), [x,y,z] = doing.to ?? (what==='tea' ? kitchen.stands[mug].toArray() : inWorld([THINGS.tub[0]-0.05,0.42,THINGS.tub[1]])), top = doing.top ?? (what==='tea' ? 0.105 : 0.42); kettle.rotation.set(0,what==='bath' ? 0.5 : 0,-0.72*tips); const s = -0.72*tips, sx = 0.163*Math.cos(s)-0.142*Math.sin(s), sy = 0.163*Math.sin(s)+0.142*Math.cos(s), c = Math.cos(kettle.rotation.y); kettle.position.set(x-sx*c,y+top-sy+0.05*(1-tips),z+sx*Math.sin(kettle.rotation.y));
+          const runs = part(t,0.95,1.1)*(1-part(t,long-0.85,long-0.7)); if (what==='tea') { const k = part(t,1,long-0.75); kitchen.tea(mug,k); if (runs>0.5) pours = y+0.012+HIGH*k; much = 0.5; } else if (what==='feed') { if (runs>0.5) pours = y+0.17; much = 0.5; } else { if (runs>0.5) pours = y-0.2; much = 0.3+0.7*tips; }
         }
-        if (t>long) { if (what==='tea') full = mug; else if (what==='drink') { full = -1; nth = (mug+1)%4; if (drunk<CUPS.length) game.cheer(CUPS[drunk++]); sound.clack(0.25); } else { hot = 0; game.cheer(washed++ ? 'Încă un ceainic. Amu ajunge și pentru urechi.' : 'Apă caldă! Prima din mai.'); } doing = null; }
+        if (t>long) { if (what==='tea') full = mug; else if (what==='drink') { full = -1; nth = (mug+1)%4; if (drunk<CUPS.length) game.cheer(CUPS[drunk++]); sound.clack(0.25); } else if (what==='feed') { hot = 0; doing.then?.(); } else { hot = 0; game.cheer(washed++ ? 'Încă un ceainic. Amu ajunge și pentru urechi.' : 'Apă caldă! Prima din mai.'); } doing = null; }
       }
       // It turns on its wire until it has had enough, and swings a little meanwhile.
       spin *= Math.exp(-0.32*delta); turned += spin*delta; tilt += 2.9*delta; lean *= Math.exp(-0.42*delta);
