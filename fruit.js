@@ -17,9 +17,9 @@ const CRACKED = ['Întreagă! Așa o iese și la bunica.','Dulce.','Vecinu’ ba
 const TASTES = [[0.12,'Proaspătă. Da’ îi pentru Anu’ Nou.'],[0.45,'Mai dulce ca ieri.'],[0.85,'Aproape stafidă.'],[2,'Stafidă. Cu sîmbure, ca viața.']];
 export const tasteOf = dry => TASTES.find(([to])=>dry<to)[1];
 
-export function createFruit(game) {
+export function createFruit(game,torch) {
   const { scene,hero,walker,story,sound,store } = game, has = id => story.has(id), here = w => has(atHome(w)), close = createCloseup(0.6), hand = new THREE.Group(), a = new THREE.Vector3(); hand.name = 'apple in hand'; hand.position.set(-0.012,-0.1,-0.022); hand.visible = false; hero.anchors.rightHand.add(hand);
-  let bites = 0, dry = 0, kept = 0, does = null, can = false, holds = false, throws = false, night = false, shown = '', used = false, flies = null, nut = null, tasted = 0;
+  let bites = 0, dry = 0, kept = 0, does = null, can = false, holds = false, throws = false, night = false, shown = '', used = false, flies = null, nut = null, tasted = 0, lent = null;
   try { ({ bites = 0,dry = 0 } = JSON.parse(store.get(SAVED)) ?? {}); } catch { /* unreadable: nobody has bitten yet, and the grapes are fresh */ }
   const save = () => store.set(SAVED,JSON.stringify({ bites,dry:Math.round(dry) })), root = () => game.place.root ?? scene;
   // Which apple it is, counted from 1, and how many nuts are gone.
@@ -47,11 +47,13 @@ export function createFruit(game) {
   // --- At home ---
   const sees = ({ a,b },reach,much = 0.85) => { const [x,z] = place(a,b), dx = x-walker.x, dz = z-walker.z, far = Math.hypot(dx,dz); return far<reach && (far<0.3 || -(dx*Math.sin(game.yaw)+dz*Math.cos(game.yaw))/far>much); };
   const HANG = { does:'atîrnă poama în cămară',act() { dry = 0; story.set(atHome(GRAPES)); sound.settle('cloth',2); save(); } }, TASTE = { does:'guști o boabă',act() { sound.chew(); tasted++; game.cheer(tasted%6===0 ? 'Lasă și pentru Anu’ Nou.' : tasteOf(dry/DRIES)); } }, STAND = { does:'pune lada lîngă pat',act() { story.set(CRATE_HOME); sound.settle('cloth',4); } };
-  const CRACK = { does:'spargi o nucă în ușă',act() { nut = { n:cracked(),t:0,press:0,down:false,part:'waits' }; sound.click(false); } };
+  const CRACK = { does:'spargi o nucă în ușă',act() { nut = { n:cracked(),t:0,press:0,down:false,part:'waits' }; sound.click(false); if (!nut.n) game.cheer('Ține F și apasă. Cînd pocnește, lasă.',true); } };
   function find() {
     if (nut || !game.flat?.fruit) return null; if (has(bought(GRAPES)) && !here(GRAPES) && sees(GRAPES_AT,1.9,0.7)) return HANG; if (here(GRAPES) && sees(GRAPES_AT,1.5,0.85)) return TASTE; if (has(LETTER) && !has(CRATE_HOME) && sees(CRATE_AT,1.7,0.8)) return STAND; if (has(bought(NUTS)) && cracked()<NUTS_IN && sees(NUT_AT,1.05,0.8)) return CRACK; return null;
   }
-  const VIEW = { eye:inWorld([NUT_AT.a+0.26,NUT_AT.y+0.34,NUT_AT.b-0.4]),aim:inWorld([NUT_AT.a+0.05,NUT_AT.y,NUT_AT.b+0.02]),fov:36 };
+  // The light of the hall is over his shoulder, and so the hinge gets some of its own (torch.js).
+  const LAMP = { from:inWorld([NUT_AT.a+0.5,1.1,NUT_AT.b-0.5]),to:inWorld([NUT_AT.a+0.02,0.02,NUT_AT.b]),far:3,angle:0.42 };
+  const VIEW = { eye:inWorld([NUT_AT.a+0.21,NUT_AT.y+0.27,NUT_AT.b-0.29]),aim:inWorld([NUT_AT.a+0.03,NUT_AT.y,NUT_AT.b+0.01]),fov:34 };
   function door(delta) {
     const { flat } = game, f = flat.fruit; let to = DOOR.open; f.nut.visible = f.good.visible = f.bad.visible = false; if (nut) {
       nut.t += delta; const need = needs(nut.n); to = nut.part==='waits' ? DOOR.meets+(nut.t<0.35 && !nut.down ? 0.25 : 0)-0.05*nut.press : nut.part==='cracks' ? DOOR.meets-0.05-(DOOR.meets-DOOR.shuts)*part(nut.t,0,LATE) : 1.75; if (nut.part==='waits') f.nut.visible = true; else if (nut.part==='opens') (nut.whole ? f.good : f.bad).visible = true;
@@ -73,7 +75,7 @@ export function createFruit(game) {
     key(e) { if (!nut || e.code==='KeyM') return false; if (e.key==='Escape') { nut = null; return true; } if (presses(e) && !e.repeat) nut.down = true; return true; },
     up(e) { if (nut && presses(e)) nut.down = false; },rest() { if (nut) nut.down = false; },
     step(delta,{ can:free,holds:carries,throws:open,night:dark }) {
-      can = free; holds = carries; throws = open; night = dark; mouth(delta); close.step(delta,nut ? VIEW : null); if (here(GRAPES) && dry<DRIES) { dry = Math.min(DRIES,dry+delta); if ((kept += delta)>15) { kept = 0; save(); } }
+      can = free; holds = carries; throws = open; night = dark; mouth(delta); close.step(delta,nut ? VIEW : null); if (close.k>0 && game.flat) torch.lend = lent = { ...LAMP,much:0.8*close.k }; else if (lent) { if (torch.lend===lent) torch.lend = null; lent = null; } if (here(GRAPES) && dry<DRIES) { dry = Math.min(DRIES,dry+delta); if ((kept += delta)>15) { kept = 0; save(); } }
       const { flat } = game; if (!flat?.fruit) { nut = null; return; } flat.fruit.show({ hangs:here(GRAPES),dry:dry/DRIES,stands:has(CRATE_HOME) }); door(delta);
     }
   };

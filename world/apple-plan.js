@@ -41,7 +41,7 @@ export const wage = right => right===WANTED ? 5 : Math.min(3,right);
 
 // --- Where things are ---
 // Where he holds the apple, the knife when nobody has it, the bowl for what is peeled, and the nails in the edge of the counter that the peels hang from: his own three, and five for the player.
-export const HELD = [-0.03,1.17,0.36], KNIFE = [0.1,TOP+0.006,0.41], BOWL = [-0.42,TOP,0.16], NAILS = [-0.3,-0.42,-0.54,-0.66,-0.78].map(x=>[x,TOP-0.012,0.462]), HIS = [-0.98,-1.09,-1.2].map(x=>[x,TOP-0.012,0.462]);
+export const HELD = [-0.03,1.17,0.36], KNIFE = [0.1,TOP+0.006,0.41], BOWL = [-0.42,TOP,0.16], NAILS = [-0.3,-0.39,-0.48,-0.57,-0.66].map(x=>[x,TOP-0.012,0.488]), HIS = [-0.98,-1.09,-1.2].map(x=>[x,TOP-0.012,0.488]);
 // Where the knife meets the apple: to his right and on the side of whoever looks on, `EDGE` as an angle from +x towards +z.
 export const EDGE = -0.72, meets = cut => { const p = Math.PI*down(cut), r = R*Math.sin(p); return [HELD[0]+r*Math.cos(EDGE),HELD[1]+R*0.9*Math.cos(p),HELD[2]+r*Math.sin(EDGE)]; };
 // How the apple is turned by then.

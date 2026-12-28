@@ -10,7 +10,7 @@ import { el } from './tools/dom.js';
 
 const ID = 'bazaar-apples', LAST = '4', LINES = TALKS.apples, CLOSE = 0.8, DOES = { does:'cureți mere' };
 // Seconds: the hand goes out for an apple and comes back with it, takes the knife, hangs up a peel, a torn one falls and is eaten, and the letter comes out of the crate.
-const REACH = 0.42, BRINGS = 0.5, TAKES = 0.5, HANGS = 1, FALLS = 0.45, EATS = 2.6, SLIPS = 1.1;
+const REACH = 0.42, BRINGS = 0.5, TAKES = 0.5, HANGS = 1.5, FALLS = 0.45, EATS = 2.6, SLIPS = 1.1;
 const glide = t => t*t*(3-2*t), part = (v,a,b) => Math.max(0,Math.min(1,(v-a)/(b-a))), key = textContent => el('kbd',{ textContent }), lei = n => `${n} ${n===1 ? 'leu' : 'lei'}`, mixed = (a,b,k) => a.map((v,i)=>v+(b[i]-v)*k);
 // What stands in the letter, as he reads it out.
 export const SAYS = ['„Dragă nene cu merele! Mulțumim. Le-am mîncat cu tătă clasa, într-o recreație.','Unu’ era cu gaură și nu l-am dat la nimeni. Ista a fost cel mai dulce.','Da’ viespile la voi mușcă? La noi nu-s viespi, la noi plouă.','Katia, clasa a 3-a B, Leningrad, 1983.”'];
@@ -43,7 +43,7 @@ export function createPeeling(game,root,torch) {
     if (run.phase==='takes') { const o = all.whole[i], k = part(p,REACH,REACH+BRINGS); if (k>0) { if (!run.has) { run.has = true; run.from = o.position.toArray(); sound.drops(run.from && inWorld(run.from),0.35); } const [x,y,z] = run.hand; o.position.set(...mixed(mixed(run.from,[x,y-0.02,z],part(k,0,0.25)),HELD,glide(part(k,0.6,1)))); o.rotation.set(o.rotation.x*(1-k),o.rotation.y,o.rotation.z*(1-k)); } if (k>=1) { run.has = false; begins(); } }
     else if (run.phase==='knife') { if (p>=TAKES) phase('peels'); }
     else if (run.phase==='peels') turns(delta);
-    else if (run.phase==='hangs') { rolls(part(p,0.15,0.75)); const e = glide(part(p,0.05,HANGS-0.1)), to = NAILS[run.right-1]; run.peel.position.set(...mixed(run.meets,to,e)); run.peel.position.y += 0.12*Math.sin(Math.PI*e); if (p>=HANGS) { all.peels.push(run.peel); sound.click(true); after(); } }
+    else if (run.phase==='hangs') { rolls(part(p,0.3,0.8)); const to = NAILS[run.right-1], [x,y,z] = run.other ?? HELD; run.peel.position.set(...mixed(mixed(run.meets,[x,y,z+0.03],glide(part(p,0,0.25))),to,glide(part(p,0.6,0.9)))); run.peel.userData.lay(TURNS,{ sway:0.09*Math.sin(5*p)*part(p,0.1,0.4)*(1-part(p,1,HANGS)) }); if (p>=HANGS) { all.peels.push(run.peel); sound.click(true); after(); } }
     // It falls on the counter, and then he has to.
     else if (run.phase==='breaks') { const k = part(p,0,FALLS)**1.8; run.peel.position.set(run.meets[0],run.meets[1]+(TOP+0.07-run.meets[1])*k,run.meets[2]); run.peel.userData.lay(run.cut.cut,{ squash:1-0.75*k }); rolls(part(p,0.1,0.8)); if (p>=0.9) phase('eats'); }
     else if (run.phase==='eats') { const k = part(p,0.55,EATS-0.35), [x,y,z] = run.hand; if (p<0.35) run.peel.position.lerp(a.set(x,y+0.01,z),1-Math.exp(-14*delta)); else run.peel.position.set(x,y+0.01,z); run.peel.userData.lay(run.cut.cut,{ less:run.cut.cut*k,sway:0.05*Math.sin(7*p) }); const bites = Math.floor(3.99*k); if (bites>(run.bites ?? 0)) { run.bites = bites; sound.chew(); } if (p>=EATS) { run.bites = 0; drop(run.peel); after(); } }
@@ -51,7 +51,7 @@ export function createPeeling(game,root,torch) {
     const at = run.phase==='peels' ? 1 : run.phase==='knife' ? glide(part(p,0.12,TAKES)) : run.phase==='hangs' || run.phase==='breaks' ? 1-glide(part(p,0,0.25)) : 0; blade(at); run.at = at;
     if (run.apple && ['knife','peels'].includes(run.phase)) { const { cut } = run.cut; run.apple.userData.cut(cut); run.peel.position.set(...run.meets); run.peel.userData.lay(cut,{ sway:0.05*Math.sin(2.1*run.t)*part(cut,1,4) }); }
     // An apple under his hand stands out a little from the others.
-    all.whole.forEach((o,k)=>{ if (!o.visible || run.phase==='takes' && k===i) return; const [,y] = spotOf(k), up = y+(run.phase==='picks' && k===run.pick ? 0.02 : 0); o.position.y += (up-o.position.y)*(1-Math.exp(-14*delta)); });
+    all.whole.forEach((o,k)=>{ if (!o.visible || run.phase==='takes' && k===i) return; const [,y] = spotOf(k), up = y+(run.phase==='picks' && k===run.pick ? 0.035 : 0); o.position.y += (up-o.position.y)*(1-Math.exp(-14*delta)); });
   }
   // From his hand to where the edge is, and out or in by as much as it has gone wrong.
   function blade(k) {
@@ -87,7 +87,7 @@ export function createPeeling(game,root,torch) {
     addEventListener('pointermove',e=>{ if (!run) return; if (run.phase==='peels') { run.push += Math.max(-0.5,Math.min(0.5,MOUSE*(e.movementX || 0))); return; } const i = nearest(e); if (i>=0) run.pick = i; });
     addEventListener('pointerdown',e=>{ if (!run || e.target.tagName!=='CANVAS') return; const i = nearest(e); if (i>=0) { run.pick = i; take(); } else if (['knife','peels'].includes(run.phase)) run.presses = true; else if (reading()) reads(); }); addEventListener('pointerup',()=>{ if (run) run.presses = false; });
   }
-  const FROM = { takes:p=>p<REACH ? ['waits','crate',p/REACH] : ['crate','over',part(p,REACH,REACH+BRINGS)],knife:p=>['over','knife',part(p,0,TAKES)],peels:()=>['knife','knife',0],hangs:p=>['knife','waits',part(p,0.1,HANGS)],breaks:p=>['knife','waits',part(p,0.2,0.8)],eats:()=>['waits','waits',0],picks:()=>['waits','waits',0] };
+  const FROM = { takes:p=>p<REACH ? ['waits','crate',p/REACH] : ['crate','over',part(p,REACH,REACH+BRINGS)],knife:p=>['over','knife',part(p,0,TAKES)],peels:()=>['knife','knife',0],hangs:p=>['knife','waits',part(p,0.1,0.6)],breaks:p=>['knife','waits',part(p,0.2,0.8)],eats:()=>['waits','waits',0],picks:()=>['waits','waits',0] };
 
   return {
     get on() { return !!run && !run.free; },get held() { return did; },get near() { return share; },get state() { return run; },start,stop,take,pulls,reads,push(by) { if (run) run.push += by; },press(on) { if (run) run.presses = on; },
@@ -95,7 +95,7 @@ export function createPeeling(game,root,torch) {
     // What his arms do, for hero.advance().
     get act() {
       if (!run || run.holds<=0.01) return null; const [from,to,k] = run.part==='work' ? FROM[run.phase](run.p) : ['waits','waits',0], eats = run.phase==='eats' && run.part==='work' ? glide(part(run.p,0.2,0.6)*(1-part(run.p,EATS-0.4,EATS))) : 0, holds = glide(run.holds);
-      return { does:'peel',steady:holds,at:{ from,to,k:glide(k),pick:run.takes===undefined ? [0,0] : between(run.takes),low:part(down(run.cut?.cut ?? 0),down(0),down(TURNS)),eats,holds } };
+      return { does:'peel',steady:holds,at:{ from,to,k:glide(k),pick:run.takes===undefined ? [0,0] : between(run.takes),low:part(down(run.cut?.cut ?? 0),down(0),down(TURNS)),eats,holds,hangs:run.phase==='hangs' && run.part==='work' ? glide(part(run.p,0.1,0.65)*(1-part(run.p,0.95,HANGS))) : 0,nail:(run.right-1)/(WANTED-1) } };
     },
     offer:{ where:['quarter'],find:()=>near(DOOR,CLOSE) && ready() ? DOES : null,act:()=>start() },
     key(e) {
@@ -113,7 +113,7 @@ export function createPeeling(game,root,torch) {
     },
     step(delta) {
       const all = wares(); if (laid!==game.place && all?.whole) { laid = game.place; settle(all,story.has(PEELED) && { whole:Array.from({ length:5 },(_,i)=>peeled(i+1)).filter(story.has).length },story.has(FOUND)); } if (!run) return card(); if (!all?.whole || game.mode!=='walk' || game.place!==run.place || !who()) return stop();
-      run.t += delta; const joint = hero.anchors?.rightHand, full = run.part==='work' || run.part==='come' && run.stands; run.holds = Math.max(0,Math.min(1,run.holds+(full ? 2 : -2.4)*delta)); if (joint) { joint.updateWorldMatrix(true,false); b.set(0,-0.07,0).applyQuaternion(joint.getWorldQuaternion(q)); a.setFromMatrixPosition(joint.matrixWorld).add(b); run.hand = [a.x-STALL.x,a.y,a.z-STALL.z]; }
+      run.t += delta; const full = run.part==='work' || run.part==='come' && run.stands; run.holds = Math.max(0,Math.min(1,run.holds+(full ? 2 : -2.4)*delta)); for (const [name,to] of [['rightHand','hand'],['leftHand','other']]) { const joint = hero.anchors?.[name]; if (!joint) continue; joint.updateWorldMatrix(true,false); b.set(0,-0.07,0).applyQuaternion(joint.getWorldQuaternion(q)); a.setFromMatrixPosition(joint.matrixWorld).add(b); run[to] = [a.x-STALL.x,a.y,a.z-STALL.z]; }
       if (run.part==='come') { run.said ||= says(LINES.peels) || run.t>12; if (run.stands && run.holds===1 && run.said) { run.part = 'work'; run.t = 0; run.meets = meets(0); phase('picks'); game.held.clear(); } }
       else if (run.part==='work') { torch.lend = { from:inWorld([0.35,1.95,-0.75]),to:inWorld([0.12,1.05,0.34]),much:0.9*glide(run.holds),far:3.5,angle:0.5 }; work(delta); }
       else if (run.part==='ends') { if (!run.paid) { if (run.t>0.5) { run.asks = (run.asks ?? 0)+delta; if (run.right<WANTED || says(LINES.right) && !game.remark || run.asks>12) pay(); } } else if (finds(delta) && (run.after = (run.after ?? 0)+delta)>1.4) { if (story.has(FOUND)) settle(all,{ whole:run.right },true); run.part = 'out'; run.t = 0; delete walker.leg; } }
@@ -123,10 +123,10 @@ export function createPeeling(game,root,torch) {
     // From his side: over the crate, close at the knife, or back so that one sees who eats. The peels hang on the other side.
     view(delta) {
       const open = !!run && (['work','ends'].includes(run.part) && !(run.after>0.9) || run.part==='come' && run.stands); share = calm.matches ? +open : Math.max(0,Math.min(1,share+(open ? 1.4 : -1.6)*delta)); if (!share || !run) return null;
-      const letter = run.pulled>SLIPS*0.7, want = run.part==='ends' ? letter ? WAYS.letter : sees() ? WAYS.crate : WAYS.row : run.part==='come' || ['picks','takes'].includes(run.phase) ? WAYS.pick : run.phase==='eats' || run.phase==='breaks' ? WAYS.eat : WAYS.knife, side = s => [WAYS.letter,WAYS.row,WAYS.crate].includes(s);
+      const letter = run.pulled>SLIPS*0.7, want = run.part==='ends' ? letter ? WAYS.letter : sees() ? WAYS.crate : WAYS.row : run.part==='come' || ['picks','takes'].includes(run.phase) ? WAYS.pick : run.phase==='eats' || run.phase==='breaks' ? WAYS.eat : WAYS.knife, side = s => [WAYS.letter,WAYS.row].indexOf(s);
       if (!run.shot || side(want)!==side(run.want)) run.shot = want; else run.shot = mix(run.shot,want,1-Math.exp(-4*delta)); run.want = want; const s = run.shot; return { eye:inWorld(s.eye),aim:inWorld(s.aim),fov:s.fov,share:glide(share) };
     }
   };
 }
 const mix = (a,b,k) => ({ eye:mixed(a.eye,b.eye,k),aim:mixed(a.aim,b.aim,k),fov:a.fov+(b.fov-a.fov)*k });
-const WAYS = { pick:{ eye:[0.36,1.72,-0.12],aim:[0.4,0.95,0.27],fov:44 },knife:{ eye:[0.06,1.5,-0.24],aim:[0.035,1.075,0.36],fov:31 },eat:{ eye:[0.3,1.62,-0.75],aim:[0.02,1.28,0.55],fov:38 },row:{ eye:[-1.25,1.45,1.55],aim:[-0.62,0.86,0.4],fov:38 },crate:{ eye:[0.3,1.62,0.62],aim:[0.3,0.9,0.2],fov:38 },letter:{ eye:[LETTER.x,TOP+0.115+0.36*Math.sin(LETTER.lean),LETTER.z-0.05+0.36*Math.cos(LETTER.lean)],aim:[LETTER.x,TOP+0.105,LETTER.z-0.05],fov:42 } };
+const WAYS = { pick:{ eye:[0.36,1.72,-0.12],aim:[0.4,0.95,0.27],fov:44 },knife:{ eye:[0.06,1.5,-0.24],aim:[0.035,1.09,0.36],fov:27 },eat:{ eye:[0.3,1.62,-0.75],aim:[0.02,1.28,0.55],fov:38 },row:{ eye:[-1.25,1.45,1.55],aim:[-0.62,0.86,0.4],fov:38 },crate:{ eye:[0.34,1.62,-0.06],aim:[0.36,0.92,0.25],fov:38 },letter:{ eye:[LETTER.x-0.035,TOP+0.115+0.36*Math.sin(LETTER.lean),LETTER.z-0.05+0.36*Math.cos(LETTER.lean)],aim:[LETTER.x-0.035,TOP+0.105,LETTER.z-0.05],fov:42 } };
