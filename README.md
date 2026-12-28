@@ -290,7 +290,7 @@ The man with the apples sent them as far as Leningrad once (`ORCHARD` in `world/
 - **Afterwards** (`fruit.js`, drawn by `world/fruit-home.js`): Q bites into an apple, and the core stays in his hand until X throws it to the pigeons. The walnuts are cracked in the door of the kitchen, which for that is the one door of the flat on a hinge: too gently and nothing happens, too long and there is only flour. The grapes hang in the alcove and become raisins within forty minutes of play. The crate stands on its end beside the bed.
 - Six lines go with that: `peels`, `right`, `nuts`, `reads` and `under` in `world/bazaar-talk.js`, and the last one of his talk.
 
-`world/stall-goods.js` is the list of what the stalls sell. Of the jeans it has the name, the price, a line about each, the dye of the cloth and what it is on the hero. `world/jeans.js` draws them: the cloth is a photo of denim, and the seams, the pockets, the labels and the prices are one picture drawn there. A stall that is to sell something else puts its goods into that list, and its function in `GOODS` answers with where each lies.
+`world/stall-goods.js` is the list of what the stalls sell. Of the jeans it has the name, the price, a line about each, the dye of the cloth and what it is on the hero. `world/jeans.js` draws them: the cloth is a photo of denim, and the seams, the pockets, the labels and the prices are one picture drawn there. A stall that is to sell something else puts its goods into that list, and its function in `GOODS` answers with where each lies. Small things that have to be drawn finely go into `upClose` (`world/kitchenware.js`), which leaves them out for whoever is more than 16 metres away.
 
 ## The disco
 
