@@ -16,7 +16,7 @@ export function pantryAtHome(make) {
   const at = { cucumbers:inWorld(PICKLES_AT),mushroom:inWorld(MUSHROOM_AT),oil:inWorld(OIL_AT),sheet:inWorld(RECIPE_AT) }; for (const [k,o] of Object.entries(all)) { o.position.copy(at[k]); o.visible = false; root.add(o); } mushroom.rotation.y = 0.4; oil.rotation.y = Math.PI+0.15; sheet.rotation.set(0,RECIPE_AT.turn,0.025); root.add(glass);
   const pin = new THREE.Group(); made(pin,tint('#a3271c',new THREE.SphereGeometry(0.006,10,7).translate(0,0.278,0.008)),own({ rough:0.4 })); sheet.add(pin);
   const fruits = cucumbers.children.filter(o=>o.name==='cucumber'), swims = mushroom.getObjectByName('swims'), layers = swims.children, cloth = mushroom.children.at(-1);
-  return { root,...all,at,glass,tea,fruits,swims,cloth,rests:fruits.map(o=>({ at:o.position.clone(),turn:o.quaternion.clone() })),top:swims.position.y,lid:cucumbers.getObjectByName('lid'),brine:cucumbers.getObjectByName('brine'),
+  return { root,...all,at,glass,tea,fruits,swims,cloth,rests:fruits.map(o=>({ at:o.position.clone(),turn:o.quaternion.clone() })),top:swims.position.y,lid:cucumbers.getObjectByName('lid'),cork:oil.getObjectByName('cork'),brine:cucumbers.getObjectByName('brine'),
     // How many of the layers have grown: there is always one more than it has had tea.
     grown(n) { layers.forEach((o,i)=>{ o.visible = i<=Math.min(n,LAYERS); }); }
   };

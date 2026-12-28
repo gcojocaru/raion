@@ -40,7 +40,7 @@ export function piece(kind,n = 0,make = plain) { const g = new THREE.Group(); g.
 export function lies(list,kind,i = 0) {
   const n = list.indexOf('tomatoes'), low = n<0, m = low ? list.length : list.length-n-1, a = 2.4*list.length+i*2.1, up = low ? 0.012+0.006*m : 0.158+0.005*m;
   if (kind==='tomatoes') { const row = Math.floor(i/3), base = 0.03+0.004*Math.min(3,low ? m : 3), t = i*TAU/3+row*1.05; return row<2 ? { at:[0.0335*Math.cos(t),base+0.042*row,0.0335*Math.sin(t)],turn:[0,0,0] } : { at:[0.027*Math.cos(i*Math.PI+0.4),base+0.081,0.027*Math.sin(i*Math.PI+0.4)],turn:[0,0,0] }; }
-  if (kind==='cherry') return { at:[0.0545*Math.sin(0.35),low ? 0.05 : 0.12,0.0545*Math.cos(0.35)],turn:[0,0.35,0] }; if (kind==='garlic') return { at:[0.03*Math.cos(a),up,0.03*Math.sin(a)],turn:[0,0,0] }; if (kind==='dill') return { at:[0.012*Math.cos(a),low ? 0.05 : 0.152,0.012*Math.sin(a)],turn:[0,a,0] }; if (kind==='pepper') return { at:[0.012*Math.cos(a),up,0.012*Math.sin(a)],turn:[0,a,0] }; return { at:[0.012*Math.cos(a),up-0.002,0.012*Math.sin(a)],turn:[0,a,0] };
+  if (kind==='cherry') return { at:[0.0545*Math.sin(2.75),low ? 0.05 : 0.12,0.0545*Math.cos(2.75)],turn:[0,2.75,0] }; if (kind==='garlic') return { at:[0.03*Math.cos(a),up,0.03*Math.sin(a)],turn:[0,0,0] }; if (kind==='dill') return { at:[0.012*Math.cos(a),low ? 0.05 : 0.152,0.012*Math.sin(a)],turn:[0,a,0] }; if (kind==='pepper') return { at:[0.012*Math.cos(a),up,0.012*Math.sin(a)],turn:[0,a,0] }; return { at:[0.012*Math.cos(a),up-0.002,0.012*Math.sin(a)],turn:[0,a,0] };
 }
 export const COUNT = { garlic:3,horseradish:2,cherry:1,dill:1,pepper:1,tomatoes:8 };
 
@@ -94,7 +94,7 @@ export const THINGS = {
   },
   [LEMONADE.id](make = plain) {
     const g = new THREE.Group(), way = [[0,0.004],[0.028,0.001],[0.0315,0.008],[0.0315,0.145],[0.027,0.17],[0.0145,0.205],[0.0125,0.225],[0.0125,0.246],[0.0145,0.248],[0.0145,0.255],[0.0125,0.257]]; g.name = 'lemonade'; const oil = clear(g,[[0,0.006],[0.0285,0.008],[0.0285,0.144],[0.0245,0.169],[0.0125,0.203],[0,0.203]],wet(make,'#d9a41e',0.72),1); oil.name = 'oil'; clear(g,way,glassy(make),3);
-    made(g,tint('#cfc7b0',new THREE.CylinderGeometry(0.0118,0.0105,0.02,12).translate(0,0.259,0),ball(0.012,0,0.268,0,[1,0.5,1],10)),make({ rough:0.95 }));
+    const cork = new THREE.Group(); cork.name = 'cork'; made(cork,tint('#cfc7b0',new THREE.CylinderGeometry(0.0118,0.0105,0.02,12).translate(0,0.259,0),ball(0.012,0,0.268,0,[1,0.5,1],10)),make({ rough:0.95 })); g.add(cork);
     const tag = new THREE.Mesh(new THREE.CylinderGeometry(0.0322,0.0322,0.07,30,1,true).rotateY(Math.PI/2).translate(0,0.085,0),make({ rough:0.7,picture:lemons() })); g.add(tag); return g;
   }
 };
@@ -139,7 +139,7 @@ export function layJars(stock,{ y }) {
     BOWLS.forEach((kind,i)=>{ const g = new THREE.Group(), [x,up,z] = bowlAt(i), R = 0.061; g.name = 'bowl '+kind; made(g,[...tint(['#d8d2c2','#4a6a8a','#d8d2c2','#a3271c','#d8d2c2','#3a6a72'][i],lathe([[0,0.001],[R*0.55,0.001],[R*0.62,0.006],[R,0.042],[R+0.002,0.044]])),...tint('#e4e0d2',lathe([[R+0.001,0.044],[R-0.002,0.042],[R*0.6,0.009],[0,0.006]])),...tint('#1c2430',ring(R+0.001,0.0018,0.044))],plain({ rough:0.25 })); const many = { garlic:11,horseradish:8,cherry:6,dill:4,pepper:6,tomatoes:6 }[kind], all = []; for (let n=0;n<many;n++) { const a = n*2.4, d = kind==='tomatoes' ? n<4 ? 0.033 : 0.012 : 0.008+0.034*Math.sqrt(n/many)*(kind==='garlic' ? 1 : 0.55), h = kind==='tomatoes' ? n<4 ? 0.034 : 0.062 : 0.018+0.0028*(many-n)+(kind==='dill' ? 0.02 : 0); all.push(...PIECES[kind](n).map(o=>{ if (kind==='cherry' || kind==='dill') o.rotateX(kind==='cherry' ? -1.35 : -1.2).rotateY(n*1.1); return o.translate(d*Math.cos(a),h,d*Math.sin(a)); })); } made(g,all,plain({ rough:0.5 })); g.position.set(x,up,z); own.add(g); });
     const lids = new THREE.Group(); made(lids,few(7,i=>lidOf(JAR.neck+0.003).map(o=>o.translate(0.002*Math.sin(i*2),0.009+0.0055*i,0.002*Math.cos(i*3)))),plain({ rough:0.34,metal:0.55 })); lids.position.set(...LIDS); own.add(lids);
     // The sheet leans on a jar of plums.
-    const paper = sheetOf(); paper.position.set(SHEET.x,y+0.002,SHEET.z); paper.rotation.x = -SHEET.lean; own.add(paper); const plums = new THREE.Group(); clear(plums,profile(0.07,0.2,0.042),glassy(plain),3); made(plums,[...tint('#4a2038',...few(17,i=>[ball(0.0185,0.045*Math.cos(i*2.1)*(i%3 ? 1 : 0.4),0.024+0.0085*i,0.045*Math.sin(i*2.1)*(i%3 ? 1 : 0.4),[1,1.15,1],10)])),...lidOf(0.045).map(o=>o.translate(0,0.2,0))],plain({ rough:0.35 })); plums.position.set(SHEET.x,y,SHEET.z-0.17); own.add(plums);
+    const paper = sheetOf(); paper.material.emissive.set('#2b261b'); paper.position.set(SHEET.x,y+0.002,SHEET.z); paper.rotation.x = -SHEET.lean; own.add(paper); const plums = new THREE.Group(); clear(plums,profile(0.07,0.2,0.042),glassy(plain),3); made(plums,[...tint('#4a2038',...few(26,i=>[ball(0.0195,0.045*Math.cos(i*2.4)*(i%4 ? 1 : 0.2),0.024+0.0055*i,0.045*Math.sin(i*2.4)*(i%4 ? 1 : 0.2),[1,1.15,1],10)])),...lidOf(0.045).map(o=>o.translate(0,0.2,0))],plain({ rough:0.35 })); plums.position.set(SHEET.x,y,SHEET.z-0.17); own.add(plums);
     const key = lidKey(); own.add(key); key.position.set(...KEY); Object.assign(wares,{ own,jars,key,lids,paper }); settle(wares,false); return () => {};
   } });
 }

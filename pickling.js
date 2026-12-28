@@ -87,6 +87,7 @@ export function createPickling(game,root,torch) {
     const on = run?.part==='work' && share>0.6, id = on && now().id, text = on ? [run.n,run.phase,run.pick,list()?.length,!!run.sheet,!!run.cried[id]].join() : ''; if (text===shown) return; shown = text; root.hidden = !on; if (!on) return; root.classList.remove('dear','had','low'); root.classList.add('aside'); const title = `Borcanu’ ${run.n+1} din ${JARS.length}${now().label ? ' – '+now().label : ''}`, inside = (list() ?? []).map(k=>NAMES[k]).join(', ');
     if (run.sheet) root.replaceChildren(el('h3',{ textContent:title }),el('footer',{},key('1'),'înapoi la borcan'));
     else if (['closes','breaks'].includes(run.phase)) root.replaceChildren(el('h3',{ textContent:title }),el('p',{ textContent:run.cried[id] ? 'Încă un pic.' : 'Învîrte capacu’. Ascultă-l.' }),el('footer',{},'mausu’ în cerc sau',key('D'),'strîngi',key('F'),'îl întorci cu fundu’ în sus'));
+    else if (run.phase!=='fills') root.replaceChildren(el('h3',{ textContent:title }),el('p',{ textContent:run.phase==='tips' ? 'Plînge, ori nu plînge?' : inside ? 'Înăuntru: '+inside : 'Gol.' }));
     else root.replaceChildren(el('h3',{ textContent:title }),el('p',{ textContent:inside ? 'Înăuntru: '+inside : 'Gol. Pe foaie scrie ce merge pe fund.' }),el('footer',{},'mausu’ sau',key('A'),key('D'),'alegi',key('F'),NAMES[BOWLS[run.pick]],key('1'),'foaia',key('2'),'saramura și capacu’',key('Esc'),'te duci'));
   }
   const aims = e => { if (e.target.tagName!=='CANVAS') return null; ray.setFromCamera(point.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera); return ray.ray; };
@@ -138,4 +139,4 @@ export function createPickling(game,root,torch) {
 }
 const mix = (a,b,k) => ({ eye:a.eye.map((v,i)=>v+(b.eye[i]-v)*k),aim:a.aim.map((v,i)=>v+(b.aim[i]-v)*k),fov:a.fov+(b.fov-a.fov)*k });
 // Where one looks from: over the counter from her side, at his hands, the jar and the bowls, closer at the lid, and along the row. The sheet one reads from his side.
-const WAYS = { fill:{ eye:[0.26,1.56,-0.56],aim:[0.3,0.93,0.36],fov:42 },lid:{ eye:[0.16,1.56,-0.42],aim:[0.14,1.01,0.38],fov:40 },row:{ eye:[0.16,1.62,-1.0],aim:[0.18,0.98,0.1],fov:46 },sheet:{ eye:[SHEET.x,TOP+0.132+0.44*Math.sin(SHEET.lean),SHEET.z-0.06+0.44*Math.cos(SHEET.lean)],aim:[SHEET.x,TOP+0.132,SHEET.z-0.06],fov:42 } };
+const WAYS = { fill:{ eye:[0.26,1.56,-0.56],aim:[0.3,0.93,0.36],fov:42 },lid:{ eye:[0.16,1.56,-0.42],aim:[0.13,1.0,0.38],fov:31 },row:{ eye:[0.16,1.62,-1.0],aim:[0.18,0.98,0.1],fov:46 },sheet:{ eye:[SHEET.x,TOP+0.132+0.44*Math.sin(SHEET.lean),SHEET.z-0.06+0.44*Math.cos(SHEET.lean)],aim:[SHEET.x,TOP+0.132,SHEET.z-0.06],fov:42 } };
