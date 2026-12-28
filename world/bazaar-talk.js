@@ -72,10 +72,19 @@ export const TALKS = {
     { id:'2',says:'Cartoafe-s la magazin. Astea-s barabule.',sound:'tanti-de-la-barabule-cartoafe-s-la-magazin-astea-s-barabule.mp3',tone:'indignant',replies:[{ says:'Mă iertați.',sound:'player-ma-iertati.mp3',tone:'apologetic' }] },
     { id:'3',says:'Doișpe ari am săpat singură. Băieții-s la Tiumeni, la petrol. Îi întreb la telefon ce mănîncă. Zic: cartoafe.',sound:'tanti-de-la-barabule-doispe-ari-am-sapat-singura-baietii-s-l.mp3',tone:'proud, then wistful',replies:[{ says:'Barabule nu-s acolo.',sound:'player-barabule-nu-s-acolo.mp3',tone:'dry' }] }
   ] },
-  cabbage:{ name:'Bădia de la varză',talk:[
+  // What he says while somebody catches with him (../catching.js), about the sarmale, and to his cabbages: `nobody` when he thinks he is alone with them, `answers` what the hero says from behind the pile (../listening.js), and `again` and `keeps` after that.
+  cabbage:{ name:'Bădia de la varză',
+    catches:{ id:'catches',says:'Stai acolo și prinde. Eu le arunc, ele știu unde se duc.',tone:'brisk, deadpan' },
+    right:{ id:'right',says:'Nici una jos. Nevasta mea pe mine nu m-a prins așa.',tone:'impressed, dry' },
+    rolls:{ id:'rolls',says:'Sarmalele îs de la nevasta. Într-una îi o foaie de dafin. Cine o găsește, primește scrisoare.',tone:'warm, confidential' },
+    nobody:{ id:'nobody',says:'Măi fetelor, azi n-a venit nimeni.',tone:'softly, to himself, a little sad' },
+    answers:{ id:'answers',by:'player',says:'Vine mîine.',tone:'in a small disguised voice, from behind a pile of cabbages' },
+    again:{ id:'again',says:'Știu că ești tu. Da’ mai zi o dată.',tone:'quiet, moved, amused' },
+    keeps:{ id:'keeps',says:'Pe asta n-o vînd. Asta ascultă.',tone:'proud, tender, deadpan' },talk:[
     { id:'1',says:'Varză! Da’ nu de mare. De la Criuleni.',sound:'badia-de-la-varza-varza-da-nu-de-mare-de-la-criuleni.mp3',tone:'calling out, then dry',replies:[{ says:'Asta voiam să aud.',sound:'player-asta-voiam-sa-aud.mp3',tone:'amused' }],next:'2' },
-    { id:'2',says:'Nevasta zice că vorbesc cu verzele. Vorbesc. De la patru dimineața îs aici, cu cine altu’?',sound:'badia-de-la-varza-nevasta-zice-ca-vorbesc-cu-verzele-vorb.mp3',tone:'matter-of-fact',replies:[{ says:'Și ce zic verzele?',sound:'player-si-ce-zic-verzele.mp3',tone:'curious',to:'3' }] },
-    { id:'3',says:'Nică. Ascultă. Acasă așa ceva nu mi s-a întîmplat.',sound:'badia-de-la-varza-nica-asculta-acasa-asa-ceva-nu-mi-s-a.mp3',tone:'dry, amused',replies:[{ says:'Hai, nu vă țin de vorbă.',sound:'player-hai-nu-va-tin-de-vorba.mp3',tone:'politely' }] }
+    { id:'2',says:'Nevasta zice că vorbesc cu verzele. Vorbesc. De la patru dimineața îs aici, cu cine altu’?',sound:'badia-de-la-varza-nevasta-zice-ca-vorbesc-cu-verzele-vorb.mp3',tone:'matter-of-fact',replies:[{ says:'Și ce zic verzele?',sound:'player-si-ce-zic-verzele.mp3',tone:'curious',to:'3' }],next:'4' },
+    { id:'3',says:'Nică. Ascultă. Acasă așa ceva nu mi s-a întîmplat.',sound:'badia-de-la-varza-nica-asculta-acasa-asa-ceva-nu-mi-s-a.mp3',tone:'dry, amused',replies:[{ says:'Hai, nu vă țin de vorbă.',sound:'player-hai-nu-va-tin-de-vorba.mp3',tone:'politely' }] },
+    { id:'4',if:'cabbage_answered',says:'Nevasta zice că amu vorbesc mai puțin. I-am zis: amu știu că mă aude cineva.',tone:'content, warm, dry',next:'4',replies:[] }
   ] },
   // What she says while somebody closes her jars (../pickling.js), about the tea mushroom, and when she has tasted the one with the cherry leaf.
   jars:{ name:'Tanti de la murături',

@@ -24,8 +24,8 @@ const KINDS = {
   car:w=>[{ x:0,z:-0.6,w,d:1.7 },{ x:0.6,z:0.73,w:2.7,d:0.62 }]
 };
 // Left to right in each row: -1 is the far side of the street and 1 the near one. `goods` are drawn by bazaar-goods.js and `sign` is what somebody has painted on cardboard.
-// `near` is a counter that one gets right up to: only the two barrels or crates before it stand in the way.
-export const BARRELS = [-1.38,1.38].map(x=>({ x,z:0.74,w:0.46,d:0.46 })), APPLE_CRATES = [-1.36,1.36].map(x=>({ x,z:0.72,w:0.56,d:0.42 }));
+// `near` is a counter that one gets right up to: only the barrels or crates before it stand in the way.
+export const BARRELS = [-1.38,1.38].map(x=>({ x,z:0.74,w:0.46,d:0.46 })), APPLE_CRATES = [-1.36,1.36].map(x=>({ x,z:0.72,w:0.56,d:0.42 })), CABBAGE_BIN = [{ x:1.24,z:0.78,w:0.66,d:0.46 }];
 // `seller` is [seed, whether it is a woman, age, what they do, more of their look], and `at` where they stand if it is not behind the middle of the counter.
 export const STALLS = [
   { x:-27,side:-1,w:2.6,kind:'frame',goods:'socks',sign:'CIORAPI',cover:'#2f5f86',seller:[1201,false,57,'warm',{ hat:'flat cap',jacket:'coat',jacketColour:'#4a4036' }] },
@@ -36,7 +36,7 @@ export const STALLS = [
   { x:-5.2,side:-1,w:2,kind:'ground',goods:'flowers',sign:'FLORI',seller:[1613,true,71,'sit',{ hat:'headscarf',jacket:'sheepskin vest',bottom:'skirt',build:'classic',shape:{ weight:60 } }] },
   { x:0,side:-1,w:3.3,kind:'counter',goods:'apples',sign:'MERE',near:APPLE_CRATES,at:[0.98,-0.95],seller:[1709,false,63,'hips',{ hat:'cushma',jacket:'sheepskin vest' }] },
   { x:3.5,side:-1,w:3.3,kind:'counter',goods:'potatoes',sign:'BARABULE',seller:[1811,true,55,'stand',{ hat:'headscarf',jacket:'quilted',build:'classic',shape:{ weight:75 } }] },
-  { x:7,side:-1,w:3.3,kind:'counter',goods:'cabbage',sign:'VARZĂ',seller:[1907,false,49,'talk',{ hat:'beanie',jacket:'quilted' }] },
+  { x:7,side:-1,w:3.3,kind:'counter',goods:'cabbage',sign:'VARZĂ',near:CABBAGE_BIN,at:[-0.35,-0.95],seller:[1907,false,49,'talk',{ hat:'beanie',jacket:'quilted' }] },
   { x:10.5,side:-1,w:3.3,kind:'counter',goods:'jars',sign:'MURĂTURI · BRÎNZĂ',near:BARRELS,at:[0.95,-0.95],seller:[2003,true,60,'cross',{ hat:'headscarf',jacket:'housecoat' }] },
   { x:15.6,side:-1,w:2.6,kind:'frame',goods:'sausages',sign:'CÎRNAȚI DE CASĂ',cover:'#a8392b',at:[0.22,-0.75],seller:[2111,false,44,'stand',{ hat:'none',jacket:'none',top:'checked shirt',build:'broad',shape:{ weight:70 } }] },
   { x:20,side:-1,w:3,kind:'frame',goods:'kitchen',sign:'TERMOSURI · OALE',cover:'#c79a2e',at:[0.9,-0.8],seller:[2203,true,39,'warm',{ hat:'beret',jacket:'coat' }] },
@@ -125,7 +125,7 @@ export const CUSTOMERS = [
   { ...person('husband',[5107,false,53,'hips',{ jacket:'padded',hat:'flat cap',beard:'moustache' }],{ ...at(STALLS.find(s=>s.goods==='carpets'),1.75,1.5),turn:Math.PI-0.5 }),line:TALKS.husband.all,until:'carpet_carried' },
   person('waits',[4801,true,52,'watch',{ jacket:'coat',hat:'headscarf' }],{ x:-41,z:52.9,turn:0.3 }),
   // These go from stall to stall and stay a while at each. They walk in straight lines, so from each stop they first step out to a line of their own in the middle of the street, or they would run into those who stand and buy.
-  ...[['goes-1',[4303,true,45,'stand',{ jacket:'coat' }],'socks','cabbage','kitchen'],['goes-2',[4409,false,61,'behind',{ jacket:'sheepskin',hat:'cushma' }],'tools','sausages','attic'],['goes-3',[4507,true,28,'pockets',{ jacket:'leather' }],'tracksuits','sneakers','toys']]
+  ...[['goes-1',[4303,true,45,'stand',{ jacket:'coat' }],'socks','potatoes','kitchen'],['goes-2',[4409,false,61,'behind',{ jacket:'sheepskin',hat:'cushma' }],'tools','sausages','attic'],['goes-3',[4507,true,28,'pockets',{ jacket:'leather' }],'tracksuits','sneakers','toys']]
     .map(([id,who,...stops],n)=>{
       const lane = ({ x,turn }) => ({ x,z:STREET.z+0.7*(n-1),turn,wait:0 }), all = stops.map((goods,i)=>({ ...before(goods,-0.6),wait:9+4*i })), [first,...rest] = all.flatMap((stop,i)=>[stop,lane(stop),lane(all[(i+1)%all.length])]);
       return person(id,who,{ ...first,walk:rest });

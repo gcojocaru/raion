@@ -12,6 +12,7 @@ import { laySpares } from './spares.js';
 import { layKitchen } from './kitchenware.js';
 import { layJars } from './pickles.js';
 import { APPLE_SHAPES, layApples } from './apples.js';
+import { layCabbages } from './cabbages.js';
 import { CARPET_SHAPES, layCarpets } from './carpets.js';
 import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
@@ -65,12 +66,7 @@ export const GOODS = {
     for (let b=0;b<4;b++) for (let k=0;k<9;k++) stock.add('apple','fruit',[1.05+0.14*b+0.035*(k%2 ? 1 : -1),1.95-0.075*k,0.1],[0.07,0.075,0.07],b%2 ? '#cfc4b0' : any(onion,pick));
     for (const x of [-1.2,-0.6,0.9]) sack(stock,x,0.78,x>0 ? onion : earth,0.085,pick);
   },
-  cabbage(stock,{ w,d,y },pick) {
-    const green = ['#8fa36a','#a3b27a','#7f9560']; pile(stock,-0.95,y,0,3,0.25,green,pick,0.85); for (let i=0;i<9;i++) stock.add('cone','fruit',[-0.2+0.055*i,y+0.045,0.05*(i%2)],[0.05,0.24,0.05],'#c9682a',[Math.PI/2,0,0.2*(pick()-0.5)]); pile(stock,0.6,y,0,4,0.11,['#5a1f2a','#6a2430'],pick); pile(stock,1.2,y,0,3,0.13,['#e0d8c0','#cfc4a8'],pick,0.8);
-    // Pumpkins on the ground, and what has fallen off the cabbages.
-    for (const [x,z,s] of [[-1.2,0.72,0.42],[-0.7,0.8,0.34],[1.1,0.75,0.4]]) { for (let k=0;k<6;k++) stock.add('ball','fruit',[x+0.2*s*Math.cos(k*1.047),0.36*s,z+0.2*s*Math.sin(k*1.047)],[0.62*s,0.74*s,0.62*s],'#b9702c'); stock.bar('wood',[x,0.7*s,z],[x+0.02,0.88*s,z],0.03,'#5a4a30'); }
-    for (let i=0;i<14;i++) stock.add('ball','fruit',[2.6*(pick()-0.5),0.012,0.75+0.7*pick()],[0.13+0.08*pick(),0.018,0.11],any(green,pick),[0.1,6*pick(),0.1]);
-  },
+  cabbage:(stock,top,pick)=>layCabbages(stock,top,pick,{ pile,any }),
   jars:layJars,
   sausages:laySausages,
   kitchen:layKitchen,

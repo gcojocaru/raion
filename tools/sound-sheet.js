@@ -4,8 +4,8 @@ import { el, button, field } from './dom.js';
 import FINDS from '../world/find-voices.js';
 import { TALKS } from '../world/bazaar-talk.js';
 
-// Everything that is said, in order: the lines of each person, each followed by the replies of the player.
-export const textsOf = people => people.flatMap(person=>[...(person.talk ?? []).flatMap((line,n)=>[{ person,of:line,n },...line.replies.map((of,m)=>({ person,of,n,m }))]),...[person.tries,person.returned,person.sister,person.honest,person.mama,person.palm,person.lit,person.saucer,person.flower,person.pair,...(person.thanks ?? []),person.flock,person.third,person.lena,person.bulb,person.good,person.plane,person.taste,person.fed,person.bread,person.lefts,person.swap,person.leaves,person.kept,person.all,person.some,person.exact,person.runs,person.stumbles,person.first,person.second].filter(Boolean).map(of=>({ person,of }))]);
+// Everything that is said, in order: the lines of each person, each followed by the replies of the player, and then what somebody says besides, whatever it is called.
+export const textsOf = people => people.flatMap(person=>[...(person.talk ?? []).flatMap((line,n)=>[{ person,of:line,n },...line.replies.map((of,m)=>({ person,of,n,m }))]),...Object.entries(person).flatMap(([key,of])=>key==='talk' ? [] : of).filter(of=>typeof of?.says==='string').map(of=>({ person,of }))]);
 // What a voice is asked to say: the text, after how to say it. Players never see the second.
 export const spoken = ({ says,tone }) => tone ? `[${tone}] ${says}` : says;
 // Files that no text uses. Those of the small finds belong to tools/voice-finds.mjs, and those of the bazaar to world/bazaar-talk.js.

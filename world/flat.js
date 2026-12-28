@@ -26,6 +26,7 @@ import { HOLES } from './kitchenware.js';
 import { kitchenAtHome } from './kitchen-home.js';
 import { pantryAtHome } from './pantry-home.js';
 import { fruitAtHome } from './fruit-home.js';
+import { cabbageAtHome } from './cabbage-home.js';
 import { DOG, HORN, KNOB } from './stall-goods.js';
 import { flowerJar } from './flowers.js';
 import { ringAtHome } from './sausages.js';
@@ -534,8 +535,8 @@ export function buildFlat(heard) {
   // What the man with the car parts sells: it is there once it has been put there.
   const gadgets = Object.fromEntries([[DOG,DOG_AT],[HORN,HORN_AT],[KNOB,KNOB_AT]].map(([{ id },at])=>{ const one = GADGETS[id](own79), [x,z] = at.a===undefined ? [at.x,at.z] : place(at.a,at.b); one.position.set(x,(id===KNOB.id ? 0 : HOME.height)+at.y,z); one.rotation.y = at.turn ?? (id===HORN.id ? Math.PI : 0); if (id===KNOB.id) { one.rotation.x = Math.PI; const rose = one.getObjectByName('rose'); rose.rotation.x = Math.PI; rose.position.y = 0.074; } one.visible = false; (id===KNOB.id ? bath.chain : group).add(one); return [id,one]; }));
   // What the lady with the thermos flasks sells. The kettle that stood here and the orange shade go when hers come.
-  const old = names => group.children.filter(o=>names.some(n=>o.name.startsWith('stock_'+n+'_'))), kitchen = kitchenAtHome(own79,{ kettle:old(['kettle','top','beak','grip']),shade:old(['hood']),light:LIVE.sieve.value,lamp:() => LIVE.lights.value[KITCHEN]*Math.max(0,LIVE.live ?? 0) }); group.add(kitchen.root); const pantry = pantryAtHome(own79); group.add(pantry.root); const fruit = fruitAtHome(own79,kitchenDoor); group.add(fruit.root);
-  return { root:group,gadgets,pantry,fruit,kitchen,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,oils,carpets,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
+  const old = names => group.children.filter(o=>names.some(n=>o.name.startsWith('stock_'+n+'_'))), kitchen = kitchenAtHome(own79,{ kettle:old(['kettle','top','beak','grip']),shade:old(['hood']),light:LIVE.sieve.value,lamp:() => LIVE.lights.value[KITCHEN]*Math.max(0,LIVE.live ?? 0) }); group.add(kitchen.root); const pantry = pantryAtHome(own79); group.add(pantry.root); const fruit = fruitAtHome(own79,kitchenDoor); group.add(fruit.root); const cabbage = cabbageAtHome(own79); group.add(cabbage.root);
+  return { root:group,gadgets,pantry,fruit,cabbage,kitchen,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,oils,carpets,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
       LIVE.live = power[ENTRY.line]; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);

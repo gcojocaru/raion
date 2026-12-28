@@ -16,7 +16,7 @@ export const MEND = { xs:[0.02,0.26],zs:[0.48,0.76],high:0.88,lean:-1.3 };
 // The hands can go on with these while the legs walk.
 // A `torch` is held in the right hand (../torch.js), and a `glance` at the watch is one look and no more (../watch.js).
 // On the way home: a `bag` in the right hand, with an arm for a lady besides (`escort`), an arm through his (`hooked`), and `telling` something with the other. `free` lets go of all that.
-export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free|torch|load|glance|bouquet|offer|cornet|munch|strew|reach|plate|bite|share)$/.test(act);
+export const carried = act => /^(cross|behind|pockets|bag|escort|hooked|telling|free|torch|load|glance|bouquet|offer|cornet|munch|strew|reach|plate|bite|share|catch)$/.test(act);
 // Flowers in the left hand (`bouquet`), and one of them held out with the right one (`offer`) to somebody who takes it (`take`), each once (../flowers.js).
 // How long a look at the watch takes.
 export const LOOK = 3.4, OFFER = 2.1, TAKE = 3;
@@ -94,6 +94,8 @@ export const ARMS = {
   // Bent over the wing of a car with both hands in it (`MEND`): the right one goes where the bolts are, between four places, and the left one holds on.
   // A pot held up by its ear against a lamp, and the knuckles beside it and on it: a big one and a small one. The ladle over one pot of a row and the next, and on them.
   ear:{ male:[1.966,1.3,0.059,0.845,0,-0.021,0.003,0.75] },besideBig:{ male:[0.606,-0.43,-0.052,2.037,0,0,0,0.85] },besideSmall:{ male:[0.717,-0.216,0.262,2.048,0,0,0,0.85] },onBig:{ male:[1.09,-0.023,0.066,1.62,0,0,0,0.85] },onSmall:{ male:[1.234,-0.099,-0.048,1.562,0,0,0,0.85] },
+  // Both arms around a head of cabbage (`catch`): open for it, shut around it, held out, and at his right side, for either hand.
+  catch_open:{ male:[0.434,-0.191,-0.139,1.072,0,-0.003,0,0.5] },catch_shut:{ male:[0.162,0.589,-0.015,1.346,0,0.008,0.003,0.5] },catch_out:{ male:[1.231,0.125,-0.3,0.52,-0.001,0.004,0,0.5] },catch_right:{ male:[0.757,0.595,0.057,0.05,0.002,0,0,0.5] },catch_left:{ male:[0.846,0.799,-0.3,0.391,-0.004,0.004,0.003,0.5] },
   // An apple in his left hand and the knife in the right one, at the stalk and at the bottom of it, his left hand at the first and at the last nail for the peels, and his right hand over the four corners of a crate: far left, far right, near left, near right.
   peel_left:{ male:[0.108,0.462,0.062,1.854,-0.002,0.003,0.003,0.8] },peel_high:{ male:[0.02,0.319,0.502,2.254,0.001,-0.002,-0.007,0.8] },peel_low:{ male:[-0.031,0.362,0.494,2.063,-0.003,0.003,-0.002,0.8] },hang_a:{ male:[0.242,0.011,0.295,0.879,0.003,0,-0.003,0.8] },hang_b:{ male:[0.857,0.329,0.346,0.05,0.004,-0.001,-0.004,0.8] },crate_a:{ male:[1.11,0.366,0.068,0.534,-0.001,0.002,-0.002,0.8] },crate_b:{ male:[1.303,0.082,0.495,0.05,0.002,-0.002,-0.006,0.8] },crate_c:{ male:[0.34,-0.198,-0.289,1.469,-0.002,-0.004,0,0.8] },crate_d:{ male:[0.796,-0.582,0.409,1.028,0,-0.005,-0.007,0.8] },
   // A jar on a counter: his right hand over each of the bowls beside it, before them, over the jar, and around its lid with the key, a quarter at a time. The left one holds it. Then a big jar that he tilts towards himself, and the hand over it, in its neck and near the bottom.
@@ -236,6 +238,10 @@ export function perform(act,seconds,sex) {
     // `seconds` says between which places his right hand is on its way: waiting, over a spot of the crate (`pick`, 0 to 1 each way), over his left hand, or at the apple with the knife, as far down as `low`. `eats` is how much of the way it is to his mouth, and `hangs` how far his left hand is on its way to the nail (`nail`, 0 to 1).
     const { from = 'waits',to = from,k = 0,pick = [0,0],low = 0,eats = 0,left = 1,holds = 1,hangs = 0,nail = 0 } = seconds, rest = pose('rest'), place = name => name==='crate' ? mix(mix(pose('crate_a'),pose('crate_b'),pick[0]),mix(pose('crate_c'),pose('crate_d'),pick[0]),pick[1]) : name==='knife' ? mix(pose('peel_high'),pose('peel_low'),low) : pose(name==='over' ? 'jar_over' : 'jar_waits');
     play.right = mix(rest,mix(mix(place(from),place(to),k),pose('lips'),eats),holds); play.left = mix(rest,mix(pose('peel_left'),mix(pose('hang_a'),pose('hang_b'),nail),hangs),holds*left); play.lean = -0.55*holds*(1-0.5*eats); play.turn = (0.2+0.35*hangs*nail)*holds; play.pitch = (-0.42+0.34*eats)*holds; play.yaw = 0; play.busy = 1;
+  } else if (act==='catch') {
+    // Something as large as a head, in both hands. `seconds` says how far his arms are shut around it, how far he has it at his right side, over a crate or a pile, how far he holds it out, and how `heavy` it is, each 0 to 1.
+    const { shut = 0,side = 0,out = 0,heavy = 0,holds = 1 } = seconds, rest = pose('rest'), both = name => mix(rest,mix(mix(mix(pose('catch_open'),pose('catch_shut'),shut),pose(name),side),pose('catch_out'),out),holds);
+    play.right = both('catch_right'); play.left = both('catch_left'); play.lean = -(0.12+0.16*side+0.2*heavy*shut)*holds; play.turn = -0.5*side*holds; play.pitch = (-0.02-0.25*side-0.1*heavy)*holds; play.yaw = 0; play.busy = 1;
   } else if (act==='crunch') {
     // An apple out of his hand: up to his mouth, a bite, and down again.
     const up = eased(seconds,0.1,0.75)-eased(seconds,1.35,CRUNCH); play.right = mix(pose('rest'),pose('lips'),up); play.busy = 0.3*up; play.yaw *= 1-0.7*up;
