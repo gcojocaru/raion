@@ -6,6 +6,7 @@ import { hold } from './character/held.js';
 import { thin } from './character/detail.js';
 import { activity, bargain, poseTime } from './character/acting.js';
 import { notice } from './character/reactions.js';
+import { yardStops, pauseAtStop, greeting } from './world/rounds.js';
 import { low, changing } from './character/acts.js';
 import { elderly } from './character/posture.js';
 import { stairGround } from './world/footing.js';
@@ -84,8 +85,8 @@ export function createFolk(scene,solids,story,yard) {
   }
   function stand({ character:{ root },at:{ x,z,height,heading },solid }) { root.position.set(x,Math.max(height,sill(x,z)),z); root.rotation.y = heading; Object.assign(solid,{ x,z }); }
   // Goes on with their round, in sight or not. In the race (world/race.js) they run instead.
-  function go(one,delta,walker,talking) {
-    const { person,at,solid } = one, stops = person.walk ? [person,...person.walk] : [person], to = next(one); if (!one.here) return;
+  function go(one,delta,walker,talking,afternoon) {
+    const { person,at,solid } = one, to = next(one); if (!one.here) return;
     one.time += delta;
     // They may leave and return while the camera is looking the other way.
     if (one.visit && (!walker || (at.x-walker.x)**2+(at.z-walker.z)**2>16)) one.visit = null;
@@ -96,7 +97,12 @@ export function createFolk(scene,solids,story,yard) {
     }
     // Whoever says something to somebody beside them (`meets`) turns more to them than to the hero, so far that the head can do the rest wherever the hero stands. Whoever looks into the camera (`lens`) turns to it.
     const { meets,lens } = one, faces = lens && walker ? lens.anchors.head.position : meets && walker ? ahead(at,meets.at,walker) : walker;
-    stroll(at,delta,stops,{ pace:paceOf(one),walker:faces,talking:talking && !low(person.act),solids:person.walk && solids.filter(s=>s!==solid),yard }); stand(one);
+    const round = afternoon && yardStops(one,afternoon,story);
+    const stops = round || (person.walk ? [person,...person.walk] : [person]);
+    const chat = !talking && round && one.heeds;
+    stroll(at,delta,stops,{ pace:paceOf(one),walker:chat ? chat.at : faces,talking:!!chat || talking && !low(person.act),solids,self:solid,yard });
+    if (round) pauseAtStop(one);
+    stand(one);
   }
   // Where they look, [yaw, pitch], as far as a neck goes: at the hero, the more often the closer, at whoever is in a talk (`speaker`) or talks with their hands beside
   // them, into the camera (`lens`, ambush.js), at whom they chat with (`heeds`, chatter.js), or at the nearest neighbour in sight. Now and then at nobody, by a clock of their own.
@@ -127,12 +133,14 @@ export function createFolk(scene,solids,story,yard) {
     const { character:{ advance,root },at } = one; one.age += delta;
     const distant = root.userData.far===2 && !one.act && !one.runs && !saying && !one.heeds && one!==speaker;
     delta = poseTime(one,delta,distant); if (!delta) return;
-    const exchange = bargain(one,all,speaker), reaction = notice(one,hero,solids,story,speaker || saying || exchange);
+    const exchange = bargain(one,all,speaker) ?? greeting(one,all,speaker), reaction = notice(one,hero,solids,story,speaker || saying || exchange);
     const does = activity(one,saying,exchange,reaction?.nod,reaction);
     const look = one.gaze!==undefined ? one.gaze : regard(one,one.blind ? null : hero,speaker,exchange?.other,reaction);
     const listening = saying?.listening || (!saying && (exchange?.listening || reaction?.nod));
     const heed = attend(one,look,delta,listening), act = changing(one,does,delta,!one.runs || !!one.act);
-    advance(delta,{ speed:at.speed,heading:at.heading,ground:stairGround(at),act,heed,...express(one,delta,saying || one.mood && { tone:one.mood } || reaction) });
+    // A nod to a passing friend has no spoken line to listen to.
+    const tone = one.mood || reaction?.tone || exchange?.tone;
+    advance(delta,{ speed:at.speed,heading:at.heading,ground:stairGround(at),act,heed,...express(one,delta,saying || tone && { tone }) });
     one.held?.thing?.userData.write?.();
   }
   // Whoever still has something to say and stands within reach. Nobody is held up who runs.

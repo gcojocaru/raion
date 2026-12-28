@@ -12,7 +12,8 @@ export const SHELTER = `
     bool inside = abs(q.x)<${HALF+0.15} && q.z<=0.1 && q.z>=-${BACK+0.1};
     bool porch = abs(q.x)<1.5 && q.z<=1.75 && q.z>=0.0 && p.y<3.45;
     bool home = p.x>${HOME.left-0.3} && p.x<${HOME.right+0.3} && p.z<${HOME.near.toFixed(1)} && p.z>${HOME.far-0.3};
-    bool shop = p.x>${HOUSE.left}.0 && p.x<${HOUSE.right}.0 && p.z>${HOUSE.far} && p.z<${HOUSE.near} && p.y<4.0;
+    // The canopy extends 1.6 metres over the pavement (district.js).
+    bool shop = p.x>${HOUSE.left-1.6} && p.x<${HOUSE.right}.0 && p.z>${HOUSE.far} && p.z<${HOUSE.near} && p.y<4.0;
     bool depot = p.x>${DEPOT.left-0.1} && p.x<${DEPOT.right+0.1} && p.z>${DEPOT.far-0.1} && p.z<${DEPOT.near+0.1} && p.y<${DEPOT.tall+0.1};
     return inside || porch || home || shop || depot;
   }`;

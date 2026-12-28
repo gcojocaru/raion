@@ -39,7 +39,8 @@ export function activity(one,saying,exchange,near = false,reaction) {
     one.near = near;
     if (saying || !near) one.greet = 0;
   }
-  if (one.act || one.runs || at.speed || !free.test(base)) return one.act ?? base;
+  if (one.act || one.runs || !free.test(base)) return one.act ?? base;
+  if (at.speed) return at.round ? 'stand' : base;
   if (saying) {
     const line = saying.line ?? saying.tone ?? true;
     if (one.line!==line) { one.line = line; one.began = one.age; }
@@ -54,6 +55,7 @@ export function activity(one,saying,exchange,near = false,reaction) {
   if (reaction?.act && base!=='seeds') return reaction.act;
   if (person.id?.startsWith('bazaar-buys-')) return 'stand';
   if (one.greet>one.age) return 'wave';
+  if (at.occupation) return at.occupation;
   const habits = HABITS[person.name] ?? HABITS[person.name?.split(/[, ]/)[0]];
   if (!habits) return base;
   const period = 15+person.name.length%7, cycle = Math.floor(one.age/period);

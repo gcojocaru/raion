@@ -59,6 +59,7 @@ Esc opens the menu, and everything stands still while it is open: dawn, day, eve
 comes from `package.json`. The letters also work without the menu. At night most windows are dark, nobody plays outside and there are stars; the power goes only in the evening.
 Chapter 1 begins at a quarter to four and `fades` into the evening within half an hour of play (`chapter.js`), and a reload finds the same light. The power holds until it is over.
 Whoever comes near two neighbours may hear them talk to each other, each exchange once (`chatter.js`). A talk or a thought cuts them short, and they go on after it.
+On the first afternoon, watch Vasile check the car or follow Iurii from the shop window to see him greet Lena. Valentina stays by the washing until the pillowcase errand is settled, then sometimes visits Grigore. The neighbours pause when you approach and wait longer between outings at dusk. In rain or snow, Iurii and Natașa take shelter under the shop canopy. These rounds live in `world/rounds.js`. An editor's own `walk` takes precedence.
 A scene can let one hour pass into another as slowly as it likes: in the console `raion.setHour('dawn',0); raion.setHour('day',240)` is a dawn of four minutes. The sound starts with the first click or key.
 
 The story begins at home, in flat 79. Leave by the front door and take the stairs down to the yard. To find the way back, walk

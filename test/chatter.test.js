@@ -72,3 +72,15 @@ test('the listener reacts to each turn and never borrows the speaker’s lips',(
   assert.deepEqual(chatter.part('16',sound).lips,sound.mouth());
   assert.equal(chatter.part('17',sound).listening,chatter.part('16',sound).line);
 });
+
+test('the gossip waits until Natașa returns from the canopy',()=>{
+  for (const [id,how] of [['flowers',{}],['gum',{ flags:['ira_told'],gone:['5'] }]]) {
+    const { folk,wait,over } = yard(how), smoker = folk.get('6'), shop = { x:34,z:17 };
+    smoker.at = { x:38.1,z:24.4 };
+    wait(10,shop);
+    assert.ok(!over.has(id));
+    smoker.at = smoker.person;
+    wait(1,shop);
+    assert.ok(over.has(id));
+  }
+});

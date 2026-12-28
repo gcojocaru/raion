@@ -5,6 +5,13 @@ import { freeWay } from '../world/solid.js';
 const glance = { tone:'curious',nod:false }, greeting = { tone:'friendly',nod:true };
 const start = { tone:'startled',nod:false,act:'cross' };
 
+// Dialogue stays keyed by location, but recognition follows the person.
+// This also works when a save is loaded after the move.
+function familiarFace(person,story) {
+  const met = p => p.talk?.some(line=>story.heard(p.id,line.id));
+  return met(person) || story.people?.some(p=>p.id!==person.id && p.name===person.name && met(p));
+}
+
 export function notice(one,hero,solids,story,busy) {
   const { at,person,time } = one, p = hero && hero.root.position;
   const dx = p && at.x-p.x, dz = p && at.z-p.z, d = dx*dx+dz*dz;
@@ -28,7 +35,7 @@ export function notice(one,hero,solids,story,busy) {
     one.visit = 'busy';
     return null;
   }
-  const familiar = marcel || person.talk?.some(line=>story.heard(person.id,line.id));
+  const familiar = marcel || familiarFace(person,story);
   one.visit = running ? start : familiar ? greeting : glance;
   one.until = time+(running ? 1.35 : marcel ? 4 : familiar ? 2.25 : 0.95);
   one.nextNotice = time+12;

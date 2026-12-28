@@ -154,7 +154,7 @@ save();
 const counting = () => mode==='walk' && (ended || !flags.has(chapter.done)), keep = () => { store.set(STATS,JSON.stringify(stats)); store.set(LEARNED,JSON.stringify([...known])); };
 // What was set since the last talk began: it may move everybody to other places (world/shop-plan.js).
 const turns = new Set();
-const story = { has:id=>flags.has(id),heard:(person,line)=>mode!=='build' && said.has(person+':'+line),over:id=>settled(places.flags,flags,id),affords:id=>affords(withKiosks(places.flags),flags,id),set(id,on = true) { const gift = on && mode==='walk' && !flags.has(id) && withKiosks(places.flags).find(f=>f.id===id && f.gives); if (gift) receive(gift); if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id===chapter.done) ended = true; if (id==='key_back') starts = true; turns.add(id); } tell(); } };
+const story = { get people() { return places.people; },has:id=>flags.has(id),heard:(person,line)=>mode!=='build' && said.has(person+':'+line),over:id=>settled(places.flags,flags,id),affords:id=>affords(withKiosks(places.flags),flags,id),set(id,on = true) { const gift = on && mode==='walk' && !flags.has(id) && withKiosks(places.flags).find(f=>f.id===id && f.gives); if (gift) receive(gift); if (on) flags.add(id); else flags.delete(id); if (on && mode==='walk') { if (id===chapter.done) ended = true; if (id==='key_back') starts = true; turns.add(id); } tell(); } };
 const report = mountReport($('report'),lines=>sound.say(lines.map(text=>[VOICED['me: '+text],null,false,true]).filter(([name])=>name),0.6)), showReport = (first = false,of = chapter) => { held.clear(); const at = CHAPTERS.indexOf(of), next = of===chapter && CHAPTERS[at+1];
   // Tanti Liuba’s knees have never lied.
   if (first && chapter===CHAPTERS[0]) $('report').addEventListener('close',()=>{ if (!ruled()) { setHour(chapter.fades.to,40); setWeather('snow'); say(SNOW); } },{ once:true });
@@ -822,8 +822,12 @@ function frame(delta) {
   camera.updateProjectionMatrix(); camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld(); sprint.showWay(); queue.hang();
   // A neighbour is two hundred thousand triangles, so only those in view (or just outside, for their shadow) are drawn, nobody behind the shop or the walls of the stairs, and none from the flat, which looks the other way. From far away they have fewer (character/detail.js).
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
+  const afternoon = mode==='walk' && chapter===CHAPTERS[0] && {
+    wet:sky==='rain' || sky==='storm' || sky==='snow',
+    late:hour==='evening' || hour==='night' || hour===chapter.hour && ruled() && faded(chapter,stats.seconds)>0.7
+  };
   for (const crowd of new Set([folk,ride.folk])) for (const one of crowd.all.values()) {
-    const { person } = one, present = crowd===ride.folk, speaks = !!talk.person && (talk.person===person || speaker()===person); if (!building) crowd.go(one,delta,mode==='walk' && present && walker,speaks);
+    const { person } = one, present = crowd===ride.folk, speaks = !!talk.person && (talk.person===person || speaker()===person); if (!building) crowd.go(one,delta,mode==='walk' && present && walker,speaks,crowd===folk && afternoon);
     const { character:c } = one;
     ball.center.copy(c.root.position); ball.center.y += 0.9; const inView = sight.intersectsSphere(ball) && (ride.there || !(!stairs.room && behindShop(eye,ball.center)) && !behindWall(eye,ball.center));
     // People come and go behind the walker's back, never before their eyes. Whoever goes to another place walks there.
