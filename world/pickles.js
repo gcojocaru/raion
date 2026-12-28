@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { steps, tint } from './car.js';
-import { TAU, ball, lathe, made, tube } from './kitchenware.js';
+import { TAU, ball, lathe, made, upClose, tube } from './kitchenware.js';
 import { CUCUMBER, CUCUMBERS, LAYERS, LEMONADE, MUSHROOM } from './stall-goods.js';
 import { BENCH, BOWLS, HERS, JAR, JARS, KEY, LIDS, SHEET, bowlAt, rowAt } from './pickle-plan.js';
 
@@ -130,7 +130,7 @@ export function layJars(stock,{ y }) {
   for (const z of [0.2,0.31,0.42]) stock.box('wood',[0.315,y+BENCH-0.006,z],[0.44,0.012,0.092],'#a08258'); for (const x of [0.11,0.52]) stock.box('wood',[x,y+BENCH/2-0.006,0.31],[0.014,BENCH-0.012,0.3],'#94764e');
   const wares = FOR_SALE.map(([w,x,z,,wide,h])=>({ id:w.id,row:0,x,y:y+h/2,z,w:wide,h })), base = stock.base.clone();
   return Object.assign(wares,{ seen:{ eye:[1.4,0.92],aim:[1.0,0.1],fov:42 },live(root) {
-    const own = new THREE.Group(), jars = {}; own.applyMatrix4(base); root.add(own); own.name = 'jars'; for (const [w,x,z,turn] of FOR_SALE) { const one = THINGS[w.id](); one.position.set(x,y,z); one.rotation.y = turn; own.add(one); }
+    const own = upClose(root,base,'jars'), jars = {}; for (const [w,x,z,turn] of FOR_SALE) { const one = THINGS[w.id](); one.position.set(x,y,z); one.rotation.y = turn; own.add(one); }
     // The front row of her jars, with tomatoes, peppers and cabbage in them, in as few pieces as they can be.
     const full = [], glasses = [], { r:R,h:H,neck:N } = BIG; for (let i=0;i<6;i++) { const X = -1.5+0.18*i, kind = i%3, all = kind===0 ? few(22,k=>tint(['#b8301a','#c23c1e','#a82a18'][k%3],ball(0.026,0.047*Math.cos(k*2.4+i)*(k%4 ? 1 : 0.2),0.032+0.0077*k,0.047*Math.sin(k*2.4+i)*(k%4 ? 1 : 0.2),[1,0.9,1],10))) : kind===1 ? few(14,k=>tint(k%3 ? '#8f9a3e' : '#b0521e',at(new THREE.SphereGeometry(1,10,12).scale(0.02,0.055,0.02),[0.047*Math.cos(k*2.4),k<8 ? 0.065 : 0.15,0.047*Math.sin(k*2.4)],[0.15*Math.sin(k),k,0.15*Math.cos(k)]))) : tint('#cfc79a',lathe([[0,0.008],[R-0.006,0.01],[R-0.004,H*0.7],[N,H*0.88],[0,H*0.88]],30)); full.push(...all.map(o=>o.translate(X,0,-0.12)),...lidOf(N+0.003,['#b99a4a','#8f8f8a','#b99a4a'][kind]).map(o=>o.translate(X,H,-0.12))); glasses.push(lathe(profile(R,H,N),30).translate(X,0,-0.12)); }
     const front = new THREE.Group(); made(front,full,plain({ rough:0.4 })); const panes = new THREE.Mesh(mergeGeometries(glasses),glassy(plain)); panes.renderOrder = 3; front.add(panes); front.position.y = y; own.add(front);

@@ -10,6 +10,8 @@ export const TAU = 2*Math.PI, ball = (r,x,y,z,[a,b,c] = [1,1,1],n = 14) => new T
 const plain = ({ metal = 0,rough = 0.6,picture,...more } = {}) => new THREE.MeshStandardMaterial({ roughness:rough,metalness:metal,...(picture && { map:picture }),...more });
 export const made = (g,list,material,shadow = true) => { material.vertexColors = true; return part(g,list,material,shadow); };
 export const lathe = (points,n = 34) => new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(...p)),n), ring = (r,thick,y,n = 34) => new THREE.TorusGeometry(r,thick,6,n).rotateX(Math.PI/2).translate(0,y,0);
+// Small things on a counter that stands at `base`: from further away than `far` metres nobody can tell them apart, and they are not drawn.
+export function upClose(root,base,name,far = 16) { const all = new THREE.LOD(), own = new THREE.Group(); own.name = name; all.addLevel(own,0,0.05); all.addLevel(new THREE.Object3D(),far,0.05); all.applyMatrix4(base); root.add(all); return own; }
 // A handle, bent and not folded.
 export const tube = (points,r,closed = false,n = 6,each = 4) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),closed),points.length*each,r,n,closed);
 const RIM = '#1c2430', INSIDE = '#dedacb', CHIP = '#15130f', IRON = '#1b1a18';
