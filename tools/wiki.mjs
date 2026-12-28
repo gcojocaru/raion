@@ -14,7 +14,7 @@ export const pageOf = name => `people/${soundName(name+'.mp3').slice(0,-4)}.md`;
 export const written = page => page.split(LINE)[0].trimEnd();
 export const fill = (page,facts) => `${written(page)}\n\n${LINE}\n\n## From the game\n\n${facts}\n`;
 
-const list = items => items.join('\n'), when = c => c ? ` *(if \`${c}\`)*` : '', questsOf = flags => [...new Set(flags.map(f=>f.quest).filter(Boolean))];
+const list = items => items.join('\n'), hour = clock => `${Math.floor(clock)}:${String(Math.round(clock%1*60)).padStart(2,'0')}`, when = c => c ? ` *(if \`${c}\`)*` : '', questsOf = flags => [...new Set(flags.map(f=>f.quest).filter(Boolean))];
 const line = l => list([`- ${l.by ? l.by+': ' : ''}„${l.says}”${when(l.if)}`,...l.replies.map(r=>`  - „${r.says}”${when(r.if)}${r.set ? ` sets \`${r.set}\`` : ''}`)]);
 
 export function personFacts(name,{ people,flags }) {
@@ -28,7 +28,7 @@ export function personFacts(name,{ people,flags }) {
 export function chapterFacts(chapter,{ people,flags }) {
   if (!chapter.start) return `${chapter.day}. Players are only told that it is coming: „${chapter.soon}”`;
   const own = flagsOf(chapter,flags), here = [...new Set(peopleOf(chapter,people).map(p=>p.name))], loose = own.filter(f=>!f.quest);
-  return [`${chapter.day}, ${chapter.clock}:00, ${chapter.hour}, ${chapter.weather}.${chapter.remark ? ` „${chapter.remark}”` : ''}${chapter.soon ? ' Players are only told that it is coming.' : ''}`,
+  return [`${chapter.day}, ${hour(chapter.clock)}, ${chapter.hour}, ${chapter.weather}.${chapter.remark ? ` „${chapter.remark}”` : ''}${chapter.soon ? ' Players are only told that it is coming.' : ''}`,
     `**People:** ${here.map(name=>`[${name}](../${pageOf(name)})`).join(' · ')}`,
     ...questsOf(own).map(q=>`### ${q}\n\n${list(own.filter(f=>f.quest===q).map(f=>`- \`${f.id}\` „${f.note}”${f.ends ? ' **Ends it.**' : ''}`))}`),
     ...(loose.length ? [`### Other flags\n\n${list(loose.map(f=>`- \`${f.id}\` ${f.name}`))}`] : []),
