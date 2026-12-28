@@ -91,10 +91,17 @@ export const TALKS = {
     talk:[
     { id:'1',if:'!sausage_fed',says:'Eu numai după miros vin. Mirosu’ nu costă.',tone:'elderly, calm',replies:[] }
   ] },
-  kitchen:{ name:'Tanti de la termosuri',talk:[
+  // What she says while somebody knocks on her pots and turns them against the lamp (../pots.js), about one of the mugs, and when she hears her tune again.
+  kitchen:{ name:'Tanti de la termosuri',
+    leaves:{ id:'leaves',says:'Ciocăne în fiecare. Care cîntă îi oală, care tușește îi ghiveci.',tone:'warm, matter-of-fact' },
+    right:{ id:'right',says:'Ai ureche. La grădiniță te-aș fi pus la tobă.',tone:'amused, impressed' },
+    umbrella:{ id:'umbrella',says:'Umbreluța a fost a lu’ unu’ care nu dormea la amiază. Nici eu nu dormeam.',tone:'wistful, warm' },
+    snail:{ id:'snail',says:'Melc, melc… Douăj’ de copii, și nici unu’ nu știa ce-i aceea „bourești”. Nici eu.',tone:'touched, laughing softly' },
+    talk:[
     { id:'1',says:'Termos chinezesc, cu păsări. Pui ceai azi, și mîine-i tăt fierbinte. Numai că-i de ieri.',sound:'tanti-de-la-termosuri-termos-chinezesc-cu-pasari-pui-ceai-az.mp3',tone:'friendly',replies:[{ says:'Da’ păsările ce păsări îs?',sound:'player-da-pasarile-ce-pasari-is.mp3',tone:'curious',to:'2' }],next:'3' },
     { id:'2',says:'Chinezești. Nici una nu seamănă cu alta, și nici una cu o pasăre.',sound:'tanti-de-la-termosuri-chinezesti-nici-una-nu-seamana-cu-alta.mp3',tone:'amused',replies:[{ says:'Măcar îs vesele.',sound:'player-macar-is-vesele.mp3',tone:'amused' }] },
-    { id:'3',says:'Am lucrat la grădiniță, pînă s-a închis. Amu vînd oale, da’ tăt pe înălțime le pun. Aproape că le zic să se ia de mînuță.',sound:'tanti-de-la-termosuri-am-lucrat-la-gradinita-pina-s-a-inchis.mp3',tone:'wistful, warm',replies:[{ says:'Stau cuminți.',sound:'player-stau-cuminti.mp3',tone:'amused' }] }
+    { id:'3',says:'Am lucrat la grădiniță, pînă s-a închis. Amu vînd oale, da’ tăt pe înălțime le pun. Aproape că le zic să se ia de mînuță.',sound:'tanti-de-la-termosuri-am-lucrat-la-gradinita-pina-s-a-inchis.mp3',tone:'wistful, warm',replies:[{ says:'Stau cuminți.',sound:'player-stau-cuminti.mp3',tone:'amused' }],next:'4' },
+    { id:'4',if:'pots_knocked',says:'A venit o mamă după o oală. Am cunoscut-o îndată: stătea cu mînuțele la spate.',tone:'tender, amused',replies:[] }
   ] },
   boxes:{ name:'Băietu’ de la angro',talk:[
     { id:'1',says:'Angro, bratan. Mai puțin de-o cutie nu vînd.',sound:'baietu-de-la-angro-angro-bratan-mai-putin-de-o-cutie-nu-v.mp3',tone:'bored, brisk',replies:[{ says:'Da’ ce-i în cutie?',sound:'player-da-ce-i-in-cutie.mp3',tone:'curious',to:'2' }],next:'3' },

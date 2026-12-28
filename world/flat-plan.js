@@ -119,15 +119,21 @@ export const ALARM_AT = (([a,b,,,turn],x,z) => { const [X,Z] = place(a,b), c = M
 export const RADIO = { a:3.67,b:0.27,y:0.754,turn:IN };
 // What comes from the car parts at the bazaar (../spares.js): the dog beside the radio, the horn over the door beside the meter, in place of the bell, and the knob on the chain of the cistern, where its wooden handle was.
 export const DOG_AT = { a:3.98,b:0.33,y:0.754,turn:IN-0.35 }, HORN_AT = { x:HOME.door+0.34,y:2.2,z:HOME.near-0.03 }, KNOB_AT = { a:THINGS.toilet[0]-0.2,b:THINGS.toilet[1]+0.255,y:1.224 };
+// What comes from the thermos flasks at the bazaar (../kettle.js): the kettle on the burner where the old one stood, the mugs on the sill of the kitchen between the thermos flask and the flowers, and the colander, which is the shade of the lamp from then on.
+export const KETTLE_AT = { a:THINGS.stove[0]-0.115,b:THINGS.stove[1]+0.115,y:0.881,turn:RIGHT }, MUGS_AT = [1.14,1.29,1.44,1.59].map(a=>({ a,b:DEEP-0.055,y:GLASS.sill+0.0125 })), SIEVE_AT = { a:1.4,b:4.1,y:1.985 };
+const STOVE = { a:THINGS.stove[0]-0.05,b:THINGS.stove[1],turn:RIGHT }, SILL79 = { a:1.37,b:DEEP,turn:IN+Math.PI };
+export const stoveAt = (who,yaw) => who.z<place(0,ROOMS.kitchen[2])[1] && who.x<place(ROOMS.kitchen[1],0)[0] && !!seenAt([STOVE],who,yaw,1.25,0.8);
+export const sillAt = ({ x,z },yaw) => { const [sx,sz] = place(SILL79.a,SILL79.b), dx = sx-x, dz = sz-z, far = Math.hypot(dx,dz); return x<place(ROOMS.kitchen[1],0)[0] && far<1.35 && -(dx*Math.sin(yaw)+dz*Math.cos(yaw))/far>0.75; };
 // How the radio is heard elsewhere: the sound goes through the doorways, the one nearest to the listener first. From where it seems to come, how far it has gone and through how many.
 const [STORE,BATH,HALL,KITCHEN,BEDROOM] = DOORS.map(([a0,a1,b0,b1])=>[(a0+a1)/2,(b0+b1)/2]), WAYS = { living:[],hall:[HALL],bedroom:[BEDROOM],kitchen:[KITCHEN,HALL],bath:[BATH,HALL],store:[STORE,HALL] };
-// Without a second place, [x, y, z] in the world, it is the radio.
+// Without a second place, [x, y, z] in the world, it is the radio that is heard.
 export function earshot({ x,z },source) {
   let from = [x-HOME.left,HOME.near-z], far = 0;
   // Each room reaches to the middle of its walls, so in a doorway one is always in one of the two.
-  const room = Object.keys(ROOMS).find(name=>{ const [a0,a1,b0,b1] = ROOMS[name]; return from[0]>=a0-0.051 && from[0]<=a1+0.051 && from[1]>=b0-0.051 && from[1]<=b1+0.051; });
-  const way = [...(WAYS[room] ?? []),source ? [source[0]-HOME.left,HOME.near-source[2]] : [RADIO.a,RADIO.b]];
-  for (const to of way) { far += Math.hypot(to[0]-from[0],to[1]-from[1]); from = to; }
+  const roomOf = ([a,b]) => Object.keys(ROOMS).find(name=>{ const [a0,a1,b0,b1] = ROOMS[name]; return a>=a0-0.051 && a<=a1+0.051 && b>=b0-0.051 && b<=b1+0.051; }), stands = source ? [source[0]-HOME.left,HOME.near-source[2]] : [RADIO.a,RADIO.b];
+  // Every way goes by the living room. The doorways that both ways have at their end are not gone through at all.
+  const mine = [...(WAYS[roomOf(from)] ?? [])], its = [...(WAYS[roomOf(stands)] ?? [])]; while (mine.length && its.length && mine.at(-1)===its.at(-1)) { mine.pop(); its.pop(); }
+  const way = [...mine,...its.reverse(),stands]; for (const to of way) { far += Math.hypot(to[0]-from[0],to[1]-from[1]); from = to; }
   return { at:place(...way[0]),far,doors:way.length-1 };
 }
 export const radioAt = (who,yaw) => who.x>place(ROOMS.living[0],0)[0] && !!seenAt([RADIO],who,yaw,1.3,0.75);
