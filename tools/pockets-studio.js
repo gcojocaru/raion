@@ -19,6 +19,7 @@ import { carpetWeave } from '../world/carpet-weaves.js';
 import { GADGETS } from '../world/spares.js';
 import { THINGS as KITCHEN } from '../world/kitchenware.js';
 import { THINGS as ORCHARD, crateOf } from '../world/apples.js';
+import { THINGS as CABBAGE, billOf } from '../world/cabbages.js';
 import { THINGS as PANTRY, emptyJar, sheetOf } from '../world/pickles.js';
 import { CLOTH_SHAPES, clothMaterials, clothRoll, lookOf as oilOf } from '../world/oilcloth.js';
 import { allSausage, halfOf, ringOf, servedOf, sliceOf } from '../world/sausages.js';
@@ -229,6 +230,7 @@ const marked = ten => { const [w,h] = [640,460], canvas = Object.assign(document
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const g = new THREE.PlaneGeometry(0.2,0.144,16,8), p = g.attributes.position; for (let i=0;i<p.count;i++) p.setZ(i,0.006*Math.cos(28*p.getX(i)+9*p.getY(i))+0.012*Math.max(0,p.getX(i)*10-0.6)**2); g.computeVertexNormals(); const sheet = new THREE.Mesh(g,new THREE.MeshStandardMaterial({ map,roughness:0.9,side:THREE.DoubleSide })); sheet.rotation.set(-Math.PI/2,0,ten ? 0.08 : -0.1); return group(sheet); };
 for (const [id,from,turn] of [['kitchen_kettle',[0.15,0.45,1],-0.35],['kitchen_sieve',[0.2,0.75,1],0.35],...['cherry','duck','umbrella','snail'].map(look=>['kitchen_mug_'+look,[0.08,0.4,1],-0.28])]) THINGS[id] = { from,make() { const g = KITCHEN[id](({ metal = 0,rough = 0.6,picture,...more } = {})=>new THREE.MeshPhysicalMaterial({ roughness:rough,metalness:metal,...(picture && { map:picture }),...more })); g.rotation.y = turn; return group(g); } };
 for (const [id,make] of [...Object.entries(ORCHARD),['apples_crate',crateOf]]) THINGS[id] = { from:[0.12,id==='apples_nuts' ? 0.75 : id==='apples_crate' ? 0.55 : 0.22,1],make:() => group(make()) };
+for (const [id,make] of [...Object.entries(CABBAGE),['cabbage_bill',billOf]]) THINGS[id] = { from:[0.1,id==='cabbage_bill' ? 0.05 : id==='cabbage_rolls' ? 0.85 : 0.35,1],make:() => group(make()) };
 for (const [id,make] of [...Object.entries(PANTRY),['jars_empty',emptyJar],['jars_sheet',sheetOf]]) THINGS[id] = { from:[0.08,id==='jars_sheet' ? 0.05 : 0.28,1],make:() => group(make()) };
 THINGS.socks_mark = { from:[0.05,1.4,0.5],make:() => marked(false) }; THINGS.socks_ten = { from:[-0.05,1.4,0.5],make:() => marked(true) };
 THINGS.stopwatch = { from:[-0.22,0.2,1],make() {
