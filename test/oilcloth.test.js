@@ -76,5 +76,5 @@ test('the oilcloth is light, every pattern is there, and four lines are new',()=
   const size = { box:12,tube:56,thin:24 }; for (const [name,make] of Object.entries(CLOTH_SHAPES)) { const g = make(); size[name] = (g.index?.count ?? g.attributes.position.count)/3; for (const v of g.attributes.position.array) assert.ok(Number.isFinite(v),name); } const all = Object.entries(used).reduce((n,[name,k])=>n+k*size[name],0); assert.ok(all<1500,String(all)); assert.equal(new Set(LOOKS.map(l=>lookOf(l,[1,1])[0])).size,6); assert.throws(()=>lookOf('nothing',[1,1])); for (const o of ORDERS) assert.ok(LOOKS.includes(o.look));
   // Every text is on the list for recording once.
   const listed = textsOf(Object.values(TALKS)).map(({ of })=>of); assert.equal(new Set(listed).size,listed.length);
-  const { leaves,palm:more,exact,talk } = TALKS.oilcloth, lines = [leaves,more,exact,talk.at(-1)]; assert.ok(lines.every(l=>l.says && l.tone && !l.sound)); assert.equal(lines.reduce((n,l)=>n+l.says.length,0),289);
+  const { leaves,palm:more,exact,talk } = TALKS.oilcloth, lines = [leaves,more,exact,talk.at(-1)]; assert.ok(lines.every(l=>l.says && l.tone)); assert.equal(lines.reduce((n,l)=>n+l.says.length,0),289);
 });

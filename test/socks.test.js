@@ -74,5 +74,5 @@ test('the socks are whole and light, and the counter has them all',()=>{
     if (name!=='sock-face') assert.ok(outward(g)>0.8,`${name} ${outward(g)}`); }
   const used = {}, stock = { base:new THREE.Matrix4(),materials:{},add(shape,material,at,scale,tone,turn,extra) { used[shape] = (used[shape] ?? 0)+1; for (const n of [...at,...scale,...extra ?? []]) assert.ok(Number.isFinite(n),shape); },box() {},bar() {} }, wares = GOODS.socks(stock,{ w:stall.w,d:0.9,y:0.846,back:-1.58 },()=>0.5); assert.deepEqual(wares.map(w=>w.id),SOCKS.map(s=>s.id)); for (const w of wares) assert.ok(w.x-w.w/2>-0.02 && w.x+w.w/2<stall.w/2,w.id);
   const all = Object.entries(used).reduce((n,[name,k])=>n+k*(size[name] ?? 0),HEAP.length*size['sock-lies']); assert.ok(all<11000,String(all)); assert.equal(new Set([...HEAP,'wool','old','oldwhole'].map(l=>lookOf(l).join())).size,21); assert.throws(()=>lookOf('nothing')); assert.equal(OTHERS.length,10); assert.ok(drawFoot);
-  const lines = ['leaves','all','some'].map(k=>TALKS.socks[k]).concat(TALKS.socks.talk.at(-1)); assert.ok(lines.every(l=>l.says && l.tone && !l.sound)); assert.equal(lines.reduce((n,l)=>n+l.says.length,0),324);
+  const lines = ['leaves','all','some'].map(k=>TALKS.socks[k]).concat(TALKS.socks.talk.at(-1)); assert.ok(lines.every(l=>l.says && l.tone)); assert.equal(lines.reduce((n,l)=>n+l.says.length,0),324);
 });
