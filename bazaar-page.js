@@ -61,9 +61,9 @@ function frame(delta) {
   const partner = talk.person && folk.all.get(talk.person.id);
   const facing = partner && lookAt(hero.anchors.head.getWorldPosition(a),partner.character.anchors.head.getWorldPosition(aim),walker.heading);
   const answer = conversation.turn.step(delta,sound); talk.caption(conversation.turn.pending);
-  const { face:mien,hands,says } = reply(mine,delta,sound,answered,0,conversation.turn.answering);
+  const { face:mien,hands,says } = reply(mine,delta,sound,answered,0,conversation.turn.answering,partner && talk.line);
   const heed = attend(mine,facing,delta,partner && !says && talk.line);
-  hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:hands,heed,sneak:0,...mien });
+  hero.advance(delta,{ speed:walker.speed,heading:walker.heading,act:hands ?? (walker.speed<1 ? 'stand' : null),heed,sneak:0,...mien });
   const foot = Math.floor(hero.motion.phase*2); if (foot!==stepped) { stepped = foot; if (walker.speed>0.3) sound.foot(footing(bazaar.ground(walker.x,walker.z),false,light.air.snow),walker.speed); }
   const view = chase(walker,yaw,pitch,3.3,solids,hero.value.height/176); eye.set(...view.eye); aim.set(...view.target); hero.root.visible = true; camera.fov = 48;
   const focus = conversation.frame(delta,{ one:partner,walker,line:talk.line,solids:()=>solids,calm:calm.matches,ordinary:true,answer,eye,aim,focus:eye.distanceTo(hero.root.position) });
@@ -72,7 +72,7 @@ function frame(delta) {
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for (const one of folk.all.values()) {
     folk.go(one,delta,walker,talk.person===one.person); const { root } = one.character; ball.center.copy(root.position); ball.center.y += 0.9;
-    if (root.visible = sight.intersectsSphere(ball)) { folk.live(one,delta,hero,partner===one && speaking(talk.line,sound,conversation.turn.answering),partner); detail(root,camera.position.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))); }
+    if (root.visible = sight.intersectsSphere(ball)) { folk.live(one,delta,hero,partner===one && speaking(talk.line,sound,conversation.turn.answering,answered),partner); detail(root,camera.position.distanceTo(ball.center)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))); }
   }
   const height = innerHeight*ratio, wind = flowUniforms.flowWind; light.step(delta,walker.x,walker.z,30);
   bazaar.step(delta,camera,height); bazaar.birds.step(delta,{ people:[walker],here:about(light.air,flow.dusk.value,flow.asleep.value),watched:true }); light.fall(delta,camera,height);

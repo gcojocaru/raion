@@ -17,9 +17,23 @@ const FACES = new Map(Object.values(MOODS).flatMap(([face,words])=>words.split('
 // The first word that names a mood counts, so `whispering, nervous` is nervous. Null when none does.
 export const moodOf = tone => tone?.toLowerCase().match(/[a-z-]+/g)?.map(word=>FACES.get(word)).find(Boolean) ?? null;
 
+// The listener takes a moment to react, then settles even if the player
+// leaves the choices open. A rebuke earns concern, a joke a small smile.
+const attentive = [0.06,-0.25], amused = [0.36,-0.15], uneasy = [-0.14,-0.46], puzzled = [0,-0.54];
+function response(one,delta,{ listening,heard }) {
+  if (listening!==one.hearing) {
+    one.hearing = listening; one.listeningFor = 0;
+    const [smile,brow] = moodOf(heard) ?? [0,0];
+    one.response = smile<0 ? uneasy : smile>0 ? amused : brow<-0.6 ? puzzled : attentive;
+  }
+  one.listeningFor += delta;
+  return one.listeningFor>0.35 && one.listeningFor<2.6 ? one.response : attentive;
+}
+
 // The face of `one` a moment later, as the options of `advance`. `saying` is for whoever is in a talk: the `tone` of their line, and what their `lips` do right now, if they can be heard.
 export function express(one,delta,saying) {
-  const [smile,brow] = saying?.listening ? [0.06,-0.25] : moodOf(saying?.tone) ?? [0,0], [open,wide] = saying?.lips ?? [0,0.5], slow = 1-Math.exp(-5*delta), quick = 1-Math.exp(-24*delta);
+  if (!saying?.listening) one.hearing = null;
+  const [smile,brow] = saying?.listening ? response(one,delta,saying) : moodOf(saying?.tone) ?? [0,0], [open,wide] = saying?.lips ?? [0,0.5], slow = 1-Math.exp(-5*delta), quick = 1-Math.exp(-24*delta);
   one.smile += (smile-one.smile)*slow; one.brow += (brow-one.brow)*slow; one.open += (open-one.open)*quick; one.wide += (wide-one.wide)*quick;
   // An open mouth smiles less, or the two together would tear it wide.
   const vowel = (one.wide-0.5)*Math.min(1,3*one.open);
@@ -50,6 +64,7 @@ export function lookAt(eyes,theirs,heading,limit = 1.3) {
   return null;
 }
 
-export function speaking(line,sound,answering = false) {
-  return { line,tone:line.tone,lips:sound.mouth(),voiced:sound.on && !!line.sound,listening:answering || sound.speaking==='me' };
+export function speaking(line,sound,answering = false,heard) {
+  const listening = answering || sound.speaking==='me';
+  return { line,tone:line.tone,lips:listening ? null : sound.mouth(),voiced:sound.on && !!line.sound,listening:listening && line,heard };
 }

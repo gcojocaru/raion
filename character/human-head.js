@@ -139,9 +139,11 @@ export function humanHead({ sex,L,skin,position,part,joints:J,origin,pack,fat = 
     const all = skin.refine(moveFace(mix,pack.n,size,moved)); for (let i=0;i<count;i++) for (let d=0;d<3;d++) out[3*i+d] = hold[i]*all[3*ids[i]+d];
     return out;
   }
-  // Keep the mouth targets in step with runner-beard.js.
+  // Mix the sculpted uneven mouth and brows into the expressions themselves.
+  // Each face favours one side. The beard follows the same mouth target.
+  const side = Math.sin(1.8*Math.PI*(L.face.own ?? 0)/100);
   g.morphTargetsRelative = true;
-  g.morphAttributes.position = [open,shift({ smile:1 }),shift({ frown:1 }),blink,round].map(m=>new THREE.BufferAttribute(m,3));
+  g.morphAttributes.position = [open,shift({ smile:1,asymMouth:0.18*side }),shift({ frown:1,asymBrow:-0.16*side }),blink,round].map(m=>new THREE.BufferAttribute(m,3));
   const features = skinned('face',g,face);
   // The same surface in the head's own frame, for hairs that hang from the head bone.
   const local = new THREE.BufferGeometry().setIndex(g.index).setAttribute('position',new THREE.BufferAttribute(rest.slice(),3));

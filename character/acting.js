@@ -28,7 +28,7 @@ export function bargain(one,all,speaker) {
 
 // A silent line gets a single gesture. With a recording the hands stop when
 // the voice stops, even if the player leaves the dialogue open.
-export function activity(one,saying,exchange,near = false) {
+export function activity(one,saying,exchange,near = false,reaction) {
   const { person,at } = one, base = !person.act || person.act==='stand' ? 'idle' : person.act;
   if (!saying) one.line = undefined;
   // Marcel greets an arrival once. Stay quiet when the player hovers at the edge.
@@ -37,9 +37,10 @@ export function activity(one,saying,exchange,near = false) {
       one.greet = one.age+4; one.again = one.age+20;
     }
     one.near = near;
-    if (saying) one.greet = 0;
+    if (saying || !near) one.greet = 0;
   }
-  if (one.act || one.runs || at.speed || !free.test(base)) return one.act ?? base;
+  if (one.act || one.runs || !free.test(base)) return one.act ?? base;
+  if (at.speed) return at.round ? 'stand' : base;
   if (saying) {
     const line = saying.line ?? saying.tone ?? true;
     if (one.line!==line) { one.line = line; one.began = one.age; }
@@ -51,8 +52,10 @@ export function activity(one,saying,exchange,near = false) {
   }
   if (one.heeds) return rest(base);
   if (exchange) return exchange.act ?? rest(base);
+  if (reaction?.act && base!=='seeds') return reaction.act;
   if (person.id?.startsWith('bazaar-buys-')) return 'stand';
   if (one.greet>one.age) return 'wave';
+  if (at.occupation) return at.occupation;
   const habits = HABITS[person.name] ?? HABITS[person.name?.split(/[, ]/)[0]];
   if (!habits) return base;
   const period = 15+person.name.length%7, cycle = Math.floor(one.age/period);
@@ -63,9 +66,9 @@ export function activity(one,saying,exchange,near = false) {
 
 // The hero's spoken reply eases back into listening. Other tasks (sitting,
 // holding a bag, keeping warm) can still take precedence over the hands.
-export function reply(mine,delta,sound,tone,happy = 0,answering = false) {
+export function reply(mine,delta,sound,tone,happy = 0,answering = false,hearing) {
   const says = answering || sound.speaking==='me';
-  const face = express(mine,delta,says && { tone,lips:sound.mouth(true) });
+  const face = express(mine,delta,says ? { tone,lips:sound.mouth(true) } : hearing && { listening:hearing,heard:hearing.tone });
   mine.hands = Math.min(1,Math.max(0,(mine.hands ?? 0)+(says ? delta : -delta)/0.55));
   const hands = mine.hands ? { from:'stand',to:'talk',t:mine.hands } : null;
   if (!says) {
