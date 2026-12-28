@@ -5,7 +5,7 @@ import { ACTING, PAIR, SLOWER, createAmbush } from '../ambush.js';
 import { ACTS } from '../character/acts.js';
 import { CHAPTERS, flagsOf, peopleOf } from '../chapter.js';
 import { goesOn, known, lineAt, offered, opening } from '../talk.js';
-import { settled } from '../journal.js';
+import { current,settled } from '../journal.js';
 import { ENTRY, BACK, HALF, HOME, stairAt } from '../world/stair-plan.js';
 import { posted } from '../world/depot-plan.js';
 import { headFor, JOG } from '../walk.js';
@@ -50,6 +50,10 @@ test('whoever is only heard is nowhere in the yard, and speaks only in the talks
   const broken = change => { const copy = structuredClone(places); Object.assign(copy.people.find(p=>p.unseen),change); return ()=>checkPlaces(copy); };
   assert.throws(broken({ unseen:'yes' }),TypeError); assert.throws(broken({ talk:[{ id:'a',says:'A',replies:[] }] }),TypeError);
 });
+test('before the talk on the stairs the note in the corner sends nobody to Marcel, who has nothing to say yet',()=>{
+  assert.equal(opening(cast.find(p=>p.name==='Marcel'),fresh()),null); assert.doesNotMatch(current(flags,new Set(),third.idle).note,/Marcel/);
+});
+
 test('they begin by themselves, only together and only once, and run as soon as there is a plan',()=>{
   const story = fresh(), folk = { all:new Map([vadic,jora].map(person=>[person.id,{ person,here:true,at:{ x:person.x,z:person.z,height:person.height } }])),near:()=>close ? vadic : null }, calls = []; let close = false;
   const game = { chapter:third,mode:'walk',ready:true,stop:'yard',talking:false,story,walker:{},folk,speak:who=>calls.push(who.name),restage(walk) { calls.push(walk); for (const one of folk.all.values()) one.person = posted(one.person,story); } }, { step } = createAmbush(game);

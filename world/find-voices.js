@@ -146,7 +146,7 @@ export default {
   "me: Mi-au dat o casetă. Învăț engleza.": "gind-mi-au-dat-o-caseta-invat-engleza.mp3",
   "me: Am magnitofon. N-am dat pe dînsu’ nici un leu.": "gind-am-magnitofon-n-am-dat-pe-dinsu-nici-u.mp3",
   "me: Seara au venit doi vecini. Am stat și am ascultat muzică, frumos.": "gind-seara-au-venit-doi-vecini-am-stat-si-am.mp3",
-  "me: Mă întrebi dacă-i mai bine. Plouă, da’ plouă la tăți.": "gind-ma-intrebi-daca-i-mai-bine-ploua-da-p.mp3",
+  "me: Mă întrebi dacă-i mai bine. A plouat, da’ a plouat la tăți.": "gind-ma-intrebi-daca-i-mai-bine-a-plouat-da.mp3",
   "me: Mănînc. Galoși nu trimite, am. Al matale, știi tu cine.": "gind-maninc-galosi-nu-trimite-am-al-matale.mp3",
   "me: Patru bolturi. Tăte de 13. În viață tăt îi de 13.": "gind-patru-bolturi-tate-de-13-in-viata-tat.mp3",
   "me: Cutii pînă la tavan. Întuneric. Rămîne de scuturat, pînă sună una a muzică.": "gind-cutii-pina-la-tavan-intuneric-ramine-d.mp3",
