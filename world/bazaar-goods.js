@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { crate } from './props.js';
 import { shoe } from './loot.js';
-import { thermos, glasses, roll } from './wares.js';
 import { JEANS_SHAPES, layJeans } from './jeans.js';
 import { STALL_SHAPES, layToys } from './toys.js';
 import { LEATHER_SHAPES, layLeather } from './leather.js';
@@ -10,6 +9,7 @@ import { SUIT_SHAPES, layTracksuits } from './tracksuits.js';
 import { SOCK_SHAPES, laySocks } from './socks.js';
 import { CLOTH_SHAPES, layCloth } from './oilcloth.js';
 import { laySpares } from './spares.js';
+import { layKitchen } from './kitchenware.js';
 import { CARPET_SHAPES, layCarpets } from './carpets.js';
 import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
@@ -83,12 +83,7 @@ export const GOODS = {
     for (const x of [-1,0.9]) { stock.add('tube','enamel',[x,0.3,0.75],[0.44,0.6,0.44],'#3a6a72'); stock.add('tube','fruit',[x,0.6,0.75],[0.4,0.02,0.4],'#6a7434'); }
   },
   sausages:laySausages,
-  kitchen(stock,{ w,d,y },pick) {
-    for (let i=0;i<5;i++) thermos(stock,[-1.35+0.17*i,y,-0.22],'bead'); for (let i=0;i<3;i++) glasses(stock,[-1.3+0.16*i,y,0.2]);
-    for (const [x,s,tone] of [[-0.35,0.3,'#2456a6'],[0.02,0.26,'#a3271c'],[0.35,0.22,'#d8d2c2']]) { stock.add('tube','enamel',[x,y+s*0.36,-0.1],[s,s*0.72,s],tone); stock.add('ball','enamel',[x,y+s*0.73,-0.1],[s*1.03,s*0.2,s*1.03],tone); stock.add('ball','metal',[x,y+s*0.86,-0.1],[0.04,0.04,0.04],'#1c1b1a'); for (const e of [-1,1]) stock.box('metal',[x+e*s*0.55,y+s*0.55,-0.1],[0.05,0.014,0.08],'#1c1b1a'); }
-    for (let k=0;k<6;k++) stock.add('cone','enamel',[0.95,y+0.09+0.03*k,0],[0.5,0.15,0.5],['#c23a2a','#2c5fa0','#e0b030','#2f7a4a'][k%4],[Math.PI,0,0]); for (let i=0;i<6;i++) stock.box('metal',[-0.55+0.13*i,y+0.008,0.28],[0.02,0.008,0.2],'#b3aa8e');
-    for (const [x,tone] of [[-1.62,'#b59a5c'],[1.62,'#b59a5c'],[1.7,'#a3271c']]) { stock.bar('wood',[x,0.35,0.35],[x*0.98,1.5,0.2],0.028,'#a5825a'); stock.add('cone','linen',[x,0.2,0.36],[0.34,0.4,0.14],tone); }
-  },
+  kitchen:layKitchen,
   cassettes:layTapes,
   sneakers:laySneakers,
   galoshes:layGaloshes,

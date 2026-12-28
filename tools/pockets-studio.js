@@ -17,6 +17,7 @@ import { SUIT_SHAPES, foldSuits, suitMaterials } from '../world/tracksuits.js';
 import { SOCK_SHAPES, lookOf, packSocks, sockMaterials } from '../world/socks.js';
 import { carpetWeave } from '../world/carpet-weaves.js';
 import { GADGETS } from '../world/spares.js';
+import { THINGS as KITCHEN } from '../world/kitchenware.js';
 import { CLOTH_SHAPES, clothMaterials, clothRoll, lookOf as oilOf } from '../world/oilcloth.js';
 import { allSausage, halfOf, ringOf, servedOf, sliceOf } from '../world/sausages.js';
 import { bulbOf, hammerOf, nailOf, oilerOf, toolMaterials } from '../world/tools.js';
@@ -224,6 +225,7 @@ for (const [id,from,turn] of [['spare_dog',[-0.55,0.42,1],0],['spare_horn',[-0.3
 const marked = ten => { const [w,h] = [640,460], canvas = Object.assign(document.createElement('canvas'),{ width:w,height:h }), c = canvas.getContext('2d'); c.fillStyle = '#e9e4d3'; c.fillRect(0,0,w,h); c.fillStyle = '#6f8fb8'; for (let y=96;y<h-20;y+=44) c.fillRect(0,y,w,2); for (const x of [70,430,540]) c.fillRect(x,56,2,h); c.fillStyle = '#b5443c'; c.fillRect(66,0,3,h); c.fillStyle = '#5a5648'; c.font = '700 26px Georgia,serif'; c.fillText('Numele elevului',92,42); c.fillText('Nota',446,42);
   const write = (says,x,y,size,tone = '#24388a',turn = -0.03) => { c.save(); c.translate(x,y); c.rotate(turn); c.fillStyle = tone; c.font = `italic ${size}px Georgia,serif`; c.fillText(says,0,0); c.restore(); }; write('Lucru practic:',90,132,38); write('ciorapi',90,178,42); if (ten) { write('10',432,186,96,'#a3271c',-0.08); write('zece',90,268,44,'#a3271c'); c.strokeStyle = '#24388a'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(300,360); for (let i=0;i<=60;i++) c.lineTo(300+3.6*i,360-26*Math.sin(0.5*i)*Math.exp(-i/34)-(i<6 ? 7*i : 0)); c.stroke(); } else { write('se poate',90,268,42,'#a3271c'); write('și mai bine',90,312,42,'#a3271c'); }
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const g = new THREE.PlaneGeometry(0.2,0.144,16,8), p = g.attributes.position; for (let i=0;i<p.count;i++) p.setZ(i,0.006*Math.cos(28*p.getX(i)+9*p.getY(i))+0.012*Math.max(0,p.getX(i)*10-0.6)**2); g.computeVertexNormals(); const sheet = new THREE.Mesh(g,new THREE.MeshStandardMaterial({ map,roughness:0.9,side:THREE.DoubleSide })); sheet.rotation.set(-Math.PI/2,0,ten ? 0.08 : -0.1); return group(sheet); };
+for (const [id,from,turn] of [['kitchen_kettle',[0.15,0.45,1],-0.35],['kitchen_sieve',[0.2,0.75,1],0.35],...['cherry','duck','umbrella','snail'].map(look=>['kitchen_mug_'+look,[0.08,0.4,1],-0.28])]) THINGS[id] = { from,make() { const g = KITCHEN[id](({ metal = 0,rough = 0.6,picture,...more } = {})=>new THREE.MeshPhysicalMaterial({ roughness:rough,metalness:metal,...(picture && { map:picture }),...more })); g.rotation.y = turn; return group(g); } };
 THINGS.socks_mark = { from:[0.05,1.4,0.5],make:() => marked(false) }; THINGS.socks_ten = { from:[-0.05,1.4,0.5],make:() => marked(true) };
 THINGS.stopwatch = { from:[-0.22,0.2,1],make() {
   const steel = metal('#c9c8c4',0.24), R = 0.027, face = drawn(1024,1024,(c,w)=>{

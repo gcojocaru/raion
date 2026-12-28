@@ -37,7 +37,7 @@ export const STALLS = [
   { x:7,side:-1,w:3.3,kind:'counter',goods:'cabbage',sign:'VARZĂ',seller:[1907,false,49,'talk',{ hat:'beanie',jacket:'quilted' }] },
   { x:10.5,side:-1,w:3.3,kind:'counter',goods:'jars',sign:'MURĂTURI · BRÎNZĂ',seller:[2003,true,60,'cross',{ hat:'headscarf',jacket:'housecoat' }] },
   { x:15.6,side:-1,w:2.6,kind:'frame',goods:'sausages',sign:'CÎRNAȚI DE CASĂ',cover:'#a8392b',at:[0.22,-0.75],seller:[2111,false,44,'stand',{ hat:'none',jacket:'none',top:'checked shirt',build:'broad',shape:{ weight:70 } }] },
-  { x:20,side:-1,w:3,kind:'frame',goods:'kitchen',sign:'TERMOSURI · OALE',cover:'#c79a2e',seller:[2203,true,39,'warm',{ hat:'beret',jacket:'coat' }] },
+  { x:20,side:-1,w:3,kind:'frame',goods:'kitchen',sign:'TERMOSURI · OALE',cover:'#c79a2e',at:[0.9,-0.8],seller:[2203,true,39,'warm',{ hat:'beret',jacket:'coat' }] },
   { x:25,side:-1,w:2.5,kind:'container',goods:'boxes',sign:'ANGRO · ОПТ',at:[1.75,0.2],seller:[2309,false,29,'note',{ jacket:'tracksuit',bottom:'track pants',footwear:'sneakers',hat:'none' }] },
   { x:-27.2,side:1,w:2.6,kind:'frame',goods:'cassettes',sign:'CASETE · КАССЕТЫ',cover:'#4c7350',seller:[2411,false,22,'pockets',{ jacket:'denim',hairStyle:'mullet',hat:'none' }] },
   { x:-22.8,side:1,w:3.2,kind:'frame',goods:'sneakers',sign:'ADIDAȘI',cover:'#2f5f86',seller:[2503,true,41,'seeds',{ jacket:'padded',hat:'none' }] },
@@ -98,6 +98,8 @@ const takes = ({ kind,x,z,turn }) => { const size = TAKES[kind]; return size===n
 export const PRESS = { x:PAVEMENT.left-0.42,z:53.65,w:3.3,turn:Math.PI/2,goods:'press',sign:'ZIARE · ГАЗЕТЫ',tone:'#7a3f34',ink:'#1f3f6a',ads:['novosti','makler'],notes:['read'],seed:313 };
 export const solids = [
   ...STALLS.flatMap(s=>KINDS[s.kind](s.w).map(o=>({ ...o,...at(s,o.x,o.z),turn:0 }))),
+  // The crate with the pots, at the end of their stall (pot-plan.js).
+  ...STALLS.filter(s=>s.goods==='kitchen').map(s=>({ ...at(s,1.98,0.12),w:0.64,d:0.95,turn:0 })),
   ...SHED.posts.map(x=>({ x,z:STREET.z-ROW+0.62,r:0.07 })),...LAMPS.map(p=>({ ...p,r:0.1 })),...THINGS.flatMap(takes),
   wall(PRESS.x-1.6,PRESS.x+0.42,PRESS.z-PRESS.w/2,PRESS.z+PRESS.w/2),
   wall(PRESS.x-2,GATE.x-GATE.wide/2,FENCE.far-0.2,FENCE.far),wall(GATE.x+GATE.wide/2,40,FENCE.far-0.2,FENCE.far),wall(FENCE.left,40,FENCE.near,FENCE.near+0.2),wall(FENCE.left-0.2,FENCE.left,FENCE.far-0.2,FENCE.near+0.2),

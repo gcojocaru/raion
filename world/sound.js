@@ -286,6 +286,22 @@ export function createSound(doors,failing) {
   const silk = awake((run = 0)=>grains(0.3,Array.from({ length:22 },(_,i)=>[0.008*i+0.008*Math.random(),0.003,(0.3+0.5*Math.random())*Math.sin(Math.PI*(i+1)/24)]),filter('highpass',1900),filter('lowpass',8200),new GainNode(ctx,{ gain:0.1+0.13*run }),steps)), clap = awake(()=>grains(0.2,[[0,0.004,1],[0.009,0.005,0.7],[0.02,0.014,0.45]],filter('bandpass',1350),new GainNode(ctx,{ gain:1.1 })));
   const pant = awake((much,out)=>grains(0.5,Array.from({ length:60 },(_,i)=>[0.0055*i,0.006,(0.6+0.4*Math.random())*Math.sin(Math.PI*(i+1)/62)**1.4]),filter('bandpass',out ? 820 : 1500),filter('lowpass',out ? 2400 : 4200),new GainNode(ctx,{ gain:(out ? 0.34 : 0.2)*much })));
   const kick = awake(()=>once('thud',filter('lowpass',900),{ long:0.6,loud:0.7,rate:0.95,destination:steps }));
+  // Enamel on iron (../pots.js). A good pot rings long, and its notes lie apart as those of a bell do. A cracked one coughs: the crack rubs against itself, and it is over before it has begun.
+  const pot = awake((at,hz,{ cracked = false,loud = 1 } = {})=>{
+    const to = new GainNode(ctx,{ gain:loud }); chain(to,place(at,2),out); grains(0.06,[[0,0.0035,0.7]],filter('lowpass',cracked ? 1500 : 2400),new GainNode(ctx,{ gain:0.16*loud }),place(at,2));
+    if (cracked) { const dull = filter('bandpass',900,1.1); dull.connect(to); for (const [k,v] of [[0.5,0.3],[0.53,0.26],[1.31,0.1]]) tone('sawtooth',[[0,hz*k*1.04],[0.12,hz*k*0.95]],[[0,0],[0.003,v],[0.045,v*0.4],[0.12,0]],dull); return grains(0.16,Array.from({ length:9 },(_,i)=>[0.014*i+0.004*Math.random(),0.002,0.5*(1-i/10)]),filter('bandpass',2100,2),new GainNode(ctx,{ gain:0.12*loud }),place(at,2)); }
+    for (const [k,v,long] of [[1,0.15,1.9],[1.004,0.05,1.9],[2.32,0.06,1.1],[3.93,0.032,0.6],[5.71,0.018,0.3]]) tone('sine',[[0,hz*k],[long,hz*k]],[[0,0],[0.003,v],[0.08*long,v*0.62],[0.25*long,v*0.3],[0.55*long,v*0.1],[long,0]],to);
+  });
+  // The kettle with the whistle, for as long as it is on the fire (../kettle.js): `simmer` is how much the water makes itself heard, and `whistles` how much steam goes through the whistle, both 0 to 1. `dull` is how high the doors in between let it through. The higher the pressure, the higher it whistles, and one hears that it is only a hole in a piece of tin.
+  let spout = null;
+  function kettle({ at,simmer = 0,whistles = 0,dull = 12000,loud = 1 }) {
+    if (ctx?.state!=='running' || !spout && !simmer && !whistles) return;
+    if (!spout) {
+      spout = { through:filter('lowpass',dull),at:place(at,2),simmer:new GainNode(ctx,{ gain:0 }),air:new GainNode(ctx,{ gain:0 }),tone:new GainNode(ctx,{ gain:0 }) }; spout.at.rolloffFactor = 0; chain(spout.through,spout.at,out); chain(hiss(),filter('bandpass',430,0.8),spout.simmer,spout.through); chain(hiss(),filter('bandpass',2500,5),spout.air,spout.through); chain(spout.tone,spout.through);
+      spout.pipes = [[1,1],[1.012,0.7],[2.01,0.18]].map(([k,gain])=>{ const o = new OscillatorNode(ctx,{ frequency:1500*k }); chain(o,new GainNode(ctx,{ gain }),spout.tone); o.start(); return [o,k]; }); const shake = new OscillatorNode(ctx,{ frequency:11 }), deep = new GainNode(ctx,{ gain:14 }); shake.connect(deep); for (const [o] of spout.pipes) deep.connect(o.frequency); shake.start();
+    }
+    move(spout.at,at); ease(spout.through.frequency,dull,0.1); ease(spout.simmer.gain,0.5*simmer*loud,0.2); ease(spout.air.gain,0.35*whistles*loud,0.2); ease(spout.tone.gain,0.07*whistles**1.5*loud,0.2); for (const [o,k] of spout.pipes) ease(o.frequency,k*(1450+850*whistles),0.35);
+  }
   const pipe = awake(()=>{ kick(); for (const at of [0.9,1.12,1.34,1.75,1.97]) for (const [hz,loud,ring] of [[410,0.12,0.3],[1130,0.09,0.2],[2270,0.05,0.1]]) tone('sine',[[0,hz],[at+ring,hz]],[[0,0],[at,0],[at+0.003,loud],[at+0.3*ring,loud*0.3],[at+ring,0]],filter('lowpass',2600),steps); });
   // The tools: the thread of a bulb that has rusted into its socket, a hammer on a nail that goes deeper with each blow, the bottom of an oil can that is pressed in and springs back, and a knuckle on wood.
   const thread = awake(()=>{ const hz = between([900,1300]); tone('sawtooth',[[0,hz],[0.09,hz*1.25],[0.2,hz*0.9]],[[0,0],[0.02,0.03],[0.12,0.018],[0.2,0]],filter('bandpass',2600,4),out); grains(0.22,Array.from({ length:7 },(_,i)=>[0.026*i,0.003,0.3*Math.random()]),filter('highpass',1500),new GainNode(ctx,{ gain:0.12 })); });
@@ -394,7 +410,7 @@ export function createSound(doors,failing) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { ctx?.suspend(); detune(); } else if (ctx) wake(); });
   return {
     // Browsers only let a page be heard after a click or a key.
-    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,crack,chew,scatter,thread,nail,oil,tap,answer,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,horn,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,silk,clap,snip,pin,mutter,pant,ratchet,whirr,jingle,clack,shutter,dip,trickle,line,beep,chirp,ding,kick,splash,wade,squelch,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
+    wake,say,cassette,mouth,prepare,paper(opening) { if (ctx?.state==='running') paper(opening); },click,crack,chew,scatter,thread,nail,oil,tap,answer,match,pencil,stamp,done,chapter,engine,crowd,creak,bell,horn,yawn,tick,bark,knock,flutter,beat,unroll,settle,sit,rustle,silk,clap,snip,pin,mutter,pant,ratchet,whirr,jingle,clack,shutter,pot,kettle,dip,trickle,line,beep,chirp,ding,kick,splash,wade,squelch,pipe,strum,pluck,drum,song,pour,flush,groan,key,hinge,shut,get on() { return on; },get speaking() { return saying?.who ?? null; },get lost() { return playing==='waltz'; },get context() { return ctx; },get out() { return out; },get tape() { return tape; },
     set(next) { on = next; if (on) wake(); else ctx?.suspend(); },
     // Under the menu of the game nothing is heard, and afterwards everything goes on where it was.
     pause(now) { paused = now; if (paused) ctx?.suspend(); else if (ctx) wake(); },

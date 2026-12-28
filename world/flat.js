@@ -22,6 +22,8 @@ import { toolMaterials } from './tools.js';
 import { LOOKS as SHELLS, works } from './cassettes.js';
 import { SILL } from '../toys-home.js';
 import { GADGETS } from './spares.js';
+import { HOLES } from './kitchenware.js';
+import { kitchenAtHome } from './kitchen-home.js';
 import { DOG, HORN, KNOB } from './stall-goods.js';
 import { flowerJar } from './flowers.js';
 import { ringAtHome } from './sausages.js';
@@ -31,7 +33,7 @@ import { carpetsAtHome } from './carpets-home.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { PLAYER } from './depot-plan.js';
 import { makeTex } from './world-kit.js';
-import { ALARM_AT, DOG_AT, HORN_AT, KNOB_AT, JAR_AT, RING_AT, GALOSHES_AT, ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place } from './flat-plan.js';
+import { ALARM_AT, DOG_AT, HORN_AT, KNOB_AT, KETTLE_AT, JAR_AT, RING_AT, GALOSHES_AT, ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place } from './flat-plan.js';
 
 const names = Object.keys(ROOMS), f = v => v.toFixed(3), vec = list => `vec${list.length}(${list.map(f)})`;
 const table = (type,name,rows) => `const ${type} ${name}[${rows.length}] = ${type}[](${rows.map(vec)});`;
@@ -59,11 +61,13 @@ const LIVE = { lights:{ value:new Float32Array(names.length) },fire:{ value:null
   // How bright the scale of the radio is, and where its needle stands. It has batteries, so the power does not matter.
   tuned:{ value:0 },dial:{ value:0.62 },
   // How much of the light in the bath comes from the red lantern (../darkroom.js) and not from the bulb.
-  safe:{ value:0,wanted:0 } };
-const BATH = names.indexOf('bath');
+  safe:{ value:0,wanted:0 },
+  // The colander over the lamp of the kitchen: whether it hangs there, how far it has turned and how it leans, and how high the gas burns on the stove (../kettle.js).
+  sieve:{ value:new THREE.Vector4() } };
+const BATH = names.indexOf('bath'), KITCHEN = names.indexOf('kitchen');
 
 const DECLARE = `
-  uniform float lights[${names.length}]; uniform vec4 fire[${BURNING.length}]; uniform vec3 who, liquid; uniform vec2 bowl; uniform float tuned, dial, safe;
+  uniform float lights[${names.length}]; uniform vec4 fire[${BURNING.length}]; uniform vec3 who, liquid; uniform vec2 bowl; uniform float tuned, dial, safe; uniform vec4 sieve;
   const vec3 LUME = vec3(0.11,0.34,0.15);
   ${table('vec3','MID',names.map(n=>{ const [a0,a1,b0,b1] = ROOMS[n]; return [(a0+a1)/2,TALL/2,(b0+b1)/2]; }))}
   ${table('vec3','HALF',names.map(n=>{ const [a0,a1,b0,b1] = ROOMS[n]; return [(a1-a0)/2,TALL/2,(b1-b0)/2]; }))}
@@ -83,6 +87,12 @@ const DECLARE = `
     float t = clamp(dot(who.xy-here.xz,way.xz)/max(dot(way.xz,way.xz),1e-4),0.0,1.0), y = here.y+way.y*t, side = length(here.xz+way.xz*t-who.xy), soft = 0.03+0.07*t;
     float body = length(vec2(side,max(0.0,max(0.2-y,y-1.3)))), head = length(vec2(side,(y-1.62)*0.8));
     return open*mix(1.0,smoothstep(0.19-soft,0.19+soft,body)*smoothstep(0.1-soft*0.7,0.1+soft*0.7,head),who.z);
+  }
+  // The light of the kitchen through the colander: whole below its rim, and above it a point for each of its holes (HOLES in kitchenware.js).
+  vec3 sieved(vec3 light,vec3 way) {
+    if (sieve.x<=0.0) return light; vec3 d = normalize(way); float c = cos(sieve.z), s = sin(sieve.z); d.xy = vec2(d.x*c-d.y*s,d.x*s+d.y*c); float up = asin(clamp(d.y,-1.0,1.0)), around = atan(d.z,d.x)+sieve.y;
+    float k = clamp(floor((up-${f(HOLES.from)})/${f(HOLES.every)}+0.5),0.0,${f(Math.floor((HOLES.to-HOLES.from)/HOLES.every+1e-6))}), e = ${f(HOLES.from)}+k*${f(HOLES.every)}, n = max(1.0,floor(6.28319*cos(e)/${f(HOLES.apart)})), to = (fract(around/6.28319*n)-0.5)*6.28319/n*cos(e), off = length(vec2(up-e,to));
+    return light*mix(1.0,mix(1.0,0.1+2.1*smoothstep(0.058,0.03,off),smoothstep(-0.3,-0.24,up)),sieve.x);
   }
   // Light from one point: what the paint scatters, and the gleam of what is polished.
   vec3 lit(vec3 way,vec3 n,vec3 eye,vec3 paint,float rough) {
@@ -109,6 +119,7 @@ function inside({ age = '',...options }) {
       if (n3.y>0.9 && here.y<0.03) for (int i=0;i<${Object.keys(THINGS).length};i++) shade *= 0.4+0.6*smoothstep(-0.1,0.3,length(max(abs(here.xz-FOOT[i].xy)-FOOT[i].zw,0.0)));
       float red = room==${BATH} ? safe : 0.0;
       vec3 light = on*mix(vec3(1.0,0.66,0.35)*mix(1.0,0.62,dusk),vec3(0.62,0.026,0.008),red)*lamp.w*(lit(mix(lamp.xyz,vec3(0.45,1.25,0.3),red)-here,n4,eye,paint,rough)+0.055*paint);
+      if (room==${KITCHEN} && sieve.x+sieve.w>0.0) light = sieved(light,here-lamp.xyz)+sieve.w*vec3(0.05,0.12,0.42)*lit(vec3(${f(KETTLE_AT.a)},0.95,${f(KETTLE_AT.b)})-here,n4,eye,paint,rough);
       vec3 pane = vec3(sky.x,1.65,${f(DEEP)})-here; float through = smoothstep(-0.15,0.9,pane.z)*pane.z/length(pane);
       light += (1.0-0.95*red)*mix(vec3(0.98,1.1,1.2),vec3(0.05,0.085,0.14),dusk)*mix(0.05*paint,(0.25+0.75*through)*2.3*lit(pane,n4,eye,paint,max(rough,0.3))+0.09*paint,sky.y);
       vec4 candle = CANDLE[room]; if (candle.w>0.0) { vec4 burn = fire[int(candle.w)-1]; if (burn.w>0.0) { vec3 flame = candle.xyz+vec3(0.0,0.035,0.0)+burn.xyz; light += burn.w*vec3(2.5,1.02,0.27)*(seen(here+n3*0.012,flame)*lit(flame-here,n4,eye,paint,rough)+0.035*paint); } }
@@ -237,7 +248,7 @@ const PAGE = [360,480], page = (c,day) => {
 };
 
 export function buildFlat(heard) {
-  const paper = makeTex(...PAGE,()=>{}), group = new THREE.Group(), s = new Stock({ ...materials(),pencil:pencil(),page:sheet(paper) },{ ...FITTINGS,...BEDDING,...DOORWAY }), own = new Stock(materials(true),DOORWAY).at(-0.5,0.036), white = '#ddd8ca', wood = '#7a4426', grey = '#c2c8c6';
+  const paper = makeTex(...PAGE,()=>{}), group = new THREE.Group(), s = new Stock({ ...materials(),pencil:pencil(),page:sheet(paper) },{ ...FITTINGS,...BEDDING,...DOORWAY,hood:() => new THREE.CylinderGeometry(0.36,0.5,1,20) }), own = new Stock(materials(true),DOORWAY).at(-0.5,0.036), white = '#ddd8ca', wood = '#7a4426', grey = '#c2c8c6';
   const at = (a,b,turn = 0,y = 0) => { const [x,z] = place(a,b); return s.at(x,z,turn,HOME.height+y); };
   // A saucer, the candle and its wick. The flame is in candles.js.
   const candle = room => { const [,x,z,y] = STANDS[room]; s.add('tube','enamel',[x,y+0.004,z],[0.09,0.008,0.09],white); s.add('cone','enamel',[x,y+0.01,z],[0.14,0.012,0.14],white,[Math.PI,0,0]); s.add('candle','wax',[x,y+0.014,z],[1,1,1],'#e6dcc0'); s.bar('paint',[x,y+0.142,z],[x+0.001,y+0.157,z],0.003,'#1c1815'); };
@@ -311,7 +322,7 @@ export function buildFlat(heard) {
   const shade = (a,b,y,size,light,room,tone = '#e8ddc4') => { at(a,b).bar('paint',[0,TALL,0],[0,y+size[1]/2,0],0.012,'#2a2723'); s.add('cone','paint',[0,TALL-0.03,0],[0.1,0.06,0.1],white); s.add('ball','bulb',[0,y,0],size,tone,undefined,[light,names.indexOf(room),0,0]); };
   shade(2.25,1.5,2.3,[0.2,0.2,0.2],1.7,'hall'); shade(0.8,0.95,2.36,[0.17,0.17,0.17],1.7,'bath');
   // The kitchen has an orange plastic shade.
-  shade(1.4,4.1,2.0,[0.1,0.13,0.1],5,'kitchen'); s.add('cone','bulb',[0,2.07,0],[0.42,0.2,0.42],'#b8481c',undefined,[0.75,names.indexOf('kitchen'),0,0]);
+  shade(1.4,4.1,2.0,[0.1,0.13,0.1],5,'kitchen'); s.add('hood','bulb',[0,2.07,0],[0.42,0.2,0.42],'#b8481c',undefined,[0.75,names.indexOf('kitchen'),0,0]);
   // Three horns in the living room, frosted tulips.
   at(4.5,2.9).bar('metal',[0,TALL,0],[0,2.1,0],0.022,'#a58a4a'); s.add('ball','metal',[0,2.1,0],[0.09,0.12,0.09],'#a58a4a'); s.add('cone','metal',[0,TALL-0.03,0],[0.13,0.07,0.13],'#a58a4a');
   for (let k=0;k<5;k++) { const t = k*1.2566+0.3, x = 0.25*Math.cos(t), z = 0.25*Math.sin(t); s.bar('metal',[0,2.09,0],[x,2.04,z],0.015,'#a58a4a'); s.add('cone','bulb',[x,2.13,z],[0.13,0.15,0.13],'#f0e2c6',[Math.PI,0,0],[2.2,names.indexOf('living'),0,0]); }
@@ -515,10 +526,12 @@ export function buildFlat(heard) {
   const galoshes = galoshesAtHome(own79,Stock), [galoshX,galoshZ] = place(GALOSHES_AT.a,GALOSHES_AT.b); galoshes.root.position.set(galoshX,HOME.height,galoshZ); galoshes.root.rotation.y = GALOSHES_AT.turn; group.add(galoshes.root);
   // What the man with the car parts sells: it is there once it has been put there.
   const gadgets = Object.fromEntries([[DOG,DOG_AT],[HORN,HORN_AT],[KNOB,KNOB_AT]].map(([{ id },at])=>{ const one = GADGETS[id](own79), [x,z] = at.a===undefined ? [at.x,at.z] : place(at.a,at.b); one.position.set(x,(id===KNOB.id ? 0 : HOME.height)+at.y,z); one.rotation.y = at.turn ?? (id===HORN.id ? Math.PI : 0); if (id===KNOB.id) { one.rotation.x = Math.PI; const rose = one.getObjectByName('rose'); rose.rotation.x = Math.PI; rose.position.y = 0.074; } one.visible = false; (id===KNOB.id ? bath.chain : group).add(one); return [id,one]; }));
-  return { root:group,gadgets,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,oils,carpets,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
+  // What the lady with the thermos flasks sells. The kettle that stood here and the orange shade go when hers come.
+  const old = names => group.children.filter(o=>names.some(n=>o.name.startsWith('stock_'+n+'_'))), kitchen = kitchenAtHome(own79,{ kettle:old(['kettle','top','beak','grip']),shade:old(['hood']),light:LIVE.sieve.value,lamp:() => LIVE.lights.value[KITCHEN]*Math.max(0,LIVE.live ?? 0) }); group.add(kitchen.root);
+  return { root:group,gadgets,kitchen,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,oils,carpets,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
-      const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
+      LIVE.live = power[ENTRY.line]; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);
       // A bulb warms up and cools down, faster than one can follow but not at once.
       // The red lantern is lit for work, and the bulb goes out for as long.
       const { safe } = LIVE; safe.value += (safe.wanted-safe.value)*(1-Math.exp(-delta*9)); if (safe.value<0.002) safe.value = 0;
