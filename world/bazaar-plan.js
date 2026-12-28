@@ -24,8 +24,8 @@ const KINDS = {
   car:w=>[{ x:0,z:-0.6,w,d:1.7 },{ x:0.6,z:0.73,w:2.7,d:0.62 }]
 };
 // Left to right in each row: -1 is the far side of the street and 1 the near one. `goods` are drawn by bazaar-goods.js and `sign` is what somebody has painted on cardboard.
-// `near` is a counter that one gets right up to: only the two barrels before it stand in the way.
-export const BARRELS = [-1.38,1.38].map(x=>({ x,z:0.74,w:0.46,d:0.46 }));
+// `near` is a counter that one gets right up to: only the two barrels or crates before it stand in the way.
+export const BARRELS = [-1.38,1.38].map(x=>({ x,z:0.74,w:0.46,d:0.46 })), APPLE_CRATES = [-1.36,1.36].map(x=>({ x,z:0.72,w:0.56,d:0.42 }));
 // `seller` is [seed, whether it is a woman, age, what they do, more of their look], and `at` where they stand if it is not behind the middle of the counter.
 export const STALLS = [
   { x:-27,side:-1,w:2.6,kind:'frame',goods:'socks',sign:'CIORAPI',cover:'#2f5f86',seller:[1201,false,57,'warm',{ hat:'flat cap',jacket:'coat',jacketColour:'#4a4036' }] },
@@ -34,10 +34,10 @@ export const STALLS = [
   { x:-14.4,side:-1,w:3.2,kind:'frame',goods:'leather',sign:'SCURTE DE PIELE',cover:'#4c7350',seller:[1511,false,36,'pockets',{ jacket:'leather',hat:'none',beard:'moustache' }] },
   { x:-9.4,side:-1,w:2.8,kind:'kiosk',goods:'packets',sign:'ȚIGĂRI · GUMĂ',tone:'#4f6b58',ink:'#a3271c',ads:['marlboro','cola'],notes:['debt','glass'],barred:true,seed:311 },
   { x:-5.2,side:-1,w:2,kind:'ground',goods:'flowers',sign:'FLORI',seller:[1613,true,71,'sit',{ hat:'headscarf',jacket:'sheepskin vest',bottom:'skirt',build:'classic',shape:{ weight:60 } }] },
-  { x:0,side:-1,w:3.3,kind:'counter',goods:'apples',sign:'MERE',seller:[1709,false,63,'hips',{ hat:'cushma',jacket:'sheepskin vest' }] },
+  { x:0,side:-1,w:3.3,kind:'counter',goods:'apples',sign:'MERE',near:APPLE_CRATES,at:[0.98,-0.95],seller:[1709,false,63,'hips',{ hat:'cushma',jacket:'sheepskin vest' }] },
   { x:3.5,side:-1,w:3.3,kind:'counter',goods:'potatoes',sign:'BARABULE',seller:[1811,true,55,'stand',{ hat:'headscarf',jacket:'quilted',build:'classic',shape:{ weight:75 } }] },
   { x:7,side:-1,w:3.3,kind:'counter',goods:'cabbage',sign:'VARZĂ',seller:[1907,false,49,'talk',{ hat:'beanie',jacket:'quilted' }] },
-  { x:10.5,side:-1,w:3.3,kind:'counter',goods:'jars',sign:'MURĂTURI · BRÎNZĂ',near:true,at:[0.95,-0.95],seller:[2003,true,60,'cross',{ hat:'headscarf',jacket:'housecoat' }] },
+  { x:10.5,side:-1,w:3.3,kind:'counter',goods:'jars',sign:'MURĂTURI · BRÎNZĂ',near:BARRELS,at:[0.95,-0.95],seller:[2003,true,60,'cross',{ hat:'headscarf',jacket:'housecoat' }] },
   { x:15.6,side:-1,w:2.6,kind:'frame',goods:'sausages',sign:'CÎRNAȚI DE CASĂ',cover:'#a8392b',at:[0.22,-0.75],seller:[2111,false,44,'stand',{ hat:'none',jacket:'none',top:'checked shirt',build:'broad',shape:{ weight:70 } }] },
   { x:20,side:-1,w:3,kind:'frame',goods:'kitchen',sign:'TERMOSURI · OALE',cover:'#c79a2e',at:[0.9,-0.8],seller:[2203,true,39,'warm',{ hat:'beret',jacket:'coat' }] },
   { x:25,side:-1,w:2.5,kind:'container',goods:'boxes',sign:'ANGRO · ОПТ',at:[1.75,0.2],seller:[2309,false,29,'note',{ jacket:'tracksuit',bottom:'track pants',footwear:'sneakers',hat:'none' }] },
@@ -99,7 +99,7 @@ const takes = ({ kind,x,z,turn }) => { const size = TAKES[kind]; return size===n
 // The kiosk with the newspapers closes the pavement on the other side. It looks at the stop.
 export const PRESS = { x:PAVEMENT.left-0.42,z:53.65,w:3.3,turn:Math.PI/2,goods:'press',sign:'ZIARE · ГАЗЕТЫ',tone:'#7a3f34',ink:'#1f3f6a',ads:['novosti','makler'],notes:['read'],seed:313 };
 export const solids = [
-  ...STALLS.flatMap(s=>(s.near ? [{ x:0,z:0,w:s.w,d:0.9 },...BARRELS] : KINDS[s.kind](s.w)).map(o=>({ ...o,...at(s,o.x,o.z),turn:0 }))),
+  ...STALLS.flatMap(s=>(s.near ? [{ x:0,z:0,w:s.w,d:0.9 },...s.near] : KINDS[s.kind](s.w)).map(o=>({ ...o,...at(s,o.x,o.z),turn:0 }))),
   // The crate with the pots, at the end of their stall (pot-plan.js).
   ...STALLS.filter(s=>s.goods==='kitchen').map(s=>({ ...at(s,1.98,0.12),w:0.64,d:0.95,turn:0 })),
   ...SHED.posts.map(x=>({ x,z:STREET.z-ROW+0.62,r:0.07 })),...LAMPS.map(p=>({ ...p,r:0.1 })),...THINGS.flatMap(takes),

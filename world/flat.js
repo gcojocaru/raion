@@ -25,6 +25,7 @@ import { GADGETS } from './spares.js';
 import { HOLES } from './kitchenware.js';
 import { kitchenAtHome } from './kitchen-home.js';
 import { pantryAtHome } from './pantry-home.js';
+import { fruitAtHome } from './fruit-home.js';
 import { DOG, HORN, KNOB } from './stall-goods.js';
 import { flowerJar } from './flowers.js';
 import { ringAtHome } from './sausages.js';
@@ -34,7 +35,7 @@ import { carpetsAtHome } from './carpets-home.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { PLAYER } from './depot-plan.js';
 import { makeTex } from './world-kit.js';
-import { ALARM_AT, DOG_AT, HORN_AT, KNOB_AT, KETTLE_AT, JAR_AT, RING_AT, GALOSHES_AT, ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place } from './flat-plan.js';
+import { ALARM_AT, DOG_AT, HORN_AT, KNOB_AT, KETTLE_AT, JAR_AT, RING_AT, GALOSHES_AT, ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place, KITCHEN_DOOR } from './flat-plan.js';
 
 const names = Object.keys(ROOMS), f = v => v.toFixed(3), vec = list => `vec${list.length}(${list.map(f)})`;
 const table = (type,name,rows) => `const ${type} ${name}[${rows.length}] = ${type}[](${rows.map(vec)});`;
@@ -277,11 +278,16 @@ export function buildFlat(heard) {
     for (const e of [-1,1]) s.add('casing'+Math.round(100*wide),'paint',[0,0,e*0.049],[1,1,1],white,[0,e<0 ? Math.PI : 0,0]);
   }
   // Each leaf by its hinge at the edge of the doorway, folded back over the casing: `way` it lies along the wall, and how far it stands off.
-  for (const [kind,a,b,turn,way,off] of [['bath',1.722,0.972,Math.PI/2,-1,0],['living',2.922,1.322,Math.PI/2,-1,0.07],['glazed',1.872,2.922,Math.PI,1,0.07],['plain',6.222,2.528,Math.PI/2,1,0.07]]) {
+  const hinged = (s,kind,way) => {
     const [w,,t] = LEAF[kind], pane = GLASS_AT[kind], brass = '#b59a5a', grip = way*(w-0.052), [near,far] = way>0 ? ['leverLeft','leverRight'] : ['leverRight','leverLeft'];
-    at(a,b,turn-way*off).add(kind+'Leaf','paint',[way*w/2,0.02,t/2],[1,1,1],white); if (pane) s.box('ribbed',[way*w/2,0.02+(pane[1]+pane[2])/2,t/2],[pane[0],pane[2]-pane[1],0.005],'#b9c2ba');
+    s.add(kind+'Leaf','paint',[way*w/2,0.02,t/2],[1,1,1],white); if (pane) s.box('ribbed',[way*w/2,0.02+(pane[1]+pane[2])/2,t/2],[pane[0],pane[2]-pane[1],0.005],'#b9c2ba');
     s.add(near,'metal',[grip,1,t],[1,1,1],brass); s.add(far,'metal',[grip,1,0],[1,1,1],brass,[0,Math.PI,0]); for (const y of [0.24,1.8]) s.add('barrel','metal',[0,y,-0.002],[1,1,1],brass);
+  };
+  for (const [kind,a,b,turn,way,off] of [['bath',1.722,0.972,Math.PI/2,-1,0],['living',2.922,1.322,Math.PI/2,-1,0.07],['plain',6.222,2.528,Math.PI/2,1,0.07]]) {
+    at(a,b,turn-way*off); hinged(s,kind,way);
   }
+  // The one of the kitchen can be moved, because one cracks nuts with it (../fruit.js).
+  const kitchenDoor = new THREE.Group(), leaf = new Stock(own.materials,DOORWAY); hinged(leaf,'glazed',1); leaf.build(kitchenDoor); { const { a,b,open } = KITCHEN_DOOR, [x,z] = place(a,b); kitchenDoor.position.set(x,HOME.height,z); kitchenDoor.rotation.y = open; } kitchenDoor.name = 'kitchen door'; group.add(kitchenDoor);
   WINDOWS.forEach((a,i)=>casement(a,['kitchen','living','bedroom'][i]));
 
   // An old double casement with a small pane for airing, a radiator under the sill and curtains.
@@ -528,8 +534,8 @@ export function buildFlat(heard) {
   // What the man with the car parts sells: it is there once it has been put there.
   const gadgets = Object.fromEntries([[DOG,DOG_AT],[HORN,HORN_AT],[KNOB,KNOB_AT]].map(([{ id },at])=>{ const one = GADGETS[id](own79), [x,z] = at.a===undefined ? [at.x,at.z] : place(at.a,at.b); one.position.set(x,(id===KNOB.id ? 0 : HOME.height)+at.y,z); one.rotation.y = at.turn ?? (id===HORN.id ? Math.PI : 0); if (id===KNOB.id) { one.rotation.x = Math.PI; const rose = one.getObjectByName('rose'); rose.rotation.x = Math.PI; rose.position.y = 0.074; } one.visible = false; (id===KNOB.id ? bath.chain : group).add(one); return [id,one]; }));
   // What the lady with the thermos flasks sells. The kettle that stood here and the orange shade go when hers come.
-  const old = names => group.children.filter(o=>names.some(n=>o.name.startsWith('stock_'+n+'_'))), kitchen = kitchenAtHome(own79,{ kettle:old(['kettle','top','beak','grip']),shade:old(['hood']),light:LIVE.sieve.value,lamp:() => LIVE.lights.value[KITCHEN]*Math.max(0,LIVE.live ?? 0) }); group.add(kitchen.root); const pantry = pantryAtHome(own79); group.add(pantry.root);
-  return { root:group,gadgets,pantry,kitchen,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,oils,carpets,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
+  const old = names => group.children.filter(o=>names.some(n=>o.name.startsWith('stock_'+n+'_'))), kitchen = kitchenAtHome(own79,{ kettle:old(['kettle','top','beak','grip']),shade:old(['hood']),light:LIVE.sieve.value,lamp:() => LIVE.lights.value[KITCHEN]*Math.max(0,LIVE.live ?? 0) }); group.add(kitchen.root); const pantry = pantryAtHome(own79); group.add(pantry.root); const fruit = fruitAtHome(own79,kitchenDoor); group.add(fruit.root);
+  return { root:group,gadgets,pantry,fruit,kitchen,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,oils,carpets,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
       LIVE.live = power[ENTRY.line]; const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);

@@ -11,6 +11,7 @@ import { CLOTH_SHAPES, layCloth } from './oilcloth.js';
 import { laySpares } from './spares.js';
 import { layKitchen } from './kitchenware.js';
 import { layJars } from './pickles.js';
+import { APPLE_SHAPES, layApples } from './apples.js';
 import { CARPET_SHAPES, layCarpets } from './carpets.js';
 import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
@@ -24,7 +25,7 @@ import { SAUSAGE_SHAPES, laySausages } from './sausages.js';
 
 const flat = (points,thick = 1) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(p=>new THREE.Vector2(...p))),{ depth:thick,bevelEnabled:false }).translate(0,0,-thick/2);
 // Clothes on a line and shoes on a table, one by one by one. A shoe points along +x and stands on 0.
-export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,...GALOSH_SHAPES,...SUIT_SHAPES,...SOCK_SHAPES,...CLOTH_SHAPES,...CARPET_SHAPES,
+export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,...SNEAKER_SHAPES,...TAPE_SHAPES,...ELECTRIC_SHAPES,...ATTIC_SHAPES,...FLOWER_SHAPES,...SEED_SHAPES,...TOOL_SHAPES,...SAUSAGE_SHAPES,...GALOSH_SHAPES,...SUIT_SHAPES,...SOCK_SHAPES,...CLOTH_SHAPES,...CARPET_SHAPES,...APPLE_SHAPES,
   trousers:() => flat([[-0.4,0.5],[0.4,0.5],[0.5,-0.5],[0.1,-0.5],[0,0.12],[-0.1,-0.5],[-0.5,-0.5]]),
   jacket:() => flat([[-0.12,0.5],[0.12,0.5],[0.32,0.42],[0.5,-0.3],[0.36,-0.36],[0.28,0.05],[0.29,-0.5],[-0.29,-0.5],[-0.28,0.05],[-0.36,-0.36],[-0.5,-0.3],[-0.32,0.42]]),
   // For whatever is smaller than a walnut and lies there by the hundred.
@@ -35,8 +36,8 @@ export const GOODS_SHAPES = { ...JEANS_SHAPES,...STALL_SHAPES,...LEATHER_SHAPES,
 };
 
 const any = (list,pick) => list[Math.floor(pick()*list.length)];
-// Round things in a pile with a square foot, `n` along each side. One that lies right under another two layers up is not seen, and so not drawn.
-function pile(stock,x,y,z,n,size,tones,pick,squash = 0.92) { for (let k=0;k<n;k++) for (let i=0;i<n-k;i++) for (let j=0;j<n-k;j++) { const tone = any(tones,pick), turn = [pick(),6*pick(),0], last = n-k-1; if (k+2<n && i && j && i<last && j<last) continue; stock.add('apple','fruit',[x+(i-last/2)*size*0.96,y+size*(0.46+0.72*k),z+(j-last/2)*size*0.96],[size,size*squash,size],tone,turn); } }
+// Round things in a pile with a square foot, `n` along each side, apples or whatever is as round (`kind`). One that lies right under another two layers up is not seen, and so not drawn.
+function pile(stock,x,y,z,n,size,tones,pick,squash = 0.92,kind = 'apple') { for (let k=0;k<n;k++) for (let i=0;i<n-k;i++) for (let j=0;j<n-k;j++) { const tone = any(tones,pick), turn = [pick(),6*pick(),0], last = n-k-1; if (k+2<n && i && j && i<last && j<last) continue; stock.add(kind,'fruit',[x+(i-last/2)*size*0.96,y+size*(0.46+0.72*k),z+(j-last/2)*size*0.96],[size,size*squash,size],tone,turn); } }
 // Whatever is loose, heaped up in a crate or a sack: a layer that hides what is under it.
 function loose(stock,x,y,z,w,d,size,tones,pick) { for (let a=-w/2+size/2;a<=w/2-size/2+0.001;a+=size*0.9) for (let b=-d/2+size/2;b<=d/2-size/2+0.001;b+=size*0.9) stock.add(size<=0.06 ? 'bead' : 'apple','fruit',[x+a+0.2*size*(pick()-0.5),y+0.5*size*pick(),z+b+0.2*size*(pick()-0.5)],[size,size*0.9,size],any(tones,pick),[pick(),6*pick(),pick()]); }
 export function sack(stock,x,z,tones,size,pick) { stock.add('tube','linen',[x,0.27,z],[0.46,0.54,0.4],'#a8926a'); stock.add('ring','linen',[x,0.54,z],[0.52,0.46,0.3],'#b39c74',[Math.PI/2,0,0]); loose(stock,x,0.53,z,0.3,0.26,size,tones,pick); }
@@ -57,12 +58,7 @@ export const GOODS = {
   flowers:layFlowers,
   seeds:laySeeds,
   tools:layTools,
-  apples(stock,{ w,d,y },pick) {
-    const red = ['#9a2a1e','#b5432a','#8a2320'], green = ['#a9a83a','#8f9a3a','#b9a845']; pile(stock,-1.2,y,0,5,0.085,red,pick); pile(stock,-0.65,y,0.05,5,0.085,green,pick); pile(stock,-0.1,y,0,4,0.095,['#c9962e','#b98a35'],pick);
-    // Nuts, and grapes that have waited too long.
-    stock.box('enamel',[0.5,y+0.02,0],[0.5,0.04,0.42],'#d8d2c2'); loose(stock,0.5,y+0.05,0,0.46,0.38,0.04,['#8a6a42','#7a5a36'],pick); for (let k=0;k<70;k++) { const u = k/70, a = 2.4*k; stock.add('bead','fruit',[1.15+0.3*(u-0.5)+0.09*Math.cos(a)*(1.2-u),y+0.03+0.09*pick()*(1.2-u),0.1*Math.sin(a)*(1.3-u)],[0.028,0.028,0.028],'#3a2440'); }
-    for (const [x,z,r] of [[-1.1,0.1,0],[-0.4,0.15,0.1],[0.4,0.1,-0.06]]) { crate(stock,x,0,z+0.75,r); loose(stock,x,0.27,z+0.75,0.5,0.36,0.085,x<-0.5 ? red : green,pick); }
-  },
+  apples:(stock,top,pick)=>layApples(stock,top,pick,{ pile,loose,crate }),
   potatoes(stock,{ w,d,y },pick) {
     const earth = ['#8a6a48','#7a5c3e','#9a7a54'], onion = ['#a8662a','#8f4f22','#b5783a']; pile(stock,-1.1,y,0,5,0.09,earth,pick,0.75); pile(stock,-0.45,y,0,5,0.09,earth,pick,0.75); bucket(stock,0.1,y,0.05,'#8d9a9a'); loose(stock,0.1,y+0.27,0.05,0.26,0.24,0.085,earth,pick); pile(stock,0.65,y,0,5,0.08,onion,pick);
     // Onions and garlic in braids.

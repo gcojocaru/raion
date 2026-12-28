@@ -53,11 +53,19 @@ export const TALKS = {
     { id:'2',says:'Le ții în mînă și te duci prin oraș. Pînă la capăt se găsește cui.',sound:'baba-de-la-flori-le-tii-in-mina-si-te-duci-prin-oras-pin.mp3',tone:'elderly, gently',replies:[{ says:'Asta-i plan.',sound:'player-asta-i-plan.mp3',tone:'amused' }] },
     { id:'3',says:'Moșneagu’ mi-a adus flori numai o dată, cînd eram supărată pe dînsu’. Amu le cresc singură, da’ nu mai am pe cine fi supărată.',sound:'baba-de-la-flori-mosneagu-mi-a-adus-flori-numai-o-data.mp3',tone:'elderly, wistful',replies:[{ says:'Frumoase le-ai crescut.',sound:'player-frumoase-le-ai-crescut.mp3',tone:'warmly' }] }
   ] },
-  apples:{ name:'Moșu’ de la mere',talk:[
+  // What he says while somebody peels with him (../peeling.js), about the walnuts, and about the letter: `reads` before it is read to him, and `under` after.
+  apples:{ name:'Moșu’ de la mere',
+    peels:{ id:'peels',says:'Na cuțîtu’. Dintr-o bucată, de la coadă pînă la capăt. Cine rupe coaja, o mănîncă.',tone:'brisk, a little solemn' },
+    right:{ id:'right',says:'Cinci din cinci. Baba mea întîi se uita la coajă, și pe urmă la om.',tone:'impressed, tender' },
+    nuts:{ id:'nuts',says:'Nucile le spargi cu ușa. Da’ cu a ta, nu cu a vecinului.',tone:'dry, confidential' },
+    reads:{ id:'reads',says:'Citește-mi tu, că ochelarii îs acasă.',tone:'offhand, hiding that he is curious' },
+    under:{ id:'under',says:'Doișpe ani a stat sub mere. Și eu credeam că de acolo nu răspunde nimeni.',tone:'very quiet, moved' },
+    talk:[
     { id:'1',says:'Mere din livada mea! Cele frumoase îs deasupra. Da’ și cele de dedesubt îs cinstite.',sound:'mosu-de-la-mere-mere-din-livada-mea-cele-frumoase-is-de.mp3',tone:'warm, proud',replies:[{ says:'Și care-s mai dulci?',sound:'player-si-care-s-mai-dulci.mp3',tone:'curious',to:'2' }],next:'3' },
     { id:'2',says:'Cele mușcate de viespe. Viespea n-are de ce să mintă.',sound:'mosu-de-la-mere-cele-muscate-de-viespe-viespea-n-are-de.mp3',tone:'dry, amused',replies:[{ says:'Atunci o cred pe viespe.',sound:'player-atunci-o-cred-pe-viespe.mp3',tone:'amused' }] },
     { id:'3',says:'Înainte pleca de la noi un tren întreg de mere la Leningrad. Amu nici trenu’ nu mai vine, nici Leningradu’ nu mai este.',sound:'mosu-de-la-mere-inainte-pleca-de-la-noi-un-tren-intreg-d.mp3',tone:'wistful',replies:[{ says:'Da’ merele?',sound:'player-da-merele.mp3',tone:'curious',to:'4' }] },
-    { id:'4',says:'Merele nu citesc gazeta. Cresc.',sound:'mosu-de-la-mere-merele-nu-citesc-gazeta-cresc.mp3',tone:'content, calm',replies:[{ says:'Bine fac.',sound:'player-bine-fac.mp3',tone:'warm' }] }
+    { id:'4',says:'Merele nu citesc gazeta. Cresc.',sound:'mosu-de-la-mere-merele-nu-citesc-gazeta-cresc.mp3',tone:'content, calm',replies:[{ says:'Bine fac.',sound:'player-bine-fac.mp3',tone:'warm' }],next:'5' },
+    { id:'5',if:'apples_letter',says:'I-am scris înapoi. Pe plic am pus Leningrad. Lasă, poșta știe.',tone:'content, sly',replies:[] }
   ] },
   potatoes:{ name:'Tanti de la barabule',talk:[
     { id:'1',says:'Barabule roșii, de la Briceni! Tătă iarna stau în beci și nu se plîng.',sound:'tanti-de-la-barabule-barabule-rosii-de-la-briceni-tata-iarn.mp3',tone:'proud, loud',replies:[{ says:'Cartoafe, adică.',sound:'player-cartoafe-adica.mp3',tone:'casual',to:'2' }],next:'3' },
