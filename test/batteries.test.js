@@ -35,7 +35,7 @@ test('eyes open at once, blink, and are gone, and they never sit in a wall',asyn
 });
 
 test('the watch tells the time and the day of every chapter, and its melodies are short and shrill',()=>{
-  assert.deepEqual(timeOf(18.5*3600+61),{ hours:18,minutes:31,seconds:1 }); assert.equal(timeOf(86400).hours,0); for (const c of CHAPTERS) { const { day,date } = dayOf(c.day); assert.ok(['LU','MA','MI'].includes(day),c.day); assert.ok(date>12 && date<31); }
+  assert.deepEqual(timeOf(18.5*3600+61),{ hours:18,minutes:31,seconds:1 }); assert.equal(timeOf(86400).hours,0); for (const c of CHAPTERS) { const { day,date } = dayOf(c.day); assert.ok(['LU','MA','MI','JO'].includes(day),c.day); assert.ok(date>0 && date<32); }
   for (const m of MELODIES) { const notes = notesOf(m); assert.ok(notes.length>9,m.name); const [at,,long] = notes.at(-1); assert.ok(at+long>1.5 && at+long<6.5,`${m.name} ${at+long}`); for (const [,hz,last] of notes) assert.ok(hz>300 && hz<2700 && last>0.05,m.name); }
   const [quiet,up] = [0,LOOK/2].map(at=>perform({ does:'glance',at },3,'male')); assert.ok(up.busy===1 && quiet.busy===0); assert.ok(up.left[3]>1.2); assert.ok(!up.right); assert.ok(perform({ does:'glance',at:1,lamp:true },3,'male').right[7]>0.9); assert.ok(carried('torch') && carried('glance') && !carried('watch'));
 });

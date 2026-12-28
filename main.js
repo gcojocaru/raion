@@ -724,7 +724,7 @@ function follow(delta) {
   if (step) { if (still>60 && !did.home) find(IDLE); still = 0; } else still = talk.person || play.busy || did.home ? 0 : still+delta;
   did.talking = !!talk.person; if (remark && !did.talking && !report.open) { if (remark.list) { sound.say(remark.list,remark.wait); remark.list = null; } if ((remark.left -= delta)<0) remark = null; }
   // Whoever stands at the door in the morning rings until it is opened, faster and faster, and more softly under a thought. In between they shout, each thing once.
-  const calls = calling = !!chapter.idle && mode==='walk' && did.home && !crossing && !talk.person && !flagsOf(chapter,places.flags).some(f=>flags.has(f.id));
+  const calls = calling = !!chapter.asleep && mode==='walk' && did.home && !crossing && !talk.person && !flagsOf(chapter,places.flags).some(f=>flags.has(f.id));
   rung = calls ? rung-delta : 0; if (calls && dozing===null) waited += delta;
   if (calls && rung<=0) { rung = Math.max(1.2,2.1-0.03*waited); spares.ring(remark || dozing!==null ? 0.5 : 1,rung<2 ? rung-0.15 : undefined); }
   const shout = calls && !remark && SHOUTS.find(([after,says])=>waited>after && !said.has(says)); if (shout) { said.add(shout[1]); store.set(HEARD,JSON.stringify([...said])); say(shout[1],{ door:79,at:[HOME.door,HOME.near],y:HOME.height,wait:0.3 }); }
@@ -735,7 +735,7 @@ function follow(delta) {
   else if (story.has('in_line') && !line.staged) think('in_line'); else if (!story.has('eight') && Math.hypot(walker.x-HEAD.x,walker.z-HEAD.z)<17 && think('queue')) queue.tour();
   const hint = lesson(known,did), one = did.talking || report.open || remark || chatter.says ? null : news[0]; if (one && (one.left -= delta)<0) news.shift();
   if (one!==told) { told = one; tellNews(one); }
-  const text = remark && !did.talking ? remark.says : chatter.says ? chatter.says : one ? one.done ? '' : `Jurnal: ${one.name}${known.has('journal') ? '' : ' · J – deschide'}` : did.home && unpacking.says || ((chapter.idle && hint?.rung || hint?.says) ?? '');
+  const text = remark && !did.talking ? remark.says : chatter.says ? chatter.says : one ? one.done ? '' : `Jurnal: ${one.name}${known.has('journal') ? '' : ' · J – deschide'}` : did.home && unpacking.says || ((chapter.asleep && hint?.rung || hint?.says) ?? '');
   if ($('hint').textContent!==text) $('hint').textContent = text;
 }
 for (const type of ['pointermove','pointerdown','focusin']) addEventListener(type,()=>{ quiet = Math.min(quiet,0); });

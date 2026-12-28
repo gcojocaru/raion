@@ -154,7 +154,8 @@ export function createCassette(game,visit) {
     // How loud the television is in here, or nothing where one does not hear it like that.
     get telly() { return searching() ? +search.loud : undefined; },
     get light() {
-      if (seated) return { at:[PLAYER.x+0.5,HOME.height+0.8,PLAYER.z-0.55],much:2,tone:MATCH }; if (visited()) return { at:[walker.x+0.25,walker.height+1.3,walker.z],much:2.2,tone:MATCH };
+      // As far from the hero as from the other two, or it burns out his face.
+      if (seated) return { at:[PLAYER.x-0.05,HOME.height+0.8,PLAYER.z-0.9],much:1.6,tone:MATCH }; if (visited()) return { at:[walker.x+0.25,walker.height+1.3,walker.z],much:2.2,tone:MATCH };
       if (game.racing) return { ...TORCH,at:[game.guard.x,1.5,game.guard.z],much:26 };
       if (this.door()) return TORCH; return !inDepot(walker) ? null : story.has('tape_on') || story.has('grabbed') || story.has('spotted') && !story.has('galoshes') && game.talking ? TORCH : null;
     },
