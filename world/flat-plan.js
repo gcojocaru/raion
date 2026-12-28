@@ -121,6 +121,8 @@ export const RADIO = { a:3.67,b:0.27,y:0.754,turn:IN };
 export const DOG_AT = { a:3.98,b:0.33,y:0.754,turn:IN-0.35 }, HORN_AT = { x:HOME.door+0.34,y:2.2,z:HOME.near-0.03 }, KNOB_AT = { a:THINGS.toilet[0]-0.2,b:THINGS.toilet[1]+0.255,y:1.224 };
 // What comes from the thermos flasks at the bazaar (../kettle.js): the kettle on the burner where the old one stood, the mugs on the sill of the kitchen between the thermos flask and the flowers, and the colander, which is the shade of the lamp from then on.
 export const KETTLE_AT = { a:THINGS.stove[0]-0.115,b:THINGS.stove[1]+0.115,y:0.881,turn:RIGHT }, MUGS_AT = [1.14,1.29,1.44,1.59].map(a=>({ a,b:DEEP-0.055,y:GLASS.sill+0.0125 })), SIEVE_AT = { a:1.4,b:4.1,y:1.985 };
+// What the lady with the pickles sells (../pantry.js): the jar and the bottle at the two ends of the sill in the kitchen, the tea mushroom in the bedroom, and the recipe on the wall beside the stove.
+export const PICKLES_AT = { ...MUGS_AT[0],a:0.785 }, OIL_AT = { ...MUGS_AT[0],a:2.03 }, MUSHROOM_AT = { ...MUGS_AT[0],a:WINDOWS[2]-0.12 }, RECIPE_AT = { a:0.014,b:3.4,y:1.36,turn:RIGHT };
 const STOVE = { a:THINGS.stove[0]-0.05,b:THINGS.stove[1],turn:RIGHT }, SILL79 = { a:1.37,b:DEEP,turn:IN+Math.PI };
 export const stoveAt = (who,yaw) => who.z<place(0,ROOMS.kitchen[2])[1] && who.x<place(ROOMS.kitchen[1],0)[0] && !!seenAt([STOVE],who,yaw,1.25,0.8);
 export const sillAt = ({ x,z },yaw) => { const [sx,sz] = place(SILL79.a,SILL79.b), dx = sx-x, dz = sz-z, far = Math.hypot(dx,dz); return x<place(ROOMS.kitchen[1],0)[0] && far<1.35 && -(dx*Math.sin(yaw)+dz*Math.cos(yaw))/far>0.75; };
