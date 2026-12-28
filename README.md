@@ -9,7 +9,7 @@ Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
 ```
 npm run dev     # then open http://localhost:5190
 npm test
-npm run check   # plays a little of each chapter and rides to every stop in a hidden Chrome, and leaves pictures in local/
+npm run check   # plays a little of each chapter and rides to every stop in hidden Chromes, two at a time, and leaves pictures in local/
 npm run check -- --no-paint   # the same without a graphics card: nothing is painted until the pictures
 npm run trailer # makes the trailer for Instagram, local/trailer.mp4
 ```

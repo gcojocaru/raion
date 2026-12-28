@@ -3,7 +3,7 @@
 //   npm run check -- 2 "raion.view({ yaw:1 })"   only chapter 2, with some code to run before its picture; what the code returns is printed
 //   npm run check -- bazaar                    only the bazaar, or `discoteca` for the disco, or `ride` for the trolleybus, with code too if one likes
 //   npm run check -- --no-paint                for a computer without a graphics card, beside any of the above: nothing is painted until the picture
-// It serves the files itself on a free port. CHROME names the program if it is not in its usual place.
+// It serves the files itself on a free port. CHROME names the program if it is not in its usual place. Only TOGETHER of them play at once, or the computer has nothing left for anything else.
 import { spawn } from 'node:child_process';
 import { mkdir,mkdtemp,rm,writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -20,7 +20,7 @@ import { RIDES } from '../ride-shots.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', noPaint = process.argv.includes('--no-paint'), [only,code] = process.argv.slice(2).filter(word=>word!=='--no-paint');
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const PLACES = ['bazaar','discoteca'], RIDE = 'ride', MOST = { 'the yard':2,'the queue':2.3,'the bazaar':2.3,'the disco':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
+const TOGETHER = 2, PLACES = ['bazaar','discoteca'], RIDE = 'ride', MOST = { 'the yard':2,'the queue':2.3,'the bazaar':2.3,'the disco':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
 // Without a graphics card a frame takes about a second to paint, and every wait below runs out. With --no-paint the page does all it does otherwise, but the calls that draw do nothing until `painting`. three.js counts the triangles it sends, so the limits hold all the same, as long as the window has its usual size. The page is still slower there, so the waits are three times as long.
 const UNPAINTED = `for (const name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']) { const all = WebGL2RenderingContext.prototype, draw = all[name]; all[name] = function(...what) { if (window.painting) draw.apply(this,what); }; }`;
 // Only the software renderer says this, and only then it is no fault of the game.
@@ -189,4 +189,8 @@ const numbers = [...PLAYABLE.map((_,i)=>i+1),RIDE,...PLACES].filter(n=>!only || 
 if (noPaint) console.log('--no-paint: nothing is painted until the pictures, the waits may take three times as long, and the software renderer may lack KHR_parallel_shader_compile');
 await mkdir(root+'local',{ recursive:true });
 const server = spawn(process.execPath,[root+'tools/dev.mjs'],{ env:{ ...process.env,PORT:'0' },stdio:['ignore','pipe','inherit'] });
-try { const site = await says(server,'stdout',/(http:\S+)/); process.exitCode = (await Promise.all(numbers.map(n=>play(site,n)))).every(Boolean) ? 0 : 1; } finally { server.kill(); }
+try {
+  const site = await says(server,'stdout',/(http:\S+)/), waiting = [...numbers]; let fine = true;
+  // Whoever is done takes the next one.
+  await Promise.all(Array.from({ length:TOGETHER },async()=>{ while (waiting.length) if (!await play(site,waiting.shift())) fine = false; })); process.exitCode = fine ? 0 : 1;
+} finally { server.kill(); }

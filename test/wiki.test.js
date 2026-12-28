@@ -12,6 +12,7 @@ test('what somebody wrote on a page of the wiki stays, and what the game wrote i
 test('everything that is said, and every errand, gets to a page of the wiki',()=>{
   const pages = new Map(pagesFor(places,'1.0.0',CHAPTERS.map((c,i)=>`${i+1}-x.md`)).map(p=>[p.page,p]));
   assert.equal(pageOf('Galina, poștărița'),'people/galina-postarita.md');
+  assert.ok(pages.get('chapters/2-x.md').facts.includes(', 5:00,') && pages.get('chapters/3-x.md').facts.includes(', 18:30,'));
   for (const p of places.people) for (const l of p.talk ?? []) for (const { says } of [l,...l.replies]) assert.ok(pages.get(pageOf(p.name)).facts.includes(says),`${p.name}: ${says}`);
   for (const f of places.flags) { const { facts,errands } = pages.get(`chapters/${f.chapter ?? 1}-x.md`); assert.ok(facts.includes(`\`${f.id}\``),f.id); if (f.quest) assert.ok(errands.includes(f.quest)); }
 });
