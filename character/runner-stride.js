@@ -39,9 +39,14 @@ export const outflow = ({ seconds,phase,speed,act }) => (doing(act)==='smoke' &&
 
 // Ease into a short closure and reopen more slowly. A brief hold
 // lets both lids meet even when a frame misses the exact peak.
-function blinkAt(seconds,period,first,second) {
-  const t = seconds%period;
-  const since = t-(t<(first+second)/2 ? first : second);
+function blinkAt(seconds) {
+  const t = seconds%11.8, cycle = Math.floor(seconds/11.8);
+  // Vary the intervals without random state, so replaying a frame or skipping
+  // a distant pose gives the same lids. Occasionally follow with a quick blink.
+  const when = t<2.8 ? 2.15-0.9*Math.abs(Math.sin(2.41*cycle))
+    : t<6 ? 3.46+1.9*Math.abs(Math.sin(4.13*cycle)) : 8.9+1.2*Math.sin(1.76*cycle);
+  let since = t-when;
+  if (t>=6 && cycle%5===2 && since>0.16) since -= 0.32;
   const u = Math.min(1,Math.max(0,(Math.abs(since)-0.01)/(since<0 ? 0.065 : 0.115)));
   return 1-u*u*(3-2*u);
 }
@@ -52,8 +57,8 @@ export function idlePose(seconds,speed) {
   if (!seconds) return { breath:0,blink:0 };
   const rest = Math.max(0,1-speed/1.9);
   const breath = rest*(1-Math.cos(TAU*seconds/4.2))/2;
-  const blink = rest*blinkAt(seconds,8.8,2.15,6.94)+(1-rest)*blinkAt(seconds,11.8,3.46,9.8);
-  return { breath,blink };
+  // A change of speed partway through a blink must not open the eyes.
+  return { breath,blink:blinkAt(seconds) };
 }
 
 // Where the ankle is over a shoe pitched on the ground, [height, distance behind the sole's own origin]: it rolls over the heel or the toe without sliding.

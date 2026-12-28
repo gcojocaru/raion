@@ -59,6 +59,7 @@ Esc opens the menu, and everything stands still while it is open: dawn, day, eve
 comes from `package.json`. The letters also work without the menu. At night most windows are dark, nobody plays outside and there are stars; the power goes only in the evening.
 Chapter 1 begins at a quarter to four and `fades` into the evening within half an hour of play (`chapter.js`), and a reload finds the same light. The power holds until it is over.
 Whoever comes near two neighbours may hear them talk to each other, each exchange once (`chatter.js`). A talk or a thought cuts them short, and they go on after it.
+On the first afternoon, watch Vasile check the car or follow Iurii from the shop window to see him greet Lena. Valentina stays by the washing until the pillowcase errand is settled, then sometimes visits Grigore. The neighbours pause when you approach and wait longer between outings at dusk. In rain or snow, Iurii and Natașa take shelter under the shop canopy. These rounds live in `world/rounds.js`. An editor's own `walk` takes precedence.
 A scene can let one hour pass into another as slowly as it likes: in the console `raion.setHour('dawn',0); raion.setHour('day',240)` is a dawn of four minutes. The sound starts with the first click or key.
 
 The story begins at home, in flat 79. Leave by the front door and take the stairs down to the yard. To find the way back, walk
@@ -343,6 +344,7 @@ Nobody lives there so far, and no door opens but that of the depot in chapter 3,
 - `character/` is the character: body, face, hair, clothes (`wardrobe.js` cuts them, `cloth.js` draws the fabric, `folds.js` holds how each one hangs, `hats.js` makes the hats, `face-shapes.js` mixes a face from the sculpted shapes in `face-data.js`, which `tools/faces.mjs` packs, `skins.js` picks the photos of skin and the brows for it, `FAT` in `human-body.js` says where the weight of somebody goes and how loose cloth hangs from it, `detail.js` draws whoever is far away with fewer triangles, and across the yard with fewer still) and
   walking. It started as a copy of character-creation-sdk 0.8.0.
   `character/acting.js` chooses gestures for conversations, individual habits and exchanges at the market. Distant neighbours update their poses about 15 times a second while their paths and collisions run every frame.
+  `character/reactions.js` decides when a neighbour glances at a stranger, greets someone they have spoken to or startles at a runner. In conversation, `mood.js` gives the listener a moment to respond to the speaker's tone.
   In a crowd, the camera sees the shape of the hair before it sees individual strands. Eyelashes and shoelaces come into view up close. The browser check reports triangles and draw calls per frame for the yard, the queue, the bazaar and the disco, averaged over two frames to include one outdoor shadow pass.
   `world/footing.js` and `world/disco-plan.js` sample the stairs under each shoe. `fitSteps` in `character/runner-stride.js` adjusts the hips and bends each knee to reach the tread.
   After changing a body or a cut, run `node tools/cloth-folds.mjs`: it drops every garment on a standing body and writes `folds.js`.

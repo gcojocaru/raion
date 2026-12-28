@@ -3,8 +3,8 @@
 import { holds } from './talk.js';
 
 export const CHATTER = [
-  { id:'flowers',who:['5','6'],lines:[[0,'…și-a venit cu flori! De la piață! În noiembrie!','gossiping, excited'],[1,'Crizanteme?','exhales smoke, deadpan'],[0,'Da…','surprised, slowly'],[1,'Fată, acelea-s pentru cimitir.','deadpan']] },
-  { id:'gum',who:['6','7'],if:'ira_told',gone:'5',lines:[[0,'Ți-am zis să nu-i spui lu’ Ira.','annoyed, lowering her voice'],[1,'Eu n-am zis. Eu mestecam.','calm, chewing'],[0,'Cu gura plină se aude și mai tare.','dry']] },
+  { id:'flowers',apart:3,who:['5','6'],lines:[[0,'…și-a venit cu flori! De la piață! În noiembrie!','gossiping, excited'],[1,'Crizanteme?','exhales smoke, deadpan'],[0,'Da…','surprised, slowly'],[1,'Fată, acelea-s pentru cimitir.','deadpan']] },
+  { id:'gum',apart:3,who:['6','7'],if:'ira_told',gone:'5',lines:[[0,'Ți-am zis să nu-i spui lu’ Ira.','annoyed, lowering her voice'],[1,'Eu n-am zis. Eu mestecam.','calm, chewing'],[0,'Cu gura plină se aude și mai tare.','dry']] },
   { id:'volga',who:['17','16'],lines:[[0,'Într-un an, la Moscova, îmi iau Volgă.','proud, cheerful'],[1,'Da’ benzină?','lazy, mumbling'],[0,'Acolo este.','confident, proud'],[1,'Atunci adă și mie. O butîlcă.','lazy, deadpan']] },
   // The car stands only until its key is back.
   { id:'car',who:['4','2'],if:'!key_back',lines:[[0,'Vasile, da’ mașina asta îmblă sau șede?','teasing, calling out'],[1,'Unșpe ani a îmblat. Amu șede.','grumbling, matter-of-fact'],[0,'Ferice de dînsa.','tired, wistful']] },
@@ -22,7 +22,7 @@ const apart = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 export function createChatter({ find,story,heard,keep,files,say,prepare }) {
   let now = null, rest = 0, near = false;
   const pair = ({ who }) => who.map(find);
-  const fits = chat => { const [a,b] = pair(chat); return !!(a?.here && b?.here && !(chat.gone && find(chat.gone)?.here) && holds(chat.if,story) && apart(a.at,b.at)<APART); };
+  const fits = chat => { const [a,b] = pair(chat); return !!(a?.here && b?.here && !(chat.gone && find(chat.gone)?.here) && holds(chat.if,story) && apart(a.at,b.at)<(chat.apart ?? APART)); };
   const far = (chat,to) => Math.min(...pair(chat).map(one=>apart(one.at,to)));
   const fileOf = (chat,[who,text]) => files[find(chat.who[who]).person.name+': '+text];
   // While they talk they look at each other (folk.js).
@@ -49,7 +49,17 @@ export function createChatter({ find,story,heard,keep,files,say,prepare }) {
     }
   }
   const line = () => now && !now.cut ? now.chat.lines[now.n] : null;
-  return { step,stop,
+  // Share a turn between speaker and listener, but give the voice only to
+  // the speaker. An interrupted exchange stays quiet on both sides.
+  function part(id,sound) {
+    const l = line();
+    if (!l) return null;
+    const [whose,,tone] = l;
+    if (now.chat.who[whose]===id) return { line:l,tone,lips:sound.mouth() };
+    if (now.chat.who[1-whose]===id) return { listening:l,heard:tone };
+    return null;
+  }
+  return { step,stop,part,
     // The words, for as long as one is near enough to hear them.
     get says() { const l = line(); return l && near ? `${find(now.chat.who[l[0]]).person.name.split(',')[0]}: „${l[1]}”` : ''; },
     // How somebody is saying something right now, or null when they are not.
