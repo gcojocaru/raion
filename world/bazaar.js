@@ -126,7 +126,7 @@ const KINDS = {
     stock.box('sheet',[0,h+0.06,mid],[w,0.06,long],tone); stock.box('sheet',[0,h/2,front-long+0.03],[w,h,0.05],tone); stock.box('wood',[0,0.13,mid],[w-0.1,0.05,long-0.05],'#6a5236'); stock.box('oldpaint',[0,0.08,front-0.02],[w,0.14,0.08],tone); stock.box('oldpaint',[0,h-0.04,front-0.02],[w,0.2,0.08],tone);
     sign(kit,text,[0,h-0.2,front+0.05],[Math.min(w-0.3,0.12*text.length+0.4),0.3]); return { d:1,y:0.16 };
   },
-  car(kit,{ sign:text }) { const { stock,scene } = kit, car = saloon('#8f9a72'); car.matrixAutoUpdate = false; car.matrix.makeTranslation(0,0,-0.6).premultiply(stock.base); scene.add(car); sign(kit,text,[0.4,1.13,0.16],[0.8,0.28]); return { d:1,y:0.9 }; }
+  car(kit,{ sign:text }) { const { stock,scene } = kit, car = saloon('#8f9a72',{ open:true }); car.matrixAutoUpdate = false; car.matrix.makeTranslation(0,0,-0.6).premultiply(stock.base); scene.add(car); sign(kit,text,[0.4,1.13,0.16],[0.8,0.28]); return { d:1,y:0.9 }; }
 };
 
 // Carrier bags on a hook, one over the other, each with its handles and something printed on it.
@@ -194,7 +194,7 @@ function litter(stock,pick) {
     if (s.kind!=='counter') { const p = at(s,side*(s.w/2-0.45),s.kind==='frame' ? -1.25 : -1.15); bag(p.x,p.z,s.turn+0.3*(pick()-0.5),['#26407c','#a3271c','#2f6b4a'][i%3]); }
     // Boards under the feet of whoever stops at a frame.
     if (s.kind==='frame') { const p = at(s,0.2*side,0.85); stock.at(p.x,p.z,s.turn+0.05*(pick()-0.5)); for (const x of [-0.55,0,0.55]) stock.box('wood',[x,0.03,0],[0.09,0.05,0.75],'#6a5236'); for (let k=0;k<5;k++) stock.box('wood',[0,0.066,-0.3+0.15*k],[1.25,0.02,0.11],'#7d6446'); }
-    if (s.kind==='frame' || s.kind==='car') { const p = at(s,-side*(s.w/2+0.35),-1.5); stock.at(p.x,p.z,s.turn+0.4*pick()); for (let k=0;k<1+i%3;k++) stock.box('cardboard',[0,0.18+0.36*k,0],[0.5,0.35,0.4],'#a98a5c',[0,0.3*pick(),0]); }
+    if (s.kind==='frame' || s.kind==='car') { const p = at(s,(s.kind==='car' ? 1 : -side)*(s.w/2+0.35),-1.5); stock.at(p.x,p.z,s.turn+0.4*pick()); for (let k=0;k<1+i%3;k++) stock.box('cardboard',[0,0.18+0.36*k,0],[0.5,0.35,0.4],'#a98a5c',[0,0.3*pick(),0]); }
   });
   stock.at(); for (const [x,z,n] of [[-1.4,-5.3,2],[5.2,-5.4,3],[12.6,-5.1,2],[13.4,4.4,2]]) for (let k=0;k<n;k++) crate(stock,x,0.31*k,STREET.z+z,0.2*k);
   // What the wind has left: paper, and the shells of seeds.

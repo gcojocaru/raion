@@ -146,8 +146,14 @@ export const TALKS = {
     { id:'1',says:'Piese! Dacă n-am azi, vină mîine.',sound:'omu-de-la-piese-piese-daca-n-am-azi-vina-miine.mp3',tone:'casual, sly',replies:[{ says:'Da’ mîine de unde ai?',sound:'player-da-miine-de-unde-ai.mp3',tone:'curious',to:'2' }],next:'3' },
     { id:'2',says:'Depinde cine-și lasă mașina la poartă.',sound:'omu-de-la-piese-depinde-cine-si-lasa-masina-la-poarta.mp3',tone:'conspiratorial',replies:[{ says:'Bine că eu îs pe jos.',sound:'player-bine-ca-eu-is-pe-jos.mp3',tone:'relieved' }] },
     { id:'3',says:'Asta din spate-i a mea. În august încă mergea. Amu o vînd cîte oleacă. Volanu’ l-am lăsat la urmă.',sound:'omu-de-la-piese-asta-din-spate-i-a-mea-in-august-inca-m.mp3',tone:'wistful',replies:[{ says:'Și acasă cu ce te duci?',sound:'player-si-acasa-cu-ce-te-duci.mp3',tone:'curious',to:'4' }] },
-    { id:'4',says:'Cu șaptele. Da’ volanu’ îl iau cu mine.',sound:'omu-de-la-piese-cu-saptele-da-volanu-il-iau-cu-mine.mp3',tone:'deadpan',replies:[{ says:'Să nu te pună să conduci.',sound:'player-sa-nu-te-puna-sa-conduci.mp3',tone:'amused' }] }
-  ] },
+    { id:'4',says:'Cu șaptele. Da’ volanu’ îl iau cu mine.',sound:'omu-de-la-piese-cu-saptele-da-volanu-il-iau-cu-mine.mp3',tone:'deadpan',replies:[{ says:'Să nu te pună să conduci.',sound:'player-sa-nu-te-puna-sa-conduci.mp3',tone:'amused' }],next:'5' },
+    { id:'5',if:'lamp_held',says:'A vrut unu’ volanu’. I-am zis că-i vîndut. Mi l-am vîndut mie.',tone:'deadpan, then tender',replies:[] }
+  ],
+    // While somebody holds the lamp for him: at the start, the first time the light goes elsewhere, after the coin, and at the end if he has shouted (../hold-lamp.js).
+    leaves:{ id:'leaves',says:'Vină-ncoa’ și ține lampa. Unde mi-s mînile, acolo să fie și lumina.',tone:'brisk, from under the bonnet' },
+    shouts:{ id:'shouts',says:'Mie să-mi luminezi, nu ție!',tone:'annoyed, loud' },
+    coin:{ id:'coin',says:'Un ban, zici? Treizeci de ani lucrez cu cheile, și la asta nu m-am gîndit.',tone:'astonished, quiet' },
+    sorry:{ id:'sorry',says:'Tot așa striga și taică-meu la mine. Amu știu de ce.',tone:'quiet, half a smile' } },
   tools:{ name:'Moșu’ de la scule',
     // At the first burnt bulb, at the first good one he buys, and when somebody touches the plane (../tools.js, ../kiosk.js).
     bulb:{ id:'bulb',says:'Pe ista nu-l pune acasă. Acasă se pune cel bun.',tone:'elderly, matter-of-fact' },

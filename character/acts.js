@@ -11,6 +11,8 @@ export const ACTS = { stand:'Standing',note:'Writing in a notebook',smoke:'Smoki
   'lean smoke':'Leaning on a wall, smoking','lean pockets':'Leaning on a wall, hands in pockets' };
 // Two words are a way to be down and what the hands do meanwhile.
 export const doing = act => act?.split?.(' ').at(-1), low = act => /^(sit|squat)/.test(act);
+// Where the hands of somebody bent over the wing of a car were solved, in metres from between his feet, and how far his back is bent.
+export const MEND = { xs:[0.02,0.26],zs:[0.48,0.76],high:0.88,lean:-1.3 };
 // The hands can go on with these while the legs walk.
 // A `torch` is held in the right hand (../torch.js), and a `glance` at the watch is one look and no more (../watch.js).
 // On the way home: a `bag` in the right hand, with an arm for a lady besides (`escort`), an arm through his (`hooked`), and `telling` something with the other. `free` lets go of all that.
@@ -89,6 +91,8 @@ export const ARMS = {
   hit:{ male:[0.41,0.38,0.39,0.3,0.45,-0.03,-0.62,0.8],female:[0.24,0.59,0.71,0.57,0.16,-0.41,-0.61,0.8] },
   carry:{ male:[-0.04,0.05,0.13,0.1,0,0.1,0,0.95] },
   // Up around a rolled carpet on the shoulder: when it points straight ahead, and when its front has swung to the right or to the left.
+  // Bent over the wing of a car with both hands in it (`MEND`): the right one goes where the bolts are, between four places, and the left one holds on.
+  mend00:{ male:[0.921,0.708,0.203,1.574,-0.462,-0.083,0.026,0.6] },mend10:{ male:[0.877,-0.248,0.269,1.799,-0.53,0.005,-0.002,0.6] },mend01:{ male:[1.884,-0.104,-0.3,0.682,-0.182,-0.187,0.127,0.6] },mend11:{ male:[1.705,0.267,0.437,1.033,0,0,0,0.6] },mendLeft:{ male:[0.388,-0.121,0.178,1.898,-0.551,-0.109,0.14,0.3] },mendOut:{ male:[1.667,0.164,-0.011,1.486,-0.446,-0.068,0.022,0.2] },
   load:{ male:[1.405,0.531,1.246,1.473,-0.119,-0.427,-0.328,0.35] },loadRight:{ male:[1.711,-0.125,1.313,1.316,-0.134,-0.093,-0.6,0.35] },loadLeft:{ male:[2.101,-0.183,0.351,1.715,-0.742,0.007,-0.6,0.35] },
   lamp:{ male:[-0.16,0.12,0.17,0.62,0,0.1,0,0.95] },
   crook:{ male:[-0.05,0.35,0.12,1,0,-0.1,0,0.4] },
@@ -211,6 +215,10 @@ export function perform(act,seconds,sex) {
     play.left = mix(pose('rest'),pose('watch'),up); play.busy = up; play.yaw += (0.12-play.yaw)*up; play.pitch += (-0.42-play.pitch)*up;
   } else if (act==='torch') {
     play.right = pose('lamp'); play.loose = 0.3; play.yaw *= 0.4;
+  } else if (act==='mend') {
+    // `seconds` is where his right hand works, [across, ahead] from between his feet, how far he holds it out for a spanner, how much he looks up, and how he turns the bolt.
+    const { at:[x,z],out = 0,looks = 0,turns = 0,down = 1 } = seconds, { xs,zs,lean } = MEND, part = (v,[a,b]) => Math.max(0,Math.min(1,(v-a)/(b-a))), row = j => mix(pose('mend0'+j),pose('mend1'+j),part(x,xs)), rest = pose('rest');
+    const works = mix(row(0),row(1),part(z,zs)); works[5] += 0.35*turns; play.right = mix(rest,mix(works,pose('mendOut'),out),down); play.left = mix(rest,pose('mendLeft'),down); play.lean = lean*(1-0.12*looks)*down; play.pitch = (-0.45+0.75*looks)*down; play.yaw = 0.12*x*(1-looks); play.busy = 1;
   } else if (act==='load') {
     // `seconds` is how far the roll has swung to the left. The head goes to the free side.
     const off = Math.max(-1,Math.min(1,seconds/0.55)); play.right = mix(pose('load'),pose(off<0 ? 'loadRight' : 'loadLeft'),Math.abs(off)); play.yaw = 0.06; play.pitch = 0; play.lean = -0.03; play.busy = 0.4;

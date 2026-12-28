@@ -12,7 +12,7 @@ const PAINTWORK = `float dirt = smoothstep(0.75,0.25,vSpot.y+0.3*cloud(vFace*2.0
 // The lamps of whatever drives after dark.
 const HEADLIGHT = 'glow = vec3(1.0,0.86,0.62)*5.0*dusk;', TAIL = 'glow = vec3(1.0,0.06,0.03)*1.6*dusk;';
 
-const steps = (n,a = 0,b = 1) => Array.from({ length:n+1 },(_,i)=>a+(b-a)*i/n), mix = (a,b,t) => a+(b-a)*t;
+export const steps = (n,a = 0,b = 1) => Array.from({ length:n+1 },(_,i)=>a+(b-a)*i/n), mix = (a,b,t) => a+(b-a)*t;
 const V = p => new THREE.Vector3(...p), OUT = [0,0.62,0];
 // A sheet over a grid of numbers, `f` says where each lies. It faces away from `from`, or towards it with `inward`, and leaves out what has no surface.
 function sheet(us,vs,f,{ from = OUT,inward = false,uv = (u,v,p)=>[p[0]+p[2],p[1]] } = {}) {
@@ -31,15 +31,15 @@ function rail(way,profile) {
   const normal = i => { const [x0,,z0] = way[Math.max(0,i-1)], [x1,,z1] = way[Math.min(way.length-1,i+1)], d = Math.hypot(x1-x0,z1-z0) || 1; return [(z1-z0)/d,(x0-x1)/d]; }, turn = normal(way.length>>1), mid = way[way.length>>1], side = turn[0]*mid[0]+turn[1]*mid[2]<0 ? -1 : 1;
   return smooth(sheet(way.map((_,i)=>i),profile.map((_,i)=>i),(i,j)=>{ const [nx,nz] = normal(i), [out,up] = profile[j], [x,y,z] = way[i]; return [x+side*nx*out,y+up,z+side*nz*out]; },{ from:[0,mid[1],0] }),0.7);
 }
-const tube = (points,r,closed = false,n = 4,each = 2) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(V),closed,'catmullrom',0.05),points.length*each,r,n,closed);
-const strut = (a,b,r,n = 8) => { const from = V(a), way = V(b).sub(from); return new THREE.CylinderGeometry(r,r,way.length(),n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),way.clone().normalize())).translate(...from.addScaledVector(way,0.5).toArray()); };
+export const tube = (points,r,closed = false,n = 4,each = 2) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(V),closed,'catmullrom',0.05),points.length*each,r,n,closed);
+export const strut = (a,b,r,n = 8) => { const from = V(a), way = V(b).sub(from); return new THREE.CylinderGeometry(r,r,way.length(),n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),way.clone().normalize())).translate(...from.addScaledVector(way,0.5).toArray()); };
 // A box whose edges are rounded, for whatever is upholstered or cast. Narrow edges are cut off once, which nobody can tell from round.
-function pad(w,h,d,r,x,y,z,...turn) {
+export function pad(w,h,d,r,x,y,z,...turn) {
   const s = new THREE.Shape(), a = w/2-r, b = h/2-r; s.absarc(a,b,r,0,Math.PI/2); s.absarc(-a,b,r,Math.PI/2,Math.PI); s.absarc(-a,-b,r,Math.PI,1.5*Math.PI); s.absarc(a,-b,r,1.5*Math.PI,2*Math.PI);
   const e = Math.min(r,d/2-0.001); return at(smooth(new THREE.ExtrudeGeometry(s,{ depth:d-2*e,bevelSize:0,bevelThickness:e,bevelOffset:0,bevelSegments:1,curveSegments:r<0.02 ? 1 : 3 }).translate(0,0,e-d/2),0.9),x,y,z,...turn);
 }
 // Several colours in one mesh.
-const tint = (colour,...list) => { const { r,g,b } = new THREE.Color(colour); return list.map(shape=>{ const one = shape.index ? shape.toNonIndexed() : shape, n = one.attributes.position.count, c = new Float32Array(3*n); for (let i=0;i<n;i++) c.set([r,g,b],3*i); return one.setAttribute('color',new THREE.BufferAttribute(c,3)); }); };
+export const tint = (colour,...list) => { const { r,g,b } = new THREE.Color(colour); return list.map(shape=>{ const one = shape.index ? shape.toNonIndexed() : shape, n = one.attributes.position.count, c = new Float32Array(3*n); for (let i=0;i<n;i++) c.set([r,g,b],3*i); return one.setAttribute('color',new THREE.BufferAttribute(c,3)); }); };
 // What is still there in a car far away, and how round things are there.
 const big = list => { for (const g of list) g.userData.big = true; return list; }; let round = 1; const fine = n => Math.max(6,Math.round(n*round));
 const both = make => [-1,1].flatMap(s=>make(s));
@@ -76,11 +76,11 @@ const once = (name,make) => SOLID[name] ??= make();
 const lensMap = () => once('lens',()=>makeTex(128,128,(c,w)=>{ const g = c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2); for (const [k,v] of [[0,'#fff'],[0.22,'#f4f1e6'],[0.5,'#b9bab4'],[0.85,'#8f938f'],[1,'#5f625f']]) g.addColorStop(k,v); c.fillStyle = g; c.fillRect(0,0,w,w); for (let x=0;x<w;x+=8) { c.fillStyle = 'rgba(30,34,34,.28)'; c.fillRect(x,0,2,w); c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(x+3,0,2,w); } for (const y of [w*0.33,w*0.66]) { c.fillStyle = 'rgba(30,34,34,.2)'; c.fillRect(0,y,w,2); } }));
 const ribsMap = () => once('ribs',()=>makeTex(64,64,(c,w)=>{ const g = c.createRadialGradient(w/2,w/2,0,w/2,w/2,w*0.6); g.addColorStop(0,'#fff'); g.addColorStop(0.4,'#b5b5b5'); g.addColorStop(1,'#4e4e4e'); c.fillStyle = g; c.fillRect(0,0,w,w); c.fillStyle = 'rgba(0,0,0,.3)'; for (let y=0;y<w;y+=8) c.fillRect(0,y,w,2); }));
 
-// One that is `driven` has its lamps on, and one that is only seen from `far` away is made of less. `live(true)` in its `userData` is for one with somebody at the wheel: its window is wound down, one can look in, and its lamps are on.
-export function saloon(colour,{ driven = false,far = false } = {}) {
+// One that is `driven` has its lamps on, and one that is only seen from `far` away is made of less. An `open` one has no bonnet, and a hole where the engine is (engine.js). `live(true)` in its `userData` is for one with somebody at the wheel: its window is wound down, one can look in, and its lamps are on.
+export function saloon(colour,{ driven = false,far = false,open = false } = {}) {
   const car = new THREE.Group(); car.name = 'car'; round = far ? 0.5 : 1;
   const paint = [], glass = [], chrome = [], dark = [], tyre = [], lamp = [], red = [];
-  body(paint,dark,chrome); cabin(paint,glass,chrome,dark); ends(chrome,dark,lamp,red); wheels(tyre,chrome,dark,driven ? 0 : 0.2);
+  body(paint,dark,chrome,open); cabin(paint,glass,chrome,dark); ends(chrome,dark,lamp,red); wheels(tyre,chrome,dark,driven ? 0 : 0.2);
   if (far) dark.splice(0,dark.length,...dark.filter(g=>g.userData.big));
   const clear = new THREE.MeshStandardMaterial({ color:'#11171a',roughness:0.05,metalness:0.35 });
   part(car,paint,surface({ rough:0.34,metal:0.1,color:colour,age:PAINTWORK })); part(car,glass,clear);
@@ -98,7 +98,7 @@ export function saloon(colour,{ driven = false,far = false } = {}) {
   return car;
 }
 
-function body(paint,dark,chrome) {
+function body(paint,dark,chrome,open) {
   const R = 0.345, arch = c => [c-R-0.001,...steps(14,Math.PI,0).map(a=>c+R*Math.cos(a)),c+R+0.001], columns = [-1.97,-1.93,-1.86,-1.78,...arch(AXLES[0]),-0.95,-0.7,-0.3,0,0.3,0.6,...arch(AXLES[1]),1.46,1.6,1.72,1.85,1.93,1.97];
   const low = x => { for (const c of AXLES) if (Math.abs(x-c)<=R) return WHEEL.r+Math.sqrt(Math.max(0,R*R-(x-c)**2)); return 0.2; };
   const rows = [()=>0.2,()=>0.29,()=>0.4,()=>0.6,()=>0.772,()=>0.786,x=>belt(x)-0.028,x=>belt(x)-0.01,belt];
@@ -116,17 +116,18 @@ function body(paint,dark,chrome) {
   }
   // Bonnet and boot, with the gaps round their lids, and the two ends of the car, which follow the same curves.
   const across = [-1,-0.985,-0.94,-0.86,-0.74,-0.7,-0.4,0,0.4,0.7,0.74,0.86,0.94,0.985,1];
-  for (const xs of [[-1.97,-1.94,-1.88,-1.75,-1.5,-1.25,-1,-0.86],[1.14,1.3,1.55,1.8,1.91,1.95,1.97]]) paint.push(smooth(sheet(xs,across,topAt,{ uv:(u,v,p)=>[p[0]+7,p[2]+9] }),0.4));
+  const on = (xs,ss) => paint.push(smooth(sheet(xs,ss,topAt,{ uv:(u,v,p)=>[p[0]+7,p[2]+9] }),0.4)), rim = [0.865,0.9,0.94,0.985,1]; on([1.14,1.3,1.55,1.8,1.91,1.95,1.97],across);
+  if (open) { on([-1.97,-1.94,-1.925],across); on([-0.985,-0.93,-0.86],across); const along = [-1.925,-1.88,-1.75,-1.5,-1.25,-0.985]; on(along,rim); on(along,rim.toReversed().map(s=>-s)); } else on([-1.97,-1.94,-1.88,-1.75,-1.5,-1.25,-1,-0.86],across);
   for (const x of [-1.97,1.97]) paint.push(smooth(sheet([0,0.12,0.3,0.55,0.8,0.95,1],across,(t,s)=>{ const top = topAt(x,s); return t===1 ? top : bodyAt(x,mix(0.2,top[1],t),s); },{ uv:(u,v,p)=>[p[2]+(x>0 ? 12 : 15),p[1]] })));
   const lid = (xs,s) => sheet(xs,[-1,1],(x,v)=>{ const p = topAt(x,s+0.0045*v); return [p[0],p[1]+0.006,p[2]]; },{ from:[0,-9,0] }), cross = (x,a) => sheet(steps(10,-a,a),[-1,1],(s,v)=>{ const p = topAt(x+0.0035*v,s); return [p[0],p[1]+0.006,p[2]]; },{ from:[0,-9,0] });
-  dark.push(...tint('#0b0a09',...both(s=>[lid(steps(8,-1.93,-0.98),0.87*s),lid(steps(5,1.27,1.95),0.87*s)]),cross(-1.93,0.87),cross(-0.98,0.87),cross(1.27,0.87)));
+  dark.push(...tint('#0b0a09',...both(s=>[...(open ? [] : [lid(steps(8,-1.93,-0.98),0.87*s)]),lid(steps(5,1.27,1.95),0.87*s)]),...(open ? [] : [cross(-1.93,0.87),cross(-0.98,0.87)]),cross(1.27,0.87)));
   // The slats under the windscreen, the wipers on it, and the aerial on the wing.
   const glassAt = screen(-1), lying = (s,t,up = 0.012) => { const p = glassAt(s,t); return [p[0]-up*0.6,p[1]+up,p[2]]; };
   for (let k=-4;k<=4;k++) dark.push(...tint('#141312',(p=>box(0.035,0.004,0.075,p[0],p[1]+0.001,p[2]))(topAt(-1.005,k*0.15))));
   for (const s of [0.62,-0.12]) dark.push(...tint('#121211',strut(lying(s,0.0,0.02),lying(s-0.32,0.13,0.018),0.004,5),strut(lying(s+0.02,0.1),lying(s-0.62,0.09),0.0045,5)));
   const foot = topAt(-1.02,-0.93); chrome.push(...tint('#b9b7af',strut(foot,[foot[0]+0.2,foot[1]+0.62,foot[2]+0.02],0.0025,5),drum(0.012,0.02,foot[0],foot[1]+0.004,foot[2],8)));
   // Underneath: the floor, what stands before the feet and behind the back seat, and the exhaust.
-  dark.push(...big(tint('#0c0b0a',box(3.4,0.06,1.4,0,0.235,0),box(0.84,0.5,1.06,-1.38,0.5,0),box(0.68,0.5,1.04,1.45,0.5,0),box(0.5,0.28,1.04,0.9,0.35,0),box(0.12,0.5,1.42,-0.9,0.5,0),box(0.1,0.62,1.38,1.16,0.56,0),box(0.24,0.5,1.36,1.6,0.5,0))),...tint('#2a241f',at(new THREE.CylinderGeometry(0.022,0.022,0.34,10,1,true),1.88,0.21,-0.42,0,0,Math.PI/2)));
+  dark.push(...big(tint('#0c0b0a',box(3.4,0.06,1.4,0,0.235,0),...(open ? [] : [box(0.84,0.5,1.06,-1.38,0.5,0)]),box(0.68,0.5,1.04,1.45,0.5,0),box(0.5,0.28,1.04,0.9,0.35,0),box(0.12,0.5,1.42,-0.9,0.5,0),box(0.1,0.62,1.38,1.16,0.56,0),box(0.24,0.5,1.36,1.6,0.5,0))),...tint('#2a241f',at(new THREE.CylinderGeometry(0.022,0.022,0.34,10,1,true),1.88,0.21,-0.42,0,0,Math.PI/2)));
   for (const s of [-1,1]) dark.push(...tint('#141210',box(0.012,0.2,0.18,1.42,0.21,0.67*s)));
 }
 

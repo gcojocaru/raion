@@ -21,6 +21,8 @@ import { picturesAtHome } from './tools-home.js';
 import { toolMaterials } from './tools.js';
 import { LOOKS as SHELLS, works } from './cassettes.js';
 import { SILL } from '../toys-home.js';
+import { GADGETS } from './spares.js';
+import { DOG, HORN, KNOB } from './stall-goods.js';
 import { flowerJar } from './flowers.js';
 import { ringAtHome } from './sausages.js';
 import { galoshesAtHome } from './galoshes.js';
@@ -29,7 +31,7 @@ import { carpetsAtHome } from './carpets-home.js';
 import { ENTRY, HOME } from './stair-plan.js';
 import { PLAYER } from './depot-plan.js';
 import { makeTex } from './world-kit.js';
-import { ALARM_AT, JAR_AT, RING_AT, GALOSHES_AT, ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place } from './flat-plan.js';
+import { ALARM_AT, DOG_AT, HORN_AT, KNOB_AT, JAR_AT, RING_AT, GALOSHES_AT, ROOMS, WALLS, WINDOWS, GLASS, DOORS, THINGS, SWITCHES, POSTERS, CLOCK, CALENDAR, RADIO, PENCIL, TALL, HEAD, DEEP, place } from './flat-plan.js';
 
 const names = Object.keys(ROOMS), f = v => v.toFixed(3), vec = list => `vec${list.length}(${list.map(f)})`;
 const table = (type,name,rows) => `const ${type} ${name}[${rows.length}] = ${type}[](${rows.map(vec)});`;
@@ -511,7 +513,9 @@ export function buildFlat(heard) {
   const ring = ringAtHome(own79,Stock), [ringX,ringZ] = place(RING_AT.a,RING_AT.b); ring.root.position.set(ringX,HOME.height+RING_AT.y,ringZ); ring.root.rotation.y = RING_AT.turn; group.add(ring.root);
   // The galoshes under the coats (../galoshes.js).
   const galoshes = galoshesAtHome(own79,Stock), [galoshX,galoshZ] = place(GALOSHES_AT.a,GALOSHES_AT.b); galoshes.root.position.set(galoshX,HOME.height,galoshZ); galoshes.root.rotation.y = GALOSHES_AT.turn; group.add(galoshes.root);
-  return { root:group,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,oils,carpets,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
+  // What the man with the car parts sells: it is there once it has been put there.
+  const gadgets = Object.fromEntries([[DOG,DOG_AT],[HORN,HORN_AT],[KNOB,KNOB_AT]].map(([{ id },at])=>{ const one = GADGETS[id](own79), [x,z] = at.a===undefined ? [at.x,at.z] : place(at.a,at.b); one.position.set(x,(id===KNOB.id ? 0 : HOME.height)+at.y,z); one.rotation.y = at.turn ?? (id===HORN.id ? Math.PI : 0); if (id===KNOB.id) { one.rotation.x = Math.PI; const rose = one.getObjectByName('rose'); rose.rotation.x = Math.PI; rose.position.y = 0.074; } one.visible = false; (id===KNOB.id ? bath.chain : group).add(one); return [id,one]; }));
+  return { root:group,gadgets,door,bath,jar,ring,galoshes,pictures,radio,player,reels,laying,toys,alarm,oils,carpets,phone:attic.phone,coffee:attic.coffee,dark:attic.dark,isOn,flip(room) { chosen[room] = !isOn(room); },
     // Tells whether a match was struck just now.
     step(delta,{ dusk,power,walker,camera,calm,yaw,pitch,tuned,dial,day,time }) {
       const lights = LIVE.lights.value, [left,near] = place(0,0); LIVE.who.value.set(walker.x-left,near-walker.z,1);

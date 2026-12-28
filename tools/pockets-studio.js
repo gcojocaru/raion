@@ -16,6 +16,7 @@ import { bothOf, galoshMaterials } from '../world/galoshes.js';
 import { SUIT_SHAPES, foldSuits, suitMaterials } from '../world/tracksuits.js';
 import { SOCK_SHAPES, lookOf, packSocks, sockMaterials } from '../world/socks.js';
 import { carpetWeave } from '../world/carpet-weaves.js';
+import { GADGETS } from '../world/spares.js';
 import { CLOTH_SHAPES, clothMaterials, clothRoll, lookOf as oilOf } from '../world/oilcloth.js';
 import { allSausage, halfOf, ringOf, servedOf, sliceOf } from '../world/sausages.js';
 import { bulbOf, hammerOf, nailOf, oilerOf, toolMaterials } from '../world/tools.js';
@@ -217,6 +218,8 @@ let oil = null; for (const { id,look } of [...CLOTHS,CLOTH_END]) THINGS[id] = { 
 for (const { id,look } of [...CARPETS,CARPET_RUG]) THINGS[id] = { from:[-0.28,1.0,0.85],make() {
   const small = look==='rug', wide = small ? 0.46 : 0.78, tones = { deer:'#7a2a1c',roses:'#17100f',rug:'#7f2320' }, m = woollen(look,carpetWeave(look)); return group(ribbon(rolled(small ? 1.8 : 1.6,0.03,0.03,small ? 0.62 : 0.92),wide,small ? 0.014 : 0.018,whole(m,small ? [1.45,-1] : [1.28,-1],[0,1]),cloth({ color:tones[look] })),fringe(small ? -0.62 : -0.92,0.0,wide,cloth({ color:'#d9cdb0' })));
 } };
+// What the man with the car parts sells: the dog looks up a little, and the horn leans back so that one sees both.
+for (const [id,from,turn] of [['spare_dog',[-0.55,0.42,1],0],['spare_horn',[-0.3,0.35,1],-0.25],['spare_knob',[0.1,0.3,1],0]]) THINGS[id] = { from,make() { const g = GADGETS[id](({ metal = 0,rough = 0.6,...more } = {})=>new THREE.MeshPhysicalMaterial({ roughness:rough,metalness:metal,...more })); g.rotation.x = turn; g.getObjectByName('head')?.rotation.set(-0.06,0.12,0.08); return group(g); } };
 // A page of the class register: the lines, the red margin, the mark in a teacher's hand, and his signature under the ten.
 const marked = ten => { const [w,h] = [640,460], canvas = Object.assign(document.createElement('canvas'),{ width:w,height:h }), c = canvas.getContext('2d'); c.fillStyle = '#e9e4d3'; c.fillRect(0,0,w,h); c.fillStyle = '#6f8fb8'; for (let y=96;y<h-20;y+=44) c.fillRect(0,y,w,2); for (const x of [70,430,540]) c.fillRect(x,56,2,h); c.fillStyle = '#b5443c'; c.fillRect(66,0,3,h); c.fillStyle = '#5a5648'; c.font = '700 26px Georgia,serif'; c.fillText('Numele elevului',92,42); c.fillText('Nota',446,42);
   const write = (says,x,y,size,tone = '#24388a',turn = -0.03) => { c.save(); c.translate(x,y); c.rotate(turn); c.fillStyle = tone; c.font = `italic ${size}px Georgia,serif`; c.fillText(says,0,0); c.restore(); }; write('Lucru practic:',90,132,38); write('ciorapi',90,178,42); if (ten) { write('10',432,186,96,'#a3271c',-0.08); write('zece',90,268,44,'#a3271c'); c.strokeStyle = '#24388a'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(300,360); for (let i=0;i<=60;i++) c.lineTo(300+3.6*i,360-26*Math.sin(0.5*i)*Math.exp(-i/34)-(i<6 ? 7*i : 0)); c.stroke(); } else { write('se poate',90,268,42,'#a3271c'); write('și mai bine',90,312,42,'#a3271c'); }

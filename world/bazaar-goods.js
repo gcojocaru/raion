@@ -9,6 +9,7 @@ import { LEATHER_SHAPES, layLeather } from './leather.js';
 import { SUIT_SHAPES, layTracksuits } from './tracksuits.js';
 import { SOCK_SHAPES, laySocks } from './socks.js';
 import { CLOTH_SHAPES, layCloth } from './oilcloth.js';
+import { laySpares } from './spares.js';
 import { CARPET_SHAPES, layCarpets } from './carpets.js';
 import { SNEAKER_SHAPES, laySneakers } from './sneakers.js';
 import { TAPE_SHAPES, layTapes } from './cassettes.js';
@@ -93,10 +94,7 @@ export const GOODS = {
   galoshes:layGaloshes,
   tracksuits:layTracksuits,
   batteries:layElectrics,
-  spares(stock,_,pick) {
-    // Beside the car, for the other cars.
-    for (let k=0;k<3;k++) stock.add('ring','rubber',[1.6,0.1+0.17*k,0.75],[0.62,0.62,0.62],'#1b1a19',[Math.PI/2,0,0]); box(stock,0.75,0,0.72,[0.5,0.3,0.36],0.1); for (let i=0;i<6;i++) stock.add('tube','metal',[0.6+0.07*i,0.33,0.72+0.06*(i%2)],[0.06,0.1,0.06],any(['#8d8d86','#b5652a','#4a4b48'],pick),[0.3,0,0.6]); stock.box('newsprint',[-0.2,0.008,0.75],[1,0.01,0.55],'#d6cfba'); for (let i=0;i<8;i++) stock.add(i%3 ? 'tube' : 'ring','metal',[-0.55+0.1*i,0.04,0.65+0.2*pick()],[0.09,0.05,0.09],any(['#6d6a62','#8d8d86','#4a4b48'],pick),i%3 ? [0,0,0] : [Math.PI/2,0,0]);
-  },
+  spares:laySpares,
   attic:layAttic,
   carpets:layCarpets,
   oilcloth:layCloth,
