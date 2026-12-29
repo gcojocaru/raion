@@ -60,7 +60,13 @@ button:hover{background:#fff}
 button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
 button.go{background:var(--rust);color:#fff;font-weight:700}
 button.go:hover{background:#d56d36}
-.train button{display:block;width:100%}
+.marks{position:relative;display:inline-block;width:118px;height:12px;vertical-align:-1px}.marks::before,.marks i{content:"";position:absolute;left:0;top:0;bottom:0;width:100%;background:repeating-linear-gradient(90deg,currentColor 0 10px,transparent 10px 12px);opacity:.22}.marks i{width:calc(var(--n)*12px - 2px);opacity:1}
+.marks u{position:absolute;top:-4px;bottom:-4px;left:calc(var(--his)*12px - 2px);width:3px;background:var(--rust)}
+.stats{display:grid;grid-template-columns:auto auto auto;justify-content:start;gap:6px 22px;align-items:center;margin:0 0 14px;font-size:15px}.stats em{font-style:normal;font-weight:700}.stats b{display:inline-block;width:2em;padding-left:8px}.stats .more{color:var(--gold)}
+.his{color:var(--rust);font-weight:700}
+.train{width:min(560px,90vw)}.train .up .marks i{animation:up 1.2s}@keyframes up{0%,40%{color:var(--rust)}}
+.train button{display:grid;grid-template-columns:84px 1fr auto;gap:2px 12px;align-items:center;width:100%;min-height:0;padding:7px 14px;margin:0 0 6px}.train b{padding-left:8px}.train small{grid-column:1/-1}.train strong{font-size:15px}.train+.go{margin-top:6px}
+button:disabled{opacity:.5;cursor:default}button:disabled:hover{background:var(--paper)}
 button small{display:block;font-weight:500;font-size:13px;opacity:.72}
 #red{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 45%,#a01a10);opacity:0}
 canvas,#card{opacity:0;transition:opacity 1.2s}.ready canvas,.ready #card{opacity:1}
