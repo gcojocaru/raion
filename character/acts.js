@@ -181,6 +181,8 @@ const blend = (a,b,t) => typeof b==='number' ? a+(b-a)*t : Array.isArray(b) ? b.
 // With a carpet: `beat` is 0 with the arm back and 1 on the carpet.
 // On a bench: `sit` is 1 there, 0 before, and 0 again after one `rises`. A `bag` is set down first. Whoever sits lays one leg `over` the other and takes it `off` again, and `looks` about.
 function along(act,pose,seconds) {
+  // Whoever boxes brings the whole play along (../boxer.js).
+  if (act.fight) return act.fight;
   if (act.dance) return act.past && act.t<1 ? blend(dancing(act.past),dancing(act),eased(act.t,0,1)) : dancing(act);
   const { swing,high,beat,on = 0,sit } = act;
   const play = { busy:on,lean:0,yaw:0,pitch:0 }, rest = pose('rest');

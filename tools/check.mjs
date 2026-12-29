@@ -1,7 +1,7 @@
 // Plays a little of each chapter in a Chrome of its own that nobody sees, and fails on any error. Pictures go to local/, which git ignores.
-//   npm run check                              every chapter, the ride on the trolleybus to every stop, and the pages of the bazaar and the disco
+//   npm run check                              every chapter, the ride on the trolleybus to every stop, and the pages of the bazaar, the disco and Subsol
 //   npm run check -- 2 "raion.view({ yaw:1 })"   only chapter 2, with some code to run before its picture; what the code returns is printed
-//   npm run check -- bazaar                    only the bazaar, or `discoteca` for the disco, or `ride` for the trolleybus, with code too if one likes
+//   npm run check -- bazaar                    only the bazaar, or `discoteca` for the disco, `subsol` for the fights, or `ride` for the trolleybus, with code too if one likes
 //   npm run check -- --no-paint                for a computer without a graphics card, beside any of the above: nothing is painted until the picture
 // It serves the files itself on a free port. CHROME names the program if it is not in its usual place. Only TOGETHER of them play at once, or the computer has nothing left for anything else.
 import { spawn } from 'node:child_process';
@@ -20,13 +20,13 @@ import { RIDES } from '../ride-shots.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url)), mac = process.platform==='darwin', noPaint = process.argv.includes('--no-paint'), [only,code] = process.argv.slice(2).filter(word=>word!=='--no-paint');
 const program = process.env.CHROME || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
-const TOGETHER = 2, PLACES = ['bazaar','discoteca'], RIDE = 'ride', MOST = { 'the yard':2,'the queue':2.3,'the bazaar':2.3,'the disco':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
+const TOGETHER = 2, PLACES = ['bazaar','discoteca','subsol'], RIDE = 'ride', MOST = { 'the yard':2,'the queue':2.3,'the bazaar':2.3,'the disco':2.3,'the basement':2.3 }; // Millions of triangles in a frame. Raise one only for something that is worth it.
 // Without a graphics card a frame takes about a second to paint, and every wait below runs out. With --no-paint the page does all it does otherwise, but the calls that draw do nothing until `painting`. three.js counts the triangles it sends, so the limits hold all the same, as long as the window has its usual size. The page is still slower there, so the waits are three times as long.
 const UNPAINTED = `for (const name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']) { const all = WebGL2RenderingContext.prototype, draw = all[name]; all[name] = function(...what) { if (window.painting) draw.apply(this,what); }; }`;
 // Only the software renderer says this, and only then it is no fault of the game.
 const LACKS = /KHR_parallel_shader_compile extension not supported/;
 // The reflections of the sky are drawn once for each weather, so they are made again. The ground stays as wet as the page has it. After two frames, because of the shadows, the page stands still, or the picture would wait for ever more of them.
-const PAINT = `window.painting = true; raion.renderer.setAnimationLoop(null); const wet = raion.flow.wet.value; raion.light.weather(localStorage.getItem('raion-weather-v1') ?? 'overcast',false); raion.flow.wet.value = wet; for (let i=0;i<2;i++) raion.frame(0.001);`;
+const PAINT = `window.painting = true; raion.renderer.setAnimationLoop(null); const wet = raion.flow.wet.value; raion.light?.weather(localStorage.getItem('raion-weather-v1') ?? 'overcast',false); raion.flow.wet.value = wet; for (let i=0;i<2;i++) raion.frame(0.001);`;
 const sleep = seconds => new Promise(done=>setTimeout(done,1000*seconds));
 // The first thing a program prints that fits.
 const says = (child,stream,wanted) => new Promise((done,fail)=>{
@@ -93,6 +93,19 @@ async function play(site,number) {
       await until(`${label}==='F – dansează'`,5); await tap('rawKeyDown','KeyF','f',70); await tap('keyUp','KeyF','f',70); await until(`${label}==='F – alt dans'`,5); await sleep(1.5);
       const beat = await run('return raion.deck.beat;'); await sleep(1); if (await run('return raion.deck.beat;')===beat) wrong.push('the music stands still');
       await tap('rawKeyDown','KeyW','w',87); await until(`${label}==='F – dansează'`,10); await tap('keyUp','KeyW','w',87);
+    }
+    else if (number==='subsol') {
+      // Every card is left with a click, and the first fight goes on with real keys until somebody has hit and somebody lies on the floor.
+      await until('!!document.body.dataset.crowd',90); const tap = async (code,key,number) => { for (const type of ['rawKeyDown','keyUp']) await send('Input.dispatchKeyEvent',{ type,code,key,windowsVirtualKeyCode:number }); };
+      await run(`document.getElementById('go').click(); document.querySelector('[data-bet]').click();`); await until(`raion.state.mode==='fight'`,20);
+      await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyW',key:'w',windowsVirtualKeyCode:87 }); await until('raion.fight.you.far<1.3',20); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyW',key:'w',windowsVirtualKeyCode:87 });
+      const hp = await run('return raion.fight.him.hp;'); for (let n=0;n<40 && await run('return raion.fight.him.hp;')===hp;n++) { await tap('KeyJ','j',74); await sleep(0.3); } if (await run('return raion.fight.him.hp;')===hp) wrong.push('none of his punches lands');
+      // While it is paused nothing moves.
+      await tap('KeyP','p',80); const at = await run('return raion.fight.t;'); await sleep(1); if (await run('return raion.fight.t;')!==at) wrong.push('the fight goes on behind the pause'); await tap('KeyP','p',80);
+      const { sum,calls } = await run('for (let i=0;i<5;i++) raion.frame(0.02); const { triangles,calls } = raion.renderer.info.render; return { sum:triangles/1e6,calls };'); console.log(`  the basement: ${sum.toFixed(2)} million triangles, ${calls} draw calls`); if (sum>MOST['the basement']) wrong.push(`the basement draws ${sum.toFixed(2)} million triangles`);
+      // Whoever has nothing left lies down, is counted out, and the next card comes.
+      await run(`const { fight } = raion; Object.assign(fight.him,{ downs:fight.him.ups,hp:1,does:'free',guard:false,open:9,x:fight.you.x+0.9*Math.sin(fight.you.yaw+Math.PI),z:fight.you.z+0.9*Math.cos(fight.you.yaw+Math.PI) });`); for (let n=0;n<40 && await run('return raion.fight.him.hp>0;');n++) { await tap('KeyJ','j',74); await sleep(0.3); }
+      await until(`!!document.querySelector('[data-train]')`,40); if (await run('return raion.state.at;')!==1) wrong.push('a fight that was won does not count'); await run(`document.querySelector('[data-train]').click();`); if (!await run(`return raion.fight.foe.id==='vitalik' && !!document.querySelector('[data-bet]');`)) wrong.push('the next one does not come');
     }
     else if (number===RIDE) {
       // To every stop and home again. F gets on at once, any key ends the card, and F gets off at once.

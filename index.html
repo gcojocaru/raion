@@ -41,7 +41,7 @@ background:radial-gradient(circle at 24px 50%,#77716a 0 3px,#14222c 3.5px 6px,#0
 #start>p{margin:16px 0 0 2px;font-size:16px;color:#e9e2d2cc;text-shadow:0 1px 8px #000c}
 #start nav{display:flex;flex-direction:column;align-items:stretch;width:300px;margin:auto 0 0 -18px;pointer-events:auto;transition:opacity .6s}body:is(:not(.ready),.hush) #start nav{opacity:0;visibility:hidden;transition:none}
 #start #press{position:absolute;left:72px;bottom:56px;margin:0;font-size:22px;font-weight:600;animation:press 2.6s ease-in-out infinite}body:not(.ready.hush) #press{display:none}@keyframes press{50%{opacity:.35}}
-#start nav button{padding:10px 18px;text-align:left;font-size:22px;border-radius:0 3px 3px 0;box-shadow:inset 3px 0 #0000}#start nav button:is(:hover,:focus){outline:0;background:#ffffff14;box-shadow:inset 3px 0 #ee9a63}
+#start nav button{padding:10px 18px;text-align:left;font-size:22px;border-radius:0 3px 3px 0;box-shadow:inset 3px 0 #0000}#start nav button:is(:hover,:focus){outline:0;background:#ffffff14;box-shadow:inset 3px 0 #ee9a63}@media(max-height:720px){#start nav button{padding-block:6px}}
 #start nav small{display:block;font-size:14px;font-weight:500;color:#e9e2d2b3}#start nav em{margin-left:10px;padding:1px 7px 2px;border-radius:3px;background:#ee9a63;color:#1b1c1b;font-size:14px;font-weight:700;font-style:normal;vertical-align:3px}
 /* The day a chapter plays on, over a view of the neighbourhood and laid out like the start screen. */
 .titled #loading{z-index:3;background:linear-gradient(90deg,#0b0c0bc4,#0b0c0b00 62%),linear-gradient(#0b0c0b00 45%,#0b0c0b99);color:var(--paper);place-content:end start;place-items:start;gap:6px;padding:56px 72px;text-shadow:0 1px 10px #000c}.titled #loading>*{max-width:600px;text-wrap:balance}
@@ -186,7 +186,7 @@ body:is(:has(#toy:not([hidden])),:has(#line:not([hidden]))) :is(#hud,#track,#hin
 <canvas id="view" tabindex="-1" aria-label="Ograda. Trage ca să te uiți în jur."></canvas>
 <div id="loading" role="status">Se încarcă ograda…</div>
 <main id="start"><h1>Raion<small>Chișinău</small></h1><p>Noiembrie, prin anii nouăzeci</p>
-<nav aria-label="Start"><button id="continue">Continuă<small id="progress"></small></button><button id="next" hidden></button><button id="replay" hidden>Reia un capitol</button><button id="new">Începe</button><button id="character">Personaj</button><button data-menu>Setări</button></nav><p id="press">Apasă orice tastă</p></main>
+<nav aria-label="Start"><button id="continue">Continuă<small id="progress"></small></button><button id="next" hidden></button><button id="replay" hidden>Reia un capitol</button><button id="new">Începe</button><button id="character">Personaj</button><button id="subsol">Subsol<small>Un joc aparte: vineri seara, cu mănuși</small></button><button data-menu>Setări</button></nav><p id="press">Apasă orice tastă</p></main>
 <h2 id="place">Chișinău</h2><p>Noiembrie, prin anii nouăzeci</p>
 <div id="bar"><div class="group"><button data-start>Înapoi</button></div><div class="group"><button data-menu>Meniu</button></div>
 <div class="group" role="group" aria-label="Încadrare"><button id="full">Întreg</button><button id="close">De aproape</button></div>
