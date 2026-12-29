@@ -553,6 +553,8 @@ $('full').onclick = () => { close = false; showClose(); }; $('close').onclick = 
 $('random').onclick = () => wear({ ...stranger(Math.random,false),...clothesOf(hero.value) });
 $('go').onclick = $('continue').onclick = go; $('character').onclick = fly;
 $('new').onclick = () => begun() ? $('again').showModal() : fly(); $('sure').onclick = () => { restart(); fly(); }; $('replay').onclick = () => $('which').showModal();
+// A game of its own, on a page of its own (subsol-page.js).
+$('subsol').onclick = () => { location.href = 'subsol.html'; };
 for (const el of document.querySelectorAll('[data-start]')) el.onclick = () => { menu.close(); setMode('start'); };
 $('back').onclick = () => setMode('create'); $('edit').onclick = build;
 let sky = 'overcast';

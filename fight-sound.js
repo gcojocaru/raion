@@ -1,0 +1,15 @@
+// All the sounds of the fight, made here.
+let ctx = null, out = null, murmur = null; export const sound = { off:false };
+export function wake() { if (!ctx) { try { ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = sound.off ? 0 : 0.5; out.connect(ctx.destination); crowd(); } catch { ctx = null; } } ctx?.resume?.(); }
+export const hush = off => { sound.off = off; if (out) out.gain.value = off ? 0 : 0.5; };
+const noise = secs => { const n = ctx.sampleRate*secs|0, b = ctx.createBuffer(1,n,ctx.sampleRate), d = b.getChannelData(0); for (let i=0;i<n;i++) d[i] = Math.random()*2-1; return b; };
+function tone(f,to,secs,vol,type = 'sine',at = 0) { if (!ctx) return; const t = ctx.currentTime+at, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+secs); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+secs); o.connect(g).connect(out); o.start(t); o.stop(t+secs); }
+function hiss(secs,vol,freq,type = 'lowpass',at = 0,q = 0.7) { if (!ctx) return; const t = ctx.currentTime+at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise(secs); f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+secs); s.connect(f).connect(g).connect(out); s.start(t); }
+// Twenty people in a basement: noise through the vowels of a crowd.
+function crowd() { murmur = ctx.createGain(); murmur.gain.value = 0.05; for (const f of [420,680,1150]) { const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), d = ctx.createGain(); s.buffer = noise(3.1+f/900); s.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 3; g.gain.value = 0.5; l.frequency.value = 0.4+f/1500; d.gain.value = 0.25; l.connect(d).connect(g.gain); s.connect(b).connect(g).connect(murmur); s.start(); l.start(); } murmur.connect(out); }
+export function roar(much) { if (!murmur) return; const t = ctx.currentTime; murmur.gain.cancelScheduledValues(t); murmur.gain.setTargetAtTime(0.06+0.5*much,t,0.06); murmur.gain.setTargetAtTime(0.055,t+0.35+0.9*much,0.6); }
+export const play = {
+  swing:heavy => hiss(heavy ? 0.26 : 0.13,heavy ? 0.35 : 0.2,heavy ? 700 : 1400,'bandpass'),
+  hit:heavy => { tone(heavy ? 130 : 180,40,heavy ? 0.26 : 0.13,heavy ? 1 : 0.6); hiss(heavy ? 0.12 : 0.07,heavy ? 0.9 : 0.55,heavy ? 1500 : 2300); }, block:() => { tone(110,60,0.1,0.45); hiss(0.07,0.35,700); }, parry:() => { hiss(0.06,0.7,3200,'bandpass'); tone(620,900,0.14,0.22,'triangle'); }, slipped:() => tone(300,700,0.25,0.18,'triangle'),
+  down:() => { tone(85,28,0.5,1); hiss(0.3,0.8,420); }, bell:() => { for (const [f,v] of [[1180,0.3],[1770,0.16],[2650,0.1]]) tone(f,f*0.995,1.6,v,'sine'); }, count:n => tone(330+12*n,320,0.14,0.22,'square'), coin:() => { tone(1500,1500,0.08,0.18,'triangle'); tone(2100,2100,0.16,0.18,'triangle',0.08); }, breath:() => hiss(0.5,0.25,900,'bandpass')
+};

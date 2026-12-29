@@ -9,7 +9,7 @@ Play it at https://gcojocaru.github.io/raion/ on a computer with a keyboard.
 ```
 npm run dev     # then open http://localhost:5190
 npm test
-npm run check   # plays a little of each chapter and rides to every stop in hidden Chromes, two at a time, and leaves pictures in local/
+npm run check   # plays a little of each chapter and of Subsol and rides to every stop in hidden Chromes, two at a time, and leaves pictures in local/
 npm run check -- --no-paint   # the same without a graphics card: nothing is painted until the pictures
 npm run trailer # makes the trailer for Instagram, local/trailer.mp4
 ```
@@ -309,6 +309,14 @@ A neighbourhood of its own around a House of Culture where a disco of the nineti
 - `world/disco-music.js` holds the four songs as notes and plays them on instruments of its own: no files, and nothing that belongs to somebody. A song is ready in a second or two, and its beat goes on when the sound is off. The lamps of `world/disco-lights.js`, the crowd of `disco-crowd.js` and the hero all go by that beat.
 - `world/disco-steps.js` says who dances what. The dances are recordings of people, in `character/recorded-dance.js`, each as many beats long as it says there, and `character/acts.js` plays them. There is a song for couples and one to which everybody does the same.
 - The lamps change at most as often as the drum, about twice a second, and hold still for those who have asked their system for less motion.
+
+## Subsol
+
+The fight club in the basement under the second stairs, on carpets that tanti Valentina does not miss yet. It is a game of its own: the button Subsol on the start screen leads to `subsol.html`, so http://localhost:5190/subsol.html while `npm run dev` runs. The story knows nothing of it. One fights as the hero this browser has, against Vadic, Vitalik, Sandu and Jora, bets on oneself with Marcel before each fight, and trains one thing after each that was won. How far one is lies in `raion-subsol-v1`.
+- WASD moves, a left click or J is a quick punch, a right click or K a heavy one, Shift or L holds up the guard, Space slips away, P or Esc pauses, M turns the sound off. The guard raised at the last moment opens the other one, and whoever slips a punch strikes back harder.
+- `world/fight-plan.js` holds the rules without a picture: the punches (`MOVES`), the four and what they say (`FOES`), the training (`TRAIN`), and `createFight`, which `test/subsol.test.js` plays through. `world/basement.js` builds the room, `boxer.js` moves the two, `fight-sound.js` makes the sounds, and `subsol-page.js` is the page.
+- The stance, the punches and the slips are recordings of people, in `character/recorded-box.js`. In a recording the fist hits the air, so `boxer.js` brings it the last centimetres to the face of the other one. The raised guard, the falls and the cheering are still set by hand.
+- Nobody is hurt for good: gloves, no blood, and whoever loses gets a chair and another try. Nobody says a line twice. The lines are written over their heads and have no voices.
 
 ## Versions
 
