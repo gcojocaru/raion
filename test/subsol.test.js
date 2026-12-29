@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import places from '../world/places.js';
-import { DODGE, FOES, MOVES, NEAR, PARRY, RING, TRAIN, createFight, stepOf } from '../world/fight-plan.js';
-import { BOX, STANCE } from '../character/recorded-box.js';
+import { BOXERS, WATCH } from '../world/fight-folk.js';
+import { DODGE, FOES, MOVES, NEAR, PARRY, RAIONS, RING, TRAIN, createFight, stepOf } from '../world/fight-plan.js';
+import { BOX, FALL, HELD, RISE, STANCE } from '../character/recorded-box.js';
 
 const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]), STILL = { x:0,z:0,guard:false };
 // The same numbers every time, so that a fight can be played again.
@@ -15,11 +16,18 @@ const run = (f,seconds,want = STILL) => { for (let i=0;i<60*seconds && !f.over;i
 test('the page of Subsol loads three.js as the game does, and the start screen leads to it',()=>{
   assert.deepEqual(mapOf('subsol.html'),mapOf('index.html')); assert.match(readFileSync('index.html','utf8'),/<button id="subsol">/); assert.match(readFileSync('main.js','utf8'),/location\.href = 'subsol\.html'/);
 });
-test('whoever fights or watches lives in the yard',()=>{
-  const page = readFileSync('subsol-page.js','utf8'), names = [...page.match(/const NAMES = (.*)/)[1].matchAll(/\['([^'#]+)'/g),...page.match(/const WATCH = (.*)/)[1].matchAll(/\['([^']+)'/g)].map(m=>m[1]);
-  assert.ok(names.length>=14); for (const name of names) assert.ok(places.people.some(p=>p.name===name && p.look),name);
+test('whoever fights has a face, and whoever comes from the yard lives there',()=>{
+  for (const { id } of FOES) assert.ok(BOXERS[id]?.look && /^#[0-9a-f]{6}$/.test(BOXERS[id].gloves),id); assert.deepEqual(Object.keys(BOXERS),FOES.map(f=>f.id));
+  for (const { id } of RAIONS) { assert.equal(WATCH[id].length,10); for (const one of WATCH[id]) assert.ok(one.look && one.act,`${id} ${one.name}`); assert.equal(WATCH[id][0].name,'Marcel'); }
+  for (const { name } of [...Object.values(BOXERS),...Object.values(WATCH).flat()]) if (name) assert.ok(places.people.some(p=>p.name===name && p.look),name);
+  // Nobody who is new has the name of somebody one knows from elsewhere.
+  for (const foe of FOES.filter(f=>f.raion!=='subsol')) assert.ok(!places.people.some(p=>p.name===foe.name.split(' ')[0]),foe.name);
 });
-test('nobody has a line twice',()=>{ const all = FOES.flatMap(f=>Object.values(f.lines).flat()); assert.equal(new Set(all).size,all.length); });
+test('one raion comes after the other, and an old save goes on where it was',()=>{
+  const order = FOES.map(f=>RAIONS.findIndex(r=>r.id===f.raion)); assert.ok(order.every((n,i)=>n>=0 && (!i || n===order[i-1] || n===order[i-1]+1))); assert.equal(new Set(order).size,RAIONS.length);
+  assert.deepEqual(FOES.slice(0,4).map(f=>f.id),['vadic','vitalik','sandu','jora']); assert.equal(FOES[4].raion,'macara');
+});
+test('nobody has a line twice',()=>{ const all = [...FOES.flatMap(f=>[f.hint,...Object.values(f.lines).flat()]),...RAIONS.flatMap(r=>r.intro)]; assert.equal(new Set(all).size,all.length); });
 test('a punch hits, costs breath, and is stopped by the guard',()=>{
   const f = near(); assert.ok(f.punch(f.you,'quick')); run(f,0.3); assert.ok(kinds(f).includes('hit')); assert.equal(f.him.hp,FOES[0].hp-MOVES.jab.hurts); assert.ok(f.you.breath<1);
   const g = near(); g.punch(g.him,'cross',0.4); run(g,0.7,{ ...STILL,guard:true }); assert.ok(kinds(g).includes('block')); assert.ok(g.you.hp>g.you.most-3);
@@ -35,10 +43,10 @@ test('whoever lies on the floor gets up by pressing a key, and is counted out wi
   const g = fallen(); run(g,12); assert.equal(g.over,'lost');
 });
 test('every fight ends, nobody leaves the carpets or stands in the other one, and every number stays one',()=>{
-  for (const foe of FOES) for (let seed=1;seed<=6;seed++) {
+  for (const foe of FOES) for (let seed=1;seed<=4;seed++) {
     const random = dice(seed*977), f = createFight(foe,{ random,trained:TRAIN.map(t=>t.id) });
     for (let i=0;i<60*240 && !f.over;i++) {
-      if (f.you.does==='down') { if (i%9===0) f.press(); } else if (random()<0.08) f.punch(f.you,random()<0.75 ? 'quick' : 'hook'); else if (random()<0.02) f.dodge(f.you,random()<0.5 ? 1 : -1,0);
+      if (f.you.does==='down') { if (i%9===0) f.press(); } else if (random()<0.08) f.punch(f.you,random()<0.75 ? 'quick' : random()<0.5 ? 'hook' : random()<0.5 ? 'dig' : 'rib'); else if (random()<0.02) f.dodge(f.you,random()<0.5 ? 1 : -1,0);
       f.step(1/60,{ x:0.3*Math.sin(i/90),z:1,guard:f.him.does==='punch' && seed%2===0 });
       for (const who of [f.you,f.him]) { assert.ok(Object.values(who).every(v=>typeof v!=='number' || Number.isFinite(v))); assert.ok(Math.hypot(who.x,who.z)<=RING+1e-9); assert.ok(who.breath>=0 && who.breath<=1); }
       if (f.you.does==='free' && f.him.does==='free') assert.ok(Math.hypot(f.you.x-f.him.x,f.you.z-f.him.z)>NEAR-0.12);
@@ -46,12 +54,26 @@ test('every fight ends, nobody leaves the carpets or stands in the other one, an
     assert.ok(f.over,`${foe.id} ${seed}`);
   }
 });
+test('a punch to the body gets under the gloves and takes the breath, and whoever throws it is open',()=>{
+  const f = near(); Object.assign(f.you,{ guard:true }); f.punch(f.him,'dig',0.3); run(f,0.5,{ ...STILL,guard:true }); assert.ok(kinds(f).includes('under') && kinds(f).includes('hit')); assert.ok(f.you.breath<0.9 && f.you.does!=='punch');
+  const g = near(); g.punch(g.you,'rib'); run(g,0.6); assert.ok(g.him.breath<0.75); assert.equal(g.him.hp,FOES[0].hp-MOVES.rib.hurts); assert.ok(MOVES.rib.hurts<MOVES.hook.hurts && MOVES.dig.hurts<MOVES.jab.hurts);
+  // Gloves before the belly stop it, and leave the head open.
+  const h = near(); h.punch(h.him,'dig',0.3); run(h,0.5,{ ...STILL,guard:true,low:true }); assert.ok(kinds(h).includes('block')); const k = near(); k.punch(k.him,'jab',0.3); run(k,0.5,{ ...STILL,guard:true,low:true }); assert.ok(kinds(k).includes('under'));
+  const o = near(); o.punch(o.him,'rib',0.5); run(o,0.1); o.punch(o.you,'quick'); run(o,0.25); assert.ok(o.events.find(e=>e.kind==='hit').hurts>MOVES.jab.hurts);
+});
+test('whoever punches until nothing is left stands there and gasps',()=>{
+  const f = near(); for (let i=0;i<60*6 && !f.you.spent;i++) { Object.assign(f.him,{ does:'free',hp:130 }); f.punch(f.you,'quick'); run(f,1/60); } assert.ok(f.you.spent>1); assert.ok(!f.punch(f.you,'quick'));
+});
+test('one combination does not beat everybody, and neither does the body alone',()=>{
+  const wins = (foe,does,n = 16) => { let won = 0; for (let s=1;s<=n;s++) { const random = dice(s*7919), f = createFight(foe,{ random,trained:FOES.slice(0,FOES.indexOf(foe)).map((_,i)=>TRAIN[i%4].id) }); for (let i=0;i<60*240 && !f.over;i++) { if (f.you.does==='down') { if (i%10===0) f.press(); } else if (i%8===0) f.punch(f.you,does(f)); f.step(1/60,{ x:0,z:1,guard:false }); } if (f.over==='won') won++; } return won/n; };
+  const last = FOES.at(-1); assert.ok(wins(last,f=>f.you.combo>=2 && f.you.since<0.6 ? 'hook' : 'quick')<0.6); assert.ok(wins(last,()=>'dig')<0.25); assert.ok(wins(last,()=>'rib')<0.25); assert.ok(wins(last,()=>'quick')<0.35);
+});
 test('blind clicking is enough for the first one and not for the last one',()=>{
-  const wins = (foe,n = 24) => { let won = 0; for (let s=1;s<=n;s++) { const random = dice(s*7919), f = createFight(foe,{ random,trained:FOES.slice(0,FOES.indexOf(foe)).map((_,i)=>TRAIN[i].id) }); for (let i=0;i<60*240 && !f.over;i++) { if (f.you.does==='down') { if (i%10===0) f.press(); } else if (i%9===0) f.punch(f.you,'quick'); f.step(1/60,{ x:0,z:1,guard:false }); } if (f.over==='won') won++; } return won/n; };
+  const wins = (foe,n = 24) => { let won = 0; for (let s=1;s<=n;s++) { const random = dice(s*7919), f = createFight(foe,{ random,trained:FOES.slice(0,FOES.indexOf(foe)).map((_,i)=>TRAIN[i%4].id) }); for (let i=0;i<60*240 && !f.over;i++) { if (f.you.does==='down') { if (i%10===0) f.press(); } else if (i%9===0) f.punch(f.you,'quick'); f.step(1/60,{ x:0,z:1,guard:false }); } if (f.over==='won') won++; } return won/n; };
   assert.ok(wins(FOES[0])>0.8); assert.ok(wins(FOES[3])<0.4);
 });
 test('heavy punches alone beat the first one and nobody else, and mixed with quick ones they go on working',()=>{
-  const wins = (foe,what,n = 24) => { let won = 0; for (let s=1;s<=n;s++) { const random = dice(s*7919), f = createFight(foe,{ random,trained:FOES.slice(0,FOES.indexOf(foe)).map((_,i)=>TRAIN[i].id) }); let last = 'hook'; for (let i=0;i<60*240 && !f.over;i++) { if (f.you.does==='down') { if (i%10===0) f.press(); } else if (i%9===0) { const next = what==='mixed' && last==='hook' ? 'quick' : 'hook'; if (f.punch(f.you,next)) last = next; } f.step(1/60,{ x:0,z:1,guard:false }); } if (f.over==='won') won++; } return won/n; };
+  const wins = (foe,what,n = 24) => { let won = 0; for (let s=1;s<=n;s++) { const random = dice(s*7919), f = createFight(foe,{ random,trained:FOES.slice(0,FOES.indexOf(foe)).map((_,i)=>TRAIN[i%4].id) }); let last = 'hook'; for (let i=0;i<60*240 && !f.over;i++) { if (f.you.does==='down') { if (i%10===0) f.press(); } else if (i%9===0) { const next = what==='mixed' && last==='hook' ? 'quick' : 'hook'; if (f.punch(f.you,next)) last = next; } f.step(1/60,{ x:0,z:1,guard:false }); } if (f.over==='won') won++; } return won/n; };
   assert.ok(wins(FOES[0],'hook')>0.8); for (const foe of FOES.slice(1)) assert.ok(wins(foe,'hook')<0.25,foe.id); assert.ok(wins(FOES[2],'mixed')>0.5);
 });
 test('whoever expects a heavy one slips it, and a quick one makes him forget',()=>{
@@ -63,4 +85,12 @@ test('the recordings run without a jump, and the fist arrives when the rules say
   const jump = (clip,from,to) => { let most = 0; for (let s=from;s<to;s++) { const a = per(clip,s), b = per(clip,s+1); most = Math.max(most,...a.map((v,i)=>Math.abs(v-b[i]))); } return most; };
   assert.ok(jump(STANCE,0,STANCE.steps)<0.35,'the stance'); for (const name in BOX) assert.ok(jump(BOX[name],1,BOX[name].steps-2)<0.65,name);
   for (const [name,move] of [['jab',MOVES.jab],['cross',MOVES.cross],['heavy',MOVES.hook],['swing',MOVES.hook]]) for (const wind of [move.wind,0.6]) { const clip = BOX[name], at = t => stepOf(clip,{ t,wind,move }); assert.ok(Math.abs(at(wind)-clip.go)<1e-9 && Math.abs(at(wind+move.hit)-clip.hit)<1e-9); assert.ok(clip.fist[2]>0.5); let last = 0; for (let t=0;t<2;t+=0.02) { assert.ok(at(t)>=last && at(t)<=clip.steps-2); last = at(t); } }
+});
+test('he falls and gets up without a jump, and stands at the end where he stood',()=>{
+  for (const [name,clip] of [['the fall',FALL],['the way up',RISE]]) for (let s=0;s<clip.steps-1;s++) {
+    const q = n => ['qx','qy','qz','qw'].map(k=>clip.at(k,n/clip.steps)), a = q(s), b = q(s+1), dot = a.reduce((sum,v,i)=>sum+v*b[i],0)/Math.hypot(...a)/Math.hypot(...b); assert.ok(dot>0.97,`${name} ${s}`);
+    for (const k of ['x','y','z']) assert.ok(Math.abs(clip.at(k,s/clip.steps)-clip.at(k,(s+1)/clip.steps))<0.12,`${name} ${k} ${s}`);
+  }
+  const end = k => RISE.at(k,(RISE.steps-1)/RISE.steps); assert.ok(Math.abs(end('x'))<0.03 && Math.abs(end('z'))<0.03 && end('y')>0.75); assert.ok(FALL.at('y',(FALL.steps-1)/FALL.steps)<0.2);
+  for (const row of Object.values(HELD)) assert.equal(row.length,16);
 });

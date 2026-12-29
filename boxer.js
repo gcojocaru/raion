@@ -1,34 +1,48 @@
 // Somebody of Raion who boxes (subsol-page.js): from what the rules say (world/fight-plan.js) to a pose of the whole body, feet that stay where they are, gloves, and the way down to the floor and up again.
-// The stance, the punches and the slips are recordings (character/recorded-box.js).
-// shortcut: how one holds up both gloves, is hit, is out of breath, falls and cheers is set by hand. Take recordings for these too as soon as fights get into a chapter.
+// The stance, the guard, the punches, the slips, the way down and up, whoever is out of breath and whoever is glad are recordings (character/recorded-box.js).
+// shortcut: how a head flies back when it is hit, and gloves held before the belly, are set by hand, because the recordings have neither.
 import * as THREE from 'three';
-import { BOX, STANCE } from './character/recorded-box.js';
-import { stepOf } from './world/fight-plan.js';
+import { BOX, FALL, FISTS, HELD, RISE, STANCE } from './character/recorded-box.js';
+import { RISING, stepOf } from './world/fight-plan.js';
 
 const KEYS = ['turn','pelvis','lean','drop','ahead','sway','roll','tilt','left arm','left armYaw','left armSpread','left elbow','right arm','right armYaw','right armSpread','right elbow'];
+const held = row => row.map((v,i)=>i>2 && i<6 ? v/100 : v*Math.PI/180);
 const HAND = {
-  block:[-0.12,-0.2,-0.24,0.12,-0.02,0,0,0,1.598,0.326,0.05,1.754,1.582,0.1,-0.444,1.618],
-  tired:[-0.15,-0.2,-0.45,0.1,0,0,0,0,0.124,-0.132,0.018,1.771,0.143,0.356,0.138,1.654],
+  block:held(HELD.guard),tired:held(HELD.winded),
+  low:[...held(HELD.guard).slice(0,8),0.42,0.35,-0.1,1.25,0.36,0.3,-0.12,1.35],
   hurt:[-0.1,-0.2,0.3,0.08,-0.1,0,0,0,0.268,0.38,0.534,1.003,0.164,0.313,0.4,1.224],
-  open:[0.1,-0.1,0.14,0.06,-0.06,0,0,0,0.494,-0.216,0.618,1.506,0.4,-0.542,1,1.701],
-  lying:[0,0,0.05,0.02,0,0,0,0,-0.296,-0.609,1.128,1.297,-0.076,-0.106,0.712,0.17],
-  won:[0,-0.1,0.08,0.01,0,0,0,0,2.716,0.451,0.29,0.155,2.716,0.399,0.29,0.181]
+  open:[0.1,-0.1,0.14,0.06,-0.06,0,0,0,0.494,-0.216,0.618,1.506,0.4,-0.542,1,1.701]
 };
+HAND.belly = HAND.tired.map((v,i)=>i===2 ? v-0.25 : i===3 ? v+0.08 : v);
 // How long it takes from whatever he did before into each of these.
-const INTO = { stance:0.24,block:0.11,tired:0.35,hurt:0.09,open:0.08,lying:0.3,won:0.3,punch:0.09,slip:0.08 };
+const INTO = { stance:0.24,block:0.11,low:0.13,tired:0.35,hurt:0.09,open:0.08,belly:0.1,floor:0.12,won:0.3,punch:0.09,slip:0.08 };
 // Where the feet stand while he waits, as in the recording: to the right, behind, and which way they point.
 const HOME = { left:[-0.13,-0.25,0.12],right:[0.15,0.25,-0.62] };
 // From the middle of the body to a face, and from the wrist to the front of the glove.
 const FACE = 0.1, GLOVE = 0.13;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v)), wrap = a => Math.atan2(Math.sin(a),Math.cos(a)), ease = t => { t = clamp(t,0,1); return t*t*(3-2*t); };
-const rowOf = ({ at,steps },step) => KEYS.map(key=>at(key,step/steps)), turned = ([x,z,yaw],by) => { const c = Math.cos(by), s = Math.sin(by); return [x*c+z*s,z*c-x*s,yaw+by]; };
+const rowOf = ({ at,steps },step) => KEYS.map(key=>at(key,step/steps) ?? 0), turned = ([x,z,yaw],by) => { const c = Math.cos(by), s = Math.sin(by); return [x*c+z*s,z*c-x*s,yaw+by]; };
 
 // For acts.js: the hips and the trunk, both arms, and the feet if they are to stand somewhere.
 export const playOf = (now,steps,yaw = 0,pitch = 0) => ({ busy:0.75,lean:now[2],yaw,pitch,turn:now[0],roll:now[6],...(steps && { steps:{ on:1,sway:now[5],ahead:now[4],drop:Math.max(0,now[3]),pelvis:now[1],tilt:now[7],...steps } }),left:[...now.slice(8,12),0,0,0,1],right:[...now.slice(12,16),0,0,0,1] });
-// Somebody at the edge of the carpets who is glad: one fist in the air, or both.
+// Somebody at the edge of the ring who is glad: one fist in the air, or both.
 export function cheerOf(nth,t) {
-  const up = 0.5+0.5*Math.sin(t*8+nth*2), { won,block } = HAND, now = [0.12*Math.sin(t*5+nth),0,-0.05,0,0,0,0.05*Math.sin(t*4+nth),0,...won.slice(8,11),won[11]+0.5*up,...(nth%2 ? [...won.slice(12,15),won[15]+0.5*(1-up)] : block.slice(12))];
+  const now = rowOf(FISTS,(FISTS.steps-1)*(0.5+0.5*Math.sin(t*7+nth*2))); now[0] += 0.12*Math.sin(t*5+nth); now[6] += 0.05*Math.sin(t*4+nth); if (nth%2) now.splice(12,4,...HAND.block.slice(12));
   return playOf(now,null,0,0.05);
+}
+
+// A moment on the way down or up: how the hips lie and where they are, the trunk and the arms, and the feet as seen from the hips.
+const HIPS = 0.984, foot = (at,side,p) => ['x','z','yaw','lift','toes'].map(key=>at(`${side} ${key}`,p));
+function floorOf({ at,steps },step) {
+  const p = clamp(step,0,steps-1)/steps, of = key => at(key,p); return { row:KEYS.map(key=>/^(turn|lean|roll|left|right)/.test(key) ? of(key) : 0),turn:new THREE.Quaternion(of('qx'),of('qy'),of('qz'),of('qw')).normalize(),hips:new THREE.Vector3(of('x'),of('y'),of('z')),left:foot(at,'left',p),right:foot(at,'right',p) };
+}
+const LAIN = floorOf(FALL,FALL.steps-1), BEGIN = floorOf(RISE,0), SHIFT = LAIN.hips.clone().sub(BEGIN.hips).setY(0), BACK = 0.4;
+// `down` seconds since he was hit, and how far up he is again, 0 to 1. First he rolls over from his back to his side.
+function floorAt(down,up) {
+  if (up<=0) { const now = floorOf(FALL,40*down); now.hips.z += BACK*ease(down/0.6); return now; }
+  const now = floorOf(RISE,(RISE.steps-1)*up), k = 1-ease(up/0.16), stays = 1-ease((up-0.25)/0.6); now.hips.addScaledVector(SHIFT,stays); now.hips.z += BACK*stays;
+  if (k>0) { const was = floorOf(FALL,40*down); was.hips.z += BACK; now.turn.slerp(was.turn,k); now.hips.lerp(was.hips,k); now.row = now.row.map((v,i)=>v+(was.row[i]-v)*k); for (const side of ['left','right']) now[side] = now[side].map((v,i)=>v+(was[side][i]-v)*k); }
+  return now;
 }
 
 const leather = new Map();
@@ -41,7 +55,7 @@ function glove(anchor,side,colour) {
 
 export function createBoxer(person,colour) {
   const { root,anchors } = person, size = person.value.height/176, feet = {}; root.rotation.order = 'YXZ'; glove(anchors.leftHand,-1,colour); glove(anchors.rightHand,1,colour);
-  let seconds = 9*Math.random(), now = rowOf(STANCE,0), does = 'stance', was = now.map(()=>0), age = 9, into = 0.2, fallen = 0, cheer = false, stood = false, nod = 0, look = 0;
+  let seconds = 9*Math.random(), now = rowOf(STANCE,0), does = 'stance', was = now.map(()=>0), age = 9, into = 0.2, fallen = 0, laid = 0, up = 0, from = 0, floor = null, cheer = false, stood = false, nod = 0, look = 0;
   // The foot that is further from where it belongs makes a step, never both at once.
   function tread(who,delta) {
     const at = side => { const [x,z,yaw] = turned(HOME[side],who.yaw), c = Math.cos(who.yaw), s = Math.sin(who.yaw), vx = who.vx ?? 0, vz = who.vz ?? 0; return [who.x+x+0.1*(c*vx-s*vz),who.z+z-0.1*(s*vx+c*vz),yaw]; };
@@ -59,17 +73,17 @@ export function createBoxer(person,colour) {
   // What he does now, under a name that changes when something else begins, and the row of numbers for it.
   function aim(who) {
     const { does,t } = who, stance = rowOf(STANCE,30*seconds); stance[8] += 0.2; stance[12] += 0.2; // He kept his gloves lower than one sees well from behind.
-    if (cheer) return ['won',HAND.won];
-    if (does==='down') return ['lying',HAND.lying]; if (does==='rising') return t<0.6 ? ['tired',HAND.tired] : ['stance',stance]; if (does==='hurt') return who.much>0.6 ? ['open',HAND.open] : ['hurt',HAND.hurt];
+    if (cheer) return ['won',rowOf(FISTS,(FISTS.steps-1)*(0.5-0.5*Math.cos(8*Math.max(0,age-0.2))))];
+    if (does==='down' || does==='rising') return ['stance',stance]; if (does==='hurt') return who.belly ? ['belly',HAND.belly] : who.much>0.6 ? ['open',HAND.open] : ['hurt',HAND.hurt];
     if (does==='punch') {
       const clip = BOX[who.name==='hook' || who.name==='fake' ? who.swings ? 'swing' : 'heavy' : who.name]; if (who.name==='fake' && t>who.wind) return ['stance',stance];
       const now = rowOf(clip,stepOf(clip,who)), left = who.move.hand==='left', { wind,move } = who, there = t<wind ? 0 : t<wind+move.hit ? ease((t-wind)/move.hit) : 1-ease((t-wind-move.hit)/(0.7*move.back));
       // The boxer in the recording hit the air. Here the fist has to arrive where the other one's face is.
-      if (there>0) { const reach = clamp((who.far ?? 1)-FACE-GLOVE-clip.fist[2],-0.12,0.3), high = clamp((who.high ?? 1.5)-clip.fist[1],-0.1,0.42); now[4] += there*reach; now[5] -= there*0.8*clip.fist[0]; now[left ? 8 : 12] += there*high/0.55; }
+      if (there>0) { const reach = clamp((who.far ?? 1)-FACE-GLOVE-clip.fist[2],-0.12,0.3), high = clamp((who.high ?? 1.5)*(move.low ? 0.72 : 1)-clip.fist[1],-0.3,0.42); now[4] += there*reach; now[5] -= there*0.8*clip.fist[0]; now[left ? 8 : 12] += there*high/0.55; }
       return [`punch ${who.name} ${who.chain}`,now];
     }
     if (does==='dodge') { const clip = who.dx>0 ? BOX.slipRight : BOX.slipLeft, { hit,steps } = clip, now = who.dz<0 && !who.dx ? stance : rowOf(clip,t<0.17 ? 1+(hit-1)*ease(t/0.17) : Math.min(steps-2,hit+(steps-2-hit)*(t-0.17)/0.25)); if (who.dz<0 && !who.dx) now[2] += 0.42*Math.sin(Math.PI*Math.min(1,t/0.4)); return ['slip',now]; }
-    if (who.spent>0) return ['tired',HAND.tired.map((v,i)=>i===2 ? v+0.05*Math.sin(9*seconds) : v)]; if (who.guard) return ['block',HAND.block.map((v,i)=>i<8 ? 0.5*(v+stance[i]) : v)]; return ['stance',stance];
+    if (who.spent>0) return ['tired',HAND.tired.map((v,i)=>i===2 ? v+0.05*Math.sin(9*seconds) : v)]; if (who.guard) { const name = who.low ? 'low' : 'block'; return [name,HAND[name].map((v,i)=>i<8 ? 0.5*(v+stance[i]) : v)]; } return ['stance',stance];
   }
   // `far` in `who` is how far away the other one stands, and `high` where his face is.
   function update(who,delta) {
@@ -77,13 +91,18 @@ export function createBoxer(person,colour) {
     seconds += delta*(cheer ? 1 : 1+0.25*Math.min(1,Math.hypot(who.vx ?? 0,who.vz ?? 0))); const [name,to] = aim(who);
     // The next thing begins where the last one left him, and what is left of that fades out.
     if (name!==does) { was = now.map((v,i)=>v-to[i]); age = 0; does = name; into = INTO[name.split(' ')[0]]; } age += delta; const rest = 1-ease(age/into); now = to.map((v,i)=>v+was[i]*rest);
-    const row = [...now], tilt = who.does==='hurt' ? who.side*who.much*Math.sin(Math.PI*Math.min(1,(who.t+0.05)/who.long)) : 0; row[6] -= 0.22*tilt; row[0] += 0.25*tilt; look += (0.5*tilt-look)*Math.min(1,20*delta); nod += (0.3*Math.abs(tilt)-nod)*Math.min(1,20*delta);
+    let row = [...now]; const tilt = who.does==='hurt' && !who.belly ? who.side*who.much*Math.sin(Math.PI*Math.min(1,(who.t+0.05)/who.long)) : 0; row[6] -= 0.22*tilt; row[0] += 0.25*tilt; look += (0.5*tilt-look)*Math.min(1,20*delta); nod += (0.3*Math.abs(tilt)-nod)*Math.min(1,20*delta);
     if (cheer) row[3] += 0.03+0.03*Math.sin(9*seconds);
-    const lies = who.does==='down' ? ease(Math.min(1,who.t/0.62)**1.5) : who.does==='rising' ? 1-ease(who.t/0.85) : 0, bounce = who.does==='down' && who.t>0.6 ? 0.05*Math.exp(-7*(who.t-0.6))*Math.abs(Math.sin(11*(who.t-0.6))) : 0; fallen = lies;
-    // Whoever falls goes backwards over his heels, and lies with his feet towards the other one.
-    const steps = tread(who,delta); if (lies>0.02) for (const side in steps) steps[side] = steps[side].map((v,i)=>v+((HOME[side][i] ?? 0)*(side==='left' ? 1.4 : 0.8)-v)*lies);
-    row[3] += (0.05-row[3])*lies+(who.does==='down' && who.t<0.5 ? 0.06*Math.sin(Math.PI*who.t/0.5) : 0); root.position.set(who.x-Math.sin(who.yaw)*0.75*lies,0.13*lies+bounce,who.z-Math.cos(who.yaw)*0.75*lies); root.rotation.set(1.5*lies,who.yaw,0);
-    person.pose({ seconds,speed:0,act:{ fight:playOf(row,steps,look,nod) },focus:lies>0.5 ? 0 : 0.8,smile:cheer ? 0.9 : who.does==='hurt' ? -0.6 : 0,jaw:who.does==='hurt' || who.spent>0 ? 0.35 : 0,moisture:Math.min(1,0.25+0.2*(who.downs ?? 0)+(1-who.breath)*0.5),heading:who.yaw });
+    // On the floor the recording has the whole body, and the rules only say how far up he is. The first half of the way up is his to earn, the rest goes by itself.
+    if (who.does==='down') { if (who.t<=delta+0.02) up = 0; up += (0.55*clamp(who.rise,0,1)-up)*Math.min(1,6*delta); from = up; floor = floorAt(who.t,up); } else if (who.does==='rising') { up = from+(1-from)*clamp(who.t/RISING,0,1); floor = floorAt(9,up); }
+    const lain = who.does==='down' || who.does==='rising'; laid = clamp(laid+delta*(lain ? 8 : -4),0,1); const k = ease(laid), steps = tread(who,delta);
+    root.position.set(who.x,0,who.z); root.rotation.set(0,who.yaw,0); fallen = 0;
+    if (k>0 && floor) {
+      row = row.map((v,i)=>v+(floor.row[i]-v)*k); for (const side in steps) steps[side] = [0,1,2,3,4].map(i=>{ const v = steps[side][i] ?? -3*steps[side][3]; return v+(floor[side][i]-v)*k; });
+      const high = HIPS-Math.max(0,row[3]), turn = new THREE.Quaternion().slerp(floor.turn,k), hips = new THREE.Vector3(0,HIPS,0).lerp(floor.hips,k), base = new THREE.Vector3(0,HIPS,0).applyQuaternion(turn); fallen = clamp(1.25*(1-hips.y/high),0,1);
+      root.quaternion.multiply(turn); hips.sub(base).multiplyScalar(size).applyAxisAngle(root.up,who.yaw); root.position.add(hips);
+    }
+    person.pose({ seconds,speed:0,act:{ fight:playOf(row,steps,look,nod) },focus:fallen>0.5 ? 0 : 0.8,smile:cheer ? 0.9 : who.does==='hurt' ? -0.6 : 0,jaw:who.does==='hurt' || who.spent>0 ? 0.35 : 0,moisture:Math.min(1,0.25+0.2*(who.downs ?? 0)+(1-who.breath)*0.5),heading:who.yaw });
   }
-  return { person,size,update,cheer:on=>{ cheer = on; },again() { stood = cheer = false; now = rowOf(STANCE,30*seconds); does = 'stance'; age = 9; },get fallen() { return fallen; } };
+  return { person,size,update,cheer:on=>{ cheer = on; },again() { stood = cheer = false; laid = up = from = 0; floor = null; now = rowOf(STANCE,30*seconds); does = 'stance'; age = 9; },get fallen() { return fallen; } };
 }

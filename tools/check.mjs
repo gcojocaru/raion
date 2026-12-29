@@ -106,6 +106,13 @@ async function play(site,number) {
       // Whoever has nothing left lies down, is counted out, and the next card comes.
       await run(`const { fight } = raion; Object.assign(fight.him,{ downs:fight.him.ups,hp:1,does:'free',guard:false,open:9,x:fight.you.x+0.9*Math.sin(fight.you.yaw+Math.PI),z:fight.you.z+0.9*Math.cos(fight.you.yaw+Math.PI) });`); for (let n=0;n<40 && await run('return raion.fight.him.hp>0;');n++) { await tap('KeyJ','j',74); await sleep(0.3); }
       await until(`!!document.querySelector('[data-train]')`,40); if (await run('return raion.state.at;')!==1) wrong.push('a fight that was won does not count'); await run(`document.querySelector('[data-train]').click();`); if (!await run(`return raion.fight.foe.id==='vitalik' && !!document.querySelector('[data-bet]');`)) wrong.push('the next one does not come');
+      // The other raions are the same page loaded again. In each a fight begins, and a punch to the body lands.
+      for (const [at,raion] of [[4,'macara'],[7,'bazar'],[10,'casa']]) {
+        await run(`localStorage.setItem('raion-subsol-v1',JSON.stringify({ at:${at},lei:100,bet:5,trained:[],told:[] })); location.reload();`); await sleep(1); await until(`window.raion?.here.id==='${raion}' && !!document.body.dataset.crowd`,90);
+        await run(`document.getElementById('go').click(); document.querySelector('[data-bet]').click();`); await until(`raion.state.mode==='fight'`,20);
+        const hp = await run('return raion.fight.him.hp;'); for (let n=0;n<40 && await run('return raion.fight.him.hp;')===hp;n++) { await run(`const { you,him } = raion.fight; Object.assign(him,{ does:'free',guard:false,x:0,z:-0.5 }); Object.assign(you,{ does:'free',breath:1,spent:0,empty:false,x:0,z:0.5 });`); await tap('KeyQ','q',81); await sleep(0.3); } if (await run('return raion.fight.him.hp;')===hp) wrong.push('no punch to the body lands in '+raion);
+        const { sum,calls } = await run('for (let i=0;i<5;i++) raion.frame(0.02); const { triangles,calls } = raion.renderer.info.render; return { sum:triangles/1e6,calls };'); console.log(`  ${raion}: ${sum.toFixed(2)} million triangles, ${calls} draw calls`); if (sum>MOST['the basement']) wrong.push(`${raion} draws ${sum.toFixed(2)} million triangles`);
+      }
     }
     else if (number===RIDE) {
       // To every stop and home again. F gets on at once, any key ends the card, and F gets off at once.

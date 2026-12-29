@@ -1,16 +1,16 @@
-// Subsol (subsol.html): the fight club in the basement of the block, a game of its own that the start screen of Raion leads to. Nothing of it gets into the story, and nothing of the story is needed for it.
-// The room is world/basement.js, the rules are world/fight-plan.js, and how somebody boxes is boxer.js. Here are whoever stands around, the camera over the shoulder, the cards and the keys.
+// Subsol (subsol.html): the fight club that begins in the basement of the block and goes on through three other raions, a game of its own that the start screen of Raion leads to. Nothing of it gets into the story, and nothing of the story is needed for it.
+// The places are in subsol-place.js, the opponents and the crowd in world/fight-folk.js, the rules are world/fight-plan.js, and how somebody boxes is boxer.js. Here are whoever stands around, the camera over the shoulder, the cards and the keys.
 import * as THREE from 'three';
 import { createCharacter, growCharacter } from './character/character-three.js';
 import { parseCharacter } from './character/character.js';
-import { detail } from './character/detail.js';
-import places from './world/places.js';
+import { detail,thin } from './character/detail.js';
 import { FIRST } from './people.js';
 import { photosReady } from './world/stock.js';
 import { flow } from './world/light.js';
 import { createLook } from './look.js';
-import { FOES, TRAIN, createFight } from './world/fight-plan.js';
-import { buildRing } from './world/basement.js';
+import { FOES, RAIONS, TRAIN, createFight } from './world/fight-plan.js';
+import { BOXERS, WATCH } from './world/fight-folk.js';
+import { buildPlace } from './subsol-place.js';
 import { cheerOf, createBoxer } from './boxer.js';
 import { hush, play, roar, sound, wake } from './fight-sound.js';
 
@@ -19,14 +19,14 @@ let renderer; try { renderer = new THREE.WebGLRenderer({ canvas,antialias:false,
 // See main.js.
 const corner = renderer.getContext().getExtension('WEBGL_provoking_vertex'); corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50,1,0.08,40), look = createLook(renderer,scene,camera); flow.dusk.value = 1; flow.wet.value = 0; flow.rain.value = 0;
-const ring = buildRing(scene), breathe = () => new Promise(done=>setTimeout(done));
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50,1,0.08,700), look = createLook(renderer,scene,camera);
+const breathe = () => new Promise(done=>setTimeout(done));
 const SAVED = 'raion-subsol-v1', read = key => { try { return localStorage.getItem(key); } catch { return null; } }, write = (key,value) => { try { localStorage.setItem(key,value); } catch { /* then it lasts as long as the page */ } };
 
-// The circle round the face of whoever swings, because that is where one looks and nothing ever hides it: yellow for a quick one, red for a heavy one. It closes in, and is as big as his head when the punch lands.
+// The circle round the face of whoever swings, or round his belly if he aims at yours, because that is where one looks and nothing ever hides it: yellow for a quick one, red for a heavy one. It closes in, and is as big as his head when the punch lands.
 const mark = new THREE.Mesh(new THREE.RingGeometry(0.93,1,64),new THREE.MeshBasicMaterial({ transparent:true,opacity:0,depthWrite:false,depthTest:false })); mark.renderOrder = 9; scene.add(mark);
 // Drops that fly off whoever is hit.
-const DROPS = 60, drops = Array.from({ length:DROPS },()=>({ t:9 })), wet = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0045,6,5),new THREE.MeshBasicMaterial({ color:'#a89c86' }),DROPS), spot = new THREE.Matrix4(); wet.frustumCulled = false; scene.add(wet); let next = 0;
+const DROPS = 60, drops = Array.from({ length:DROPS },()=>({ t:9 })), wet = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0045,6,5),new THREE.MeshBasicMaterial({ color:'#a89c86' }),DROPS), spot = new THREE.Matrix4(); wet.frustumCulled = false; let next = 0;
 const splash = (x,y,z,dx,dz,n) => { for (let i=0;i<n;i++) Object.assign(drops[next++%DROPS],{ t:0,x,y,z,vx:dx*(1+2*Math.random())+(Math.random()-0.5)*1.6,vy:1+1.8*Math.random(),vz:dz*(1+2*Math.random())+(Math.random()-0.5)*1.6 }); };
 
 // `at`: how many he has beaten. `told`: what has been said, because nobody says anything twice.
@@ -36,19 +36,21 @@ const save = () => write(SAVED,JSON.stringify({ at:state.at,lei:state.lei,traine
 let look0 = FIRST; try { const json = read('raion-character-v1'); if (json) look0 = parseCharacter(json); } catch { /* an unreadable save is no reason to stay at home */ }
 if (read('raion-sound-v1')==='0') hush(true);
 let fight = null, freeze = 0, slow = 0, shake = 0, hurt = 0, spin = 0, clock = 0, paused = false, cut = true, wait = 0, said = 0, called = 0, excited = 0, me = null, foe = null, ratio = Math.min(devicePixelRatio || 1,1.5);
-const eye = new THREE.Vector3(0.7,1.8,3.4), mid = new THREE.Vector3(0,1.2,0);
+// Everything of the fight counts from the middle of the ring (`arena`), wherever that is.
+const here = RAIONS.find(r=>r.id===FOES[Math.min(state.at,FOES.length-1)].raion);
+const eye = new THREE.Vector3(0.7,1.8,3.4), mid = new THREE.Vector3(0,1.2,0), over = new THREE.Vector3();
 
 const size = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w,h,false); look.resize(w,h,ratio); camera.aspect = w/h; camera.fov = w<h*1.1 ? 62 : 47; camera.updateProjectionMatrix(); }; addEventListener('resize',size); size();
-const lookOf = name => places.people.find(p=>p.name===name && p.look).look;
-const add = (name,colour) => { const person = createCharacter(name ? lookOf(name) : look0,{ shadows:false }); person.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); scene.add(person.root); return createBoxer(person,colour); };
-const NAMES = { vadic:['Vadic','#1f4a86'],vitalik:['Vitalik','#6b4a22'],sandu:['Sandu','#2c5a3a'],jora:['Jora','#26262a'] };
+// The hero is there first, because in the House of Culture the whole hall reckons with him.
+const body = createCharacter(look0), ring = await buildPlace(here.id,scene,{ renderer,hero:body }), { arena } = ring; body.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(body.root)); arena.add(body.root,wet); me = createBoxer(body,'#a8281f');
+// Everybody also gets the coarser bodies of character/detail.js: for whoever stands further away, and for every shadow.
+const add = (look,colour) => { const person = createCharacter(look); person.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(person.root)); arena.add(person.root); return createBoxer(person,colour); };
 
-// Whoever watches: where they stand and what they do until something happens.
-const WATCH = [['Marcel',0.55,'point'],['Moș Grigore',1.2,'behind'],['Andrei',1.85,'cross'],['Lena',2.45,'warm'],['Iurii',3.0,'smoke'],['Bădia Vasile',3.65,'hips'],['Ira',4.25,'cross'],['Pavel Ivanovici',4.85,'pockets'],['Vadic',5.4,'smoke'],['Jora',5.95,'pockets']];
+// Whoever watches (world/fight-folk.js): one next to the other around the ring, with a gap where the camera mostly is.
 async function gather() {
-  for (const [nth,[name,a,act]] of WATCH.entries()) {
-    const r = 3.05+0.35*((nth*7)%3)/2, steps = growCharacter(lookOf(name),{ shadows:false }); let step; do { step = steps.next(); await breathe(); } while (!step.done);
-    const person = step.value; person.root.traverse(o=>{ if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); person.root.position.set(Math.sin(a)*r,0,Math.cos(a)*r); person.root.rotation.y = a; scene.add(person.root); crowd.push({ name,person,act,nth,yaw:a,up:0,x:Math.sin(a)*r,z:Math.cos(a)*r,late:Math.random()*0.3 });
+  for (const [nth,{ name,look:his,act }] of WATCH[here.id].entries()) {
+    const a = 0.55+0.6*nth, r = 3.05+0.35*((nth*7)%3)/2, steps = (function* () { const made = yield* growCharacter(his,{ shadows:true }); yield* thin(made.root); return made; })(); let step; do { step = steps.next(); await breathe(); } while (!step.done);
+    const person = step.value; person.root.traverse(o=>{ if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); person.root.position.set(Math.sin(a)*r,0,Math.cos(a)*r); person.root.rotation.y = a; arena.add(person.root); crowd.push({ name,person,act,nth,yaw:a,up:0,x:Math.sin(a)*r,z:Math.cos(a)*r,late:Math.random()*0.3 });
   }
 }
 
@@ -56,23 +58,27 @@ async function gather() {
 const say = (text,secs = 1.7) => { if (!text || state.told.includes(text)) return; state.told.push(text); save(); $('say').textContent = text; $('say').classList.add('on'); said = secs; }, call = (text,secs = 0.8) => { $('call').textContent = text; $('call').classList.add('on'); called = secs; };
 const maybe = (list,p) => { if (said<=0 && Math.random()<p) say(list?.find(text=>!state.told.includes(text))); };
 const NUMBERS = ['','Unu!','Doi!','Trei!','Patru!','Cinci!','Șase!','Șapte!','Opt!','Nouă!','Zece!'];
-const KEYS = '<kbd>WASD</kbd>te miști &nbsp; <kbd>clic stînga</kbd>dai repede &nbsp; <kbd>clic dreapta</kbd>dai greu &nbsp; <kbd>Shift</kbd>garda &nbsp; <kbd>Spațiu</kbd>te ferești';
+const KEYS = '<kbd>WASD</kbd>te miști &nbsp; <kbd>clic stînga</kbd>dai repede &nbsp; <kbd>clic dreapta</kbd>dai greu &nbsp; <kbd>Q</kbd><kbd>E</kbd>la burtă &nbsp; <kbd>Shift</kbd>garda &nbsp; <kbd>Spațiu</kbd>te ferești';
 
 // ---------- The cards ----------
 function card(html,mode) { state.mode = mode; held.clear(); $('card').hidden = false; $('card').firstElementChild.innerHTML = html; $('card').scrollTop = 0; $('top').hidden = true; $('keys').textContent = ''; said = called = 0; $('say').classList.remove('on'); $('call').classList.remove('on'); $('combo').classList.remove('on'); $('card').querySelector('button')?.focus({ preventScroll:true }); }
+// Where one is, and what is still to come.
+const way = () => `<p class="way">${RAIONS.map(r=>r===here ? `<b>${r.name}</b>` : RAIONS.indexOf(r)<RAIONS.indexOf(here) ? `<s>${r.name}</s>` : r.name).join(' · ')}</p>`;
 function start() {
-  const on = state.at>0 && state.at<FOES.length;
-  card(`<h1>Subsol</h1><p>Vineri seara, sub scara doi. Covoarele îs de la tanti Valentina, și ea încă nu știe.</p><p>Prima regulă: nu spui la nime. Marcel o spus numai la vreo patruzeci.</p><ul><li><kbd>WASD</kbd>te miști în jurul lui</li><li><kbd>Clic stînga</kbd>sau <kbd>J</kbd>dai repede, și iar, și iar</li><li><kbd>Clic dreapta</kbd>sau <kbd>K</kbd>dai greu</li><li><kbd>Shift</kbd>ții garda. Dacă o ridici exact cînd vine, îl deschizi</li><li><kbd>Spațiu</kbd>te ferești, cu <kbd>A</kbd><kbd>D</kbd>într-o parte. După asta lovești mai tare</li></ul>${on ? `<button class="go" id="go">Continuă<small>Urmează ${FOES[state.at].name}</small></button><button id="new">De la început</button>` : '<button class="go" id="go">Hai jos</button>'}<button id="home">Înapoi în Raion</button>`,'title');
-  $('go').onclick = () => { wake(); if (state.at>=FOES.length) Object.assign(state,NEW()); meet(); }; if (on) $('new').onclick = () => { wake(); Object.assign(state,NEW()); save(); meet(); }; $('home').onclick = home;
+  const on = state.at>0 && state.at<FOES.length, over = state.at>=FOES.length;
+  card(`<h1>${here.name}</h1>${way()}${here.intro.map(text=>`<p>${text}</p>`).join('')}<ul><li><kbd>WASD</kbd>te miști în jurul lui</li><li><kbd>Clic stînga</kbd>sau <kbd>J</kbd>dai repede, și iar, și iar</li><li><kbd>Clic dreapta</kbd>sau <kbd>K</kbd>dai greu</li><li><kbd>Q</kbd>repede la burtă, <kbd>E</kbd>greu la coaste: pe sub gardă, și îi iei aeru’</li><li><kbd>Shift</kbd>ții garda. Dacă o ridici exact cînd vine, îl deschizi</li><li><kbd>Spațiu</kbd>te ferești, cu <kbd>A</kbd><kbd>D</kbd>într-o parte, și lovești mai tare</li></ul>${on ? `<button class="go" id="go">Hai<small>Urmează ${FOES[state.at].name}</small></button><button id="new">De la început</button>` : `<button class="go" id="go">${over ? 'De la început' : 'Hai jos'}</button>`}<button id="home">Înapoi în Raion</button>`,'title');
+  $('go').onclick = () => { wake(); if (over) Object.assign(state,NEW()); meet(); }; if (on) $('new').onclick = () => { wake(); Object.assign(state,NEW()); save(); meet(); }; $('home').onclick = home;
 }
 const home = () => { location.href = './'; };
+// Another raion is another page: only one of them is ever built.
 function meet() {
-  const who = FOES[state.at]; bring(who); cut = true; if (state.lei<5) state.lei = 5; const bets = [...new Set([5,Math.min(10,state.lei),state.lei])].filter(b=>b<=state.lei);
+  const who = FOES[state.at]; if (who.raion!==here.id) { save(); location.reload(); return; }
+  bring(who); cut = true; const least = Math.max(5,5*Math.round(here.lei/100)); if (state.lei<least) state.lei = least; const bets = [...new Set([least,Math.min(2*least,state.lei),Math.min(here.lei,state.lei)])];
   card(`<h2>${who.name}</h2><p>${who.hint}</p><p>Marcel ține banii. Dacă cîștigi, primești de ${who.odds} ori mai mult. Ai ${state.lei} lei. Cît pui pe tine?</p>${bets.map((b,i)=>`<button data-bet="${b}"${i ? '' : ' class="go"'}>${b===state.lei ? `Tăt, ${b} lei` : b+' lei'}</button>`).join('')}`,'meet');
   for (const b of document.querySelectorAll('[data-bet]')) b.onclick = () => { state.bet = +b.dataset.bet; state.lei -= state.bet; play.coin(); round(); };
 }
 function bring(who) {
-  const [name,colour] = NAMES[who.id]; if (foe) foe.person.root.visible = false; foe = boxers[who.id] ??= add(name,colour); foe.person.root.visible = true; for (const one of crowd) one.away = one.name===name;
+  const { name,look:his,gloves } = BOXERS[who.id]; if (foe) foe.person.root.visible = false; foe = boxers[who.id] ??= add(his,gloves); foe.person.root.visible = true; for (const one of crowd) one.away = !!name && one.name===name;
   fight = createFight(who,{ trained:state.trained }); fight.you.high = 1.5*foe.size; fight.him.high = 1.5*me.size; me.again(); foe.again(); $('foe').textContent = who.name; $('h1u').style.transform = $('h2u').style.transform = '';
 }
 function round() {
@@ -86,8 +92,9 @@ function after() {
   const won = fight.over==='won', { foe:who } = fight;
   if (!won) { save(); card(`<h2>De data asta el</h2><p>${who.hint}</p><p>Marcel ți-o luat ${state.bet} lei, da’ ți-o adus un scaun.</p><button class="go" id="go">Încă o dată</button><button id="home">Înapoi în Raion</button>`,'lost'); $('go').onclick = meet; $('home').onclick = home; return; }
   const gain = state.bet*who.odds; state.lei += gain; state.at++; play.coin(); save();
-  if (state.at>=FOES.length) { card(`<h2>Subsolu’ îi al tău</h2><p>Ai ${state.lei} lei, și nime nu știe nimic. Toată scara te felicită.</p><p>Numa’ că mîine îi sîmbătă, și tanti Valentina vre să bată covoarele.</p><button class="go" id="go">De la început</button><button id="home">Înapoi în Raion</button>`,'end'); $('go').onclick = () => { Object.assign(state,NEW()); save(); meet(); }; $('home').onclick = home; return; }
-  const three = [...TRAIN].sort(()=>Math.random()-0.5).slice(0,3); card(`<h2>Ai cîștigat ${gain} lei</h2><p>Pînă vineri mai ai o săptămînă. Ce faci?</p><div class="train">${three.map(t=>`<button data-train="${t.id}">${t.name}<small>${t.does}</small></button>`).join('')}</div>`,'train'); for (const b of document.querySelectorAll('[data-train]')) b.onclick = () => { state.trained.push(b.dataset.train); save(); meet(); };
+  if (state.at>=FOES.length) { card(`<h2>Tăt orașu’ îi al tău</h2><p>Patru raioane, și ai ${state.lei} lei. Marcel zice că el o știut de la început.</p><p>Numa’ că mîine îi sîmbătă, și tanti Valentina vre să bată covoarele.</p><button class="go" id="go">De la început</button><button id="home">Înapoi în Raion</button>`,'end'); $('go').onclick = () => { Object.assign(state,NEW()); save(); meet(); }; $('home').onclick = home; return; }
+  const next = RAIONS.find(r=>r.id===FOES[state.at].raion), far = next!==here;
+  const three = [...TRAIN].sort(()=>Math.random()-0.5).slice(0,3); card(`<h2>${far ? `${here.name}: gata` : `Ai cîștigat ${gain} lei`}</h2>${far ? `<p>Ai cîștigat ${gain} lei, și aicea nu mai este cu cine. Marcel zice că știe el un loc. Vineri: ${next.name}.</p>` : ''}<p>Pînă vineri mai ai o săptămînă. Ce faci?</p><div class="train">${three.map(t=>`<button data-train="${t.id}">${t.name}<small>${t.does}</small></button>`).join('')}</div>`,'train'); for (const b of document.querySelectorAll('[data-train]')) b.onclick = () => { state.trained.push(b.dataset.train); save(); meet(); };
 }
 
 // ---------- The keys ----------
@@ -99,7 +106,7 @@ function stop() {
   if (state.mode!=='fight' && !paused) return; paused = !paused; held.clear(); $('pause').hidden = !paused; if (paused) { $('call').classList.remove('on'); $('on').focus({ preventScroll:true }); } else canvas.focus({ preventScroll:true });
 }
 $('on').onclick = stop; $('out').onclick = () => { stop(); state.lei += state.bet; save(); start(); };
-addEventListener('keydown',e=>{ if (e.ctrlKey && !e.code.startsWith('Control') || e.metaKey || e.altKey) return; if (e.code==='KeyM' && !e.repeat) { hush(!sound.off); return write('raion-sound-v1',sound.off ? '0' : '1'); } if ((e.code==='KeyP' || e.code==='Escape') && !e.repeat) return stop(); if (!$('card').hidden || paused) return; if (MOVE[e.code] || e.code==='Space') e.preventDefault(); held.add(e.code); if (e.repeat) return; if (e.code==='KeyJ') want('quick'); if (e.code==='KeyK') want('hook'); if (e.code==='Space') want('dodge'); });
+addEventListener('keydown',e=>{ if (e.ctrlKey && !e.code.startsWith('Control') || e.metaKey || e.altKey) return; if (e.code==='KeyM' && !e.repeat) { hush(!sound.off); return write('raion-sound-v1',sound.off ? '0' : '1'); } if ((e.code==='KeyP' || e.code==='Escape') && !e.repeat) return stop(); if (!$('card').hidden || paused) return; if (MOVE[e.code] || e.code==='Space') e.preventDefault(); held.add(e.code); if (e.repeat) return; if (e.code==='KeyJ') want('quick'); if (e.code==='KeyK') want('hook'); if (e.code==='KeyQ' || e.code==='KeyU') want('dig'); if (e.code==='KeyE' || e.code==='KeyI') want('rib'); if (e.code==='Space') want('dodge'); });
 addEventListener('keyup',e=>held.delete(e.code)); addEventListener('blur',()=>{ if (state.mode==='fight' && !paused) stop(); held.clear(); }); addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{ wake(); if (paused) return; want(e.button===2 ? 'hook' : 'quick'); });
 
@@ -110,7 +117,7 @@ function react() {
   for (const e of fight.events.splice(0)) {
     const mine = e.who==='you', who = mine ? you : him, to = mine ? him : you;
     if (e.kind==='wind') play.swing(e.heavy);
-    if (e.kind==='hit') { play.hit(e.heavy); jolt(e.heavy ? 1 : 0.25,who); splash(to.x+(who.x-to.x)*0.15,1.56,to.z+(who.z-to.z)*0.15,-Math.sin(who.yaw)*(e.heavy ? 1.5 : 0.7),-Math.cos(who.yaw)*(e.heavy ? 1.5 : 0.7),e.heavy ? 16 : 5); roar(e.heavy ? 0.8 : 0.25); if (e.heavy) excited = Math.max(excited,1.2); if (!mine) { hurt = e.heavy ? 1 : 0.55; maybe(lines.hit,0.4); } else { maybe(lines.hurt,e.heavy ? 0.5 : 0.12); if (e.combo>1 || e.back) { $('combo').textContent = e.back ? 'Răspuns!' : `${e.combo} la rînd`; $('combo').classList.add('on'); clearTimeout(jolt.t); jolt.t = setTimeout(()=>$('combo').classList.remove('on'),900); } } }
+    if (e.kind==='hit') { play.hit(e.heavy,e.low); jolt(e.heavy ? 1 : 0.25,who); if (!e.low) splash(to.x+(who.x-to.x)*0.15,1.56,to.z+(who.z-to.z)*0.15,-Math.sin(who.yaw)*(e.heavy ? 1.5 : 0.7),-Math.cos(who.yaw)*(e.heavy ? 1.5 : 0.7),e.heavy ? 16 : 5); roar(e.heavy ? 0.8 : 0.25); if (e.heavy) excited = Math.max(excited,1.2); if (!mine) { hurt = e.heavy ? 1 : 0.55; maybe(lines.hit,0.4); } else { maybe(lines.hurt,e.heavy ? 0.5 : 0.12); if (e.combo>1 || e.back) { $('combo').textContent = e.back ? 'Răspuns!' : `${e.combo} la rînd`; $('combo').classList.add('on'); clearTimeout(jolt.t); jolt.t = setTimeout(()=>$('combo').classList.remove('on'),900); } } }
     if (e.kind==='block') { play.block(); shake = Math.max(shake,0.2); if (!mine) maybe(lines.block,0.35); } if (e.kind==='broken') { play.hit(true); jolt(0.6,to); roar(0.5); call(mine ? 'Garda!' : 'Deschis!',0.6); }
     if (e.kind==='parry') { play.parry(); freeze = 0.09; shake = 0.3; roar(0.5); if (mine) { slow = 0.35; call('Exact!',0.6); } }
     if (e.kind==='slipped') { play.slipped(); if (mine) { slow = e.heavy ? 0.55 : 0.28; roar(0.45); if (e.heavy) call('Amu!',0.5); } maybe(mine ? lines.miss : null,0.5); } if (e.kind==='miss' && !mine) maybe(lines.miss,0.35); if (e.kind==='fake' && !mine) maybe(lines.fake,0.5); if (e.kind==='spent') play.breath();
@@ -118,20 +125,22 @@ function react() {
     if (e.kind==='count') { play.count(e.n); call(NUMBERS[e.n],0.55); } if (e.kind==='up') { roar(0.8); excited = 1.5; $('keys').innerHTML = KEYS; } if (e.kind==='over') done();
   }
 }
+const sight = new THREE.Frustum(), seen = new THREE.Matrix4(), ball = new THREE.Sphere();
 function film(delta) {
   // Over the right shoulder of the hero, with the other one always in the picture. Behind a card it goes slowly round the ring.
   const ends = !$('card').hidden; const { you,him } = fight ?? { you:{ x:0,z:0.95,yaw:0 },him:{ x:0,z:-0.95,yaw:Math.PI } }; spin += delta; const glide = rate => cut ? 1 : 1-Math.exp(-rate*delta);
-  if (ends) { const a = 0.35*Math.sin(spin*0.12)+1.1, m = innerWidth>innerHeight*1.1 ? 1.05 : 0, ox = (you.x+him.x)/2, oz = (you.z+him.z)/2; eye.lerp(new THREE.Vector3(ox+Math.sin(a)*2.9,1.62,oz+Math.cos(a)*2.9).clampLength(0,4.9),glide(3)); mid.lerp(new THREE.Vector3(ox-m*Math.cos(a),1.15,oz+m*Math.sin(a)),glide(3)); cut = false; }
+  if (ends) { const a = 0.35*Math.sin(spin*0.12)+ring.card, m = innerWidth>innerHeight*1.1 ? 1.05 : 0, ox = (you.x+him.x)/2, oz = (you.z+him.z)/2; eye.lerp(new THREE.Vector3(ox+Math.sin(a)*2.9,ring.low ? 0.95 : 1.62,oz+Math.cos(a)*2.9).clampLength(0,4.9),glide(3)); mid.lerp(new THREE.Vector3(ox-m*Math.cos(a),ring.low ? 1.62 : 1.15,oz+m*Math.sin(a)),glide(3)); cut = false; }
   else {
     const s = Math.sin(you.yaw), c = Math.cos(you.yaw), low = me.fallen, d = Math.hypot(you.x-him.x,you.z-him.z), side = 2.05-0.4*Math.min(2,d), far = 0.72+0.5*d, to = new THREE.Vector3(you.x+s*far+c*side,1.8-0.75*low,you.z+c*far-s*side), r = Math.hypot(to.x,to.z); if (r>4.7) { to.x *= 4.7/r; to.z *= 4.7/r; }
     const over = state.mode==='after' && fight.over==='won'; if (over) to.set(you.x-s*2.3+c*0.6,1.5,you.z-c*2.3-s*0.6);
     eye.lerp(to,1-Math.exp(-(over ? 2.2 : 7)*delta)); const k = over ? 0 : 0.55; mid.lerp(new THREE.Vector3(you.x+(him.x-you.x)*k+c*0.1,over ? 1.45 : 1.27-0.35*Math.max(low,foe?.fallen ?? 0),you.z+(him.z-you.z)*k-s*0.1),1-Math.exp(-9*delta));
   }
-  shake = Math.max(0,shake-delta*3.6); const j = calm ? 0 : 0.035*shake*shake; camera.position.set(eye.x+j*Math.sin(clock*91),eye.y+j*Math.sin(clock*77),eye.z+j*Math.cos(clock*83)); camera.lookAt(mid); if (raion.from) { camera.position.set(...raion.from[0]); camera.lookAt(...raion.from[1]); } camera.updateMatrixWorld();
-  // Nobody stands before the lens.
-  const cx = camera.position.x, cz = camera.position.z, tx = mid.x-cx, tz = mid.z-cz, len = tx*tx+tz*tz; for (const one of crowd) { const k = clamp(((one.x-cx)*tx+(one.z-cz)*tz)/len,0,1), off = Math.hypot(one.x-cx-tx*k,one.z-cz-tz*k); one.person.root.visible = !one.away && Math.hypot(one.x-cx,one.z-cz)>0.75 && (k>0.98 || off>0.5); if (one.person.root.visible) detail(one.person.root,Math.hypot(one.x-cx,one.z-cz)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))); }
+  shake = Math.max(0,shake-delta*3.6); const j = calm ? 0 : 0.035*shake*shake; camera.position.set(eye.x+j*Math.sin(clock*91),eye.y+j*Math.sin(clock*77),eye.z+j*Math.cos(clock*83)); arena.localToWorld(camera.position); camera.lookAt(arena.localToWorld(over.copy(mid))); if (raion.from) { camera.position.set(...raion.from[0]); camera.lookAt(...raion.from[1]); } camera.updateMatrixWorld();
+  // Nobody stands before the lens. Whoever only watches is out of focus, so a coarser body is enough from nearer than elsewhere, and whoever is out of the picture is not drawn.
+  sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
+  const cx = eye.x, cz = eye.z, tx = mid.x-cx, tz = mid.z-cz, len = tx*tx+tz*tz; for (const one of crowd) { const k = clamp(((one.x-cx)*tx+(one.z-cz)*tz)/len,0,1), off = Math.hypot(one.x-cx-tx*k,one.z-cz-tz*k); one.person.root.visible = !one.away && sight.intersectsSphere(ball.set(arena.localToWorld(over.set(one.x,0.95,one.z)),1.25)) && Math.hypot(one.x-cx,one.z-cz)>0.75 && (k>0.98 || off>0.5); if (one.person.root.visible) detail(one.person.root,1.3*Math.hypot(one.x-cx,one.z-cz)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))); }
 }
-const over = new THREE.Vector3(); let frames = 0, sum = 0;
+let frames = 0, sum = 0;
 // Everything that goes on in `real` seconds, and the picture of it.
 function frame(real) {
   if (!me || !fight) return; clock += real; sum += real; frames++;
@@ -144,18 +153,18 @@ function frame(real) {
   me.update(you,delta); foe.update(him,delta); ring.update(delta || real*0.2); excited = Math.max(0,excited-real);
   for (const one of crowd) { one.up = clamp(one.up+(excited>one.late ? 3 : -1.6)*real,0,1); const face = Math.atan2(one.x-(you.x+him.x)/2,one.z-(you.z+him.z)/2); one.yaw += (face-one.yaw+Math.PI*3)%(2*Math.PI)-Math.PI; one.person.root.rotation.y = one.yaw; if (one.person.root.visible) one.person.advance(real,{ speed:0,heading:one.yaw,act:one.up>0 ? { from:one.act,to:{ fight:cheerOf(one.nth,clock) },t:one.up } : one.act,smile:0.3+0.6*one.up,jaw:0.5*one.up*(0.5+0.5*Math.sin(clock*9+one.nth)) }); one.person.root.position.y = 0; }
   const swings = him.does==='punch' && !him.landed && him.t<him.wind+him.move.hit, lands = him.wind+0.6*(him.move?.hit ?? 0); mark.material.opacity += ((swings ? 0.85 : 0)-mark.material.opacity)*Math.min(1,(swings ? 14 : 25)*real);
-  if (swings) { mark.material.color.set(him.move.heavy || him.name==='fake' ? '#ff3a22' : '#ffcf5a'); mark.scale.setScalar(0.17+0.33*Math.max(0,1-him.t/lands)); } foe.person.anchors.head.getWorldPosition(mark.position); mark.position.y -= 0.03;
+  if (swings) { mark.material.color.set(him.move.heavy || him.name==='fake' ? '#ff3a22' : '#ffcf5a'); mark.scale.setScalar(0.17+0.33*Math.max(0,1-him.t/lands)); } if (him.move?.low) arena.localToWorld(mark.position.set(him.x,1.08*foe.size,him.z)); else { foe.person.anchors.head.getWorldPosition(mark.position); mark.position.y -= 0.03; }
   for (const [i,d] of drops.entries()) { d.t += delta; if (d.t<0.7) { d.vy -= 9.8*delta; d.x += d.vx*delta; d.y += d.vy*delta; d.z += d.vz*delta; } spot.makeTranslation(d.x ?? 0,d.t<0.7 ? d.y : -5,d.z ?? 0); wet.setMatrixAt(i,spot); } wet.instanceMatrix.needsUpdate = true;
-  film(real); mark.quaternion.copy(camera.quaternion); renderer.info.reset(); look.render(ring.lamp,{ dusk:1,focus:Math.max(0.6,camera.position.distanceTo(over.set(him.x,1.3,him.z))),lens:$('card').hidden ? 0.12 : 0.45,rain:0,flash:0,now:clock,vivid:0.75 });
+  film(real); ring.around(real,camera,innerHeight*ratio); mark.quaternion.copy(camera.quaternion); renderer.info.reset(); look.render(ring.lamp,{ dusk:1,focus:Math.max(0.6,camera.position.distanceTo(arena.localToWorld(over.set(him.x,1.3,him.z)))),lens:$('card').hidden ? 0.12 : 0.45,rain:0,flash:0,now:clock,vivid:ring.vivid });
   hurt = Math.max(0,hurt-real*2.2); $('red').style.opacity = clamp(hurt*0.8+(state.mode==='fight' && you.hp/you.most<0.3 ? 0.3+0.1*Math.sin(clock*6) : 0),0,1);
   for (const [n,who] of [[1,you],[2,him]]) { const p = `scaleX(${clamp(who.hp/who.most,0,1)})`; $(`h${n}i`).style.transform = $(`h${n}u`).style.transform = p; $('a'+n).firstElementChild.style.transform = `scaleX(${who.breath})`; $('a'+n).classList.toggle('out',who.spent>0); } $('lei').textContent = `Pe tine: ${state.bet} lei`;
   if (said>0 && !paused) { said -= real; if (said<=0) $('say').classList.remove('on'); } if (called>0 && !paused) { called -= real; if (called<=0) $('call').classList.remove('on'); }
-  over.set(him.x,foe.fallen>0.5 ? 0.7 : 2.02,him.z).project(camera); $('say').style.left = clamp((over.x+1)*50,14,86)+'%'; $('say').style.top = clamp((1-over.y)*50,16,80)+'%';
+  arena.localToWorld(over.set(him.x,foe.fallen>0.5 ? 0.7 : 2.02*Math.max(1,foe.size),him.z)).project(camera); $('say').style.left = clamp((over.x+1)*50,14,86)+'%'; $('say').style.top = clamp((1-over.y)*50,16,80)+'%';
   // A slow computer gets fewer pixels, not fewer frames.
   if (sum>2) { const rate = frames/sum; if (rate<40 && ratio>0.7) { ratio = Math.max(0.7,ratio*0.8); size(); } sum = frames = 0; }
 }
 // For looking around from the console and for checks, as in the game. `from` is a place for the camera and what it looks at, instead of its own.
-window.raion = { renderer,scene,camera,look,flow,state,crowd,ring,frame,want,held,from:null,get fight() { return fight; },get me() { return me; },get foe() { return foe; } };
-await breathe(); me = add('','#a8281f'); await breathe(); bring(FOES[state.at] ?? FOES[0]); await photosReady(); await look.prepare(scene); start(); document.body.classList.add('ready');
+window.raion = { renderer,scene,camera,look,flow,here,arena,light:ring.light,state,crowd,ring,frame,want,held,from:null,get fight() { return fight; },get me() { return me; },get foe() { return foe; } };
+await breathe(); bring(FOES[Math.min(state.at,FOES.length-1)]); await photosReady(); await look.prepare(scene); start(); document.body.classList.add('ready');
 let last = performance.now(); renderer.setAnimationLoop(now=>{ const real = Math.min(0.05,Math.max(0,(now-last)/1000)); last = now; if (!document.hidden) frame(real); });
-await gather(); for (const one of crowd) one.away = one.name===NAMES[fight.foe.id][0]; document.body.dataset.crowd = crowd.length;
+await gather(); for (const one of crowd) one.away = !!one.name && one.name===BOXERS[fight.foe.id].name; document.body.dataset.crowd = crowd.length;
