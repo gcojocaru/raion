@@ -16,14 +16,15 @@ export function stepOf({ go,hit,steps },{ t,wind,move }) {
 export const DODGE = { long:0.42,from:0.03,to:0.32,cool:0.16 }, PARRY = 0.18;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v)), wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
 
+// `reads`: after how many heavy ones out of nowhere he waits for the next. Vadic never learns.
 export const FOES = [
   { id:'vadic',name:'Vadic „Taison”',swings:true,odds:2,hp:95,power:1.05,pace:1.55,tell:0.5,rest:[0.9,1.9],guard:0.25,punish:0.6,answers:['hook'],ups:1,breath:0.7,likes:[['hook'],['jab','jab'],['jab','hook'],['hook','hook']],
     hint:'Dă larg și obosește repede. Ferește-te, și dă cînd gîfîie.',lines:{ start:'Eu îs Taison! Tăt raionu’ știe!',miss:['Asta o fost de probă!','Stai pe loc, măi!'],hit:['Vot! Vot așa!'],hurt:['Nu m-o durut!','Aista nu se pune!'],down:'Stai! Mi s-o dezlegat șiretu’!',lost:'Și Taison o pierdut o dată…',won:'Ce v-am zis? Taison!' } },
-  { id:'vitalik',name:'Vitalik',odds:2,hp:120,power:1.2,pace:1.7,tell:0.4,rest:[0.4,1.1],guard:0.4,punish:0.8,answers:['cross','jab'],ups:1,breath:1,likes:[['fake','jab','cross'],['jab','cross'],['fake','hook'],['jab','fake','cross'],['cross']],
+  { id:'vitalik',name:'Vitalik',odds:2,hp:120,power:1.2,pace:1.7,tell:0.4,rest:[0.4,1.1],guard:0.4,punish:0.8,answers:['cross','jab'],ups:1,breath:1,reads:3,likes:[['fake','jab','cross'],['jab','cross'],['fake','hook'],['jab','fake','cross'],['cross']],
     hint:'Te sperie cu mîna goală. Nu te grăbi să te ferești.',lines:{ start:'Hai repede, că luni plec la Moscova.',miss:['Fugi bine, măi!'],hit:['La stroikă tot așa se bate!'],hurt:['Oi!','Bine ai dat!'],fake:['Îhî! Te-ai speriat!','Hop!'],down:'Un minut. Mă odihnesc oleacă.',lost:'Amu chiar că plec.',won:'Luni! Luni plec, gata!' } },
-  { id:'sandu',name:'Sandu',odds:3,hp:130,power:1.35,pace:1.35,tell:0.42,rest:[0.6,1.3],guard:0.92,punish:0.7,answers:['jab','cross'],shell:true,ups:1,breath:1.25,likes:[['cross'],['jab','cross'],['jab','jab','cross'],['hook']],
+  { id:'sandu',name:'Sandu',odds:3,hp:130,power:1.35,pace:1.35,tell:0.42,rest:[0.6,1.3],guard:0.92,punish:0.7,answers:['jab','cross'],shell:true,ups:1,breath:1.25,reads:2,likes:[['cross'],['jab','cross'],['jab','jab','cross'],['hook']],
     hint:'Stă închis ca un garaj. Dă greu, ori prinde-l cînd dă el.',lines:{ start:'Eu nu mă grăbesc. Eu aștept.',miss:['Îi strîmb.'],hit:['Strîns bine.'],hurt:['Iaca o scăpat.'],block:['Închis!','Îi lacăt.'],down:'Îmi trebuie cheia de treisprezece…',lost:'Gata. S-o deschis.',won:'Vezi? Trebuie răbdare.' } },
-  { id:'jora',name:'Jora „Dulapu’”',swings:true,odds:4,hp:170,power:1.6,pace:1,tell:0.62,rest:[0.9,1.8],guard:0.25,punish:0.65,answers:['hook'],armour:true,ups:1,breath:1.2,likes:[['hook'],['cross','hook'],['cross'],['hook','cross']],
+  { id:'jora',name:'Jora „Dulapu’”',swings:true,odds:4,hp:170,power:1.6,pace:1,tell:0.62,rest:[0.9,1.8],guard:0.25,punish:0.65,answers:['hook'],armour:true,ups:1,breath:1.2,reads:2,likes:[['hook'],['cross','hook'],['cross'],['hook','cross']],
     hint:'Cînd dă el, nu-l oprești. Te ferești, și dai după aceea.',lines:{ start:'Mă scuzi din timp.',miss:['Bine că n-am nimerit.'],hit:['Scuză!','Nu te-o durut?','Vai. Scuză.'],hurt:['Îi normal.','Nu-i nimic.'],down:'Cald îi aicea jos.',lost:'Mulțumesc. Amu poate dorm.',won:'Să-ți aduc niște apă?' } }
 ];
 export const TRAIN = [
@@ -38,7 +39,7 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   const him = body(0,-0.95,{ hp:foe.hp,most:foe.hp,power:foe.power,pace:foe.pace,stamina:foe.breath,ups:foe.ups,armour:foe.armour,swings:foe.swings,yaw:Math.PI });
   const events = [], tell = (kind,who,more) => events.push({ kind,who:who===you ? 'you' : 'him',...more });
   const fight = { you,him,foe,events,t:0,over:null,step,punch,dodge,press };
-  const mind = { rest:1.6,list:[],seen:null,swing:null,angry:false,shut:0,round:1,turn:0 };
+  const mind = { rest:1.6,list:[],seen:null,swing:null,angry:false,shut:0,round:1,turn:0,known:0 };
   const other = who => who===you ? him : you, gap = () => Math.hypot(you.x-him.x,you.z-him.z);
   const busy = who => who.does!=='free', begin = (who,does,extra) => Object.assign(who,{ does,t:0,landed:false,...extra });
 
@@ -47,6 +48,8 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
     const after = who.does==='punch' && who.t>who.wind+who.move.hit && who.landed; if (who.spent>0 || !(who.does==='free' || after)) return false;
     const name = kind==='quick' ? after && who.name==='jab' ? 'cross' : 'jab' : kind, move = MOVES[name]; if (who.breath<=0.02) return false;
     who.chain = after ? who.chain+1 : 0; who.breath = Math.max(0,who.breath-move.costs/who.stamina); who.guard = false;
+    // A heavy one out of nowhere is remembered. One after a quick one, into an opening or as an answer is not, and any quick one makes him forget.
+    if (who===you) mind.known = !move.heavy ? 0 : who.counter>0 || him.open>0 || him.spent>0 || him.does==='hurt' ? mind.known : mind.known+1;
     // After two that landed the heavy one comes sooner.
     begin(who,'punch',{ name,move,wind:wind ?? (name==='hook' && after && who.combo>=2 ? 0.24 : move.wind) }); tell('wind',who,{ name,heavy:!!move.heavy }); return true;
   }
@@ -111,6 +114,8 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
     if (you.spent>0.6 && !mind.list.length) mind.rest = Math.min(mind.rest,0.15);
     if (you.does==='down' || you.does==='rising') { want.z = d<1.9 ? -0.8 : 0; mind.list = []; return want; }
     const ready = him.does==='free' && him.spent<=0;
+    // Whoever only ever swings big is expected: he slips it at the last moment, and answers.
+    if (you.does==='punch' && you.move.heavy && foe.reads && mind.known>foe.reads && you.t>you.wind-0.12 && !you.landed && d<1.8 && dodge(him,mind.round,0)) { mind.known = foe.reads; mind.list = [...foe.answers]; mind.angry = true; }
     // A big swing right in front of him: a quick one is there first, or he is no longer there.
     if (you.does==='punch' && you.move.heavy && you.wind>0.3 && mind.swing!==you.wind+fight.t-you.t && you.t>0.12) { mind.swing = you.wind+fight.t-you.t; if (ready && random()<foe.punish) { if (random()<0.6) { mind.list = []; punch(him,'jab',0.1); } else dodge(him,0,-1); } }
     if (mind.list.length) {

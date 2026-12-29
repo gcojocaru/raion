@@ -23,8 +23,8 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50,1,0.08,
 const ring = buildRing(scene), breathe = () => new Promise(done=>setTimeout(done));
 const SAVED = 'raion-subsol-v1', read = key => { try { return localStorage.getItem(key); } catch { return null; } }, write = (key,value) => { try { localStorage.setItem(key,value); } catch { /* then it lasts as long as the page */ } };
 
-// The circle at the feet of whoever swings: yellow for a quick one, red for a heavy one.
-const mark = new THREE.Mesh(new THREE.RingGeometry(0.4,0.45,48),new THREE.MeshBasicMaterial({ color:'#ffcf5a',transparent:true,opacity:0,depthWrite:false })); mark.rotation.x = -Math.PI/2; mark.position.y = 0.045; scene.add(mark);
+// The circle round the face of whoever swings, because that is where one looks and nothing ever hides it: yellow for a quick one, red for a heavy one. It closes in, and is as big as his head when the punch lands.
+const mark = new THREE.Mesh(new THREE.RingGeometry(0.93,1,64),new THREE.MeshBasicMaterial({ transparent:true,opacity:0,depthWrite:false,depthTest:false })); mark.renderOrder = 9; scene.add(mark);
 // Drops that fly off whoever is hit.
 const DROPS = 60, drops = Array.from({ length:DROPS },()=>({ t:9 })), wet = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0045,6,5),new THREE.MeshBasicMaterial({ color:'#a89c86' }),DROPS), spot = new THREE.Matrix4(); wet.frustumCulled = false; scene.add(wet); let next = 0;
 const splash = (x,y,z,dx,dz,n) => { for (let i=0;i<n;i++) Object.assign(drops[next++%DROPS],{ t:0,x,y,z,vx:dx*(1+2*Math.random())+(Math.random()-0.5)*1.6,vy:1+1.8*Math.random(),vz:dz*(1+2*Math.random())+(Math.random()-0.5)*1.6 }); };
@@ -143,9 +143,10 @@ function frame(real) {
   } else if (state.mode==='after' && fight.over) for (const who of [you,him]) who.t += delta;
   me.update(you,delta); foe.update(him,delta); ring.update(delta || real*0.2); excited = Math.max(0,excited-real);
   for (const one of crowd) { one.up = clamp(one.up+(excited>one.late ? 3 : -1.6)*real,0,1); const face = Math.atan2(one.x-(you.x+him.x)/2,one.z-(you.z+him.z)/2); one.yaw += (face-one.yaw+Math.PI*3)%(2*Math.PI)-Math.PI; one.person.root.rotation.y = one.yaw; if (one.person.root.visible) one.person.advance(real,{ speed:0,heading:one.yaw,act:one.up>0 ? { from:one.act,to:{ fight:cheerOf(one.nth,clock) },t:one.up } : one.act,smile:0.3+0.6*one.up,jaw:0.5*one.up*(0.5+0.5*Math.sin(clock*9+one.nth)) }); one.person.root.position.y = 0; }
-  const swings = him.does==='punch' && him.t<him.wind+him.move.hit; mark.material.opacity += ((swings ? 0.9 : 0)-mark.material.opacity)*Math.min(1,14*real); if (swings) mark.material.color.set(him.move.heavy || him.name==='fake' ? '#ff3a22' : '#ffcf5a'); mark.position.x = him.x; mark.position.z = him.z; mark.scale.setScalar(swings ? 1.35-0.35*Math.min(1,him.t/him.wind) : 1);
+  const swings = him.does==='punch' && !him.landed && him.t<him.wind+him.move.hit, lands = him.wind+0.6*(him.move?.hit ?? 0); mark.material.opacity += ((swings ? 0.85 : 0)-mark.material.opacity)*Math.min(1,(swings ? 14 : 25)*real);
+  if (swings) { mark.material.color.set(him.move.heavy || him.name==='fake' ? '#ff3a22' : '#ffcf5a'); mark.scale.setScalar(0.17+0.33*Math.max(0,1-him.t/lands)); } foe.person.anchors.head.getWorldPosition(mark.position); mark.position.y -= 0.03;
   for (const [i,d] of drops.entries()) { d.t += delta; if (d.t<0.7) { d.vy -= 9.8*delta; d.x += d.vx*delta; d.y += d.vy*delta; d.z += d.vz*delta; } spot.makeTranslation(d.x ?? 0,d.t<0.7 ? d.y : -5,d.z ?? 0); wet.setMatrixAt(i,spot); } wet.instanceMatrix.needsUpdate = true;
-  film(real); renderer.info.reset(); look.render(ring.lamp,{ dusk:1,focus:Math.max(0.6,camera.position.distanceTo(over.set(him.x,1.3,him.z))),lens:$('card').hidden ? 0.12 : 0.45,rain:0,flash:0,now:clock,vivid:0.75 });
+  film(real); mark.quaternion.copy(camera.quaternion); renderer.info.reset(); look.render(ring.lamp,{ dusk:1,focus:Math.max(0.6,camera.position.distanceTo(over.set(him.x,1.3,him.z))),lens:$('card').hidden ? 0.12 : 0.45,rain:0,flash:0,now:clock,vivid:0.75 });
   hurt = Math.max(0,hurt-real*2.2); $('red').style.opacity = clamp(hurt*0.8+(state.mode==='fight' && you.hp/you.most<0.3 ? 0.3+0.1*Math.sin(clock*6) : 0),0,1);
   for (const [n,who] of [[1,you],[2,him]]) { const p = `scaleX(${clamp(who.hp/who.most,0,1)})`; $(`h${n}i`).style.transform = $(`h${n}u`).style.transform = p; $('a'+n).firstElementChild.style.transform = `scaleX(${who.breath})`; $('a'+n).classList.toggle('out',who.spent>0); } $('lei').textContent = `Pe tine: ${state.bet} lei`;
   if (said>0 && !paused) { said -= real; if (said<=0) $('say').classList.remove('on'); } if (called>0 && !paused) { called -= real; if (called<=0) $('call').classList.remove('on'); }

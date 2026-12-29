@@ -50,6 +50,14 @@ test('blind clicking is enough for the first one and not for the last one',()=>{
   const wins = (foe,n = 24) => { let won = 0; for (let s=1;s<=n;s++) { const random = dice(s*7919), f = createFight(foe,{ random,trained:FOES.slice(0,FOES.indexOf(foe)).map((_,i)=>TRAIN[i].id) }); for (let i=0;i<60*240 && !f.over;i++) { if (f.you.does==='down') { if (i%10===0) f.press(); } else if (i%9===0) f.punch(f.you,'quick'); f.step(1/60,{ x:0,z:1,guard:false }); } if (f.over==='won') won++; } return won/n; };
   assert.ok(wins(FOES[0])>0.8); assert.ok(wins(FOES[3])<0.4);
 });
+test('heavy punches alone beat the first one and nobody else, and mixed with quick ones they go on working',()=>{
+  const wins = (foe,what,n = 24) => { let won = 0; for (let s=1;s<=n;s++) { const random = dice(s*7919), f = createFight(foe,{ random,trained:FOES.slice(0,FOES.indexOf(foe)).map((_,i)=>TRAIN[i].id) }); let last = 'hook'; for (let i=0;i<60*240 && !f.over;i++) { if (f.you.does==='down') { if (i%10===0) f.press(); } else if (i%9===0) { const next = what==='mixed' && last==='hook' ? 'quick' : 'hook'; if (f.punch(f.you,next)) last = next; } f.step(1/60,{ x:0,z:1,guard:false }); } if (f.over==='won') won++; } return won/n; };
+  assert.ok(wins(FOES[0],'hook')>0.8); for (const foe of FOES.slice(1)) assert.ok(wins(foe,'hook')<0.25,foe.id); assert.ok(wins(FOES[2],'mixed')>0.5);
+});
+test('whoever expects a heavy one slips it, and a quick one makes him forget',()=>{
+  const swing = quick => { const f = near(FOES[2]); for (let n=0;n<=FOES[2].reads;n++) { f.events.length = 0; Object.assign(f.you,{ x:0,z:0.5,does:'free',breath:1,counter:0 }); Object.assign(f.him,{ x:0,z:-0.5,does:'free',hp:130,open:0,cool:0,taken:0 }); if (quick && n===1) { f.punch(f.you,'quick'); run(f,0.6); Object.assign(f.you,{ x:0,z:0.5,does:'free',breath:1 }); Object.assign(f.him,{ x:0,z:-0.5,does:'free',open:0,cool:0,taken:0 }); f.events.length = 0; } f.punch(f.you,'hook'); run(f,0.55); } return f.events.some(e=>e.kind==='slipped' && e.who==='him'); };
+  assert.ok(swing(false)); assert.ok(!swing(true));
+});
 test('the recordings run without a jump, and the fist arrives when the rules say so',()=>{
   const keys = ['turn','pelvis','lean','roll','tilt',...['left','right'].flatMap(s=>['arm','armYaw','armSpread'].map(k=>`${s} ${k}`)),'left elbow','right elbow','drop','ahead','sway'], per = (clip,step) => keys.map(k=>clip.at(k,step/clip.steps));
   const jump = (clip,from,to) => { let most = 0; for (let s=from;s<to;s++) { const a = per(clip,s), b = per(clip,s+1); most = Math.max(most,...a.map((v,i)=>Math.abs(v-b[i]))); } return most; };
