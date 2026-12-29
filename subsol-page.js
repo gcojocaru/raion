@@ -8,11 +8,12 @@ import { FIRST } from './people.js';
 import { photosReady } from './world/stock.js';
 import { flow } from './world/light.js';
 import { createLook } from './look.js';
-import { FOES, RAIONS, TRAIN, createFight } from './world/fight-plan.js';
+import { FOES, MOST, RAIONS, STATS, createFight, foeLevels, levelsOf, priceOf } from './world/fight-plan.js';
 import { BOXERS, WATCH } from './world/fight-folk.js';
 import { buildPlace } from './subsol-place.js';
 import { cheerOf, createBoxer } from './boxer.js';
 import { hush, play, roar, sound, wake } from './fight-sound.js';
+import { fold } from './paper.js';
 
 const $ = id => document.getElementById(id), canvas = $('view'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas,antialias:false,reversedDepthBuffer:true,powerPreference:'high-performance' }); } catch (error) { $('loading').textContent = 'Jocul are nevoie de WebGL, da’ browserul ista îl are oprit.'; throw error; }
@@ -29,10 +30,10 @@ const mark = new THREE.Mesh(new THREE.RingGeometry(0.93,1,64),new THREE.MeshBasi
 const DROPS = 60, drops = Array.from({ length:DROPS },()=>({ t:9 })), wet = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0045,6,5),new THREE.MeshBasicMaterial({ color:'#a89c86' }),DROPS), spot = new THREE.Matrix4(); wet.frustumCulled = false; let next = 0;
 const splash = (x,y,z,dx,dz,n) => { for (let i=0;i<n;i++) Object.assign(drops[next++%DROPS],{ t:0,x,y,z,vx:dx*(1+2*Math.random())+(Math.random()-0.5)*1.6,vy:1+1.8*Math.random(),vz:dz*(1+2*Math.random())+(Math.random()-0.5)*1.6 }); };
 
-// `at`: how many he has beaten. `told`: what has been said, because nobody says anything twice.
-const NEW = () => ({ at:0,lei:20,bet:5,trained:[],told:[] }), state = { ...NEW(),mode:'load' }, crowd = [], boxers = {};
+// `at`: how many he has beaten. `trained`: a stat for every level that was added, and `free`: how many he may still add without paying. `told`: what has been said, because nobody says anything twice.
+const NEW = () => ({ at:0,lei:20,bet:5,free:0,trained:[],told:[] }), state = { ...NEW(),mode:'load' }, crowd = [], boxers = {};
 try { const kept = JSON.parse(read(SAVED)); if (kept && Number.isInteger(kept.at) && kept.at>=0 && kept.at<=FOES.length && Number.isInteger(kept.lei) && kept.lei>=0 && Array.isArray(kept.trained) && Array.isArray(kept.told)) Object.assign(state,kept); } catch { /* an unreadable save is a new beginning */ }
-const save = () => write(SAVED,JSON.stringify({ at:state.at,lei:state.lei,trained:state.trained,told:state.told }));
+const save = () => write(SAVED,JSON.stringify({ at:state.at,lei:state.lei,free:state.free,trained:state.trained,told:state.told }));
 let look0 = FIRST; try { const json = read('raion-character-v1'); if (json) look0 = parseCharacter(json); } catch { /* an unreadable save is no reason to stay at home */ }
 if (read('raion-sound-v1')==='0') hush(true);
 let fight = null, freeze = 0, slow = 0, shake = 0, hurt = 0, spin = 0, clock = 0, paused = false, cut = true, wait = 0, said = 0, called = 0, excited = 0, me = null, foe = null, ratio = Math.min(devicePixelRatio || 1,1.5);
@@ -61,7 +62,13 @@ const NUMBERS = ['','Unu!','Doi!','Trei!','Patru!','Cinci!','Șase!','Șapte!','
 const KEYS = '<kbd>WASD</kbd>te miști &nbsp; <kbd>clic stînga</kbd>dai repede &nbsp; <kbd>clic dreapta</kbd>dai greu &nbsp; <kbd>Q</kbd><kbd>E</kbd>la burtă &nbsp; <kbd>Shift</kbd>garda &nbsp; <kbd>Spațiu</kbd>te ferești';
 
 // ---------- The cards ----------
-function card(html,mode) { state.mode = mode; held.clear(); $('card').hidden = false; $('card').firstElementChild.innerHTML = html; $('card').scrollTop = 0; $('top').hidden = true; $('keys').textContent = ''; said = called = 0; $('say').classList.remove('on'); $('call').classList.remove('on'); $('combo').classList.remove('on'); $('card').querySelector('button')?.focus({ preventScroll:true }); }
+// Where one is stands before the live picture, like the start screen of the game. Everything around a fight is a sheet out of the notebook: it unfolds, stays while one turns to something else on it, and goes back into the pocket when the fight begins.
+const sheet = $('card').firstElementChild;
+function card(html,mode) {
+  const paper = mode!=='title', comes = paper && ($('card').hidden || !sheet.classList.contains('paper')); state.mode = mode; held.clear(); $('card').hidden = false; sheet.className = paper ? 'paper' : ''; sheet.innerHTML = html; sheet.scrollTop = 0; $('card').scrollTop = 0; $('top').hidden = true; $('keys').textContent = ''; said = called = 0; $('say').classList.remove('on'); $('call').classList.remove('on'); $('combo').classList.remove('on'); const first = () => { if (!$('card').hidden) sheet.querySelector('button:not(:disabled)')?.focus({ preventScroll:true }); }; first();
+  if (comes) { play.paper(true); fold(sheet,true).then(()=>{ if (!sheet.contains(document.activeElement)) first(); }); }
+}
+const away = () => { if (sheet.classList.contains('paper')) { play.paper(false); fold(sheet,false); } $('card').hidden = true; };
 // Where one is, and what is still to come.
 const way = () => `<p class="way">${RAIONS.map(r=>r===here ? `<b>${r.name}</b>` : RAIONS.indexOf(r)<RAIONS.indexOf(here) ? `<s>${r.name}</s>` : r.name).join(' · ')}</p>`;
 function start() {
@@ -70,11 +77,25 @@ function start() {
   $('go').onclick = () => { wake(); if (over) Object.assign(state,NEW()); meet(); }; if (on) $('new').onclick = () => { wake(); Object.assign(state,NEW()); save(); meet(); }; $('home').onclick = home;
 }
 const home = () => { location.href = './'; };
+// How much of everything somebody has, as squares filled in with a pen and a number. `his` puts a red line where the next one stands.
+const marks = (n,his) => `<span class="level"><span class="marks" role="img" aria-label="${n} din ${MOST}${his ? `, el ${his}` : ''}" style="--n:${n}${his ? `;--his:${his}` : ''}"><i></i>${his ? '<u></u>' : ''}</span><b>${n}</b></span>`, short = who => who.name.split(' „')[0];
+// Both beside each other before the fight, with a red ring round whatever one has more of.
+function against(who) {
+  const mine = levelsOf(state.trained), his = foeLevels(who); return `<div class="stats"><span></span><em>Eu</em><em>${short(who)}</em>${STATS.map(({ id,name })=>`<span>${name}</span><div${mine[id]>his[id] ? ' class="more"' : ''}>${marks(mine[id])}</div><div${his[id]>mine[id] ? ' class="more"' : ''}>${marks(his[id])}</div>`).join('')}</div>`;
+}
+const canPay = () => STATS.some(({ id })=>{ const n = levelsOf(state.trained)[id]; return n<MOST && priceOf(n+1)<=state.lei; });
+// A week until the next fight: one level without paying after every fight that was won, and more for lei.
+function training(head = '<h2>Antrenament</h2>',up = '') {
+  const next = FOES[state.at], mine = levelsOf(state.trained), his = foeLevels(next), free = state.free>0;
+  card(`${head}<p>${free ? 'Pînă vineri mai ai o săptămînă. Un lucru îl înveți degeaba. Ce faci?' : `Ai ${state.lei} lei. ${canPay() ? 'Dacă plătești, mai înveți ceva.' : 'Pentru altceva nu-ți ajunge.'}`} <span class="his">Linia roșie</span> arată cît are ${short(next)}.</p><div class="train">${STATS.map(({ id,name,does,trains })=>{ const n = mine[id], price = priceOf(n+1), full = n>=MOST; return `<button data-train="${id}"${id===up ? ' class="up"' : ''}${full || !free && price>state.lei ? ' disabled' : ''}><span>${name}</span><div>${marks(n,his[id])}</div><strong>${full ? 'gata' : free ? 'degeaba' : price+' lei'}</strong><small>${trains}. ${does}</small></button>`; }).join('')}</div>${free ? '' : `<button class="go" id="go">Vineri<small>Urmează ${next.name}</small></button>`}`,'train');
+  for (const b of document.querySelectorAll('[data-train]')) b.onclick = () => { const { train } = b.dataset, n = levelsOf(state.trained)[train]; if (n>=MOST) return; if (state.free>0) state.free--; else { const price = priceOf(n+1); if (price>state.lei) return; state.lei -= price; play.coin(); } state.trained.push(train); save(); training(head,train); $('go')?.focus({ preventScroll:true }); };
+  if (!free) $('go').onclick = meet;
+}
 // Another raion is another page: only one of them is ever built.
 function meet() {
-  const who = FOES[state.at]; if (who.raion!==here.id) { save(); location.reload(); return; }
+  if (state.free>0) return training(); const who = FOES[state.at]; if (who.raion!==here.id) { save(); location.reload(); return; }
   bring(who); cut = true; const least = Math.max(5,5*Math.round(here.lei/100)); if (state.lei<least) state.lei = least; const bets = [...new Set([least,Math.min(2*least,state.lei),Math.min(here.lei,state.lei)])];
-  card(`<h2>${who.name}</h2><p>${who.hint}</p><p>Marcel ține banii. Dacă cîștigi, primești de ${who.odds} ori mai mult. Ai ${state.lei} lei. Cît pui pe tine?</p>${bets.map((b,i)=>`<button data-bet="${b}"${i ? '' : ' class="go"'}>${b===state.lei ? `Tăt, ${b} lei` : b+' lei'}</button>`).join('')}`,'meet');
+  card(`<h2>${who.name}</h2><p>${who.hint}</p>${against(who)}<p>Marcel ține banii. Dacă cîștigi, primești de ${who.odds} ori mai mult. Ai ${state.lei} lei. Cît pui pe tine?</p>${bets.map((b,i)=>`<button data-bet="${b}"${i ? '' : ' class="go"'}>${b===state.lei ? `Tăt, ${b} lei` : b+' lei'}</button>`).join('')}`,'meet');
   for (const b of document.querySelectorAll('[data-bet]')) b.onclick = () => { state.bet = +b.dataset.bet; state.lei -= state.bet; play.coin(); round(); };
 }
 function bring(who) {
@@ -82,7 +103,7 @@ function bring(who) {
   fight = createFight(who,{ trained:state.trained }); fight.you.high = 1.5*foe.size; fight.him.high = 1.5*me.size; me.again(); foe.again(); $('foe').textContent = who.name; $('h1u').style.transform = $('h2u').style.transform = '';
 }
 function round() {
-  $('card').hidden = true; $('top').hidden = false; $('keys').innerHTML = KEYS; state.mode = 'ready'; canvas.focus(); say(fight.foe.lines.start,2.4); call('Gata?',1); wait = 1.5;
+  away(); $('top').hidden = false; $('keys').innerHTML = KEYS; state.mode = 'ready'; canvas.focus(); say(fight.foe.lines.start,2.4); call('Gata?',1); wait = 1.5;
 }
 const go = () => { call('Hai!',0.7); play.bell(); roar(0.7); excited = 1; state.mode = 'fight'; };
 function done() {
@@ -90,11 +111,11 @@ function done() {
 }
 function after() {
   const won = fight.over==='won', { foe:who } = fight;
-  if (!won) { save(); card(`<h2>De data asta el</h2><p>${who.hint}</p><p>Marcel ți-o luat ${state.bet} lei, da’ ți-o adus un scaun.</p><button class="go" id="go">Încă o dată</button><button id="home">Înapoi în Raion</button>`,'lost'); $('go').onclick = meet; $('home').onclick = home; return; }
-  const gain = state.bet*who.odds; state.lei += gain; state.at++; play.coin(); save();
-  if (state.at>=FOES.length) { card(`<h2>Tăt orașu’ îi al tău</h2><p>Patru raioane, și ai ${state.lei} lei. Marcel zice că el o știut de la început.</p><p>Numa’ că mîine îi sîmbătă, și tanti Valentina vre să bată covoarele.</p><button class="go" id="go">De la început</button><button id="home">Înapoi în Raion</button>`,'end'); $('go').onclick = () => { Object.assign(state,NEW()); save(); meet(); }; $('home').onclick = home; return; }
+  if (!won) { save(); card(`<h2>De data asta el</h2><p>${who.hint}</p><p>Marcel ți-o luat ${state.bet} lei, da’ ți-o adus un scaun.</p><button class="go" id="go">Încă o dată</button>${canPay() ? '<button id="more">La antrenament</button>' : ''}<button id="home">Înapoi în Raion</button>`,'lost'); $('go').onclick = meet; if ($('more')) $('more').onclick = () => training(); $('home').onclick = home; return; }
+  const gain = state.bet*who.odds; state.lei += gain; state.at++; if (state.at<FOES.length) state.free = 1; play.coin(); save();
+  if (state.at>=FOES.length) { card(`<h2>Tăt orașu’ îi al tău<em class="stamp">gata</em></h2><p>Patru raioane, și ai ${state.lei} lei. Marcel zice că el o știut de la început.</p><p>Numa’ că mîine îi sîmbătă, și tanti Valentina vre să bată covoarele.</p><button class="go" id="go">De la început</button><button id="home">Înapoi în Raion</button>`,'end'); $('go').onclick = () => { Object.assign(state,NEW()); save(); meet(); }; $('home').onclick = home; return; }
   const next = RAIONS.find(r=>r.id===FOES[state.at].raion), far = next!==here;
-  const three = [...TRAIN].sort(()=>Math.random()-0.5).slice(0,3); card(`<h2>${far ? `${here.name}: gata` : `Ai cîștigat ${gain} lei`}</h2>${far ? `<p>Ai cîștigat ${gain} lei, și aicea nu mai este cu cine. Marcel zice că știe el un loc. Vineri: ${next.name}.</p>` : ''}<p>Pînă vineri mai ai o săptămînă. Ce faci?</p><div class="train">${three.map(t=>`<button data-train="${t.id}">${t.name}<small>${t.does}</small></button>`).join('')}</div>`,'train'); for (const b of document.querySelectorAll('[data-train]')) b.onclick = () => { state.trained.push(b.dataset.train); save(); meet(); };
+  training(`<h2>${far ? here.name : short(who)}<em class="stamp">${far ? 'gata' : 'bătut'}</em></h2>${far ? `<p>Ai cîștigat ${gain} lei, și aicea nu mai este cu cine. Marcel zice că știe el un loc. Vineri: ${next.name}.</p>` : `<p>Ai cîștigat ${gain} lei.</p>`}`);
 }
 
 // ---------- The keys ----------
@@ -127,9 +148,9 @@ function react() {
 }
 const sight = new THREE.Frustum(), seen = new THREE.Matrix4(), ball = new THREE.Sphere();
 function film(delta) {
-  // Over the right shoulder of the hero, with the other one always in the picture. Behind a card it goes slowly round the ring.
+  // Over the right shoulder of the hero, with the other one always in the picture. Behind a card it goes slowly round the ring, and further to the side for a sheet, which hides more.
   const ends = !$('card').hidden; const { you,him } = fight ?? { you:{ x:0,z:0.95,yaw:0 },him:{ x:0,z:-0.95,yaw:Math.PI } }; spin += delta; const glide = rate => cut ? 1 : 1-Math.exp(-rate*delta);
-  if (ends) { const a = 0.35*Math.sin(spin*0.12)+ring.card, m = innerWidth>innerHeight*1.1 ? 1.05 : 0, ox = (you.x+him.x)/2, oz = (you.z+him.z)/2; eye.lerp(new THREE.Vector3(ox+Math.sin(a)*2.9,ring.low ? 0.95 : 1.62,oz+Math.cos(a)*2.9).clampLength(0,4.9),glide(3)); mid.lerp(new THREE.Vector3(ox-m*Math.cos(a),ring.low ? 1.62 : 1.15,oz+m*Math.sin(a)),glide(3)); cut = false; }
+  if (ends) { const a = 0.35*Math.sin(spin*0.12)+ring.card, side = innerWidth>innerHeight*1.1, m = !side ? 0 : sheet.className ? 1.45 : 1.05, far = side && sheet.className ? 3.5 : 2.9, ox = (you.x+him.x)/2, oz = (you.z+him.z)/2; eye.lerp(new THREE.Vector3(ox+Math.sin(a)*far,ring.low ? 0.95 : 1.62,oz+Math.cos(a)*far).clampLength(0,4.9),glide(3)); mid.lerp(new THREE.Vector3(ox-m*Math.cos(a),ring.low ? 1.62 : 1.15,oz+m*Math.sin(a)),glide(3)); cut = false; }
   else {
     const s = Math.sin(you.yaw), c = Math.cos(you.yaw), low = me.fallen, d = Math.hypot(you.x-him.x,you.z-him.z), side = 2.05-0.4*Math.min(2,d), far = 0.72+0.5*d, to = new THREE.Vector3(you.x+s*far+c*side,1.8-0.75*low,you.z+c*far-s*side), r = Math.hypot(to.x,to.z); if (r>4.7) { to.x *= 4.7/r; to.z *= 4.7/r; }
     const over = state.mode==='after' && fight.over==='won'; if (over) to.set(you.x-s*2.3+c*0.6,1.5,you.z-c*2.3-s*0.6);

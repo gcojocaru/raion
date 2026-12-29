@@ -52,38 +52,51 @@ export const FOES = [
     hint:'Dă în serii, ca la dans. Lasă seria să treacă, și intră după ultimu’.',lines:{ start:'Următoarea piesă îi pentru tine.',miss:['Ai ieșit din ritm!'],hit:['Unu, doi, și la burtă!','Refrenu’!'],hurt:['S-o încurcat caseta…'],down:'Întorc caseta. Un minut.',lost:'Bun. Amu pui tu muzica.',won:'Și încă o dată, toată lumea!' } },
   { id:'valera',raion:'casa',name:'Valera „De la ușă”',odds:3,hp:250,power:1.8,pace:1.15,tell:0.48,rest:[0.6,1.3],guard:0.92,punish:0.7,answers:['cross','rib'],shell:true,armour:true,reads:2,wary:3,bored:2,ups:1,breath:1.3,likes:[['cross'],['rib'],['jab','hook'],['dig','rib'],['cross','hook']],
     hint:'Nu lasă pe nime să treacă, și nici nu se oprește cînd dă. Jos, ferește-te, și iar jos.',lines:{ start:'În adidași nu se intră.',miss:['Stai la rînd!'],hit:['Nu ești pe listă.'],hurt:['Tu cu cine ești?'],block:['Îs locurile ocupate.','Și pe la spate îi tot închis.'],down:'Mă așez oleacă. Nu intră nime!',lost:'Intră. Și prietenii tăi tot.',won:'Vii cînd împlinești optsprezece.' } },
-  { id:'maestru',raion:'casa',name:'Maestru’ Zaharia',odds:5,hp:225,power:1.7,pace:1.6,tell:0.4,rest:[0.4,1],guard:0.85,punish:0.9,answers:['cross','dig','cross'],reads:1,slips:0.4,wakes:0.85,wary:2,bored:1,ups:2,breath:1.6,likes:[['jab','cross'],['dig','cross'],['fake','rib'],['jab','jab','dig'],['jab','dig','hook'],['fake','jab','cross']],
+  { id:'maestru',raion:'casa',name:'Maestru’ Zaharia',odds:5,hp:250,power:1.8,pace:1.6,tell:0.4,rest:[0.4,1],guard:0.85,punish:0.9,answers:['cross','dig','cross'],reads:1,slips:0.4,wakes:0.85,wary:2,bored:1,ups:2,breath:1.6,likes:[['jab','cross'],['dig','cross'],['fake','rib'],['jab','jab','dig'],['jab','dig','hook'],['fake','jab','cross']],
     hint:'Patruzeci de ani o învățat pe alții. Știe tăt ce știi tu. Schimbă: sus, jos, și nu te grăbi.',lines:{ start:'Patruzeci de ani îi învăț pe alții. Arată ce știi.',miss:['Bine! Cine te-o învățat?'],hit:['Garda, copile!','Da’ picioarele unde-s?'],hurt:['Frumos. Încă o dată.'],block:['Asta o știam.'],down:'Nu număra repede, că știu și eu.',lost:'Amu am cui lăsa mănușile.',won:'Mai vii. Marți și joi, la șase.' } }
 ];
-export const TRAIN = [
-  { id:'breath',name:'Fugi dimineața pe stadion',does:'Obosești mai greu.' },{ id:'fists',name:'Bați covoarele Valentinei',does:'Dai mai tare.' },
-  { id:'chin',name:'Mănînci la tanti Liuba',does:'Ții mai mult.' },{ id:'feet',name:'Sari coarda cu copiii',does:'Te miști mai repede.' }
+// What somebody can do, from 1 to MOST. Except for the hands, which on the other side say how late one sees a punch coming, the same number is worth the same for both. `of` is what a level is worth in the rules, and `foe` reads the level of an opponent from the numbers he really fights with, so that what the cards show is true.
+// The player begins at `start` with quick feet and not much else, and `trains` is what one does for one level more.
+export const MOST = 10;
+const level = v => Math.max(1,Math.min(MOST,Math.round(v)));
+export const STATS = [
+  { id:'fists',name:'Putere',does:'Dai mai tare.',trains:'Bați covoarele Valentinei',start:2,of:n=>0.8+0.1*n,foe:f=>level((f.power-0.8)/0.1) },
+  { id:'hands',name:'Mîini',does:'Dai mai repede.',trains:'Dai la pară, în garaj la Sandu',start:3,of:n=>1-0.04*(n-3),foe:f=>level(1+(0.62-f.tell)/0.0325) },
+  { id:'breath',name:'Suflu',does:'Obosești mai greu.',trains:'Fugi dimineața pe stadion',start:3,of:n=>0.55+0.15*n,foe:f=>level((f.breath-0.55)/0.15) },
+  { id:'chin',name:'Bărbie',does:'Ții mai mult.',trains:'Mănînci la tanti Liuba',start:2,of:n=>60+20*n,foe:f=>level((f.hp-60)/20) },
+  { id:'feet',name:'Picioare',does:'Te miști mai repede.',trains:'Sari coarda cu copiii',start:6,of:n=>0.85+0.15*n,foe:f=>level((f.pace-0.85)/0.15) }
 ];
+// The levels of the player: `trained` has the id of a stat once for every level that was added.
+export const levelsOf = trained => Object.fromEntries(STATS.map(({ id,start })=>[id,Math.min(MOST,start+trained.filter(t=>t===id).length)]));
+export const foeLevels = foe => Object.fromEntries(STATS.map(s=>[s.id,s.foe(foe)]));
+// One level is free after every fight that was won. What another one costs, in lei: the better somebody already is, the more.
+export const priceOf = to => 20*to*to;
 
-const body = (x,z,extra) => ({ x,z,yaw:0,hp:100,most:100,power:1,pace:1.75,stamina:1,breath:1,does:'free',t:0,guard:false,guarded:9,open:0,counter:0,combo:0,since:9,low:false,chain:0,spent:0,empty:false,taken:0,downs:0,ups:2,rise:0,count:0,cool:0,...extra });
+const body = (x,z,extra) => ({ x,z,yaw:0,hp:100,most:100,power:1,pace:1.75,stamina:1,tempo:1,breath:1,does:'free',t:0,guard:false,guarded:9,open:0,counter:0,combo:0,since:9,low:false,chain:0,spent:0,empty:false,taken:0,downs:0,ups:2,rise:0,count:0,cool:0,...extra });
 export function createFight(foe,{ trained = [],random = Math.random } = {}) {
-  // The first time helps most, and every other one a little less.
-  const has = id => trained.filter(t=>t===id).length**0.65;
-  const you = body(0,0.95,{ hp:100+20*has('chin'),most:100+20*has('chin'),power:1+0.15*has('fists'),pace:1.75+0.16*has('feet'),stamina:1+0.3*has('breath'),ups:2 });
+  const levels = levelsOf(trained), can = Object.fromEntries(STATS.map(({ id,of })=>[id,of(levels[id])]));
+  const you = body(0,0.95,{ hp:can.chin,most:can.chin,power:can.fists,pace:can.feet,stamina:can.breath,tempo:can.hands,ups:2 });
   const him = body(0,-0.95,{ hp:foe.hp,most:foe.hp,power:foe.power,pace:foe.pace,stamina:foe.breath,ups:foe.ups,armour:foe.armour,swings:foe.swings,long:foe.long ?? 0,yaw:Math.PI });
   const events = [], tell = (kind,who,more) => events.push({ kind,who:who===you ? 'you' : 'him',...more });
   const fight = { you,him,foe,events,t:0,over:null,step,punch,dodge,press };
-  const mind = { rest:1.6,list:[],seen:null,swing:null,angry:false,shut:0,round:1,turn:0,known:0,belly:0,down:0,chain:'',last:'',same:0 };
+  const mind = { rest:1.6,list:[],seen:null,swing:null,angry:false,shut:0,round:1,turn:0,known:0,light:0,belly:0,down:0,chain:'',last:'',same:0 };
   const other = who => who===you ? him : you, gap = () => Math.hypot(you.x-him.x,you.z-him.z);
   const busy = who => who.does!=='free', begin = (who,does,extra) => Object.assign(who,{ does,t:0,landed:false,...extra });
 
   // Another punch may follow before the last one is all the way back: that is what makes a combination.
   function punch(who,kind,wind) {
     const after = who.does==='punch' && who.t>who.wind+who.move.hit && who.landed; if (who.spent>0 || !(who.does==='free' || after && !(kind==='dig' && who.name==='dig'))) return false;
-    const name = kind==='quick' ? after && MOVES[who.name].hand==='left' ? 'cross' : 'jab' : kind, move = MOVES[name]; if (who.breath<=0.02 || who.empty) return false;
+    const name = kind==='quick' ? after && MOVES[who.name].hand==='left' ? 'cross' : 'jab' : kind, own = MOVES[name], move = who.tempo===1 ? own : { ...own,wind:own.wind*who.tempo,back:own.back*who.tempo }; if (who.breath<=0.02 || who.empty) return false; // Quick hands set off sooner and are back sooner.
     who.chain = after ? who.chain+1 : 0; who.breath = Math.max(0,who.breath-move.costs*(1+0.45*Math.max(0,who.chain-2))/who.stamina); who.guard = false; // From the fourth in a row on each one takes more breath.
     who.empty = who.breath<=0; // The last one still flies, and after it he stands there and gasps.
     // A heavy one out of nowhere is remembered. One after a quick one, into an opening or as an answer is not, and any quick one makes him forget.
     if (who===you) mind.known = !move.heavy ? 0 : who.counter>0 || him.open>0 || him.spent>0 || him.does==='hurt' ? mind.known : mind.known+1;
+    // Quick ones to the head and nothing else are expected too, after a while.
+    if (who===you) mind.light = move.heavy || move.low ? 0 : mind.light+1;
     // The end of a combination: the same two last punches again and again are learned by heart, and others make him forget.
     if (who===you) { mind.chain = after ? mind.chain+' '+name : name; const end = mind.chain.split(' ').slice(-2).join(' '); if (move.heavy && after) { mind.same = end===mind.last ? mind.same+1 : 0; mind.last = end; } }
     // After two that landed the heavy one comes sooner.
-    begin(who,'punch',{ name,move,wind:wind ?? (move.heavy && after && who.combo>=2 ? 0.24 : move.wind) }); tell('wind',who,{ name,heavy:!!move.heavy }); return true;
+    begin(who,'punch',{ name,move,wind:wind ?? (move.heavy && after && who.combo>=2 ? 0.24*who.tempo : move.wind) }); tell('wind',who,{ name,heavy:!!move.heavy }); return true;
   }
   function dodge(who,x,z) {
     const cancels = who.does==='punch' && who.t<who.wind*0.6; if (who.spent>0 || who.cool>0 || busy(who) && !cancels || who.breath<0.06) return false; if (!x && !z) z = -1;
@@ -148,7 +161,9 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   function think(delta) {
     const { rest,likes } = foe, d = gap(), quicker = him.downs ? foe.wakes ?? 1 : 1, tells = foe.tell*quicker, want = { x:0,z:0,guard:false,low:false }; mind.rest -= delta; mind.shut -= delta; mind.down -= delta; mind.turn -= delta; if (him.does!=='hurt' && you.since>1.1) him.taken = 0;
     if (mind.turn<=0) { mind.turn = 1+2*random(); mind.round = random()<0.5 ? -1 : 1; }
-    if (you.does==='punch' && mind.seen!==you.move+you.chain && you.t>0.1) { mind.seen = you.move+you.chain; if (random()<foe.guard*(you.t<0.2 && !foe.shell ? 0.8 : 1)) { mind.shut = 0.5; if (!foe.shell) mind.down = you.move.low ? 0.5 : Math.min(mind.down,0); } if (!you.move.heavy && foe.slips && him.does==='free' && random()<foe.slips) dodge(him,mind.round,0); } if (you.does!=='punch') mind.seen = null;
+    // Whoever has seen enough quick ones covers up every time.
+    const tired = foe.bored && mind.light>4+2*foe.bored;
+    if (you.does==='punch' && mind.seen!==you.move+you.chain && you.t>0.1) { mind.seen = you.move+you.chain; if (random()<(tired ? 1 : foe.guard*(you.t<0.2 && !foe.shell ? 0.8 : 1))) { mind.shut = 0.5; if (!foe.shell) mind.down = you.move.low ? 0.5 : Math.min(mind.down,0); } if (!you.move.heavy && foe.slips && him.does==='free' && random()<foe.slips) dodge(him,mind.round,0); } if (you.does!=='punch') mind.seen = null;
     // Whoever is out of breath gets company.
     if (you.spent>0.6 && !mind.list.length) mind.rest = Math.min(mind.rest,0.15);
     if (you.does==='down' || you.does==='rising') { want.z = d<1.9 ? -0.8 : 0; mind.list = []; return want; }
