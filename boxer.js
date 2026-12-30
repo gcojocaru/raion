@@ -2,7 +2,7 @@
 // The stance, the guard, the punches, the slips, the way down and up, whoever is out of breath and whoever is glad are recordings (character/recorded-box.js), and so is how the forearm turns in the guard, the swing and the uppercut.
 // shortcut: how somebody jerks when he is hit, gloves held before the belly, and the fingers are set by hand, because the recordings have none of them. The last quarter turn of a straight punch is worked out in `roll`, because what is left of that recording ends before it.
 import * as THREE from 'three';
-import { BOX, FALL, FISTS, GUARD, HELD, RISE, STANCE } from './character/recorded-box.js';
+import { BOX, FALL, FISTS, GUARD, HELD, RISE, STANCE, STANDS } from './character/recorded-box.js';
 import { RISING, contactAt, stepOf } from './world/fight-plan.js';
 
 const KEYS = ['turn','pelvis','lean','drop','ahead','sway','roll','tilt','left arm','left armYaw','left armSpread','left elbow','right arm','right armYaw','right armSpread','right elbow'], ARM = { left:8,right:12 }, TURN = { left:16,right:17 }, GRIP = { left:18,right:19 };
@@ -27,6 +27,8 @@ const FACE = 0.1, GLOVE = 0.16, KNUCKLES = 0.11;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v)), wrap = a => Math.atan2(Math.sin(a),Math.cos(a)), ease = t => { t = clamp(t,0,1); return t*t*(3-2*t); };
 const rowOf = ({ at,steps,rolls },step,grip = 0.9) => [...KEYS.map(key=>at(key,step/steps) ?? 0),...['left hand','right hand'].map(key=>rolls ? at(key,step/steps) : ROLLED),grip,grip], turned = ([x,z,yaw],by) => { const c = Math.cos(by), s = Math.sin(by); return [x*c+z*s,z*c-x*s,yaw+by]; };
 
+// Pelvis, drop, ahead, sway and tilt of the stance: what they are on average, but for the drop, of which all counts.
+const HIPS_OF = Object.fromEntries([1,3,4,5,7].map(i=>[i,i===3 ? 0 : Array.from({ length:STANCE.steps },(_,n)=>rowOf(STANCE,n)[i]).reduce((a,b)=>a+b)/STANCE.steps]));
 // The upper half of how tight a hand is makes a fist of it (FIST in character/human-model.js), and below that the fingers only curl.
 const closed = (grip = 1) => [grip,1,-ease(2*grip-1)];
 // For acts.js: the hips and the trunk, both arms, and the feet if they are to stand somewhere.
@@ -59,7 +61,7 @@ function glove(anchor,side,colour) {
   add(new THREE.CylinderGeometry(1,1,1,20),new THREE.MeshStandardMaterial({ color:'#d9cdb0',roughness:0.9 }),0,0.012,0,0.0515,0.018,0.0545);
 }
 
-export function createBoxer(person,colour,gloves = true) {
+export function createBoxer(person,colour,gloves = true,own = null) {
   const { root,anchors } = person, size = person.value.height/176, feet = {}; root.rotation.order = 'YXZ';
   // The fingers of the rig already close into a fist. Only the leather changes.
   const covers = [];
@@ -71,7 +73,7 @@ export function createBoxer(person,colour,gloves = true) {
     for (const cover of covers) cover.visible = on;
   }
   wear(gloves);
-  let seconds = 9*Math.random(), now = rowOf(STANCE,0), does = 'stance', was = now.map(()=>0), age = 9, into = 0.2, fallen = 0, laid = 0, up = 0, from = 0, floor = null, cheer = false, stood = false, near = null, lower = null, tall = null;
+  let seconds = 9*Math.random(), now = stand(), does = 'stance', was = now.map(()=>0), age = 9, into = 0.2, fallen = 0, laid = 0, up = 0, from = 0, floor = null, cheer = false, stood = false, near = null, lower = null, tall = null;
   const jerk = Object.fromEntries(Object.keys(JERK).map(key=>[key,{ at:0,goes:0 }]));
   // A shove counts straight away, but the body travels after the punch has met it.
   let pushX = 0, pushZ = 0, recoil = 0;
@@ -140,10 +142,18 @@ export function createBoxer(person,colour,gloves = true) {
     return out;
   }
   const clipOf = who => who.name==='hook' || who.name==='fake' ? who.swings ? 'swing' : 'heavy' : who.name;
+  // How he waits: the way that is his own (STANDS), or that of the boxer in the recording, who kept his gloves lower than one sees well from behind.
+  function stand(far = 9) {
+    const grip = 0.85+0.07*Math.sin(2.3*seconds), his = STANDS[own], row = rowOf(STANCE,30*seconds,grip), bounce = [...row]; row[8] += 0.3; row[12] += 0.34; row[11] += 0.1; row[15] += 0.12; if (!his) return row;
+    // Most of these people did not box when they were recorded. Trunk and arms are theirs, and the hips of the boxer carry them (`bounce`: how much of him there is).
+    // From `near` on, arms that reach out would go through the other one, and so he takes them in. Within reach nobody goes on leaning back either: a face so far behind the feet is one that no fist gets to.
+    const close = his.near ? ease((his.near-far)/0.3) : 0, up = his.at('lean',0)>0 ? ease((1.5-far)/0.25) : 0;
+    return rowOf(his,(his.pace ?? 15)*seconds,grip).map((v,i)=>i in HIPS_OF ? v+(his.bounce ?? 0)*(bounce[i]-HIPS_OF[i]) : i>7 ? v+(row[i]-v)*close : i===2 ? v+(row[i]-0.12-v)*up : v);
+  }
   // What he does now, under a name that changes when something else begins, and the row of numbers for it.
   function aim(who) {
     extension = 0;
-    const { does,t } = who, stance = rowOf(STANCE,30*seconds,0.85+0.07*Math.sin(2.3*seconds)); stance[8] += 0.3; stance[12] += 0.34; stance[11] += 0.1; stance[15] += 0.12; // He kept his gloves lower than one sees well from behind.
+    const { does,t } = who, stance = stand(who.does==='punch' ? 9 : who.far);
     if (cheer) return ['won',rowOf(FISTS,(FISTS.steps-1)*(0.5-0.5*Math.cos(8*Math.max(0,age-0.2))))];
     if (does==='down' || does==='rising') return ['stance',stance]; if (does==='hurt') return who.belly ? ['belly',HAND.belly] : who.much>0.6 ? ['open',HAND.open] : who.much>0.5 ? ['broken',HAND.broken] : ['hurt',stance];
     if (does==='punch') {
@@ -207,5 +217,5 @@ export function createBoxer(person,colour,gloves = true) {
     }
     person.pose({ seconds,speed:0,act:{ fight:playOf(row,steps,jerk.look.at,jerk.nod.at) },focus:fallen>0.5 ? 0 : 0.8,smile:cheer ? 0.9 : who.does==='hurt' ? -0.6 : 0,jaw:who.does==='hurt' || who.spent>0 ? 0.35 : 0,moisture:Math.min(1,0.25+0.2*(who.downs ?? 0)+(1-who.breath)*0.5),heading:who.yaw });
   }
-  return { person,size,update,wear,pushed,aimAt,cheer:on=>{ cheer = on; },again() { elapsed = reached = recoil = 0; near = lower = tall = null; for (const one of Object.values(jerk)) one.at = one.goes = 0; stood = cheer = false; laid = up = from = 0; floor = null; now = rowOf(STANCE,30*seconds); does = 'stance'; age = 9; },get fallen() { return fallen; } };
+  return { person,size,update,wear,pushed,aimAt,cheer:on=>{ cheer = on; },again() { elapsed = reached = recoil = 0; near = lower = tall = null; for (const one of Object.values(jerk)) one.at = one.goes = 0; stood = cheer = false; laid = up = from = 0; floor = null; now = stand(); does = 'stance'; age = 9; },get fallen() { return fallen; } };
 }

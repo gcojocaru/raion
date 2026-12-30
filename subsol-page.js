@@ -54,7 +54,7 @@ const size = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRat
 // The hero is there first, because in the House of Culture the whole hall reckons with him.
 const body = createCharacter(look0), ring = await buildPlace(here.id,scene,{ renderer,hero:body }), { arena } = ring; body.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(body.root)); arena.add(body.root,wet); me = createBoxer(body,'#a8281f',gloves);
 // Everybody also gets the coarser bodies of character/detail.js: for whoever stands further away, and for every shadow.
-const add = (look,colour) => { const person = createCharacter(look); person.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(person.root)); arena.add(person.root); return createBoxer(person,colour,gloves); };
+const add = (look,colour,own) => { const person = createCharacter(look); person.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(person.root)); arena.add(person.root); return createBoxer(person,colour,gloves,own); };
 
 // Whoever watches (world/fight-folk.js): one next to the other around the ring, with a gap where the camera mostly is.
 async function gather() {
@@ -114,7 +114,7 @@ function meet() {
   for (const b of document.querySelectorAll('[data-bet]')) b.onclick = () => { state.bet = +b.dataset.bet; state.lei -= state.bet; play.coin(); round(); };
 }
 function bring(who) {
-  const { name,look:his,gloves } = BOXERS[who.id]; if (foe) foe.person.root.visible = false; foe = boxers[who.id] ??= add(his,gloves); foe.person.root.visible = true; for (const one of crowd) one.away = !!name && one.name===name;
+  const { name,look:his,gloves } = BOXERS[who.id]; if (foe) foe.person.root.visible = false; foe = boxers[who.id] ??= add(his,gloves,who.id); foe.person.root.visible = true; for (const one of crowd) one.away = !!name && one.name===name;
   fight = createFight(who,{ trained:state.trained }); fight.you.high = 1.5*foe.size; fight.him.high = 1.5*me.size; me.again(); foe.again(); $('foe').textContent = who.name; $('h1u').style.transform = $('h2u').style.transform = '';
 }
 function round() {

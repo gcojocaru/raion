@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import places from '../world/places.js';
 import { BOXERS, WATCH } from '../world/fight-folk.js';
 import { DODGE, FOES, MOVES, NEAR, PARRY, MOST, RAIONS, RING, STATS, contactAt, createFight, foeLevels, levelsOf, priceOf, stepOf } from '../world/fight-plan.js';
-import { BOX, FALL, GUARD, HELD, RISE, STANCE } from '../character/recorded-box.js';
+import { BOX, FALL, GUARD, HELD, RISE, STANCE, STANDS } from '../character/recorded-box.js';
 
 const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]), STILL = { x:0,z:0,guard:false };
 // The same numbers every time, so that a fight can be played again.
@@ -98,6 +98,15 @@ test('the recordings run without a jump, and the fist arrives when the rules say
   const jump = (clip,from,to) => { let most = 0; for (let s=from;s<to;s++) { const a = per(clip,s), b = per(clip,s+1); most = Math.max(most,...a.map((v,i)=>Math.abs(v-b[i]))); } return most; };
   assert.ok(jump(STANCE,0,STANCE.steps)<0.35,'the stance'); assert.ok(jump(GUARD,0,GUARD.steps)<0.35,'the guard'); for (const name in BOX) assert.ok(jump(BOX[name],1,BOX[name].steps-2)<0.65,name);
   for (const [name,move] of [['jab',MOVES.jab],['cross',MOVES.cross],['heavy',MOVES.hook],['swing',MOVES.hook],['dig',MOVES.dig],['rib',MOVES.rib],['upper',MOVES.upper]]) for (const wind of [move.wind,0.6]) { const clip = BOX[name], at = t => stepOf(clip,{ t,wind,move }); const impact = contactAt({ wind,move }); assert.ok(Math.abs(at(impact-move.hit)-clip.go)<1e-9 && Math.abs(at(impact)-clip.hit)<1e-9); assert.ok(clip.fist[2]>0.4); let last = 0; for (let t=0;t<2;t+=0.02) { assert.ok(at(t)>=last && at(t)<=clip.steps-2); last = at(t); } }
+});
+test('everybody but the old trainer waits in his own way, over and over without a jump, and no two alike',()=>{
+  assert.deepEqual(Object.keys(STANDS).sort(),FOES.map(f=>f.id).filter(id=>id!=='maestru').sort());
+  const arms = ['left','right'].flatMap(s=>['arm','armYaw','armSpread','elbow'].map(k=>`${s} ${k}`)), all = ['turn','pelvis','lean','roll','tilt','left hand','right hand',...arms,'drop','ahead','sway'], mean = {};
+  for (const [id,clip] of Object.entries(STANDS)) {
+    for (const key of all) for (let n=0;n<clip.steps;n++) { const v = clip.at(key,n/clip.steps); assert.ok(Number.isFinite(v),`${id} ${key}`); assert.ok(Math.abs(v-clip.at(key,(n+1)%clip.steps/clip.steps))<0.8,`${id} ${key} ${n}`); }
+    mean[id] = arms.map(key=>Array.from({ length:clip.steps },(_,n)=>clip.at(key,n/clip.steps)).reduce((a,b)=>a+b)/clip.steps);
+  }
+  for (const a in mean) for (const b in mean) if (a<b) assert.ok(Math.hypot(...mean[a].map((v,i)=>v-mean[b][i]))>0.4,`${a} ${b}`);
 });
 test('a fist is a fist: every finger but the thumb bends in at every joint, and the recordings turn the wrist without a jump',()=>{
   // The module of the model needs a browser, so the numbers are read from its text.
