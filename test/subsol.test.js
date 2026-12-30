@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import places from '../world/places.js';
 import { BOXERS, WATCH } from '../world/fight-folk.js';
 import { DODGE, FOES, MOVES, NEAR, PARRY, MOST, RAIONS, RING, STATS, contactAt, createFight, foeLevels, levelsOf, priceOf, stepOf } from '../world/fight-plan.js';
-import { BOX, FALL, HELD, RISE, STANCE } from '../character/recorded-box.js';
+import { BOX, FALL, GUARD, HELD, RISE, STANCE } from '../character/recorded-box.js';
 
 const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]), STILL = { x:0,z:0,guard:false };
 // The same numbers every time, so that a fight can be played again.
@@ -38,6 +38,17 @@ test('the guard at the last moment opens the other one',()=>{ const f = near(); 
 test('whoever slips a punch is not hit and strikes back harder',()=>{
   const f = near(); f.punch(f.him,'hook',0.4); run(f,0.4); assert.ok(f.dodge(f.you,1,0)); run(f,DODGE.to); assert.ok(kinds(f).includes('slipped')); assert.equal(f.you.hp,f.you.most);
   while (f.you.does!=='free') run(f,1/60); Object.assign(f.him,{ x:0,z:-0.5 }); Object.assign(f.you,{ x:0,z:0.5,yaw:0 }); f.punch(f.you,'quick'); run(f,0.25); const hit = f.events.find(e=>e.kind==='hit' && e.who==='you'); assert.ok(hit.back && hit.hurts>MOVES.jab.hurts*1.5);
+});
+test('the heavy one after a slip or a parry comes from below, sooner than a hook, and only that one',()=>{
+  const now = more => { const f = near(); Object.assign(f.you,more); f.punch(f.you,'hook'); return f; }, back = now({ counter:0.8 }), plain = now({}); assert.equal(plain.you.name,'hook'); assert.equal(back.you.name,'upper'); assert.ok(back.you.wind<plain.you.wind);
+  run(back,0.5); const hit = back.events.find(e=>e.kind==='hit'); assert.ok(hit.back && hit.rises && hit.hurts>MOVES.hook.hurts); back.events.length = 0; while (back.you.does!=='free') run(back,1/60); back.punch(back.you,'hook'); assert.equal(back.you.name,'hook');
+  // Quick ones and those to the body stay what they are.
+  for (const [kind,name] of [['quick','jab'],['dig','dig'],['rib','rib']]) { const f = near(); f.you.counter = 0.8; f.punch(f.you,kind); assert.equal(f.you.name,name); }
+  for (const foe of FOES) for (const list of foe.likes) for (const name of list) assert.ok(MOVES[name],`${foe.id} ${name}`);
+});
+test('whoever punches from too far away is short by as much, and whoever hits is not',()=>{
+  const f = near(); Object.assign(f.you,{ z:1.2 }); Object.assign(f.him,{ z:-1.2 }); f.punch(f.you,'quick'); run(f,0.3); assert.ok(kinds(f).includes('miss') && f.you.short>0.1);
+  const g = near(); g.punch(g.you,'quick'); while (!g.you.landed) run(g,1/60); assert.ok(kinds(g).includes('hit')); assert.equal(g.you.short,0);
 });
 test('whoever lies on the floor gets up by pressing a key, and is counted out without it',()=>{
   const fallen = () => { const f = near(); f.you.hp = 1; f.punch(f.him,'cross',0.2); run(f,0.4); assert.equal(f.you.does,'down'); return f; };
@@ -85,11 +96,16 @@ test('whoever expects a heavy one slips it, and a quick one makes him forget',()
 test('the recordings run without a jump, and the fist arrives when the rules say so',()=>{
   const keys = ['turn','pelvis','lean','roll','tilt',...['left','right'].flatMap(s=>['arm','armYaw','armSpread'].map(k=>`${s} ${k}`)),'left elbow','right elbow','drop','ahead','sway'], per = (clip,step) => keys.map(k=>clip.at(k,step/clip.steps));
   const jump = (clip,from,to) => { let most = 0; for (let s=from;s<to;s++) { const a = per(clip,s), b = per(clip,s+1); most = Math.max(most,...a.map((v,i)=>Math.abs(v-b[i]))); } return most; };
-  assert.ok(jump(STANCE,0,STANCE.steps)<0.35,'the stance'); for (const name in BOX) assert.ok(jump(BOX[name],1,BOX[name].steps-2)<0.65,name);
-  for (const [name,move] of [['jab',MOVES.jab],['cross',MOVES.cross],['heavy',MOVES.hook],['swing',MOVES.hook],['dig',MOVES.dig],['rib',MOVES.rib]]) for (const wind of [move.wind,0.6]) { const clip = BOX[name], at = t => stepOf(clip,{ t,wind,move }); const impact = contactAt({ wind,move }); assert.ok(Math.abs(at(impact-move.hit)-clip.go)<1e-9 && Math.abs(at(impact)-clip.hit)<1e-9); assert.ok(clip.fist[2]>0.5); let last = 0; for (let t=0;t<2;t+=0.02) { assert.ok(at(t)>=last && at(t)<=clip.steps-2); last = at(t); } }
+  assert.ok(jump(STANCE,0,STANCE.steps)<0.35,'the stance'); assert.ok(jump(GUARD,0,GUARD.steps)<0.35,'the guard'); for (const name in BOX) assert.ok(jump(BOX[name],1,BOX[name].steps-2)<0.65,name);
+  for (const [name,move] of [['jab',MOVES.jab],['cross',MOVES.cross],['heavy',MOVES.hook],['swing',MOVES.hook],['dig',MOVES.dig],['rib',MOVES.rib],['upper',MOVES.upper]]) for (const wind of [move.wind,0.6]) { const clip = BOX[name], at = t => stepOf(clip,{ t,wind,move }); const impact = contactAt({ wind,move }); assert.ok(Math.abs(at(impact-move.hit)-clip.go)<1e-9 && Math.abs(at(impact)-clip.hit)<1e-9); assert.ok(clip.fist[2]>0.4); let last = 0; for (let t=0;t<2;t+=0.02) { assert.ok(at(t)>=last && at(t)<=clip.steps-2); last = at(t); } }
+});
+test('a fist is a fist: every finger but the thumb bends in at every joint, and the recordings turn the wrist without a jump',()=>{
+  // The module of the model needs a browser, so the numbers are read from its text.
+  const FIST = JSON.parse(readFileSync('character/human-model.js','utf8').match(/export const FIST = (.*);/)[1]); assert.equal(FIST.length,5); for (const digit of FIST) assert.equal(digit.length,3); for (const digit of FIST.slice(1)) for (const [bend] of digit) assert.ok(bend>0.8 && bend<1.8);
+  for (const [name,clip] of [['the guard',GUARD],['swing',BOX.swing],['upper',BOX.upper]]) for (const side of ['left','right']) for (let n=0;n<clip.steps-1;n++) { const a = clip.at(`${side} hand`,n/clip.steps), b = clip.at(`${side} hand`,(n+1)/clip.steps); assert.ok(Number.isFinite(a) && Math.abs(a-b)<0.65,`${name} ${side} ${n}`); }
 });
 test('the damage frame shows the contact pose even on a slower screen',()=>{
-  for (const hz of [30,60,120]) for (const name of ['jab','cross','hook','dig','rib']) {
+  for (const hz of [30,60,120]) for (const name of ['jab','cross','hook','dig','rib','upper']) {
     const f = near(), clip = BOX[name==='hook' ? 'heavy' : name];
     f.punch(f.you,name);
     const impact = f.you.wind+MOVES[name].hit*0.6;

@@ -1,11 +1,13 @@
 // The rules of a fight in the basement (../subsol-page.js), without a picture: who may do what when, what lands, and what it does. Positions in metres on the floor, `yaw` as in three.js, so that somebody looks along (-sin yaw, -cos yaw).
 export const RING = 2.35, NEAR = 0.86, COUNT = 0.85;
 // `low` ones go to the body: they get under a raised guard, take the breath away (`drains`), and whoever throws one has his own head open meanwhile.
+// `upper` comes from below, and only as an answer: whoever slipped or stopped a punch throws it instead of the hook, and it sets off sooner. Later opponents end a combination with it.
 // `wind` until the fist sets off, `hit` on its way, `back` until the guard is up again, in seconds.
 export const MOVES = {
   jab:{ hand:'left',wind:0.1,hit:0.09,back:0.16,reach:1.22,hurts:5,costs:0.08,push:0.1 },
   cross:{ hand:'right',wind:0.14,hit:0.1,back:0.24,reach:1.26,hurts:8,costs:0.13,push:0.18 },
   hook:{ hand:'right',wind:0.4,hit:0.13,back:0.42,reach:1.2,hurts:18,costs:0.28,push:0.42,heavy:true },
+  upper:{ hand:'left',wind:0.28,hit:0.12,back:0.46,reach:1.2,hurts:13,costs:0.3,push:0.3,heavy:true,rises:true },
   dig:{ hand:'left',wind:0.12,hit:0.1,back:0.18,reach:1.16,hurts:3.5,costs:0.09,push:0.05,low:true,drains:0.15 },
   rib:{ hand:'right',wind:0.4,hit:0.12,back:0.42,reach:1.14,hurts:12,costs:0.26,push:0.25,heavy:true,low:true,drains:0.4 },
   fake:{ hand:'right',wind:0.34,hit:0.01,back:0.12,reach:0,hurts:0,costs:0.02,push:0 }
@@ -21,7 +23,7 @@ export function stepOf({ go,hit,steps },{ t,wind,move }) {
   if (t<=wind+move.hit) return hit;
   return Math.min(steps-2,hit+(steps-2-hit)*(t-wind-move.hit)/(1.25*move.back));
 }
-export const DODGE = { long:0.42,from:0.03,to:0.32,cool:0.16 }, PARRY = 0.18, RISING = 1.3;
+export const DODGE = { long:0.42,from:0.03,to:0.32,cool:0.16 }, PARRY = 0.18, RISING = 1.3, SPARE = 0.2;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v)), wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
 
 // The raions, in the order in which one gets there. Each has a place of its own (../subsol-place.js), and `lei` is the most that Marcel takes on one fight there.
@@ -39,9 +41,9 @@ export const FOES = [
     hint:'Te sperie cu mîna goală. Nu te grăbi să te ferești.',lines:{ start:'Hai repede, că luni plec la Moscova.',miss:['Fugi bine, măi!'],hit:['La stroikă tot așa se bate!'],hurt:['Oi!','Bine ai dat!'],fake:['Îhî! Te-ai speriat!','Hop!'],down:'Un minut. Mă odihnesc oleacă.',lost:'Amu chiar că plec.',won:'Luni! Luni plec, gata!' } },
   { id:'sandu',raion:'subsol',name:'Sandu',odds:3,hp:130,power:1.35,pace:1.35,tell:0.42,rest:[0.6,1.3],guard:0.92,punish:0.7,answers:['jab','cross'],shell:true,ups:1,breath:1.25,reads:2,likes:[['cross'],['jab','cross'],['jab','jab','cross'],['hook']],
     hint:'Stă închis ca un garaj. Dă greu, ori prinde-l cînd dă el.',lines:{ start:'Eu nu mă grăbesc. Eu aștept.',miss:['Îi strîmb.'],hit:['Strîns bine.'],hurt:['Iaca o scăpat.'],block:['Închis!','Îi lacăt.'],down:'Îmi trebuie cheia de treisprezece…',lost:'Gata. S-o deschis.',won:'Vezi? Trebuie răbdare.' } },
-  { id:'jora',raion:'subsol',name:'Jora „Dulapu’”',swings:true,odds:4,hp:170,power:1.6,pace:1,tell:0.62,rest:[0.9,1.8],guard:0.25,punish:0.65,answers:['hook'],armour:true,ups:1,breath:1.2,reads:2,likes:[['hook'],['cross','hook'],['cross'],['hook','cross']],
+  { id:'jora',raion:'subsol',name:'Jora „Dulapu’”',swings:true,odds:4,hp:182,power:1.6,pace:1,tell:0.62,rest:[0.9,1.8],guard:0.25,punish:0.65,answers:['hook'],armour:true,ups:1,breath:1.2,reads:2,likes:[['hook'],['cross','hook'],['cross'],['hook','cross']],
     hint:'Cînd dă el, nu-l oprești. Te ferești, și dai după aceea.',lines:{ start:'Mă scuzi din timp.',miss:['Bine că n-am nimerit.'],hit:['Scuză!','Nu te-o durut?','Vai. Scuză.'],hurt:['Îi normal.','Nu-i nimic.'],down:'Cald îi aicea jos.',lost:'Mulțumesc. Amu poate dorm.',won:'Să-ți aduc niște apă?' } },
-  { id:'grisa',raion:'macara',name:'Grișa „Betoniera”',swings:true,odds:2,hp:190,power:1.55,pace:1.15,tell:0.5,rest:[0.6,1.4],guard:0.4,punish:0.65,answers:['rib'],reads:2,wary:3,bored:3,ups:1,breath:1.5,likes:[['rib'],['dig','hook'],['dig','rib'],['hook']],
+  { id:'grisa',raion:'macara',name:'Grișa „Betoniera”',swings:true,odds:2,hp:202,power:1.55,pace:1.15,tell:0.5,rest:[0.6,1.4],guard:0.4,punish:0.65,answers:['rib'],reads:2,wary:3,bored:3,ups:1,breath:1.5,likes:[['rib'],['dig','upper'],['dig','rib'],['hook']],
     hint:'Dă la burtă, și garda sus nu te ajută. Ferește-te, ori dă tu primu’.',lines:{ start:'Betonu’ s-o terminat în nouăzeci și unu. Eu nu.',miss:['O turnat pe alături…'],hit:['Vibrat și gata!','Asta-i marca trei sute!'],hurt:['Îi întărit deja.'],down:'Stau oleacă, să mă prind.',lost:'Bun beton ai.',won:'Se usucă în douăzeci și opt de zile.' } },
   { id:'slavic',raion:'macara',name:'Slavic „Stîlpu’”',odds:2,hp:185,power:1.45,pace:1.5,tell:0.42,rest:[0.5,1.2],guard:0.5,punish:0.75,answers:['jab','cross'],reads:2,long:0.16,wary:3,bored:3,ups:1,breath:1.1,likes:[['jab'],['jab','cross'],['jab','jab'],['cross'],['jab','jab','cross']],
     hint:'Are mîna lungă. Intră pe sub ea și dă la coaste.',lines:{ start:'De sus te văd tăt.',miss:['Te-ai aplecat? Nu-i cinstit.'],hit:['De la etaju’ doi!'],hurt:['Pînă ajunge durerea la mine, mai durează.'],down:'Aicea jos îi altă vreme.',lost:'Amu numa’ macaraua mă mai scoală.',won:'Nu-i nimic. Mai crești.' } },
@@ -53,11 +55,11 @@ export const FOES = [
     hint:'Fuge de pumnii repezi. Lasă-l să dea el, și răspunde.',lines:{ start:'Dolari? Mărci? Ori numa’ te uiți?',miss:['Cursu’ s-o schimbat.','Ai întîrziat, frate.'],hit:['Comisionu’!'],hurt:['Asta-i falsă!'],down:'Închis zece minute.',lost:'Iaca, am vîndut ieftin.',won:'La mine cursu’ îi totdeauna bun.' } },
   { id:'petrica',raion:'bazar',name:'Petrică „Hamalu’”',swings:true,odds:3,hp:260,power:1.85,pace:1.1,tell:0.55,rest:[0.7,1.5],guard:0.25,punish:0.6,answers:['hook'],armour:true,reads:1,wary:3,bored:2,ups:1,breath:0.75,likes:[['hook'],['rib'],['cross','rib'],['dig','hook'],['hook','hook']],
     hint:'Cară saci din șapte dimineața. La burtă obosește repede.',lines:{ start:'Repede, că am un vagon de barabule.',miss:['La o parte, că nu văd!'],hit:['Așa se pune sacu’.'],hurt:['Sacu’ îi mai greu.'],down:'Mă așez și eu o dată pe ziua de azi.',lost:'Bravo. Vii mîine la descărcat?',won:'Te duc eu acasă. Pe umăr.' } },
-  { id:'edik',raion:'casa',name:'Edik „Disco”',odds:3,hp:205,power:1.6,pace:1.95,tell:0.36,rest:[0.3,0.9],guard:0.45,punish:0.85,answers:['jab','dig','cross'],reads:1,slips:0.4,wary:2,bored:1,ups:1,breath:1.5,likes:[['jab','jab','dig','cross'],['jab','cross','jab'],['dig','dig','hook'],['fake','jab','cross'],['jab','dig','jab','cross']],
+  { id:'edik',raion:'casa',name:'Edik „Disco”',odds:3,hp:205,power:1.6,pace:1.95,tell:0.36,rest:[0.3,0.9],guard:0.45,punish:0.85,answers:['jab','dig','cross'],reads:1,slips:0.4,wary:2,bored:1,ups:1,breath:1.5,likes:[['jab','jab','dig','cross'],['jab','cross','jab'],['dig','dig','upper'],['fake','jab','cross'],['jab','dig','jab','cross']],
     hint:'Dă în serii, ca la dans. Lasă seria să treacă, și intră după ultimu’.',lines:{ start:'Următoarea piesă îi pentru tine.',miss:['Ai ieșit din ritm!'],hit:['Unu, doi, și la burtă!','Refrenu’!'],hurt:['S-o încurcat caseta…'],down:'Întorc caseta. Un minut.',lost:'Bun. Amu pui tu muzica.',won:'Și încă o dată, toată lumea!' } },
-  { id:'valera',raion:'casa',name:'Valera „De la ușă”',odds:3,hp:250,power:1.8,pace:1.15,tell:0.48,rest:[0.6,1.3],guard:0.92,punish:0.7,answers:['cross','rib'],shell:true,armour:true,reads:2,wary:3,bored:2,ups:1,breath:1.3,likes:[['cross'],['rib'],['jab','hook'],['dig','rib'],['cross','hook']],
+  { id:'valera',raion:'casa',name:'Valera „De la ușă”',odds:3,hp:268,power:1.8,pace:1.15,tell:0.48,rest:[0.6,1.3],guard:0.92,punish:0.7,answers:['cross','rib'],shell:true,armour:true,reads:2,wary:3,bored:2,ups:1,breath:1.3,likes:[['cross'],['rib'],['jab','hook'],['dig','upper'],['cross','hook']],
     hint:'Nu lasă pe nime să treacă, și nici nu se oprește cînd dă. Jos, ferește-te, și iar jos.',lines:{ start:'În adidași nu se intră.',miss:['Stai la rînd!'],hit:['Nu ești pe listă.'],hurt:['Tu cu cine ești?'],block:['Îs locurile ocupate.','Și pe la spate îi tot închis.'],down:'Mă așez oleacă. Nu intră nime!',lost:'Intră. Și prietenii tăi tot.',won:'Vii cînd împlinești optsprezece.' } },
-  { id:'maestru',raion:'casa',name:'Maestru’ Zaharia',odds:5,hp:250,power:1.8,pace:1.6,tell:0.4,rest:[0.4,1],guard:0.85,punish:0.9,answers:['cross','dig','cross'],reads:1,slips:0.4,wakes:0.85,wary:2,bored:1,ups:2,breath:1.6,likes:[['jab','cross'],['dig','cross'],['fake','rib'],['jab','jab','dig'],['jab','dig','hook'],['fake','jab','cross']],
+  { id:'maestru',raion:'casa',name:'Maestru’ Zaharia',odds:5,hp:250,power:1.8,pace:1.6,tell:0.4,rest:[0.4,1],guard:0.85,punish:0.9,answers:['cross','dig','cross'],reads:1,slips:0.4,wakes:0.85,wary:2,bored:1,ups:2,breath:1.6,likes:[['jab','cross'],['dig','cross'],['fake','rib'],['jab','jab','dig'],['jab','dig','upper'],['fake','jab','cross']],
     hint:'Patruzeci de ani o învățat pe alții. Știe tăt ce știi tu. Schimbă: sus, jos, și nu te grăbi.',lines:{ start:'Patruzeci de ani îi învăț pe alții. Arată ce știi.',miss:['Bine! Cine te-o învățat?'],hit:['Garda, copile!','Da’ picioarele unde-s?'],hurt:['Frumos. Încă o dată.'],block:['Asta o știam.'],down:'Nu număra repede, că știu și eu.',lost:'Amu am cui lăsa mănușile.',won:'Mai vii. Marți și joi, la șase.' } }
 ];
 // What somebody can do, from 1 to MOST. Except for the hands, which on the other side say how late one sees a punch coming, the same number is worth the same for both. `of` is what a level is worth in the rules, and `foe` reads the level of an opponent from the numbers he really fights with, so that what the cards show is true.
@@ -86,12 +88,12 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   const fight = { you,him,foe,events,t:0,over:null,step,punch,dodge,press };
   const mind = { rest:1.6,list:[],seen:null,swing:null,angry:false,shut:0,round:1,turn:0,known:0,light:0,belly:0,down:0,chain:'',last:'',same:0 };
   const other = who => who===you ? him : you, gap = () => Math.hypot(you.x-him.x,you.z-him.z);
-  const busy = who => who.does!=='free', begin = (who,does,extra) => Object.assign(who,{ does,t:0,landed:false,...extra });
+  const busy = who => who.does!=='free', begin = (who,does,extra) => Object.assign(who,{ does,t:0,landed:false,short:0,...extra });
 
   // Another punch may follow before the last one is all the way back: that is what makes a combination.
   function punch(who,kind,wind) {
     const after = who.does==='punch' && who.t>who.wind+who.move.hit && who.landed; if (who.spent>0 || !(who.does==='free' || after && !(kind==='dig' && who.name==='dig'))) return false;
-    const name = kind==='quick' ? after && MOVES[who.name].hand==='left' ? 'cross' : 'jab' : kind, own = MOVES[name], move = who.tempo===1 ? own : { ...own,wind:own.wind*who.tempo,back:own.back*who.tempo }; if (who.breath<=0.02 || who.empty) return false; // Quick hands set off sooner and are back sooner.
+    const name = kind==='quick' ? after && MOVES[who.name].hand==='left' ? 'cross' : 'jab' : kind==='hook' && who.counter>0 ? 'upper' : kind, own = MOVES[name], move = who.tempo===1 ? own : { ...own,wind:own.wind*who.tempo,back:own.back*who.tempo }; if (who.breath<=0.02 || who.empty) return false; // Quick hands set off sooner and are back sooner.
     who.chain = after ? who.chain+1 : 0; who.breath = Math.max(0,who.breath-move.costs*(1+0.45*Math.max(0,who.chain-2))/who.stamina); who.guard = false; // From the fourth in a row on each one takes more breath.
     who.empty = who.breath<=0; // The last one still flies, and after it he stands there and gasps.
     // A heavy one out of nowhere is remembered. One after a quick one, into an opening or as an answer is not, and any quick one makes him forget.
@@ -111,7 +113,7 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   function land(who) {
     const to = other(who), { move } = who, d = gap(), reach = move.reach+(who.long ?? 0); who.landed = true; if (!move.hurts || to.does==='down') return;
     if (to.does==='dodge' && to.t>=DODGE.from && to.t<=DODGE.to && d<reach+0.5) { to.counter = 1.1; who.open = 0.75; who.t -= move.heavy ? 0.28 : 0.1; to.breath = Math.min(1,to.breath+0.08); return tell('slipped',to,{ heavy:!!move.heavy }); }
-    if (d>reach) { who.open = move.heavy ? 0.7 : 0.25; if (move.heavy) who.t -= 0.2; return tell('miss',who,{ heavy:!!move.heavy }); }
+    if (d>reach) { who.short = d-reach; who.open = move.heavy ? 0.7 : 0.25; if (move.heavy) who.t -= 0.2; return tell('miss',who,{ heavy:!!move.heavy }); }
     if (to.guard && to.does==='free') {
       if (to.guarded<PARRY) { stagger(who,0.8,0.7); who.open = 0.9; to.counter = 1.1; to.breath = Math.min(1,to.breath+0.12); return tell('parry',to); }
       // Gloves are either before the head or before the belly.
@@ -131,7 +133,7 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
     else if (!set && !(to.armour && to.does==='punch' && !(back && move.heavy))) stagger(to,move.heavy || back ? 0.55 : 0.24,move.heavy || back ? 1 : 0.45,move.hand==='left' ? 1 : -1,!!move.low);
     // Two in the belly, and the elbows come down. Then nobody looks after the head.
     if (who===you && mind.belly>=2) { mind.belly = 0; mind.down = 1.7; mind.shut = Math.max(mind.shut,1.7); }
-    tell('hit',who,{ hurts,heavy:!!move.heavy || back,back,combo:who.combo,hand:move.hand,low:!!move.low });
+    tell('hit',who,{ hurts,heavy:!!move.heavy || back,back,combo:who.combo,hand:move.hand,low:!!move.low,rises:!!move.rises });
     if (to.hp<=0) { to.hp = 0; to.downs++; begin(to,'down',{ rise:0,count:0,side:move.hand==='left' ? 1 : -1 }); begin(who,'free'); tell('down',to); }
   }
   function shove(who,to,by) { const d = gap() || 1; to.x += (to.x-who.x)/d*by; to.z += (to.z-who.z)/d*by; }
@@ -154,7 +156,8 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
     let x = 0, z = 0, pace = 0;
     if (who.does==='free') { const len = Math.hypot(want.x,want.z); if (len>0.01) { x = want.x/Math.max(1,len); z = want.z/Math.max(1,len); pace = who.pace*(up ? 0.55 : who.spent>0 ? 0.45 : 1)*(z<0 ? 0.85 : 1); } }
     else if (who.does==='punch') {
-      if (who.t<who.wind+who.move.hit && gap()>NEAR+0.08) { z = 1; pace = who.t<who.wind ? 0.5 : 2.6; } if (!who.landed && who.t>=contactAt(who)) land(who);
+      // He steps in only as far as his arm needs, so that it lands long and not folded up.
+      if (who.t<who.wind+who.move.hit && gap()>Math.max(NEAR+0.08,who.move.reach+(who.long ?? 0)-SPARE)) { z = 1; pace = who.t<who.wind ? 0.5 : 2.6; } if (!who.landed && who.t>=contactAt(who)) land(who);
       if (who.does==='punch' && who.t>=who.wind+who.move.hit+who.move.back) { if (who.name==='fake') tell('fake',who); begin(who,'free'); }
     }
     else if (who.does==='dodge') { x = who.dx; z = who.dz; pace = 3.1*Math.max(0,1-who.t/DODGE.long)*(who.pace/1.75); if (who.t>=DODGE.long) { begin(who,'free'); who.cool = DODGE.cool; } }
