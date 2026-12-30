@@ -3,7 +3,7 @@
 // shortcut: how a head flies back when it is hit, and gloves held before the belly, are set by hand, because the recordings have neither.
 import * as THREE from 'three';
 import { BOX, FALL, FISTS, HELD, RISE, STANCE } from './character/recorded-box.js';
-import { RISING, stepOf } from './world/fight-plan.js';
+import { RISING, contactAt, stepOf } from './world/fight-plan.js';
 
 const KEYS = ['turn','pelvis','lean','drop','ahead','sway','roll','tilt','left arm','left armYaw','left armSpread','left elbow','right arm','right armYaw','right armSpread','right elbow'];
 const held = row => row.map((v,i)=>i>2 && i<6 ? v/100 : v*Math.PI/180);
@@ -15,11 +15,11 @@ const HAND = {
 };
 HAND.belly = HAND.tired.map((v,i)=>i===2 ? v-0.25 : i===3 ? v+0.08 : v);
 // How long it takes from whatever he did before into each of these.
-const INTO = { stance:0.24,block:0.11,low:0.13,tired:0.35,hurt:0.09,open:0.08,belly:0.1,floor:0.12,won:0.3,punch:0.09,slip:0.08 };
+const INTO = { stance:0.24,block:0.11,low:0.13,tired:0.35,hurt:0.09,open:0.08,belly:0.1,floor:0.12,won:0.3,fake:0.09,punch:0.09,slip:0.08 };
 // Where the feet stand while he waits, as in the recording: to the right, behind, and which way they point.
 const HOME = { left:[-0.13,-0.25,0.12],right:[0.15,0.25,-0.62] };
 // From the middle of the body to a face, and from the wrist to the front of the glove.
-const FACE = 0.1, GLOVE = 0.13;
+const FACE = 0.1, GLOVE = 0.16, KNUCKLES = 0.10;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v)), wrap = a => Math.atan2(Math.sin(a),Math.cos(a)), ease = t => { t = clamp(t,0,1); return t*t*(3-2*t); };
 const rowOf = ({ at,steps },step) => KEYS.map(key=>at(key,step/steps) ?? 0), turned = ([x,z,yaw],by) => { const c = Math.cos(by), s = Math.sin(by); return [x*c+z*s,z*c-x*s,yaw+by]; };
 
@@ -53,9 +53,45 @@ function glove(anchor,side,colour) {
   add(new THREE.CylinderGeometry(1,1,1,20),new THREE.MeshStandardMaterial({ color:'#d9cdb0',roughness:0.9 }),0,0.012,0,0.0515,0.018,0.0545);
 }
 
-export function createBoxer(person,colour) {
-  const { root,anchors } = person, size = person.value.height/176, feet = {}; root.rotation.order = 'YXZ'; glove(anchors.leftHand,-1,colour); glove(anchors.rightHand,1,colour);
+export function createBoxer(person,colour,gloves = true) {
+  const { root,anchors } = person, size = person.value.height/176, feet = {}; root.rotation.order = 'YXZ';
+  // The fingers of the rig already close into a fist. Only the leather changes.
+  const covers = [];
+  function wear(on) {
+    gloves = on;
+    if (on && !covers.length) for (const [anchor,side] of [[anchors.leftHand,-1],[anchors.rightHand,1]]) {
+      const cover = new THREE.Group(); anchor.add(cover); glove(cover,side,colour); covers.push(cover);
+    }
+    for (const cover of covers) cover.visible = on;
+  }
+  wear(gloves);
   let seconds = 9*Math.random(), now = rowOf(STANCE,0), does = 'stance', was = now.map(()=>0), age = 9, into = 0.2, fallen = 0, laid = 0, up = 0, from = 0, floor = null, cheer = false, stood = false, nod = 0, look = 0;
+  // A shove counts straight away, but the body travels after the punch has met it.
+  let pushX = 0, pushZ = 0, recoil = 0;
+  function pushed(who) {
+    pushX = root.position.x-who.x; pushZ = root.position.z-who.z; recoil = 1;
+  }
+  // At full extension fit the recorded arm to the other boxer's actual pose.
+  // The elbow bends in one plane. Keep both bone lengths and a little bend.
+  const target = new THREE.Vector3(), direction = new THREE.Vector3(), rotation = new THREE.Quaternion(), identity = new THREE.Quaternion();
+  let extension = 0, reached = 0, elapsed = 0;
+  function aimAt(who,other,opponent) {
+    if (who.does!=='punch' || !who.move.hurts || !extension || other.fallen>0.1 || opponent.does==='dodge') return;
+    const { hand,low } = who.move, wrist = anchors[hand+'Hand'].parent, elbow = wrist.parent, arm = elbow.parent;
+    const body = other.person.anchors;
+    if (opponent.guard && !!opponent.low===!!low) body[hand==='left' ? 'rightHand' : 'leftHand'].localToWorld(target.set(0,-0.08,0));
+    else if (low) body.chest.localToWorld(target.set(0,-0.12,-0.14));
+    else body.head.localToWorld(target.set(0,-0.055,-FACE));
+    arm.parent.worldToLocal(target).sub(arm.position);
+    const a = -elbow.position.y, b = -wrist.position.y+(gloves ? GLOVE : KNUCKLES);
+    const bend = clamp(Math.acos(clamp((target.lengthSq()-a*a-b*b)/(2*a*b),-1,1)),0.12,1.7);
+    direction.set(0,-a-b*Math.cos(bend),-b*Math.sin(bend)).applyQuaternion(arm.quaternion);
+    rotation.setFromUnitVectors(direction.normalize(),target.normalize());
+    // A sidestep can take the target well outside this swing.
+    const part = extension*Math.min(1,0.7/Math.max(0.001,2*Math.acos(clamp(rotation.w,0,1))));
+    elbow.rotation.x += (bend-elbow.rotation.x)*part;
+    rotation.slerp(identity,1-part); arm.quaternion.premultiply(rotation);
+  }
   // The foot that is further from where it belongs makes a step, never both at once.
   function tread(who,delta) {
     const at = side => { const [x,z,yaw] = turned(HOME[side],who.yaw), c = Math.cos(who.yaw), s = Math.sin(who.yaw), vx = who.vx ?? 0, vz = who.vz ?? 0; return [who.x+x+0.1*(c*vx-s*vz),who.z+z-0.1*(s*vx+c*vz),yaw]; };
@@ -72,14 +108,21 @@ export function createBoxer(person,colour) {
   }
   // What he does now, under a name that changes when something else begins, and the row of numbers for it.
   function aim(who) {
+    extension = 0;
     const { does,t } = who, stance = rowOf(STANCE,30*seconds); stance[8] += 0.2; stance[12] += 0.2; // He kept his gloves lower than one sees well from behind.
     if (cheer) return ['won',rowOf(FISTS,(FISTS.steps-1)*(0.5-0.5*Math.cos(8*Math.max(0,age-0.2))))];
     if (does==='down' || does==='rising') return ['stance',stance]; if (does==='hurt') return who.belly ? ['belly',HAND.belly] : who.much>0.6 ? ['open',HAND.open] : ['hurt',HAND.hurt];
     if (does==='punch') {
-      const clip = BOX[who.name==='hook' || who.name==='fake' ? who.swings ? 'swing' : 'heavy' : who.name]; if (who.name==='fake' && t>who.wind) return ['stance',stance];
-      const now = rowOf(clip,stepOf(clip,who)), left = who.move.hand==='left', { wind,move } = who, there = t<wind ? 0 : t<wind+move.hit ? ease((t-wind)/move.hit) : 1-ease((t-wind-move.hit)/(0.7*move.back));
+      const clip = BOX[who.name==='hook' || who.name==='fake' ? who.swings ? 'swing' : 'heavy' : who.name]; if (who.name==='fake') return t>=who.wind ? ['stance',stance] : ['fake',rowOf(clip,1+(clip.go-1)*ease(t/who.wind))];
+      const now = rowOf(clip,stepOf(clip,who)), left = who.move.hand==='left', { wind,move } = who, contact = contactAt(who);
+      const there = t<contact ? ease(1+(t-contact)/move.hit) : 1-ease((t-wind-move.hit)/(0.7*move.back));
+      extension = t<contact ? there : 1-ease((t-contact)/0.12);
       // The boxer in the recording hit the air. Here the fist has to arrive where the other one's face is.
-      if (there>0) { const reach = clamp((who.far ?? 1)-FACE-GLOVE-clip.fist[2],-0.12,0.3), high = clamp((who.high ?? 1.5)*(move.low ? 0.72 : 1)-clip.fist[1],-0.3,0.42); now[4] += there*reach; now[5] -= there*0.8*clip.fist[0]; now[left ? 8 : 12] += there*high/0.55; }
+      if (there>0) {
+        const reach = clamp(((who.far ?? 1)-FACE)/size-(gloves ? GLOVE : KNUCKLES)-clip.fist[2],-0.12,0.3);
+        const high = clamp((who.high ?? 1.5)*(move.low ? 0.72 : 1)/size-clip.fist[1],-0.3,0.42);
+        now[4] += there*reach; now[5] -= there*0.8*clip.fist[0]; now[left ? 8 : 12] += there*high/0.55;
+      }
       return [`punch ${who.name} ${who.chain}`,now];
     }
     if (does==='dodge') { const clip = who.dx>0 ? BOX.slipRight : BOX.slipLeft, { hit,steps } = clip, now = who.dz<0 && !who.dx ? stance : rowOf(clip,t<0.17 ? 1+(hit-1)*ease(t/0.17) : Math.min(steps-2,hit+(steps-2-hit)*(t-0.17)/0.25)); if (who.dz<0 && !who.dx) now[2] += 0.42*Math.sin(Math.PI*Math.min(1,t/0.4)); return ['slip',now]; }
@@ -87,6 +130,22 @@ export function createBoxer(person,colour) {
   }
   // `far` in `who` is how far away the other one stands, and `high` where his face is.
   function update(who,delta) {
+    // Missing adds recovery time in the rules. Never play the swing backwards
+    // or let the hand follow the opponent across the ring after a shove.
+    if (who.does==='punch') {
+      if (!who.landed) { elapsed = who.t; reached = who.far; }
+      else {
+        elapsed = Math.max(who.t,elapsed+delta);
+        who = { ...who,t:elapsed,far:reached || who.far };
+      }
+    } else elapsed = reached = 0;
+    if (recoil>0) {
+      // Keep the receiving pose for the contact frame, even at a low frame rate.
+      if (recoil===1 && delta>0) { recoil -= delta/0.16; extension = 0; return; }
+      const part = ease(recoil);
+      who = { ...who,x:who.x+pushX*part,z:who.z+pushZ*part };
+      recoil = Math.max(0,recoil-delta/0.16);
+    }
     // Whoever moves about bounces more.
     seconds += delta*(cheer ? 1 : 1+0.25*Math.min(1,Math.hypot(who.vx ?? 0,who.vz ?? 0))); const [name,to] = aim(who);
     // The next thing begins where the last one left him, and what is left of that fades out.
@@ -104,5 +163,5 @@ export function createBoxer(person,colour) {
     }
     person.pose({ seconds,speed:0,act:{ fight:playOf(row,steps,look,nod) },focus:fallen>0.5 ? 0 : 0.8,smile:cheer ? 0.9 : who.does==='hurt' ? -0.6 : 0,jaw:who.does==='hurt' || who.spent>0 ? 0.35 : 0,moisture:Math.min(1,0.25+0.2*(who.downs ?? 0)+(1-who.breath)*0.5),heading:who.yaw });
   }
-  return { person,size,update,cheer:on=>{ cheer = on; },again() { stood = cheer = false; laid = up = from = 0; floor = null; now = rowOf(STANCE,30*seconds); does = 'stance'; age = 9; },get fallen() { return fallen; } };
+  return { person,size,update,wear,pushed,aimAt,cheer:on=>{ cheer = on; },again() { elapsed = reached = recoil = 0; stood = cheer = false; laid = up = from = 0; floor = null; now = rowOf(STANCE,30*seconds); does = 'stance'; age = 9; },get fallen() { return fallen; } };
 }

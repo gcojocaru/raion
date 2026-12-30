@@ -101,7 +101,15 @@ async function play(site,number) {
       await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyW',key:'w',windowsVirtualKeyCode:87 }); await until('raion.fight.you.far<1.3',20); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyW',key:'w',windowsVirtualKeyCode:87 });
       const hp = await run('return raion.fight.him.hp;'); for (let n=0;n<40 && await run('return raion.fight.him.hp;')===hp;n++) { await tap('KeyJ','j',74); await sleep(0.3); } if (await run('return raion.fight.him.hp;')===hp) wrong.push('none of his punches lands');
       // While it is paused nothing moves.
-      await tap('KeyP','p',80); const at = await run('return raion.fight.t;'); await sleep(1); if (await run('return raion.fight.t;')!==at) wrong.push('the fight goes on behind the pause'); await tap('KeyP','p',80);
+      await tap('KeyP','p',80); const at = await run('return raion.fight.t;'); await sleep(1); if (await run('return raion.fight.t;')!==at) wrong.push('the fight goes on behind the pause');
+      const equipment = await run(`
+        const { me,foe } = raion, hands = [me,foe].flatMap(b=>[b.person.anchors.leftHand,b.person.anchors.rightHand]);
+        const covers = () => hands.map(h=>h.children.filter(o=>o.visible).length).join();
+        const bare = covers(); document.getElementById('gloves').click();
+        const dressed = covers(); document.getElementById('gloves').click();
+        return [bare,dressed,covers(),localStorage.getItem('raion-subsol-gloves')];`);
+      if (equipment.join('|')!=='0,0,0,0|1,1,1,1|0,0,0,0|0') wrong.push('the gloves do not go on and off both fighters');
+      await tap('KeyP','p',80);
       const { sum,calls } = await run('for (let i=0;i<5;i++) raion.frame(0.02); const { triangles,calls } = raion.renderer.info.render; return { sum:triangles/1e6,calls };'); console.log(`  the basement: ${sum.toFixed(2)} million triangles, ${calls} draw calls`); if (sum>MOST['the basement']) wrong.push(`the basement draws ${sum.toFixed(2)} million triangles`);
       // Whoever has nothing left lies down, is counted out, and the next card comes.
       await run(`const { fight } = raion; Object.assign(fight.him,{ downs:fight.him.ups,hp:1,does:'free',guard:false,open:9,x:fight.you.x+0.9*Math.sin(fight.you.yaw+Math.PI),z:fight.you.z+0.9*Math.cos(fight.you.yaw+Math.PI) });`); for (let n=0;n<40 && await run('return raion.fight.him.hp>0;');n++) { await tap('KeyJ','j',74); await sleep(0.3); }

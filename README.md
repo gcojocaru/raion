@@ -320,7 +320,8 @@ The fight club in the basement under the second stairs, on carpets that tanti Va
 - Vitalik, Sandu and Jora remember heavy punches out of nowhere (`reads` in `FOES`): whoever throws only those is slipped and answered, until a quick one makes them forget. Vadic never learns.
 - The stance, the raised guard, the punches, the slips, the fall, the way up, the cheering and whoever is out of breath are recordings of people, in `character/recorded-box.js`. In a recording the fist hits the air, so `boxer.js` brings it the last centimetres to the face or the belly of the other one. On the floor the recording has the whole body, and the rules only say how far up he is. How a head flies back from a punch, and gloves held before the belly, are still set by hand.
 - Punches to the body (Q and E, `low` in `MOVES`) hurt little, but they get under a raised guard and take the breath away. Whoever throws one has his own head open meanwhile, and whoever gets two in a row lowers his gloves. Whoever has used up his breath stands there and gasps, so no punch is worth throwing without end. Later opponents also learn a combination that is always the same, and cover up when only quick ones to the head come (`bored`).
-- Nobody is hurt for good: gloves, no blood, and whoever loses gets a chair and another try. Nobody says a line twice. The lines are written over their heads and have no voices.
+- Both fight bare-knuckled by default. In the pause menu, **Pune mănușile** puts gloves on both and **Scoate mănușile** takes them off. The browser remembers the choice separately in `raion-subsol-gloves`. The choice changes how far the recorded arm extends. Reach, damage and the timing of a parry stay the same.
+- Nobody is hurt for good. There is no blood, and whoever loses gets a chair and another try. Nobody says a line twice. The lines are written over their heads and have no voices.
 
 ## Versions
 

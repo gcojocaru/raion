@@ -8,7 +8,7 @@ import { FIRST } from './people.js';
 import { photosReady } from './world/stock.js';
 import { flow } from './world/light.js';
 import { createLook } from './look.js';
-import { FOES, MOST, RAIONS, STATS, createFight, foeLevels, levelsOf, priceOf } from './world/fight-plan.js';
+import { FOES, MOST, RAIONS, STATS, contactAt, createFight, foeLevels, levelsOf, priceOf } from './world/fight-plan.js';
 import { BOXERS, WATCH } from './world/fight-folk.js';
 import { buildPlace } from './subsol-place.js';
 import { cheerOf, createBoxer } from './boxer.js';
@@ -34,6 +34,15 @@ const splash = (x,y,z,dx,dz,n) => { for (let i=0;i<n;i++) Object.assign(drops[ne
 const NEW = () => ({ at:0,lei:20,bet:5,free:0,trained:[],told:[] }), state = { ...NEW(),mode:'load' }, crowd = [], boxers = {};
 try { const kept = JSON.parse(read(SAVED)); if (kept && Number.isInteger(kept.at) && kept.at>=0 && kept.at<=FOES.length && Number.isInteger(kept.lei) && kept.lei>=0 && Array.isArray(kept.trained) && Array.isArray(kept.told)) Object.assign(state,kept); } catch { /* an unreadable save is a new beginning */ }
 const save = () => write(SAVED,JSON.stringify({ at:state.at,lei:state.lei,free:state.free,trained:state.trained,told:state.told }));
+let gloves = read('raion-subsol-gloves')==='1';
+function equipment() {
+  $('gloves').textContent = gloves ? 'Scoate mănușile' : 'Pune mănușile';
+}
+$('gloves').onclick = () => {
+  gloves = !gloves; write('raion-subsol-gloves',gloves ? '1' : '0'); equipment();
+  me.wear(gloves); for (const one of Object.values(boxers)) one.wear(gloves);
+};
+equipment();
 let look0 = FIRST; try { const json = read('raion-character-v1'); if (json) look0 = parseCharacter(json); } catch { /* an unreadable save is no reason to stay at home */ }
 if (read('raion-sound-v1')==='0') hush(true);
 let fight = null, freeze = 0, slow = 0, shake = 0, hurt = 0, spin = 0, clock = 0, paused = false, cut = true, wait = 0, said = 0, called = 0, excited = 0, me = null, foe = null, ratio = Math.min(devicePixelRatio || 1,1.5);
@@ -43,15 +52,21 @@ const eye = new THREE.Vector3(0.7,1.8,3.4), mid = new THREE.Vector3(0,1.2,0), ov
 
 const size = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w,h,false); look.resize(w,h,ratio); camera.aspect = w/h; camera.fov = w<h*1.1 ? 62 : 47; camera.updateProjectionMatrix(); }; addEventListener('resize',size); size();
 // The hero is there first, because in the House of Culture the whole hall reckons with him.
-const body = createCharacter(look0), ring = await buildPlace(here.id,scene,{ renderer,hero:body }), { arena } = ring; body.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(body.root)); arena.add(body.root,wet); me = createBoxer(body,'#a8281f');
+const body = createCharacter(look0), ring = await buildPlace(here.id,scene,{ renderer,hero:body }), { arena } = ring; body.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(body.root)); arena.add(body.root,wet); me = createBoxer(body,'#a8281f',gloves);
 // Everybody also gets the coarser bodies of character/detail.js: for whoever stands further away, and for every shadow.
-const add = (look,colour) => { const person = createCharacter(look); person.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(person.root)); arena.add(person.root); return createBoxer(person,colour); };
+const add = (look,colour) => { const person = createCharacter(look); person.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(person.root)); arena.add(person.root); return createBoxer(person,colour,gloves); };
 
 // Whoever watches (world/fight-folk.js): one next to the other around the ring, with a gap where the camera mostly is.
 async function gather() {
   for (const [nth,{ name,look:his,act }] of WATCH[here.id].entries()) {
-    const a = 0.55+0.6*nth, r = 3.05+0.35*((nth*7)%3)/2, steps = (function* () { const made = yield* growCharacter(his,{ shadows:true }); yield* thin(made.root); return made; })(); let step; do { step = steps.next(); await breathe(); } while (!step.done);
-    const person = step.value; person.root.traverse(o=>{ if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); person.root.position.set(Math.sin(a)*r,0,Math.cos(a)*r); person.root.rotation.y = a; arena.add(person.root); crowd.push({ name,person,act,nth,yaw:a,up:0,x:Math.sin(a)*r,z:Math.cos(a)*r,late:Math.random()*0.3 });
+    const a = 0.55+0.6*nth, r = 3.05+0.35*((nth*7)%3)/2, steps = (function* () { const made = yield* growCharacter(his,{ shadows:true }); yield* thin(made.root); return made; })(); let step;
+    // Yield between small batches while the spectators arrive.
+    do {
+      const until = performance.now()+3;
+      do { step = steps.next(); } while (!step.done && performance.now()<until);
+      await breathe();
+    } while (!step.done);
+    const person = step.value; detail(person.root,2.1); person.root.traverse(o=>{ if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); person.root.position.set(Math.sin(a)*r,0,Math.cos(a)*r); person.root.rotation.y = a; arena.add(person.root); crowd.push({ name,person,act,nth,yaw:a,up:0,x:Math.sin(a)*r,z:Math.cos(a)*r,elapsed:0,late:Math.random()*0.3 });
   }
 }
 
@@ -59,7 +74,7 @@ async function gather() {
 const say = (text,secs = 1.7) => { if (!text || state.told.includes(text)) return; state.told.push(text); save(); $('say').textContent = text; $('say').classList.add('on'); said = secs; }, call = (text,secs = 0.8) => { $('call').textContent = text; $('call').classList.add('on'); called = secs; };
 const maybe = (list,p) => { if (said<=0 && Math.random()<p) say(list?.find(text=>!state.told.includes(text))); };
 const NUMBERS = ['','Unu!','Doi!','Trei!','Patru!','Cinci!','Șase!','Șapte!','Opt!','Nouă!','Zece!'];
-const KEYS = '<kbd>WASD</kbd>te miști &nbsp; <kbd>clic stînga</kbd>dai repede &nbsp; <kbd>clic dreapta</kbd>dai greu &nbsp; <kbd>Q</kbd><kbd>E</kbd>la burtă &nbsp; <kbd>Shift</kbd>garda &nbsp; <kbd>Spațiu</kbd>te ferești';
+const KEYS = '<kbd>WASD</kbd>te miști &nbsp; <kbd>clic stînga</kbd>dai repede &nbsp; <kbd>clic dreapta</kbd>dai greu &nbsp; <kbd>Q</kbd><kbd>E</kbd>la burtă &nbsp; <kbd>Shift</kbd>garda &nbsp; <kbd>Spațiu</kbd>te ferești &nbsp; <kbd>Esc</kbd>pauză';
 
 // ---------- The cards ----------
 // Where one is stands before the live picture, like the start screen of the game. Everything around a fight is a sheet out of the notebook: it unfolds, stays while one turns to something else on it, and goes back into the pocket when the fight begins.
@@ -138,7 +153,15 @@ function react() {
   for (const e of fight.events.splice(0)) {
     const mine = e.who==='you', who = mine ? you : him, to = mine ? him : you;
     if (e.kind==='wind') play.swing(e.heavy);
-    if (e.kind==='hit') { play.hit(e.heavy,e.low); jolt(e.heavy ? 1 : 0.25,who); if (!e.low) splash(to.x+(who.x-to.x)*0.15,1.56,to.z+(who.z-to.z)*0.15,-Math.sin(who.yaw)*(e.heavy ? 1.5 : 0.7),-Math.cos(who.yaw)*(e.heavy ? 1.5 : 0.7),e.heavy ? 16 : 5); roar(e.heavy ? 0.8 : 0.25); if (e.heavy) excited = Math.max(excited,1.2); if (!mine) { hurt = e.heavy ? 1 : 0.55; maybe(lines.hit,0.4); } else { maybe(lines.hurt,e.heavy ? 0.5 : 0.12); if (e.combo>1 || e.back) { $('combo').textContent = e.back ? 'Răspuns!' : `${e.combo} la rînd`; $('combo').classList.add('on'); clearTimeout(jolt.t); jolt.t = setTimeout(()=>$('combo').classList.remove('on'),900); } } }
+    if (e.kind==='block' || e.kind==='broken') (mine ? me : foe).pushed(who);
+    if (e.kind==='hit') {
+      const defender = mine ? foe : me;
+      defender.pushed(to); play.hit(e.heavy,e.low); jolt(e.heavy ? 1 : 0.25,who);
+      if (!e.low) {
+        const face = arena.worldToLocal(defender.person.anchors.head.localToWorld(over.set(0,-0.055,-0.1)));
+        splash(face.x,face.y,face.z,-Math.sin(who.yaw)*(e.heavy ? 1.5 : 0.7),-Math.cos(who.yaw)*(e.heavy ? 1.5 : 0.7),e.heavy ? 16 : 5);
+      }
+      roar(e.heavy ? 0.8 : 0.25); if (e.heavy) excited = Math.max(excited,1.2); if (!mine) { hurt = e.heavy ? 1 : 0.55; maybe(lines.hit,0.4); } else { maybe(lines.hurt,e.heavy ? 0.5 : 0.12); if (e.combo>1 || e.back) { $('combo').textContent = e.back ? 'Răspuns!' : `${e.combo} la rînd`; $('combo').classList.add('on'); clearTimeout(jolt.t); jolt.t = setTimeout(()=>$('combo').classList.remove('on'),900); } } }
     if (e.kind==='block') { play.block(); shake = Math.max(shake,0.2); if (!mine) maybe(lines.block,0.35); } if (e.kind==='broken') { play.hit(true); jolt(0.6,to); roar(0.5); call(mine ? 'Garda!' : 'Deschis!',0.6); }
     if (e.kind==='parry') { play.parry(); freeze = 0.09; shake = 0.3; roar(0.5); if (mine) { slow = 0.35; call('Exact!',0.6); } }
     if (e.kind==='slipped') { play.slipped(); if (mine) { slow = e.heavy ? 0.55 : 0.28; roar(0.45); if (e.heavy) call('Amu!',0.5); } maybe(mine ? lines.miss : null,0.5); } if (e.kind==='miss' && !mine) maybe(lines.miss,0.35); if (e.kind==='fake' && !mine) maybe(lines.fake,0.5); if (e.kind==='spent') play.breath();
@@ -157,9 +180,9 @@ function film(delta) {
     eye.lerp(to,1-Math.exp(-(over ? 2.2 : 7)*delta)); const k = over ? 0 : 0.55; mid.lerp(new THREE.Vector3(you.x+(him.x-you.x)*k+c*0.1,over ? 1.45 : 1.27-0.35*Math.max(low,foe?.fallen ?? 0),you.z+(him.z-you.z)*k-s*0.1),1-Math.exp(-9*delta));
   }
   shake = Math.max(0,shake-delta*3.6); const j = calm ? 0 : 0.035*shake*shake; camera.position.set(eye.x+j*Math.sin(clock*91),eye.y+j*Math.sin(clock*77),eye.z+j*Math.cos(clock*83)); arena.localToWorld(camera.position); camera.lookAt(arena.localToWorld(over.copy(mid))); if (raion.from) { camera.position.set(...raion.from[0]); camera.lookAt(...raion.from[1]); } camera.updateMatrixWorld();
-  // Nobody stands before the lens. Whoever only watches is out of focus, so a coarser body is enough from nearer than elsewhere, and whoever is out of the picture is not drawn.
+  // The spectators are out of focus. Keep their coarser meshes even when the camera passes near.
   sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
-  const cx = eye.x, cz = eye.z, tx = mid.x-cx, tz = mid.z-cz, len = tx*tx+tz*tz; for (const one of crowd) { const k = clamp(((one.x-cx)*tx+(one.z-cz)*tz)/len,0,1), off = Math.hypot(one.x-cx-tx*k,one.z-cz-tz*k); one.person.root.visible = !one.away && sight.intersectsSphere(ball.set(arena.localToWorld(over.set(one.x,0.95,one.z)),1.25)) && Math.hypot(one.x-cx,one.z-cz)>0.75 && (k>0.98 || off>0.5); if (one.person.root.visible) detail(one.person.root,1.3*Math.hypot(one.x-cx,one.z-cz)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))); }
+  const cx = eye.x, cz = eye.z, tx = mid.x-cx, tz = mid.z-cz, len = tx*tx+tz*tz; for (const one of crowd) { const k = clamp(((one.x-cx)*tx+(one.z-cz)*tz)/len,0,1), off = Math.hypot(one.x-cx-tx*k,one.z-cz-tz*k); one.person.root.visible = !one.away && sight.intersectsSphere(ball.set(arena.localToWorld(over.set(one.x,0.95,one.z)),1.25)) && Math.hypot(one.x-cx,one.z-cz)>0.75 && (k>0.98 || off>0.5); }
 }
 let frames = 0, sum = 0;
 // Everything that goes on in `real` seconds, and the picture of it.
@@ -171,9 +194,19 @@ function frame(real) {
     if (queued) { const go = going(); if (queued.what==='dodge' ? fight.dodge(you,Math.sign(go.x),go.x ? 0 : Math.sign(go.z)) : fight.punch(you,queued.what)) queued = null; else if ((queued.t -= delta)<=0) queued = null; }
     fight.step(delta,going()); react();
   } else if (state.mode==='after' && fight.over) for (const who of [you,him]) who.t += delta;
-  me.update(you,delta); foe.update(him,delta); ring.update(delta || real*0.2); excited = Math.max(0,excited-real);
-  for (const one of crowd) { one.up = clamp(one.up+(excited>one.late ? 3 : -1.6)*real,0,1); const face = Math.atan2(one.x-(you.x+him.x)/2,one.z-(you.z+him.z)/2); one.yaw += (face-one.yaw+Math.PI*3)%(2*Math.PI)-Math.PI; one.person.root.rotation.y = one.yaw; if (one.person.root.visible) one.person.advance(real,{ speed:0,heading:one.yaw,act:one.up>0 ? { from:one.act,to:{ fight:cheerOf(one.nth,clock) },t:one.up } : one.act,smile:0.3+0.6*one.up,jaw:0.5*one.up*(0.5+0.5*Math.sin(clock*9+one.nth)) }); one.person.root.position.y = 0; }
-  const swings = him.does==='punch' && !him.landed && him.t<him.wind+him.move.hit, lands = him.wind+0.6*(him.move?.hit ?? 0); mark.material.opacity += ((swings ? 0.85 : 0)-mark.material.opacity)*Math.min(1,(swings ? 14 : 25)*real);
+  if (delta || cut) {
+    me.update(you,delta); foe.update(him,delta);
+    me.aimAt(you,foe,him); foe.aimAt(him,me,you);
+  }
+  ring.update(delta || real*0.2); excited = Math.max(0,excited-real);
+  for (const one of crowd) { one.up = clamp(one.up+(excited>one.late ? 3 : -1.6)*real,0,1); const face = Math.atan2(one.x-(you.x+him.x)/2,one.z-(you.z+him.z)/2); one.yaw += (face-one.yaw+Math.PI*3)%(2*Math.PI)-Math.PI; one.person.root.rotation.y = one.yaw;
+    if (!one.person.root.visible) { one.elapsed = 0; continue; }
+    one.elapsed += real;
+    // Give each spectator a different phase of a 30 Hz clock.
+    if ((clock+one.nth/300)%(1/30)>=real) continue;
+    const elapsed = one.elapsed; one.elapsed = 0;
+    one.person.advance(elapsed,{ speed:0,heading:one.yaw,act:one.up>0 ? { from:one.act,to:{ fight:cheerOf(one.nth,clock) },t:one.up } : one.act,smile:0.3+0.6*one.up,jaw:0.5*one.up*(0.5+0.5*Math.sin(clock*9+one.nth)) }); one.person.root.position.y = 0; }
+  const swings = him.does==='punch' && !him.landed && him.t<him.wind+him.move.hit, lands = swings ? contactAt(him) : 0; mark.material.opacity += ((swings ? 0.85 : 0)-mark.material.opacity)*Math.min(1,(swings ? 14 : 25)*real);
   if (swings) { mark.material.color.set(him.move.heavy || him.name==='fake' ? '#ff3a22' : '#ffcf5a'); mark.scale.setScalar(0.17+0.33*Math.max(0,1-him.t/lands)); } if (him.move?.low) arena.localToWorld(mark.position.set(him.x,1.08*foe.size,him.z)); else { foe.person.anchors.head.getWorldPosition(mark.position); mark.position.y -= 0.03; }
   for (const [i,d] of drops.entries()) { d.t += delta; if (d.t<0.7) { d.vy -= 9.8*delta; d.x += d.vx*delta; d.y += d.vy*delta; d.z += d.vz*delta; } spot.makeTranslation(d.x ?? 0,d.t<0.7 ? d.y : -5,d.z ?? 0); wet.setMatrixAt(i,spot); } wet.instanceMatrix.needsUpdate = true;
   film(real); ring.around(real,camera,innerHeight*ratio); mark.quaternion.copy(camera.quaternion); renderer.info.reset(); look.render(ring.lamp,{ dusk:1,focus:Math.max(0.6,camera.position.distanceTo(arena.localToWorld(over.set(him.x,1.3,him.z)))),lens:$('card').hidden ? 0.12 : 0.45,rain:0,flash:0,now:clock,vivid:ring.vivid });
