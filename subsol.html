@@ -39,6 +39,8 @@ h1,h2{font-weight:700;letter-spacing:-.5px}
 .bar.air{height:7px;width:70%;border:0}.bar.air i{background:#7fc4c9}
 #top>div:last-child .bar.air{margin-left:auto}
 .bar.air.out i{background:#e8a13a}
+.bar.air u{left:auto;width:0;background:repeating-linear-gradient(135deg,#0000 0 3px,#e9e2d266 3px 4px);transition:none}
+#top>div:last-child .bar.air u{left:0;right:auto}
 #say,#call{position:fixed;transform:translate(-50%,-100%);background:var(--paper);color:#1d1712;padding:6px 12px;border-radius:9px;font-weight:500;max-width:260px;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s}
 #say.on{opacity:1}
 #call{left:50%;top:70%;transform:translate(-50%,-50%);background:none;color:#fff3cf;font:800 clamp(44px,9vw,104px)/1 "Helvetica Neue",Arial,sans-serif;text-shadow:0 4px 18px #000;max-width:none;white-space:nowrap}
@@ -84,7 +86,7 @@ canvas,#card{opacity:0;transition:opacity 1.2s}.ready canvas,.ready #card{opacit
 </style></head>
 <body>
 <canvas id="view" tabindex="0" aria-label="Ringul"></canvas><div id="red"></div>
-<div id="top" hidden><div><b id="me">Eu</b><div class="bar"><u id="h1u"></u><i id="h1i"></i></div><div class="bar air" id="a1"><i></i></div></div><div id="lei"></div><div><b id="foe"></b><div class="bar"><u id="h2u"></u><i id="h2i"></i></div><div class="bar air" id="a2"><i></i></div></div></div>
+<div id="top" hidden><div><b id="me">Eu</b><div class="bar"><u id="h1u"></u><i id="h1i"></i></div><div class="bar air" id="a1"><i></i><u></u></div></div><div id="lei"></div><div><b id="foe"></b><div class="bar"><u id="h2u"></u><i id="h2i"></i></div><div class="bar air" id="a2"><i></i><u></u></div></div></div>
 <div id="say" role="status"></div><div id="combo"></div><div id="call" role="status"></div><div id="keys"></div>
 <section id="card"><div></div></section>
 <section id="pause" hidden><div><h2>Pauză</h2><p><kbd>Esc</kbd>mai departe &nbsp; <kbd>M</kbd>sunetu’</p><button class="go" id="on">Mai departe</button><button id="gloves"></button><button id="out">Ieși din luptă</button></div></section>

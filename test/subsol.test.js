@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import places from '../world/places.js';
 import { BOXERS, WATCH } from '../world/fight-folk.js';
-import { DODGE, FOES, MOVES, NEAR, PARRY, MOST, RAIONS, RING, STATS, contactAt, createFight, foeLevels, levelsOf, priceOf, stepOf } from '../world/fight-plan.js';
+import { DODGE, FOES, MOVES, NEAR, PARRY, MOST, RAIONS, RING, STATS, WORN, contactAt, createFight, foeLevels, levelsOf, priceOf, stepOf } from '../world/fight-plan.js';
 import { BOX, FALL, GUARD, HELD, RISE, STANCE, STANDS } from '../character/recorded-box.js';
 
 const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]), STILL = { x:0,z:0,guard:false };
@@ -76,6 +76,17 @@ test('a punch to the body gets under the gloves and takes the breath, and whoeve
 });
 test('whoever punches until nothing is left stands there and gasps',()=>{
   const f = near(); for (let i=0;i<60*6 && !f.you.spent;i++) { Object.assign(f.him,{ does:'free',hp:130 }); f.punch(f.you,'quick'); run(f,1/60); } assert.ok(f.you.spent>1); assert.ok(!f.punch(f.you,'quick'));
+});
+test('whoever boxes gets tired, a heavy one costs more, a blow takes it out of whoever gets it, and Suflu helps',()=>{
+  const after = (name,trained = []) => { const f = createFight(FOES[0],{ random:()=>0.99,trained }); f.you.z = 0.5; f.him.z = -0.5; f.punch(f.you,name); run(f,0.9); return f; };
+  assert.ok(after('jab').you.worn>0); assert.ok(after('hook').you.worn>after('jab').you.worn); assert.ok(after('jab').him.worn>0); assert.ok(after('dig').him.worn>after('jab').him.worn);
+  assert.ok(after('jab',['breath','breath']).you.worn<after('jab').you.worn);
+  const f = after('hook'), was = f.you.worn; f.him.z = -2; f.him.does = 'free'; run(f,1.5); assert.ok(f.you.worn>=was,'nobody is fresh again before the fight is over');
+});
+test('whoever is all in has less breath, is slower on his feet and with his hands, and sees less',()=>{
+  const pair = [0,1].map(worn=>{ const f = near(); Object.assign(f.you,{ worn,z:2,breath:0.5 }); f.him.z = -2; f.him.pace = 0; run(f,2.5); const breath = f.you.breath, z = f.you.z; run(f,0.5,{ x:0,z:1,guard:false }); const went = Math.abs(f.you.z-z); f.you.does = 'free'; f.punch(f.you,'jab'); return { breath,went,wind:f.you.wind }; }), [fresh,done] = pair;
+  assert.equal(fresh.breath,1); assert.ok(Math.abs(done.breath-(1-WORN.breath))<1e-9); assert.ok(done.went<0.8*fresh.went); assert.ok(done.wind>1.1*fresh.wind);
+  const blocks = worn => { let n = 0; for (let s=1;s<=300;s++) { const f = createFight(FOES[5],{ random:dice(s*7919) }); f.you.z = 0.5; f.him.z = -0.5; f.him.worn = worn; f.punch(f.you,'cross'); run(f,0.5); n += kinds(f).includes('parry'); } return n; }; assert.ok(blocks(0)>30 && blocks(1)<0.85*blocks(0));
 });
 test('one combination does not beat everybody, and neither does the body alone',()=>{
   const wins = (foe,does,n = 16) => { let won = 0; for (let s=1;s<=n;s++) { const random = dice(s*7919), f = createFight(foe,{ random,trained:weeks(FOES.indexOf(foe)) }); for (let i=0;i<60*240 && !f.over;i++) { if (f.you.does==='down') { if (i%10===0) f.press(); } else if (i%8===0) f.punch(f.you,does(f)); f.step(1/60,{ x:0,z:1,guard:false }); } if (f.over==='won') won++; } return won/n; };
