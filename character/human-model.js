@@ -24,9 +24,11 @@ import { isLong } from './character.js';
 
 // The joints of a flat hand, thumb first: how far each bends, and the thumb also to the side.
 export const FLAT = [[[-1,-0.32],[0.3,0.17],[0.18,0.1]],[[-0.31],[-0.19],[-0.13]],[[-0.37],[-0.1],[-0.07]],[[-0.36],[-0.08],[-0.05]],[[-0.43],[-0.14],[-0.1]]];
+// And those of a fist, which `flat` asks for with -1. At rest the fingers of the model are spread, and each of them is turned beside the next before it closes. The thumb is solved to lie across the first two.
+export const FIST = [[[0.12,-0.18],[-0.21,-0.69],[-0.31,-1.2]],[[1.22],[1.62],[1]],[[1.25],[1.64],[1]],[[1.25],[1.62],[1]],[[1.22],[1.55],[0.95]]];
 // Palms that meet on slim shoulders would hang apart on broad ones. For each metre that a shoulder is further out than `SLIM`: the arm, its yaw and spread, the elbow, and three turns of the hand.
 const SLIM = 0.167, REACH = [-3.3,3,-4,-1.9,-1.2,1,2.9];
-const SHANK = 0.445;
+const SHANK = 0.445, ACROSS = new THREE.Vector3(1,0,0), OUT = new THREE.Vector3(0,0,1), shut = new THREE.Quaternion(), bend = new THREE.Quaternion();
 let pack;
 
 const vec = p => new THREE.Vector3(...p);
@@ -122,6 +124,8 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
         digits.push(bone); parent = bone; from = at;
       }
     }
+    // How far each part of a finger points away from the middle of the hand. The last one goes on like the one before it.
+    const spread = digits.map((_,i)=>{ const { y,z } = digits[i%3===2 ? i : i+1].position; return Math.atan2(z,-y); });
     const joints = ['upper-leg','knee','ankle'].map(j=>vec(J[s+j]));
     const leg = ['thigh','shin','foot'].map((name,k)=>{
       const bone = new THREE.Bone(), from = joints[Math.min(k,1)], to = joints[Math.min(k,1)+1];
@@ -138,7 +142,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     const [hip,knee,ankle] = joints;
     const fur = [frame(a.elbow,a.upper,a.across),frame(a.elbow,a.fore,a.across),
       frame(knee,knee.clone().sub(hip),lateral),frame(knee,ankle.clone().sub(knee),lateral)].map(m=>m.invert());
-    return { side,tag,chain,digits,leg,flat,toes,ball:toeJoint.sub(joints[2]),fur };
+    return { side,tag,chain,digits,spread,leg,flat,toes,ball:toeJoint.sub(joints[2]),fur };
   });
   // What hangs around a leg goes along with it, but its hem stays level: it leans instead of turning. Only a thigh that is lifted high, as on
   // a chair, takes the cloth with it. One such bone for each leg, after those of the body.
@@ -316,7 +320,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     way.subVectors(ankle,hip); const long = Math.min(way.length(),2*SHANK-0.001); way.normalize(); knee.sub(hip); knee.addScaledVector(way,-knee.dot(way)).setLength(Math.sqrt(SHANK**2-long**2/4)).add(hip).addScaledVector(way,long/2); ankle.copy(hip).addScaledVector(way,long);
     across.lerp(plane.subVectors(ankle,knee).cross(way.subVectors(knee,hip)).normalize(),part).normalize();
   }
-  function poseLimb({ side,chain,digits,leg,drape,flat,toes,ball,shoe,shade },step,{ blend,sprint,sway,run,slack,pelvis,wide }) {
+  function poseLimb({ side,chain,digits,spread,leg,drape,flat,toes,ball,shoe,shade },step,{ blend,sprint,sway,run,slack,pelvis,wide }) {
     const { y,z,hipY,hipZ,kneeY,kneeZ,pitch,swing,lift,curl = 0,open = 0 } = bare ? barefoot(step,ball) : step, x = side*hipX;
     // Walkers put their feet nearly in line.
     const inline = x*(1-blend*(0.55-0.36*lift)-0.25*slack), footX = inline+(side*wide[0]-inline)*wide[1];
@@ -339,7 +343,7 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
     toes.position.copy(ball).applyQuaternion(shoe.quaternion).add(ankle);
     if (over) toes.quaternion.copy(shoe.quaternion).multiply(flat); else toes.quaternion.setFromEuler(turn.set(pitch+curl,yaw,0,'YXZ')).multiply(flat);
     // A walker's fingers hang half curled.
-    const own = blend*(0.73+0.18*sprint-0.045*swing+0.7*(1-run)), part = step.part ?? 0, mix = (a,b) => part ? a+(b-a)*part : a, grip = mix(own,step.grip), level = part*(step.flat ?? 0);
+    const own = blend*(0.73+0.18*sprint-0.045*swing+0.7*(1-run)), part = step.part ?? 0, mix = (a,b) => part ? a+(b-a)*part : a, grip = mix(own,step.grip), shape = part*(step.flat ?? 0), level = Math.max(0,shape), fist = Math.max(0,-shape);
     if (level && broad) { const by = REACH.map(v=>v*broad*level); step.arm += by[0]; step.armYaw += side*by[1]; step.armSpread += side*by[2]; step.elbow += by[3]; step.hand = [step.hand[0]+by[4],step.hand[1]+side*by[5],step.hand[2]+side*by[6]]; }
     chain.hand.rotation.set(...[0.065*blend*swing,side*(0.19+0.21*blend),-side*(0.055+0.074*own)].map((v,i)=>mix(v,step.hand?.[i])));
     for (const [i,bone] of digits.entries()) {
@@ -349,6 +353,10 @@ export function* buildHuman(L,{ groundShadow = true,footShadows = true } = {}) {
       if (!f) bone.rotation.x = -[0.52+0.48*grip,0.26+0.29*grip,0.12+0.33*grip][k];
       // A flat hand: the fingers straight and the thumb beside them.
       if (level) { const [z,x = 0] = FLAT[f][k]; bone.rotation.z += (-side*z-bone.rotation.z)*level; if (!f) bone.rotation.x += (x-bone.rotation.x)*level; }
+      if (fist) {
+        const [z,x = 0] = FIST[f][k]; if (f) shut.setFromAxisAngle(ACROSS,k ? -spread[i-1] : 0).multiply(bend.setFromAxisAngle(OUT,-side*z)).multiply(bend.setFromAxisAngle(ACROSS,spread[i])); else shut.setFromEuler(turn.set(x,0,-side*z,'XYZ'));
+        bone.quaternion.slerp(shut,fist);
+      }
     }
     rig.swingArm(chain,{ morphTargetInfluences:[] },step,grip,blend);
   }

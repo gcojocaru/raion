@@ -54,7 +54,7 @@ const size = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRat
 // The hero is there first, because in the House of Culture the whole hall reckons with him.
 const body = createCharacter(look0), ring = await buildPlace(here.id,scene,{ renderer,hero:body }), { arena } = ring; body.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(body.root)); arena.add(body.root,wet); me = createBoxer(body,'#a8281f',gloves);
 // Everybody also gets the coarser bodies of character/detail.js: for whoever stands further away, and for every shadow.
-const add = (look,colour) => { const person = createCharacter(look); person.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(person.root)); arena.add(person.root); return createBoxer(person,colour,gloves); };
+const add = (look,colour,own) => { const person = createCharacter(look); person.root.traverse(o=>{ if (o.isMesh) o.castShadow = o.receiveShadow = true; }); for (const _ of thin(person.root)); arena.add(person.root); return createBoxer(person,colour,gloves,own); };
 
 // Whoever watches (world/fight-folk.js): one next to the other around the ring, with a gap where the camera mostly is.
 async function gather() {
@@ -88,7 +88,7 @@ const away = () => { if (sheet.classList.contains('paper')) { play.paper(false);
 const way = () => `<p class="way">${RAIONS.map(r=>r===here ? `<b>${r.name}</b>` : RAIONS.indexOf(r)<RAIONS.indexOf(here) ? `<s>${r.name}</s>` : r.name).join(' · ')}</p>`;
 function start() {
   const on = state.at>0 && state.at<FOES.length, over = state.at>=FOES.length;
-  card(`<h1>${here.name}</h1>${way()}${here.intro.map(text=>`<p>${text}</p>`).join('')}<ul><li><kbd>WASD</kbd>te miști în jurul lui</li><li><kbd>Clic stînga</kbd>sau <kbd>J</kbd>dai repede, și iar, și iar</li><li><kbd>Clic dreapta</kbd>sau <kbd>K</kbd>dai greu</li><li><kbd>Q</kbd>repede la burtă, <kbd>E</kbd>greu la coaste: pe sub gardă, și îi iei aeru’</li><li><kbd>Shift</kbd>ții garda. Dacă o ridici exact cînd vine, îl deschizi</li><li><kbd>Spațiu</kbd>te ferești, cu <kbd>A</kbd><kbd>D</kbd>într-o parte, și lovești mai tare</li></ul>${on ? `<button class="go" id="go">Hai<small>Urmează ${FOES[state.at].name}</small></button><button id="new">De la început</button>` : `<button class="go" id="go">${over ? 'De la început' : 'Hai jos'}</button>`}<button id="home">Înapoi în Raion</button>`,'title');
+  card(`<h1>${here.name}</h1>${way()}${here.intro.map(text=>`<p>${text}</p>`).join('')}<ul><li><kbd>WASD</kbd>te miști în jurul lui</li><li><kbd>Clic stînga</kbd>sau <kbd>J</kbd>dai repede, și iar, și iar</li><li><kbd>Clic dreapta</kbd>sau <kbd>K</kbd>dai greu</li><li><kbd>Q</kbd>repede la burtă, <kbd>E</kbd>greu la coaste: pe sub gardă, și îi iei aeru’</li><li><kbd>Shift</kbd>ții garda. Dacă o ridici exact cînd vine, îl deschizi</li><li><kbd>Spațiu</kbd>te ferești, cu <kbd>A</kbd><kbd>D</kbd>într-o parte, și lovești mai tare</li><li><kbd>Clic dreapta</kbd>după ce te-ai ferit: dai de jos, la barbă</li></ul>${on ? `<button class="go" id="go">Hai<small>Urmează ${FOES[state.at].name}</small></button><button id="new">De la început</button>` : `<button class="go" id="go">${over ? 'De la început' : 'Hai jos'}</button>`}<button id="home">Înapoi în Raion</button>`,'title');
   $('go').onclick = () => { wake(); if (over) Object.assign(state,NEW()); meet(); }; if (on) $('new').onclick = () => { wake(); Object.assign(state,NEW()); save(); meet(); }; $('home').onclick = home;
 }
 const home = () => { location.href = './'; };
@@ -114,7 +114,7 @@ function meet() {
   for (const b of document.querySelectorAll('[data-bet]')) b.onclick = () => { state.bet = +b.dataset.bet; state.lei -= state.bet; play.coin(); round(); };
 }
 function bring(who) {
-  const { name,look:his,gloves } = BOXERS[who.id]; if (foe) foe.person.root.visible = false; foe = boxers[who.id] ??= add(his,gloves); foe.person.root.visible = true; for (const one of crowd) one.away = !!name && one.name===name;
+  const { name,look:his,gloves } = BOXERS[who.id]; if (foe) foe.person.root.visible = false; foe = boxers[who.id] ??= add(his,gloves,who.id); foe.person.root.visible = true; for (const one of crowd) one.away = !!name && one.name===name;
   fight = createFight(who,{ trained:state.trained }); fight.you.high = 1.5*foe.size; fight.him.high = 1.5*me.size; me.again(); foe.again(); $('foe').textContent = who.name; $('h1u').style.transform = $('h2u').style.transform = '';
 }
 function round() {
@@ -153,15 +153,15 @@ function react() {
   for (const e of fight.events.splice(0)) {
     const mine = e.who==='you', who = mine ? you : him, to = mine ? him : you;
     if (e.kind==='wind') play.swing(e.heavy);
-    if (e.kind==='block' || e.kind==='broken') (mine ? me : foe).pushed(who);
+    if (e.kind==='block' || e.kind==='broken') (mine ? me : foe).pushed(who,{ much:e.kind==='broken' ? 1 : 0.6,gloves:true });
     if (e.kind==='hit') {
       const defender = mine ? foe : me;
-      defender.pushed(to); play.hit(e.heavy,e.low); jolt(e.heavy ? 1 : 0.25,who);
+      defender.pushed(to,{ much:e.heavy ? 1 : 0.5,side:e.hand==='left' ? 1 : -1,low:e.low,rises:e.rises }); play.hit(e.heavy,e.low); jolt(e.heavy ? 1 : 0.25,who);
       if (!e.low) {
         const face = arena.worldToLocal(defender.person.anchors.head.localToWorld(over.set(0,-0.055,-0.1)));
         splash(face.x,face.y,face.z,-Math.sin(who.yaw)*(e.heavy ? 1.5 : 0.7),-Math.cos(who.yaw)*(e.heavy ? 1.5 : 0.7),e.heavy ? 16 : 5);
       }
-      roar(e.heavy ? 0.8 : 0.25); if (e.heavy) excited = Math.max(excited,1.2); if (!mine) { hurt = e.heavy ? 1 : 0.55; maybe(lines.hit,0.4); } else { maybe(lines.hurt,e.heavy ? 0.5 : 0.12); if (e.combo>1 || e.back) { $('combo').textContent = e.back ? 'Răspuns!' : `${e.combo} la rînd`; $('combo').classList.add('on'); clearTimeout(jolt.t); jolt.t = setTimeout(()=>$('combo').classList.remove('on'),900); } } }
+      roar(e.heavy ? 0.8 : 0.25); if (e.heavy) excited = Math.max(excited,1.2); if (!mine) { hurt = e.heavy ? 1 : 0.55; maybe(lines.hit,0.4); } else { maybe(lines.hurt,e.heavy ? 0.5 : 0.12); if (e.combo>1 || e.back) { $('combo').textContent = e.rises ? 'De jos!' : e.back ? 'Răspuns!' : `${e.combo} la rînd`; $('combo').classList.add('on'); clearTimeout(jolt.t); jolt.t = setTimeout(()=>$('combo').classList.remove('on'),900); } } }
     if (e.kind==='block') { play.block(); shake = Math.max(shake,0.2); if (!mine) maybe(lines.block,0.35); } if (e.kind==='broken') { play.hit(true); jolt(0.6,to); roar(0.5); call(mine ? 'Garda!' : 'Deschis!',0.6); }
     if (e.kind==='parry') { play.parry(); freeze = 0.09; shake = 0.3; roar(0.5); if (mine) { slow = 0.35; call('Exact!',0.6); } }
     if (e.kind==='slipped') { play.slipped(); if (mine) { slow = e.heavy ? 0.55 : 0.28; roar(0.45); if (e.heavy) call('Amu!',0.5); } maybe(mine ? lines.miss : null,0.5); } if (e.kind==='miss' && !mine) maybe(lines.miss,0.35); if (e.kind==='fake' && !mine) maybe(lines.fake,0.5); if (e.kind==='spent') play.breath();
