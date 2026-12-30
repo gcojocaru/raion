@@ -11,9 +11,14 @@ export const MOVES = {
   fake:{ hand:'right',wind:0.34,hit:0.01,back:0.12,reach:0,hurts:0,costs:0.02,push:0 }
 };
 const soft = t => t*t*(3-2*t);
+// The warning, damage and recorded fist all reach their target together.
+export const contactAt = ({ wind,move }) => wind+move.hit*0.6;
 // Which step of a recorded punch (../character/recorded-box.js) belongs to a moment of a punch here. Whoever winds up longer than the boxer in the recording does it more slowly.
 export function stepOf({ go,hit,steps },{ t,wind,move }) {
-  if (t<wind) return 1+(go-1)*soft(t/wind); if (t<wind+move.hit) return go+(hit-go)*(t-wind)/move.hit;
+  const contact = contactAt({ wind,move }), start = contact-move.hit;
+  if (t<start) return 1+(go-1)*soft(t/start);
+  if (t<contact) return go+(hit-go)*(t-start)/move.hit;
+  if (t<=wind+move.hit) return hit;
   return Math.min(steps-2,hit+(steps-2-hit)*(t-wind-move.hit)/(1.25*move.back));
 }
 export const DODGE = { long:0.42,from:0.03,to:0.32,cool:0.16 }, PARRY = 0.18, RISING = 1.3;
@@ -149,7 +154,7 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
     let x = 0, z = 0, pace = 0;
     if (who.does==='free') { const len = Math.hypot(want.x,want.z); if (len>0.01) { x = want.x/Math.max(1,len); z = want.z/Math.max(1,len); pace = who.pace*(up ? 0.55 : who.spent>0 ? 0.45 : 1)*(z<0 ? 0.85 : 1); } }
     else if (who.does==='punch') {
-      if (who.t<who.wind+who.move.hit && gap()>NEAR+0.08) { z = 1; pace = who.t<who.wind ? 0.5 : 2.6; } if (!who.landed && who.t>=who.wind+who.move.hit*0.6) land(who);
+      if (who.t<who.wind+who.move.hit && gap()>NEAR+0.08) { z = 1; pace = who.t<who.wind ? 0.5 : 2.6; } if (!who.landed && who.t>=contactAt(who)) land(who);
       if (who.does==='punch' && who.t>=who.wind+who.move.hit+who.move.back) { if (who.name==='fake') tell('fake',who); begin(who,'free'); }
     }
     else if (who.does==='dodge') { x = who.dx; z = who.dz; pace = 3.1*Math.max(0,1-who.t/DODGE.long)*(who.pace/1.75); if (who.t>=DODGE.long) { begin(who,'free'); who.cool = DODGE.cool; } }

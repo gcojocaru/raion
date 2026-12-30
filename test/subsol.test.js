@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import places from '../world/places.js';
 import { BOXERS, WATCH } from '../world/fight-folk.js';
-import { DODGE, FOES, MOVES, NEAR, PARRY, MOST, RAIONS, RING, STATS, createFight, foeLevels, levelsOf, priceOf, stepOf } from '../world/fight-plan.js';
+import { DODGE, FOES, MOVES, NEAR, PARRY, MOST, RAIONS, RING, STATS, contactAt, createFight, foeLevels, levelsOf, priceOf, stepOf } from '../world/fight-plan.js';
 import { BOX, FALL, HELD, RISE, STANCE } from '../character/recorded-box.js';
 
 const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]), STILL = { x:0,z:0,guard:false };
@@ -86,7 +86,19 @@ test('the recordings run without a jump, and the fist arrives when the rules say
   const keys = ['turn','pelvis','lean','roll','tilt',...['left','right'].flatMap(s=>['arm','armYaw','armSpread'].map(k=>`${s} ${k}`)),'left elbow','right elbow','drop','ahead','sway'], per = (clip,step) => keys.map(k=>clip.at(k,step/clip.steps));
   const jump = (clip,from,to) => { let most = 0; for (let s=from;s<to;s++) { const a = per(clip,s), b = per(clip,s+1); most = Math.max(most,...a.map((v,i)=>Math.abs(v-b[i]))); } return most; };
   assert.ok(jump(STANCE,0,STANCE.steps)<0.35,'the stance'); for (const name in BOX) assert.ok(jump(BOX[name],1,BOX[name].steps-2)<0.65,name);
-  for (const [name,move] of [['jab',MOVES.jab],['cross',MOVES.cross],['heavy',MOVES.hook],['swing',MOVES.hook]]) for (const wind of [move.wind,0.6]) { const clip = BOX[name], at = t => stepOf(clip,{ t,wind,move }); assert.ok(Math.abs(at(wind)-clip.go)<1e-9 && Math.abs(at(wind+move.hit)-clip.hit)<1e-9); assert.ok(clip.fist[2]>0.5); let last = 0; for (let t=0;t<2;t+=0.02) { assert.ok(at(t)>=last && at(t)<=clip.steps-2); last = at(t); } }
+  for (const [name,move] of [['jab',MOVES.jab],['cross',MOVES.cross],['heavy',MOVES.hook],['swing',MOVES.hook],['dig',MOVES.dig],['rib',MOVES.rib]]) for (const wind of [move.wind,0.6]) { const clip = BOX[name], at = t => stepOf(clip,{ t,wind,move }); const impact = contactAt({ wind,move }); assert.ok(Math.abs(at(impact-move.hit)-clip.go)<1e-9 && Math.abs(at(impact)-clip.hit)<1e-9); assert.ok(clip.fist[2]>0.5); let last = 0; for (let t=0;t<2;t+=0.02) { assert.ok(at(t)>=last && at(t)<=clip.steps-2); last = at(t); } }
+});
+test('the damage frame shows the contact pose even on a slower screen',()=>{
+  for (const hz of [30,60,120]) for (const name of ['jab','cross','hook','dig','rib']) {
+    const f = near(), clip = BOX[name==='hook' ? 'heavy' : name];
+    f.punch(f.you,name);
+    const impact = f.you.wind+MOVES[name].hit*0.6;
+    while (f.you.t+1/hz<impact) f.step(1/hz,STILL);
+    assert.equal(f.him.hp,f.him.most);
+    f.step(1/hz,STILL);
+    assert.ok(f.him.hp<f.him.most);
+    assert.equal(stepOf(clip,f.you),clip.hit);
+  }
 });
 test('he falls and gets up without a jump, and stands at the end where he stood',()=>{
   for (const [name,clip] of [['the fall',FALL],['the way up',RISE]]) for (let s=0;s<clip.steps-1;s++) {
