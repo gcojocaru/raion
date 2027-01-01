@@ -78,7 +78,7 @@ export function createBoxer(person,colour,gloves = true,own = null) {
   let seconds = 9*Math.random(), breaths = seconds, now = stand(), does = 'stance', was = now.map(()=>0), age = 9, into = 0.2, fallen = 0, laid = 0, up = 0, from = 0, floor = null, cheer = false, stood = false, near = null, lower = null, tall = null;
   const jerk = Object.fromEntries(Object.keys(JERK).map(key=>[key,{ at:0,goes:0 }]));
   // A shove counts straight away, but the body travels after the punch has met it.
-  let pushX = 0, pushZ = 0, recoil = 0;
+  let pushX = 0, pushZ = 0, recoil = 0, pace = [0,0];
   // `blow`: how hard, 0 to 1, from which side, and whether it went to the belly, came from below, or ended in the gloves.
   function pushed(who,{ much = 0,side = 0,low = false,rises = false,gloves = false } = {}) {
     const kick = (key,by) => { jerk[key].goes += by*much*JERK[key]*STIFF*Math.E; };
@@ -132,18 +132,20 @@ export function createBoxer(person,colour,gloves = true,own = null) {
     if (!BOX[clipOf(who)].rolls && who.name!=='rib') roll(hand,extension);
   }
   // The foot that is further from where it belongs makes a step, never both at once.
-  function tread(who,delta) {
-    const at = side => { const [x,z,yaw] = turned(HOME[side],who.yaw), c = Math.cos(who.yaw), s = Math.sin(who.yaw), vx = who.vx ?? 0, vz = who.vz ?? 0; return [who.x+x+0.1*(c*vx-s*vz),who.z+z-0.1*(s*vx+c*vz),yaw]; };
+  function tread(who,delta,ahead = 0) {
+    // A foot in the air aims ahead of him by his pace. The rules change that from one frame to the next, and the foot must not leap after it.
+    const soon = 1-Math.exp(-14*delta); pace = [pace[0]+((who.vx ?? 0)-pace[0])*soon,pace[1]+((who.vz ?? 0)-pace[1])*soon];
+    const at = side => { const [x,z,yaw] = turned(HOME[side],who.yaw), c = Math.cos(who.yaw), s = Math.sin(who.yaw), [vx,vz] = pace; return [who.x+x+0.1*(c*vx-s*vz),who.z+z-0.1*(s*vx+c*vz),yaw]; };
     if (!stood) { for (const side in HOME) feet[side] = { at:at(side),t:1 }; stood = true; }
     const far = side => { const [x,z,yaw] = at(side), f = feet[side].at; return Math.hypot(x-f[0],z-f[1])+0.25*Math.abs(wrap(yaw-f[2])); }, out = {};
     if (feet.left.t===1 && feet.right.t===1) { const side = far('left')>far('right') ? 'left' : 'right'; if (far(side)>0.075) Object.assign(feet[side],{ from:[...feet[side].at],t:0 }); }
-    // Tired feet are lifted late and hardly at all. Whoever punches drags the rear foot after him: left behind, it would split his legs and pull him down.
-    const most = who.does==='punch' ? 0.38 : 0.55;
+    // Tired feet are lifted late and hardly at all. Whoever punches pushes his hips `ahead` and drags the rear foot after them: left behind, it would split his legs and pull him down.
+    const punches = who.does==='punch', most = punches ? 0.5 : 0.55, hipX = who.x-(punches ? ahead*Math.sin(who.yaw) : 0), hipZ = who.z-(punches ? ahead*Math.cos(who.yaw) : 0);
     for (const side in HOME) {
       const f = feet[side]; let lift = 0;
       if (f.t<1) { f.t = Math.min(1,f.t+delta/(who.does==='dodge' || who.does==='punch' ? 0.12 : 0.17+0.09*(who.worn ?? 0))); const to = at(side), k = ease(f.t); f.at = [f.from[0]+(to[0]-f.from[0])*k,f.from[1]+(to[1]-f.from[1])*k,f.from[2]+wrap(to[2]-f.from[2])*k]; lift = (0.045-0.028*(who.worn ?? 0))*Math.sin(Math.PI*f.t); }
-      const dx = f.at[0]-who.x, dz = f.at[1]-who.z, len = Math.hypot(dx,dz), cut = Math.min(1,most/Math.max(0.01,len)); if (cut<1) f.at = [who.x+dx*cut,who.z+dz*cut,f.at[2]];
-      const [x,z] = turned([dx*cut,dz*cut,0],-who.yaw); out[side] = [x,z,clamp(wrap(f.at[2]-who.yaw),-1,1),lift];
+      const dx = f.at[0]-hipX, dz = f.at[1]-hipZ, cut = Math.min(1,most/Math.max(0.01,Math.hypot(dx,dz))); if (cut<1) f.at = [hipX+dx*cut,hipZ+dz*cut,f.at[2]];
+      const [x,z] = turned([f.at[0]-who.x,f.at[1]-who.z,0],-who.yaw); out[side] = [x,z,clamp(wrap(f.at[2]-who.yaw),-1,1),lift];
     }
     return out;
   }
@@ -217,7 +219,7 @@ export function createBoxer(person,colour,gloves = true,own = null) {
     if (cheer) row[3] += 0.03+0.03*Math.sin(9*seconds);
     // On the floor the recording has the whole body, and the rules only say how far up he is. The first half of the way up is his to earn, the rest goes by itself.
     if (who.does==='down') { if (who.t<=delta+0.02) up = 0; up += (0.55*clamp(who.rise,0,1)-up)*Math.min(1,6*delta); from = up; floor = floorAt(who.t,up); } else if (who.does==='rising') { up = from+(1-from)*clamp(who.t/RISING,0,1); floor = floorAt(9,up); }
-    const lain = who.does==='down' || who.does==='rising'; laid = clamp(laid+delta*(lain ? 8 : -4),0,1); const k = ease(laid), steps = tread(who,delta);
+    const lain = who.does==='down' || who.does==='rising'; laid = clamp(laid+delta*(lain ? 8 : -4),0,1); const k = ease(laid), steps = tread(who,delta,row[4]*size);
     root.position.set(who.x,0,who.z); root.rotation.set(0,who.yaw,0); fallen = 0;
     if (k>0 && floor) {
       row = row.map((v,i)=>v+(floor.row[i]-v)*k); for (const side in steps) steps[side] = [0,1,2,3,4].map(i=>{ const v = steps[side][i] ?? -3*steps[side][3]; return v+(floor[side][i]-v)*k; });
@@ -226,5 +228,5 @@ export function createBoxer(person,colour,gloves = true,own = null) {
     }
     person.pose({ seconds,speed:0,act:{ fight:playOf(row,steps,jerk.look.at,jerk.nod.at) },focus:fallen>0.5 ? 0 : 0.8,smile:cheer ? 0.9 : who.does==='hurt' ? -0.6 : 0,jaw:who.does==='hurt' || who.spent>0 ? 0.35 : 0.32*ease(1.4*worn-0.4)*(0.6+0.4*Math.sin(5.5*breaths)),moisture:Math.min(1,0.2+0.6*worn+0.1*(who.downs ?? 0)+(1-who.breath)*0.3),heading:who.yaw });
   }
-  return { person,size,update,wear,pushed,shoved,aimAt,cheer:on=>{ cheer = on; },again() { elapsed = reached = recoil = 0; near = lower = tall = null; for (const one of Object.values(jerk)) one.at = one.goes = 0; stood = cheer = false; laid = up = from = 0; floor = null; now = stand(); does = 'stance'; age = 9; },get fallen() { return fallen; } };
+  return { person,size,update,wear,pushed,shoved,aimAt,cheer:on=>{ cheer = on; },again() { elapsed = reached = recoil = 0; pace = [0,0]; near = lower = tall = null; for (const one of Object.values(jerk)) one.at = one.goes = 0; stood = cheer = false; laid = up = from = 0; floor = null; now = stand(); does = 'stance'; age = 9; },get fallen() { return fallen; } };
 }
