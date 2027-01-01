@@ -88,7 +88,8 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   const you = body(0,0.95,{ hp:can.chin,most:can.chin,power:can.fists,pace:can.feet,stamina:can.breath,tempo:can.hands,ups:2 });
   const him = body(0,-0.95,{ hp:foe.hp,most:foe.hp,power:foe.power,pace:foe.pace,stamina:foe.breath,ups:foe.ups,armour:foe.armour,swings:foe.swings,long:foe.long ?? 0,yaw:Math.PI });
   const events = [], tell = (kind,who,more) => events.push({ kind,who:who===you ? 'you' : 'him',...more });
-  const fight = { you,him,foe,events,t:0,over:null,step,punch,dodge,press };
+  // While he `waits` he only moves about, and takes what comes, so that a beginner can try things out (fight-lessons.js).
+  const fight = { you,him,foe,events,t:0,over:null,waits:false,step,punch,dodge,press };
   const mind = { rest:1.6,list:[],seen:null,swing:null,angry:false,shut:0,round:1,turn:0,known:0,light:0,belly:0,down:0,chain:'',last:'',same:0 };
   const other = who => who===you ? him : you, gap = () => Math.hypot(you.x-him.x,you.z-him.z);
   const busy = who => who.does!=='free', begin = (who,does,extra) => Object.assign(who,{ does,t:0,landed:false,short:0,...extra });
@@ -130,7 +131,7 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   }
   function hit(who,to) {
     const { move } = who, caught = to.open>0 || to.does==='punch' && to.move.low && !to.landed || to.does==='hurt' || to.spent>0, back = who.counter>0, hurts = move.hurts*who.power*(caught ? 1.3 : 1)*(back ? 1.6 : 1)*(who.breath<0.12 ? 0.65 : 1);
-    who.combo = who.since<1.2 ? who.combo+1 : 1; who.since = 0; who.counter = 0; to.combo = 0; to.hp -= hurts; tire(to,move.low ? WORN.belly*move.drains : WORN.head*hurts/to.most); if (move.low) to.breath = Math.max(0,to.breath-move.drains*(back ? 1.5 : 1)/to.stamina); if (who===you) mind.belly = move.low ? mind.belly+1 : 0; shove(who,to,move.push);
+    who.combo = who.since<1.2 ? who.combo+1 : 1; who.since = 0; who.counter = 0; to.combo = 0; to.hp -= fight.waits && to===him ? clamp(to.hp-0.75*to.most,0,hurts) : hurts; tire(to,move.low ? WORN.belly*move.drains : WORN.head*hurts/to.most); if (move.low) to.breath = Math.max(0,to.breath-move.drains*(back ? 1.5 : 1)/to.stamina); if (who===you) mind.belly = move.low ? mind.belly+1 : 0; shove(who,to,move.push);
     // Whoever is as big as a wardrobe finishes what he has begun, unless a heavy counter finds him.
     // Somebody who already swings is stopped only by a heavy one or by a counter, and three quick ones in a row, or two heavy ones he was not caught out for, wake anybody up.
     to.taken += move.heavy ? 2 : 1; const strong = move.heavy || back, set = to.does==='punch' && !strong && !caught, awake = to===him && to.taken>=(foe.wary ?? 3) && !back && !(to.spent>0) && !(to.open>0);
@@ -173,19 +174,20 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   // What the other one has in mind. He sees a punch only after a moment, so the quick ones often get through.
   function think(delta) {
     const { rest,likes } = foe, d = gap(), quicker = him.downs ? foe.wakes ?? 1 : 1, tells = foe.tell*quicker, want = { x:0,z:0,guard:false,low:false }; mind.rest -= delta; mind.shut -= delta; mind.down -= delta; mind.turn -= delta; if (him.does!=='hurt' && you.since>1.1) him.taken = 0;
+    if (fight.waits) { mind.list = []; mind.rest = Math.max(mind.rest,0.8); mind.angry = false; }
     if (mind.turn<=0) { mind.turn = 1+2*random(); mind.round = random()<0.5 ? -1 : 1; }
     // Whoever has seen enough quick ones covers up every time.
     const tired = foe.bored && mind.light>4+2*foe.bored;
     if (you.does==='punch' && mind.seen!==you.move+you.chain && you.t>0.1) { mind.seen = you.move+you.chain; if (random()<(tired ? 1 : less(him,'eyes')*foe.guard*(you.t<0.2 && !foe.shell ? 0.8 : 1))) { mind.shut = 0.5; if (!foe.shell) mind.down = you.move.low ? 0.5 : Math.min(mind.down,0); } if (!you.move.heavy && foe.slips && him.does==='free' && random()<foe.slips*less(him,'eyes')) dodge(him,mind.round,0); } if (you.does!=='punch') mind.seen = null;
     // Whoever is out of breath gets company.
-    if (you.spent>0.6 && !mind.list.length) mind.rest = Math.min(mind.rest,0.15);
+    if (you.spent>0.6 && !mind.list.length && !fight.waits) mind.rest = Math.min(mind.rest,0.15);
     if (you.does==='down' || you.does==='rising') { want.z = d<1.9 ? -0.8 : 0; mind.list = []; return want; }
     const ready = him.does==='free' && him.spent<=0;
     // Whoever only ever swings big is expected: he slips it at the last moment, and answers.
     if (you.does==='punch' && you.move.heavy && foe.reads && mind.known>foe.reads && you.t>you.wind-0.12 && !you.landed && d<1.8 && dodge(him,mind.round,0)) { mind.known = foe.reads; mind.list = [...foe.answers]; mind.angry = true; }
     if (you.does==='punch' && you.move.heavy && you.chain && foe.bored && mind.same>=foe.bored && you.t>you.wind-0.1 && !you.landed && him.spent<=0) { if (him.does==='hurt') begin(him,'free'); if (dodge(him,mind.round,0)) { mind.list = [...foe.answers]; mind.angry = true; } }
     // A big swing right in front of him: a quick one is there first, or he is no longer there.
-    if (you.does==='punch' && you.move.heavy && you.wind>0.3 && mind.swing!==you.wind+fight.t-you.t && you.t>0.12) { mind.swing = you.wind+fight.t-you.t; if (ready && random()<foe.punish) { if (random()<0.6) { mind.list = []; punch(him,'jab',0.1); } else dodge(him,0,-1); } }
+    if (you.does==='punch' && you.move.heavy && you.wind>0.3 && mind.swing!==you.wind+fight.t-you.t && you.t>0.12) { mind.swing = you.wind+fight.t-you.t; if (ready && !fight.waits && random()<foe.punish) { if (random()<0.6) { mind.list = []; punch(him,'jab',0.1); } else dodge(him,0,-1); } }
     if (mind.list.length) {
       const next = mind.list[0], reach = (MOVES[next].reach || 1.2)+(foe.long ?? 0)-0.02, after = him.does==='punch' && him.landed && him.t>him.wind+him.move.hit+0.03;
       if (ready && d>reach) { want.z = 1; if ((mind.late = (mind.late ?? 0)+delta)>2.2) { mind.list = []; mind.late = 0; mind.rest = 0.4; } }
