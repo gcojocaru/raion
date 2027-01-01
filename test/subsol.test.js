@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import places from '../world/places.js';
 import { BOXERS, WATCH } from '../world/fight-folk.js';
 import { DODGE, FOES, MOVES, NEAR, PARRY, MOST, RAIONS, RING, STATS, WORN, contactAt, createFight, foeLevels, levelsOf, priceOf, stepOf } from '../world/fight-plan.js';
+import { adviceOf, bestOf, earned, keep, marksOf, newNotes, note, prizeOf, readBest, secondsOf, times } from '../world/fight-notes.js';
 import { BOX, FALL, GUARD, HELD, RISE, STANCE, STANDS } from '../character/recorded-box.js';
 
 const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]), STILL = { x:0,z:0,guard:false };
@@ -156,4 +157,21 @@ test('every level counts in the fight, and none goes past the last',()=>{
   const after = id => createFight(FOES[0],{ trained:[id] }).you; assert.ok(after('chin').hp>start.hp); assert.ok(after('fists').power>start.power); assert.ok(after('feet').pace>start.pace); assert.ok(after('breath').stamina>start.stamina);
   // Quick hands are there sooner.
   const lands = trained => { const f = createFight(FOES[0],{ trained,random:dice(5) }); Object.assign(f.you,{ x:0,z:0.45 }); Object.assign(f.him,{ x:0,z:-0.45 }); f.punch(f.you,'hook'); let n = 0; while (!f.you.landed && n<200) { f.step(1/120,{ x:0,z:0,guard:false }); n++; } return n; }; assert.ok(lands(Array(7).fill('hands'))<lands([]));
+});
+test('everybody has three marks to win, and the third is for what his hint teaches',()=>{
+  for (const foe of FOES) { const marks = marksOf(foe); assert.equal(marks.length,3); assert.ok(marks.every(text=>text && !/undefined|NaN/.test(text)),foe.id); assert.deepEqual(earned(foe,newNotes(),false),[false,false,false]); }
+  assert.equal(times(1),'o dată'); assert.equal(times(3),'de 3 ori'); assert.equal(times(20),'de 20 de ori'); assert.equal(secondsOf(41),'41 de secunde'); assert.equal(secondsOf(105),'105 secunde');
+});
+test('the notes count what really happened in a fight',()=>{
+  const f = near(), notes = newNotes(); f.punch(f.you,'dig'); run(f,0.9); f.him.does = 'free'; f.you.z = 0.5; f.him.z = -0.5; f.punch(f.him,'hook',0.4); run(f,1); for (const e of f.events) note(notes,e);
+  assert.equal(notes.thrown,1); assert.equal(notes.hits,1); assert.equal(notes.belly,1); assert.equal(notes.got.heavy.n,1); assert.ok(notes.got.heavy.hurts>0); assert.match(adviceOf(notes),/roșu/); assert.equal(adviceOf(newNotes()),'');
+  notes.gasps = 3; assert.match(adviceOf(notes),/fără aer/);
+});
+test('a mark that is won stays, pays once, and only the best time counts',()=>{
+  const best = {}, [vadic] = FOES, good = { ...newNotes(),slips:3 }, prize = prizeOf(vadic);
+  const first = keep(best,0,vadic,{ ...good,falls:1 },50); assert.deepEqual(first.fresh,[true,false,true]); assert.equal(first.lei,prize); assert.ok(!first.quicker);
+  const second = keep(best,1,vadic,newNotes(),40); assert.deepEqual(second.fresh,[false,true,false]); assert.equal(second.lei,prize); assert.ok(second.quicker); assert.deepEqual(best.vadic,{ marks:[1,1,1],time:40 });
+  assert.equal(keep(best,1,vadic,good,60).lei,0); assert.equal(best.vadic.time,40);
+  // A save from before the marks, and one with nonsense in it.
+  assert.deepEqual(bestOf({},3,FOES[2]).marks,[1,0,0]); assert.deepEqual(bestOf({},3,FOES[3]).marks,[0,0,0]); assert.deepEqual(readBest({ vadic:{ marks:[1,0,5],time:'x' },jora:{ marks:3 },nobody:{} }),{ vadic:{ marks:[1,0,1],time:null } }); assert.deepEqual(readBest(undefined),{});
 });
