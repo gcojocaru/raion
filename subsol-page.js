@@ -8,7 +8,7 @@ import { FIRST } from './people.js';
 import { photosReady } from './world/stock.js';
 import { flow } from './world/light.js';
 import { createLook } from './look.js';
-import { FOES, MOST, RAIONS, STATS, contactAt, createFight, foeLevels, levelsOf, priceOf } from './world/fight-plan.js';
+import { FOES, MOST, RAIONS, STATS, WORN, contactAt, createFight, foeLevels, levelsOf, priceOf } from './world/fight-plan.js';
 import { BOXERS, WATCH } from './world/fight-folk.js';
 import { buildPlace } from './subsol-place.js';
 import { cheerOf, createBoxer } from './boxer.js';
@@ -156,7 +156,7 @@ function react() {
     if (e.kind==='block' || e.kind==='broken') (mine ? me : foe).pushed(who,{ much:e.kind==='broken' ? 1 : 0.6,gloves:true });
     if (e.kind==='hit') {
       const defender = mine ? foe : me;
-      defender.pushed(to,{ much:e.heavy ? 1 : 0.5,side:e.hand==='left' ? 1 : -1,low:e.low,rises:e.rises }); play.hit(e.heavy,e.low); jolt(e.heavy ? 1 : 0.25,who);
+      defender.pushed(to,{ much:e.heavy ? 1 : 0.5,side:e.hand==='left' ? 1 : -1,low:e.low,rises:e.rises }); if (e.awake) (mine ? me : foe).shoved(who); play.hit(e.heavy,e.low); jolt(e.heavy ? 1 : 0.25,who);
       if (!e.low) {
         const face = arena.worldToLocal(defender.person.anchors.head.localToWorld(over.set(0,-0.055,-0.1)));
         splash(face.x,face.y,face.z,-Math.sin(who.yaw)*(e.heavy ? 1.5 : 0.7),-Math.cos(who.yaw)*(e.heavy ? 1.5 : 0.7),e.heavy ? 16 : 5);
@@ -211,7 +211,7 @@ function frame(real) {
   for (const [i,d] of drops.entries()) { d.t += delta; if (d.t<0.7) { d.vy -= 9.8*delta; d.x += d.vx*delta; d.y += d.vy*delta; d.z += d.vz*delta; } spot.makeTranslation(d.x ?? 0,d.t<0.7 ? d.y : -5,d.z ?? 0); wet.setMatrixAt(i,spot); } wet.instanceMatrix.needsUpdate = true;
   film(real); ring.around(real,camera,innerHeight*ratio); mark.quaternion.copy(camera.quaternion); renderer.info.reset(); look.render(ring.lamp,{ dusk:1,focus:Math.max(0.6,camera.position.distanceTo(arena.localToWorld(over.set(him.x,1.3,him.z)))),lens:$('card').hidden ? 0.12 : 0.45,rain:0,flash:0,now:clock,vivid:ring.vivid });
   hurt = Math.max(0,hurt-real*2.2); $('red').style.opacity = clamp(hurt*0.8+(state.mode==='fight' && you.hp/you.most<0.3 ? 0.3+0.1*Math.sin(clock*6) : 0),0,1);
-  for (const [n,who] of [[1,you],[2,him]]) { const p = `scaleX(${clamp(who.hp/who.most,0,1)})`; $(`h${n}i`).style.transform = $(`h${n}u`).style.transform = p; $('a'+n).firstElementChild.style.transform = `scaleX(${who.breath})`; $('a'+n).classList.toggle('out',who.spent>0); } $('lei').textContent = `Pe tine: ${state.bet} lei`;
+  for (const [n,who] of [[1,you],[2,him]]) { const p = `scaleX(${clamp(who.hp/who.most,0,1)})`; $(`h${n}i`).style.transform = $(`h${n}u`).style.transform = p; $('a'+n).firstElementChild.style.transform = `scaleX(${who.breath})`; $('a'+n).lastElementChild.style.width = `${100*WORN.breath*who.worn}%`; $('a'+n).classList.toggle('out',who.spent>0); } $('lei').textContent = `Pe tine: ${state.bet} lei`;
   if (said>0 && !paused) { said -= real; if (said<=0) $('say').classList.remove('on'); } if (called>0 && !paused) { called -= real; if (called<=0) $('call').classList.remove('on'); }
   arena.localToWorld(over.set(him.x,foe.fallen>0.5 ? 0.7 : 2.02*Math.max(1,foe.size),him.z)).project(camera); $('say').style.left = clamp((over.x+1)*50,14,86)+'%'; $('say').style.top = clamp((1-over.y)*50,16,80)+'%';
   // A slow computer gets fewer pixels, not fewer frames.

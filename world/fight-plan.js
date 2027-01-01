@@ -23,6 +23,9 @@ export function stepOf({ go,hit,steps },{ t,wind,move }) {
   if (t<=wind+move.hit) return hit;
   return Math.min(steps-2,hit+(steps-2-hit)*(t-wind-move.hit)/(1.25*move.back));
 }
+// How tired somebody is, `worn` from 0 to 1, only goes up while a fight lasts: by what a punch costs, by a blow to the head as much as it takes of him, by one to the belly, and whenever his breath runs out. Suflu keeps it down.
+// Whoever is all in gets that much less breath, steps and swings that much slower, and an opponent sees that much less of what comes. How it looks is in ../boxer.js.
+export const WORN = { punch:0.075,head:0.2,belly:0.18,spent:0.04,breath:0.4,pace:0.28,swing:0.22,eyes:0.4 };
 export const DODGE = { long:0.42,from:0.03,to:0.32,cool:0.16 }, PARRY = 0.18, RISING = 1.3, SPARE = 0.2;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v)), wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
 
@@ -79,7 +82,7 @@ export const foeLevels = foe => Object.fromEntries(STATS.map(s=>[s.id,s.foe(foe)
 // One level is free after every fight that was won. What another one costs, in lei: the better somebody already is, the more.
 export const priceOf = to => 20*to*to;
 
-const body = (x,z,extra) => ({ x,z,yaw:0,hp:100,most:100,power:1,pace:1.75,stamina:1,tempo:1,breath:1,does:'free',t:0,guard:false,guarded:9,open:0,counter:0,combo:0,since:9,low:false,chain:0,spent:0,empty:false,taken:0,downs:0,ups:2,rise:0,count:0,cool:0,...extra });
+const body = (x,z,extra) => ({ x,z,yaw:0,hp:100,most:100,power:1,pace:1.75,stamina:1,tempo:1,breath:1,does:'free',t:0,guard:false,guarded:9,open:0,counter:0,combo:0,since:9,low:false,chain:0,spent:0,empty:false,taken:0,downs:0,ups:2,rise:0,count:0,cool:0,worn:0,...extra });
 export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   const levels = levelsOf(trained), can = Object.fromEntries(STATS.map(({ id,of })=>[id,of(levels[id])]));
   const you = body(0,0.95,{ hp:can.chin,most:can.chin,power:can.fists,pace:can.feet,stamina:can.breath,tempo:can.hands,ups:2 });
@@ -90,11 +93,13 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   const other = who => who===you ? him : you, gap = () => Math.hypot(you.x-him.x,you.z-him.z);
   const busy = who => who.does!=='free', begin = (who,does,extra) => Object.assign(who,{ does,t:0,landed:false,short:0,...extra });
 
+  const tire = (who,by) => { who.worn = Math.min(1,who.worn+by/who.stamina); }, less = (who,what) => 1-WORN[what]*who.worn, breathe = (who,by) => { who.breath = Math.min(who.breath+by,Math.max(who.breath,less(who,'breath'))); };
+
   // Another punch may follow before the last one is all the way back: that is what makes a combination.
   function punch(who,kind,wind) {
     const after = who.does==='punch' && who.t>who.wind+who.move.hit && who.landed; if (who.spent>0 || !(who.does==='free' || after && !(kind==='dig' && who.name==='dig'))) return false;
-    const name = kind==='quick' ? after && MOVES[who.name].hand==='left' ? 'cross' : 'jab' : kind==='hook' && who.counter>0 ? 'upper' : kind, own = MOVES[name], move = who.tempo===1 ? own : { ...own,wind:own.wind*who.tempo,back:own.back*who.tempo }; if (who.breath<=0.02 || who.empty) return false; // Quick hands set off sooner and are back sooner.
-    who.chain = after ? who.chain+1 : 0; who.breath = Math.max(0,who.breath-move.costs*(1+0.45*Math.max(0,who.chain-2))/who.stamina); who.guard = false; // From the fourth in a row on each one takes more breath.
+    const name = kind==='quick' ? after && MOVES[who.name].hand==='left' ? 'cross' : 'jab' : kind==='hook' && who.counter>0 ? 'upper' : kind, own = MOVES[name], slow = 1+WORN.swing*who.worn, tempo = who.tempo*slow, move = tempo===1 ? own : { ...own,wind:own.wind*tempo,back:own.back*tempo }; if (who.breath<=0.02 || who.empty) return false; // Quick hands set off sooner and are back sooner.
+    who.chain = after ? who.chain+1 : 0; who.breath = Math.max(0,who.breath-move.costs*(1+0.45*Math.max(0,who.chain-2))/who.stamina); who.guard = false; tire(who,WORN.punch*move.costs); // From the fourth in a row on each one takes more breath.
     who.empty = who.breath<=0; // The last one still flies, and after it he stands there and gasps.
     // A heavy one out of nowhere is remembered. One after a quick one, into an opening or as an answer is not, and any quick one makes him forget.
     if (who===you) mind.known = !move.heavy ? 0 : who.counter>0 || him.open>0 || him.spent>0 || him.does==='hurt' ? mind.known : mind.known+1;
@@ -103,7 +108,7 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
     // The end of a combination: the same two last punches again and again are learned by heart, and others make him forget.
     if (who===you) { mind.chain = after ? mind.chain+' '+name : name; const end = mind.chain.split(' ').slice(-2).join(' '); if (move.heavy && after) { mind.same = end===mind.last ? mind.same+1 : 0; mind.last = end; } }
     // After two that landed the heavy one comes sooner.
-    begin(who,'punch',{ name,move,wind:wind ?? (move.heavy && after && who.combo>=2 ? 0.24*who.tempo : move.wind) }); tell('wind',who,{ name,heavy:!!move.heavy }); return true;
+    begin(who,'punch',{ name,move,wind:wind ? wind*slow : move.heavy && after && who.combo>=2 ? 0.24*tempo : move.wind }); tell('wind',who,{ name,heavy:!!move.heavy }); return true;
   }
   function dodge(who,x,z) {
     const cancels = who.does==='punch' && who.t<who.wind*0.6; if (who.spent>0 || who.cool>0 || busy(who) && !cancels || who.breath<0.06) return false; if (!x && !z) z = -1;
@@ -112,10 +117,10 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   function stagger(who,secs,much,side = 0,belly = false) { if (who.does==='down') return; begin(who,'hurt',{ long:secs,much,side,belly }); who.guard = false; }
   function land(who) {
     const to = other(who), { move } = who, d = gap(), reach = move.reach+(who.long ?? 0); who.landed = true; if (!move.hurts || to.does==='down') return;
-    if (to.does==='dodge' && to.t>=DODGE.from && to.t<=DODGE.to && d<reach+0.5) { to.counter = 1.1; who.open = 0.75; who.t -= move.heavy ? 0.28 : 0.1; to.breath = Math.min(1,to.breath+0.08); return tell('slipped',to,{ heavy:!!move.heavy }); }
+    if (to.does==='dodge' && to.t>=DODGE.from && to.t<=DODGE.to && d<reach+0.5) { to.counter = 1.1; who.open = 0.75; who.t -= move.heavy ? 0.28 : 0.1; breathe(to,0.08); return tell('slipped',to,{ heavy:!!move.heavy }); }
     if (d>reach) { who.short = d-reach; who.open = move.heavy ? 0.7 : 0.25; if (move.heavy) who.t -= 0.2; return tell('miss',who,{ heavy:!!move.heavy }); }
     if (to.guard && to.does==='free') {
-      if (to.guarded<PARRY) { stagger(who,0.8,0.7); who.open = 0.9; to.counter = 1.1; to.breath = Math.min(1,to.breath+0.12); return tell('parry',to); }
+      if (to.guarded<PARRY) { stagger(who,0.8,0.7); who.open = 0.9; to.counter = 1.1; breathe(to,0.12); return tell('parry',to); }
       // Gloves are either before the head or before the belly.
       if (!!move.low!==!!to.low) { tell('under',who); return hit(who,to); }
       to.breath = Math.max(0,to.breath-(move.heavy ? 0.36 : 0.07)/to.stamina); to.hp = Math.max(1,to.hp-move.hurts*who.power*(move.heavy ? 0.3 : 0.1)); shove(who,to,move.push*0.7);
@@ -125,7 +130,7 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   }
   function hit(who,to) {
     const { move } = who, caught = to.open>0 || to.does==='punch' && to.move.low && !to.landed || to.does==='hurt' || to.spent>0, back = who.counter>0, hurts = move.hurts*who.power*(caught ? 1.3 : 1)*(back ? 1.6 : 1)*(who.breath<0.12 ? 0.65 : 1);
-    who.combo = who.since<1.2 ? who.combo+1 : 1; who.since = 0; who.counter = 0; to.combo = 0; to.hp -= hurts; if (move.low) to.breath = Math.max(0,to.breath-move.drains*(back ? 1.5 : 1)/to.stamina); if (who===you) mind.belly = move.low ? mind.belly+1 : 0; shove(who,to,move.push);
+    who.combo = who.since<1.2 ? who.combo+1 : 1; who.since = 0; who.counter = 0; to.combo = 0; to.hp -= hurts; tire(to,move.low ? WORN.belly*move.drains : WORN.head*hurts/to.most); if (move.low) to.breath = Math.max(0,to.breath-move.drains*(back ? 1.5 : 1)/to.stamina); if (who===you) mind.belly = move.low ? mind.belly+1 : 0; shove(who,to,move.push);
     // Whoever is as big as a wardrobe finishes what he has begun, unless a heavy counter finds him.
     // Somebody who already swings is stopped only by a heavy one or by a counter, and three quick ones in a row, or two heavy ones he was not caught out for, wake anybody up.
     to.taken += move.heavy ? 2 : 1; const strong = move.heavy || back, set = to.does==='punch' && !strong && !caught, awake = to===him && to.taken>=(foe.wary ?? 3) && !back && !(to.spent>0) && !(to.open>0);
@@ -133,7 +138,7 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
     else if (!set && !(to.armour && to.does==='punch' && !(back && move.heavy))) stagger(to,move.heavy || back ? 0.55 : 0.24,move.heavy || back ? 1 : 0.45,move.hand==='left' ? 1 : -1,!!move.low);
     // Two in the belly, and the elbows come down. Then nobody looks after the head.
     if (who===you && mind.belly>=2) { mind.belly = 0; mind.down = 1.7; mind.shut = Math.max(mind.shut,1.7); }
-    tell('hit',who,{ hurts,heavy:!!move.heavy || back,back,combo:who.combo,hand:move.hand,low:!!move.low,rises:!!move.rises });
+    tell('hit',who,{ hurts,heavy:!!move.heavy || back,back,combo:who.combo,hand:move.hand,low:!!move.low,rises:!!move.rises,awake });
     if (to.hp<=0) { to.hp = 0; to.downs++; begin(to,'down',{ rise:0,count:0,side:move.hand==='left' ? 1 : -1 }); begin(who,'free'); tell('down',to); }
   }
   function shove(who,to,by) { const d = gap() || 1; to.x += (to.x-who.x)/d*by; to.z += (to.z-who.z)/d*by; }
@@ -142,7 +147,7 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
   function lie(who,delta) {
     const was = Math.floor(who.count); who.count += delta/COUNT; if (Math.floor(who.count)>was && who.count<=10.99) tell('count',who,{ n:Math.floor(who.count) });
     if (who===you) who.rise = Math.max(0,who.rise-0.1*delta); else if (who.downs<=who.ups) who.rise = Math.min(1,Math.max(who.rise,(who.count-2)/(2+2*who.downs)));
-    if (who.rise>=1 && who.downs<=who.ups && who.count<10) { who.hp = who.most*(who.downs===1 ? 0.5 : 0.32); who.breath = 0.8; begin(who,'rising'); tell('up',who); }
+    if (who.rise>=1 && who.downs<=who.ups && who.count<10) { who.hp = who.most*(who.downs===1 ? 0.5 : 0.32); who.breath = Math.min(0.8,less(who,'breath')); begin(who,'rising'); tell('up',who); }
     else if (who.count>=10.2 || who.downs>who.ups && who.count>=10) { fight.over = who===you ? 'lost' : 'won'; tell('over',who); }
   }
   // `want` is where somebody would go: `x` to the right and `z` ahead, as seen from him, and whether his guard is up.
@@ -151,10 +156,10 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
     if (who.does==='down') return lie(who,delta);
     const turn = wrap(face-who.yaw), fast = who.does==='free' ? 9 : who.does==='punch' && who.t<who.wind ? 5 : 1.5; who.yaw = wrap(who.yaw+turn*Math.min(1,fast*delta));
     const up = !!want.guard && who.does==='free' && who.spent<=0; who.guarded = up ? who.guard ? who.guarded+delta : 0 : 9; who.guard = up; who.low = up && !!want.low;
-    who.breath = clamp(who.breath+delta*(who.spent>0 ? 0.3 : up ? 0.07 : who.does==='free' ? 0.24 : 0.05)*who.stamina,0,1);
-    if ((who.breath<=0.02 || who.empty) && !who.spent && who.does==='free') { who.spent = 1.5; who.empty = false; tell('spent',who); }
+    breathe(who,delta*(who.spent>0 ? 0.3 : up ? 0.07 : who.does==='free' ? 0.24 : 0.05)*who.stamina);
+    if ((who.breath<=0.02 || who.empty) && !who.spent && who.does==='free') { who.spent = 1.5; who.empty = false; tire(who,WORN.spent); tell('spent',who); }
     let x = 0, z = 0, pace = 0;
-    if (who.does==='free') { const len = Math.hypot(want.x,want.z); if (len>0.01) { x = want.x/Math.max(1,len); z = want.z/Math.max(1,len); pace = who.pace*(up ? 0.55 : who.spent>0 ? 0.45 : 1)*(z<0 ? 0.85 : 1); } }
+    if (who.does==='free') { const len = Math.hypot(want.x,want.z); if (len>0.01) { x = want.x/Math.max(1,len); z = want.z/Math.max(1,len); pace = who.pace*less(who,'pace')*(up ? 0.55 : who.spent>0 ? 0.45 : 1)*(z<0 ? 0.85 : 1); } }
     else if (who.does==='punch') {
       // He steps in only as far as his arm needs, so that it lands long and not folded up.
       if (who.t<who.wind+who.move.hit && gap()>Math.max(NEAR+0.08,who.move.reach+(who.long ?? 0)-SPARE)) { z = 1; pace = who.t<who.wind ? 0.5 : 2.6; } if (!who.landed && who.t>=contactAt(who)) land(who);
@@ -171,7 +176,7 @@ export function createFight(foe,{ trained = [],random = Math.random } = {}) {
     if (mind.turn<=0) { mind.turn = 1+2*random(); mind.round = random()<0.5 ? -1 : 1; }
     // Whoever has seen enough quick ones covers up every time.
     const tired = foe.bored && mind.light>4+2*foe.bored;
-    if (you.does==='punch' && mind.seen!==you.move+you.chain && you.t>0.1) { mind.seen = you.move+you.chain; if (random()<(tired ? 1 : foe.guard*(you.t<0.2 && !foe.shell ? 0.8 : 1))) { mind.shut = 0.5; if (!foe.shell) mind.down = you.move.low ? 0.5 : Math.min(mind.down,0); } if (!you.move.heavy && foe.slips && him.does==='free' && random()<foe.slips) dodge(him,mind.round,0); } if (you.does!=='punch') mind.seen = null;
+    if (you.does==='punch' && mind.seen!==you.move+you.chain && you.t>0.1) { mind.seen = you.move+you.chain; if (random()<(tired ? 1 : less(him,'eyes')*foe.guard*(you.t<0.2 && !foe.shell ? 0.8 : 1))) { mind.shut = 0.5; if (!foe.shell) mind.down = you.move.low ? 0.5 : Math.min(mind.down,0); } if (!you.move.heavy && foe.slips && him.does==='free' && random()<foe.slips*less(him,'eyes')) dodge(him,mind.round,0); } if (you.does!=='punch') mind.seen = null;
     // Whoever is out of breath gets company.
     if (you.spent>0.6 && !mind.list.length) mind.rest = Math.min(mind.rest,0.15);
     if (you.does==='down' || you.does==='rising') { want.z = d<1.9 ? -0.8 : 0; mind.list = []; return want; }
