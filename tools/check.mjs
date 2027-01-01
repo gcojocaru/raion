@@ -98,8 +98,12 @@ async function play(site,number) {
       // Every card is left with a click, and the first fight goes on with real keys until somebody has hit and somebody lies on the floor.
       await until('!!document.body.dataset.crowd',90); const tap = async (code,key,number) => { for (const type of ['rawKeyDown','keyUp']) await send('Input.dispatchKeyEvent',{ type,code,key,windowsVirtualKeyCode:number }); };
       await run(`document.getElementById('go').click(); document.querySelector('[data-bet]').click();`); await until(`raion.state.mode==='fight'`,20);
+      // Whoever has never boxed is told one thing at a time: first to go there, and then to punch.
+      const told = `document.getElementById('lesson').classList.contains('on') && document.getElementById('lesson').textContent`; await until(`/^W/.test(${told})`,20);
       await send('Input.dispatchKeyEvent',{ type:'rawKeyDown',code:'KeyW',key:'w',windowsVirtualKeyCode:87 }); await until('raion.fight.you.far<1.3',20); await send('Input.dispatchKeyEvent',{ type:'keyUp',code:'KeyW',key:'w',windowsVirtualKeyCode:87 });
-      const hp = await run('return raion.fight.him.hp;'); for (let n=0;n<40 && await run('return raion.fight.him.hp;')===hp;n++) { await tap('KeyJ','j',74); await sleep(0.3); } if (await run('return raion.fight.him.hp;')===hp) wrong.push('none of his punches lands');
+      await until(`/^clic/.test(${told})`,20);
+      const hp = await run('return raion.fight.him.hp;'); for (let n=0;n<40 && await run('return raion.fight.him.hp;')===hp;n++) { await tap('KeyJ','j',74); await sleep(0.3); } if (await run('return raion.fight.him.hp;')===hp) wrong.push('none of his punches lands'); 
+      for (const [id,code,key,number] of [['quick','KeyJ','j',74],['heavy','KeyK','k',75]]) { const open = () => run(`const { LESSONS } = await import('./world/fight-lessons.js'); return raion.state.learned.${id}<LESSONS.find(l=>l.id==='${id}').need;`); for (let n=0;n<60 && await open();n++) { await run(`const { you,him } = raion.fight; Object.assign(you,{ breath:1,spent:0,empty:false }); Object.assign(him,{ x:you.x-Math.sin(you.yaw),z:you.z-Math.cos(you.yaw),guard:false });`); await tap(code,key,number); await sleep(0.4); } if (await open()) wrong.push(id+' is not learned by doing it'); }
       // While it is paused nothing moves.
       await tap('KeyP','p',80); const at = await run('return raion.fight.t;'); await sleep(1); if (await run('return raion.fight.t;')!==at) wrong.push('the fight goes on behind the pause');
       const equipment = await run(`
@@ -123,7 +127,7 @@ async function play(site,number) {
       for (const [at,raion] of [[4,'macara'],[7,'bazar'],[10,'casa']]) {
         await run(`localStorage.setItem('raion-subsol-v1',JSON.stringify({ at:${at},lei:100,bet:5,trained:[],told:[] })); location.reload();`); await sleep(1); await until(`window.raion?.here.id==='${raion}' && !!document.body.dataset.crowd`,90);
         await run(`document.getElementById('go').click(); document.querySelector('[data-bet]').click();`); await until(`raion.state.mode==='fight'`,20);
-        const hp = await run('return raion.fight.him.hp;'); for (let n=0;n<40 && await run('return raion.fight.him.hp;')===hp;n++) { await run(`const { you,him } = raion.fight; Object.assign(him,{ does:'free',guard:false,x:0,z:-0.5 }); Object.assign(you,{ does:'free',breath:1,spent:0,empty:false,x:0,z:0.5 });`); await tap('KeyQ','q',81); await sleep(0.3); } if (await run('return raion.fight.him.hp;')===hp) wrong.push('no punch to the body lands in '+raion);
+        const hp = await run('return raion.fight.him.hp;'); for (let n=0;n<40 && await run('return raion.fight.him.hp;')===hp;n++) { await run(`const { you,him } = raion.fight; Object.assign(him,{ does:'free',guard:false,x:0,z:-0.5 }); Object.assign(you,{ does:'free',breath:1,spent:0,empty:false,x:0,z:0.5 });`); await tap('KeyQ','q',81); await sleep(0.3); } if (await run('return raion.fight.him.hp;')===hp) wrong.push('no punch to the body lands in '+raion); if (await run(`return ${told};`)) wrong.push('whoever has boxed before is still told how');
         const { sum,calls } = await run('for (let i=0;i<5;i++) raion.frame(0.02); const { triangles,calls } = raion.renderer.info.render; return { sum:triangles/1e6,calls };'); console.log(`  ${raion}: ${sum.toFixed(2)} million triangles, ${calls} draw calls`); if (sum>MOST['the basement']) wrong.push(`${raion} draws ${sum.toFixed(2)} million triangles`);
       }
     }

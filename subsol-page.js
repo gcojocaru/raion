@@ -11,6 +11,7 @@ import { createLook } from './look.js';
 import { FOES, MOST, RAIONS, STATS, WORN, contactAt, createFight, foeLevels, levelsOf, priceOf } from './world/fight-plan.js';
 import { BOXERS, WATCH } from './world/fight-folk.js';
 import { adviceOf, bestOf, keep, marksOf, newNotes, note, prizeOf, readBest, secondsOf } from './world/fight-notes.js';
+import { createLessons, readLearned } from './world/fight-lessons.js';
 import { buildPlace } from './subsol-place.js';
 import { cheerOf, createBoxer } from './boxer.js';
 import { hush, play, roar, sound, wake } from './fight-sound.js';
@@ -31,10 +32,10 @@ const mark = new THREE.Mesh(new THREE.RingGeometry(0.93,1,64),new THREE.MeshBasi
 const DROPS = 60, drops = Array.from({ length:DROPS },()=>({ t:9 })), wet = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0045,6,5),new THREE.MeshBasicMaterial({ color:'#a89c86' }),DROPS), spot = new THREE.Matrix4(); wet.frustumCulled = false; let next = 0;
 const splash = (x,y,z,dx,dz,n) => { for (let i=0;i<n;i++) Object.assign(drops[next++%DROPS],{ t:0,x,y,z,vx:dx*(1+2*Math.random())+(Math.random()-0.5)*1.6,vy:1+1.8*Math.random(),vz:dz*(1+2*Math.random())+(Math.random()-0.5)*1.6 }); };
 
-// `at`: how many he has beaten. `trained`: a stat for every level that was added, and `free`: how many he may still add without paying. `told`: what has been said, because nobody says anything twice. `best`: the marks and the time against each (world/fight-notes.js), and `again`: whom he fights once more, if it is not the next one.
-const NEW = () => ({ at:0,lei:20,bet:5,free:0,trained:[],told:[],best:{},again:null }), state = { ...NEW(),mode:'load' }, crowd = [], boxers = {};
-try { const kept = JSON.parse(read(SAVED)); if (kept && Number.isInteger(kept.at) && kept.at>=0 && kept.at<=FOES.length && Number.isInteger(kept.lei) && kept.lei>=0 && Array.isArray(kept.trained) && Array.isArray(kept.told)) Object.assign(state,kept,{ best:readBest(kept.best),again:FOES.slice(0,kept.at).some(f=>f.id===kept.again) ? kept.again : null }); } catch { /* an unreadable save is a new beginning */ }
-const save = () => write(SAVED,JSON.stringify({ at:state.at,lei:state.lei,free:state.free,trained:state.trained,told:state.told,best:state.best,again:state.again }));
+// `at`: how many he has beaten. `trained`: a stat for every level that was added, and `free`: how many he may still add without paying. `told`: what has been said, because nobody says anything twice. `best`: the marks and the time against each (world/fight-notes.js), `learned`: how far he is with each lesson (world/fight-lessons.js), and `again`: whom he fights once more, if it is not the next one.
+const NEW = () => ({ at:0,lei:20,bet:5,free:0,trained:[],told:[],best:{},again:null,learned:readLearned(null,0) }), state = { ...NEW(),mode:'load' }, crowd = [], boxers = {};
+try { const kept = JSON.parse(read(SAVED)); if (kept && Number.isInteger(kept.at) && kept.at>=0 && kept.at<=FOES.length && Number.isInteger(kept.lei) && kept.lei>=0 && Array.isArray(kept.trained) && Array.isArray(kept.told)) Object.assign(state,kept,{ best:readBest(kept.best),learned:readLearned(kept.learned,kept.at),again:FOES.slice(0,kept.at).some(f=>f.id===kept.again) ? kept.again : null }); } catch { /* an unreadable save is a new beginning */ }
+const save = () => write(SAVED,JSON.stringify({ at:state.at,lei:state.lei,free:state.free,trained:state.trained,told:state.told,best:state.best,again:state.again,learned:state.learned }));
 let gloves = read('raion-subsol-gloves')==='1';
 function equipment() {
   $('gloves').textContent = gloves ? 'Scoate mănușile' : 'Pune mănușile';
@@ -46,7 +47,7 @@ $('gloves').onclick = () => {
 equipment();
 let look0 = FIRST; try { const json = read('raion-character-v1'); if (json) look0 = parseCharacter(json); } catch { /* an unreadable save is no reason to stay at home */ }
 if (read('raion-sound-v1')==='0') hush(true);
-let fight = null, notes = newNotes(), freeze = 0, slow = 0, shake = 0, hurt = 0, spin = 0, clock = 0, paused = false, cut = true, wait = 0, said = 0, called = 0, excited = 0, me = null, foe = null, ratio = Math.min(devicePixelRatio || 1,1.5);
+let fight = null, notes = newNotes(), lessons = null, taught = 0, freeze = 0, slow = 0, shake = 0, hurt = 0, spin = 0, clock = 0, paused = false, cut = true, wait = 0, said = 0, called = 0, excited = 0, me = null, foe = null, ratio = Math.min(devicePixelRatio || 1,1.5);
 // Everything of the fight counts from the middle of the ring (`arena`), wherever that is.
 const whom = () => FOES.find(f=>f.id===state.again) ?? FOES[Math.min(state.at,FOES.length-1)], here = RAIONS.find(r=>r.id===whom().raion);
 const eye = new THREE.Vector3(0.7,1.8,3.4), mid = new THREE.Vector3(0,1.2,0), over = new THREE.Vector3();
@@ -77,6 +78,16 @@ const maybe = (list,p) => { if (said<=0 && Math.random()<p) say(list?.find(text=
 const NUMBERS = ['','Unu!','Doi!','Trei!','Patru!','Cinci!','Șase!','Șapte!','Opt!','Nouă!','Zece!'];
 const KEYS = '<kbd>WASD</kbd>te miști &nbsp; <kbd>clic stînga</kbd>dai repede &nbsp; <kbd>clic dreapta</kbd>dai greu &nbsp; <kbd>Q</kbd><kbd>E</kbd>la burtă &nbsp; <kbd>Shift</kbd>garda &nbsp; <kbd>Spațiu</kbd>te ferești &nbsp; <kbd>Esc</kbd>pauză';
 
+// Whoever still learns sees one thing at a time, and not all the keys at once. They are in the pause as well.
+const keys = () => { $('keys').innerHTML = lessons.open && state.at===0 ? '' : KEYS; };
+const shown = { text:'' };
+function teach(now,real) {
+  if (now?.did) { taught = 0.7; save(); } const held = taught>0 && !!shown.text; taught = Math.max(0,taught-real); $('lesson').classList.toggle('did',held && !now?.slow);
+  // What went well stays for a moment, in green, unless something urgent comes.
+  const text = held && !now?.slow ? shown.text : now?.text ?? ''; if (now?.slow) taught = 0; if (text && text!==shown.text) $('lesson').innerHTML = shown.text = text; $('lesson').classList.toggle('on',!!text);
+  if (!text) shown.text = '';
+}
+
 // ---------- The cards ----------
 // Where one is stands before the live picture, like the start screen of the game. Everything around a fight is a sheet out of the notebook: it unfolds, stays while one turns to something else on it, and goes back into the pocket when the fight begins.
 const sheet = $('card').firstElementChild;
@@ -89,11 +100,11 @@ const away = () => { if (sheet.classList.contains('paper')) { play.paper(false);
 const way = () => `<p class="way">${RAIONS.map(r=>r===here ? `<b>${r.name}</b>` : RAIONS.indexOf(r)<RAIONS.indexOf(here) ? `<s>${r.name}</s>` : r.name).join(' · ')}</p>`;
 function start() {
   const on = state.at>0 && state.at<FOES.length, over = state.at>=FOES.length;
-  card(`<h1>${here.name}</h1>${way()}${here.intro.map(text=>`<p>${text}</p>`).join('')}<ul><li><kbd>WASD</kbd>te miști în jurul lui</li><li><kbd>Clic stînga</kbd>sau <kbd>J</kbd>dai repede, și iar, și iar</li><li><kbd>Clic dreapta</kbd>sau <kbd>K</kbd>dai greu</li><li><kbd>Q</kbd>repede la burtă, <kbd>E</kbd>greu la coaste: pe sub gardă, și îi iei aeru’</li><li><kbd>Shift</kbd>ții garda. Dacă o ridici exact cînd vine, îl deschizi</li><li><kbd>Spațiu</kbd>te ferești, cu <kbd>A</kbd><kbd>D</kbd>într-o parte, și lovești mai tare</li><li><kbd>Clic dreapta</kbd>după ce te-ai ferit: dai de jos, la barbă</li></ul>${over && !state.again ? '<button class="go" id="go">Revanșă</button>' : on || state.again ? `<button class="go" id="go">Hai<small>${state.again ? 'Revanșă cu' : 'Urmează'} ${whom().name}</small></button>` : '<button class="go" id="go">Hai jos</button>'}${on || over && state.again ? '<button id="rivals">Revanșă</button>' : ''}${on || over ? '<button id="new">De la început</button>' : ''}<button id="home">Înapoi în Raion</button>`,'title');
+  card(`<h1>${here.name}</h1>${way()}${here.intro.map(text=>`<p>${text}</p>`).join('')}<ul><li><kbd>WASD</kbd>te miști</li><li><kbd>Clic stînga</kbd>dai repede, <kbd>clic dreapta</kbd>dai greu</li><li><kbd>Spațiu</kbd>te ferești, <kbd>Shift</kbd>ții garda</li></ul>${over && !state.again ? '<button class="go" id="go">Revanșă</button>' : on || state.again ? `<button class="go" id="go">Hai<small>${state.again ? 'Revanșă cu' : 'Urmează'} ${whom().name}</small></button>` : '<button class="go" id="go">Hai jos</button>'}${on || over && state.again ? '<button id="rivals">Revanșă</button>' : ''}${on || over ? '<button id="new">De la început</button>' : ''}<button id="home">Înapoi în Raion</button>`,'title');
   $('go').onclick = () => { wake(); if (over && !state.again) rivals(); else meet(); }; if ($('rivals')) $('rivals').onclick = () => { wake(); rivals(); }; if ($('new')) $('new').onclick = () => { wake(); anew(); }; $('home').onclick = home;
 }
-// From the beginning again. What he has on the sheets stays his.
-function anew() { Object.assign(state,NEW(),{ best:state.best }); save(); meet(); }
+// From the beginning again. What he has on the sheets and what he has learned stays his.
+function anew() { Object.assign(state,NEW(),{ best:state.best,learned:state.learned }); save(); meet(); }
 const home = () => { location.href = './'; };
 // How much of everything somebody has, as squares filled in with a pen and a number. `his` puts a red line where the next one stands.
 const marks = (n,his) => `<span class="level"><span class="marks" role="img" aria-label="${n} din ${MOST}${his ? `, el ${his}` : ''}" style="--n:${n}${his ? `;--his:${his}` : ''}"><i></i>${his ? '<u></u>' : ''}</span><b>${n}</b></span>`, short = who => who.name.split(' „')[0];
@@ -136,10 +147,10 @@ function rivals() {
 function onward() { state.again = null; save(); if (state.at>=FOES.length) return finale(); if (state.free>0 || canPay()) training(); else meet(); }
 function bring(who) {
   const { name,look:his,gloves } = BOXERS[who.id]; if (foe) foe.person.root.visible = false; foe = boxers[who.id] ??= add(his,gloves,who.id); foe.person.root.visible = true; for (const one of crowd) one.away = !!name && one.name===name;
-  fight = createFight(who,{ trained:state.trained }); notes = newNotes(); fight.you.high = 1.5*foe.size; fight.him.high = 1.5*me.size; me.again(); foe.again(); $('foe').textContent = who.name; $('h1u').style.transform = $('h2u').style.transform = '';
+  fight = createFight(who,{ trained:state.trained }); notes = newNotes(); lessons = createLessons(state.learned,FOES.indexOf(who)); taught = 0; fight.you.high = 1.5*foe.size; fight.him.high = 1.5*me.size; me.again(); foe.again(); $('foe').textContent = who.name; $('h1u').style.transform = $('h2u').style.transform = '';
 }
 function round() {
-  away(); $('top').hidden = false; $('keys').innerHTML = KEYS; state.mode = 'ready'; canvas.focus(); say(fight.foe.lines.start,2.4); call('Gata?',1); wait = 1.5;
+  away(); $('top').hidden = false; keys(); state.mode = 'ready'; canvas.focus(); say(fight.foe.lines.start,2.4); call('Gata?',1); wait = 1.5;
 }
 const go = () => { call('Hai!',0.7); play.bell(); roar(0.7); excited = 1; state.mode = 'fight'; };
 function done() {
@@ -184,7 +195,7 @@ const jolt = (much,who) => { freeze = Math.max(freeze,0.05+0.08*much); shake = M
 function react() {
   const { you,him,foe:{ lines } } = fight;
   for (const e of fight.events.splice(0)) {
-    note(notes,e);
+    note(notes,e); if (lessons.hear(e)) { taught = 0.7; save(); }
     const mine = e.who==='you', who = mine ? you : him, to = mine ? him : you;
     if (e.kind==='wind') play.swing(e.heavy);
     if (e.kind==='block' || e.kind==='broken') (mine ? me : foe).pushed(who,{ much:e.kind==='broken' ? 1 : 0.6,gloves:true });
@@ -200,7 +211,7 @@ function react() {
     if (e.kind==='parry') { play.parry(); freeze = 0.09; shake = 0.3; roar(0.5); if (mine) { slow = 0.35; call('Exact!',0.6); } }
     if (e.kind==='slipped') { play.slipped(); if (mine) { slow = e.heavy ? 0.55 : 0.28; roar(0.45); if (e.heavy) call('Amu!',0.5); } maybe(mine ? lines.miss : null,0.5); } if (e.kind==='miss' && !mine) maybe(lines.miss,0.35); if (e.kind==='fake' && !mine) maybe(lines.fake,0.5); if (e.kind==='spent') play.breath();
     if (e.kind==='down') { play.down(); slow = 0.9; shake = 1; excited = 3; roar(1); ring.knock(0.7,0.5); if (mine) $('keys').innerHTML = you.downs>you.ups ? '' : '<kbd>Spațiu</kbd>apasă, apasă, scoală-te!'; else setTimeout(()=>{ if (fight.him===who && !fight.over) say(lines.down,2.4); },900); }
-    if (e.kind==='count') { play.count(e.n); call(NUMBERS[e.n],0.55); } if (e.kind==='up') { roar(0.8); excited = 1.5; $('keys').innerHTML = KEYS; } if (e.kind==='over') done();
+    if (e.kind==='count') { play.count(e.n); call(NUMBERS[e.n],0.55); } if (e.kind==='up') { roar(0.8); excited = 1.5; keys(); } if (e.kind==='over') done();
   }
 }
 const sight = new THREE.Frustum(), seen = new THREE.Matrix4(), ball = new THREE.Sphere();
@@ -223,6 +234,7 @@ let frames = 0, sum = 0;
 function frame(real) {
   if (!me || !fight) return; clock += real; sum += real; frames++;
   let delta = real; if (paused) delta = 0; else if (freeze>0) { freeze -= real; delta = 0; } else if (slow>0) { slow -= real; delta = real*0.32; }
+  const now = state.mode==='fight' && !paused ? lessons.look(fight) : null; if (now) { fight.waits = now.waits; if (now.slow) delta *= now.slow; } teach(now,real);
   const { you,him } = fight; you.far = him.far = Math.hypot(you.x-him.x,you.z-him.z); if (wait>0 && (wait -= real)<=0) (state.mode==='ready' ? go : after)();
   if (state.mode==='fight' && delta) {
     if (queued) { const go = going(); if (queued.what==='dodge' ? fight.dodge(you,Math.sign(go.x),go.x ? 0 : Math.sign(go.z)) : fight.punch(you,queued.what)) queued = null; else if ((queued.t -= delta)<=0) queued = null; }

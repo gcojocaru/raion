@@ -5,14 +5,15 @@ import places from '../world/places.js';
 import { BOXERS, WATCH } from '../world/fight-folk.js';
 import { DODGE, FOES, MOVES, NEAR, PARRY, MOST, RAIONS, RING, STATS, WORN, contactAt, createFight, foeLevels, levelsOf, priceOf, stepOf } from '../world/fight-plan.js';
 import { adviceOf, bestOf, earned, keep, marksOf, newNotes, note, prizeOf, readBest, secondsOf, times } from '../world/fight-notes.js';
+import { LESSONS, STILL, WAITS, createLessons, readLearned } from '../world/fight-lessons.js';
 import { BOX, FALL, GUARD, HELD, RISE, STANCE, STANDS } from '../character/recorded-box.js';
 
-const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]), STILL = { x:0,z:0,guard:false };
+const mapOf = page => JSON.parse(readFileSync(page,'utf8').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]), IDLE = { x:0,z:0,guard:false };
 // The same numbers every time, so that a fight can be played again.
 const dice = seed => () => { seed = seed*1664525+1013904223>>>0; return seed/2**32; };
 // The two face each other within reach, and the other one waits.
 const near = (foe = FOES[0]) => { const f = createFight(foe,{ random:()=>0.99 }); f.you.z = 0.5; f.him.z = -0.5; return f; }, kinds = f => f.events.map(e=>e.kind);
-const run = (f,seconds,want = STILL) => { for (let i=0;i<60*seconds && !f.over;i++) f.step(1/60,typeof want==='function' ? want(f) : want); };
+const run = (f,seconds,want = IDLE) => { for (let i=0;i<60*seconds && !f.over;i++) f.step(1/60,typeof want==='function' ? want(f) : want); };
 
 // What somebody has who takes the free level after every fight, one stat after the other.
 const weeks = n => Array.from({ length:n },(_,i)=>['chin','fists','breath','hands','feet'][i%5]);
@@ -33,9 +34,9 @@ test('one raion comes after the other, and an old save goes on where it was',()=
 test('nobody has a line twice',()=>{ const all = [...FOES.flatMap(f=>[f.hint,...Object.values(f.lines).flat()]),...RAIONS.flatMap(r=>r.intro)]; assert.equal(new Set(all).size,all.length); });
 test('a punch hits, costs breath, and is stopped by the guard',()=>{
   const f = near(); assert.ok(f.punch(f.you,'quick')); run(f,0.3); assert.ok(kinds(f).includes('hit')); assert.equal(f.him.hp,FOES[0].hp-MOVES.jab.hurts); assert.ok(f.you.breath<1);
-  const g = near(); g.punch(g.him,'cross',0.4); run(g,0.7,{ ...STILL,guard:true }); assert.ok(kinds(g).includes('block')); assert.ok(g.you.hp>g.you.most-3);
+  const g = near(); g.punch(g.him,'cross',0.4); run(g,0.7,{ ...IDLE,guard:true }); assert.ok(kinds(g).includes('block')); assert.ok(g.you.hp>g.you.most-3);
 });
-test('the guard at the last moment opens the other one',()=>{ const f = near(); f.punch(f.him,'cross',0.4); run(f,0.8,g=>({ ...STILL,guard:g.him.t>0.4+MOVES.cross.hit*0.6-PARRY/2 })); assert.ok(kinds(f).includes('parry')); assert.equal(f.you.hp,f.you.most); assert.ok(f.you.counter>0); });
+test('the guard at the last moment opens the other one',()=>{ const f = near(); f.punch(f.him,'cross',0.4); run(f,0.8,g=>({ ...IDLE,guard:g.him.t>0.4+MOVES.cross.hit*0.6-PARRY/2 })); assert.ok(kinds(f).includes('parry')); assert.equal(f.you.hp,f.you.most); assert.ok(f.you.counter>0); });
 test('whoever slips a punch is not hit and strikes back harder',()=>{
   const f = near(); f.punch(f.him,'hook',0.4); run(f,0.4); assert.ok(f.dodge(f.you,1,0)); run(f,DODGE.to); assert.ok(kinds(f).includes('slipped')); assert.equal(f.you.hp,f.you.most);
   while (f.you.does!=='free') run(f,1/60); Object.assign(f.him,{ x:0,z:-0.5 }); Object.assign(f.you,{ x:0,z:0.5,yaw:0 }); f.punch(f.you,'quick'); run(f,0.25); const hit = f.events.find(e=>e.kind==='hit' && e.who==='you'); assert.ok(hit.back && hit.hurts>MOVES.jab.hurts*1.5);
@@ -69,10 +70,10 @@ test('every fight ends, nobody leaves the carpets or stands in the other one, an
   }
 });
 test('a punch to the body gets under the gloves and takes the breath, and whoever throws it is open',()=>{
-  const f = near(); Object.assign(f.you,{ guard:true }); f.punch(f.him,'dig',0.3); run(f,0.5,{ ...STILL,guard:true }); assert.ok(kinds(f).includes('under') && kinds(f).includes('hit')); assert.ok(f.you.breath<0.9 && f.you.does!=='punch');
+  const f = near(); Object.assign(f.you,{ guard:true }); f.punch(f.him,'dig',0.3); run(f,0.5,{ ...IDLE,guard:true }); assert.ok(kinds(f).includes('under') && kinds(f).includes('hit')); assert.ok(f.you.breath<0.9 && f.you.does!=='punch');
   const g = near(); g.punch(g.you,'rib'); run(g,0.6); assert.ok(g.him.breath<0.75); assert.equal(g.him.hp,FOES[0].hp-MOVES.rib.hurts); assert.ok(MOVES.rib.hurts<MOVES.hook.hurts && MOVES.dig.hurts<MOVES.jab.hurts);
   // Gloves before the belly stop it, and leave the head open.
-  const h = near(); h.punch(h.him,'dig',0.3); run(h,0.5,{ ...STILL,guard:true,low:true }); assert.ok(kinds(h).includes('block')); const k = near(); k.punch(k.him,'jab',0.3); run(k,0.5,{ ...STILL,guard:true,low:true }); assert.ok(kinds(k).includes('under'));
+  const h = near(); h.punch(h.him,'dig',0.3); run(h,0.5,{ ...IDLE,guard:true,low:true }); assert.ok(kinds(h).includes('block')); const k = near(); k.punch(k.him,'jab',0.3); run(k,0.5,{ ...IDLE,guard:true,low:true }); assert.ok(kinds(k).includes('under'));
   const o = near(); o.punch(o.him,'rib',0.5); run(o,0.1); o.punch(o.you,'quick'); run(o,0.25); assert.ok(o.events.find(e=>e.kind==='hit').hurts>MOVES.jab.hurts);
 });
 test('whoever punches until nothing is left stands there and gasps',()=>{
@@ -130,9 +131,9 @@ test('the damage frame shows the contact pose even on a slower screen',()=>{
     const f = near(), clip = BOX[name==='hook' ? 'heavy' : name];
     f.punch(f.you,name);
     const impact = f.you.wind+MOVES[name].hit*0.6;
-    while (f.you.t+1/hz<impact) f.step(1/hz,STILL);
+    while (f.you.t+1/hz<impact) f.step(1/hz,IDLE);
     assert.equal(f.him.hp,f.him.most);
-    f.step(1/hz,STILL);
+    f.step(1/hz,IDLE);
     assert.ok(f.him.hp<f.him.most);
     assert.equal(stepOf(clip,f.you),clip.hit);
   }
@@ -174,4 +175,35 @@ test('a mark that is won stays, pays once, and only the best time counts',()=>{
   assert.equal(keep(best,1,vadic,good,60).lei,0); assert.equal(best.vadic.time,40);
   // A save from before the marks, and one with nonsense in it.
   assert.deepEqual(bestOf({},3,FOES[2]).marks,[1,0,0]); assert.deepEqual(bestOf({},3,FOES[3]).marks,[0,0,0]); assert.deepEqual(readBest({ vadic:{ marks:[1,0,5],time:'x' },jora:{ marks:3 },nobody:{} }),{ vadic:{ marks:[1,0,1],time:null } }); assert.deepEqual(readBest(undefined),{});
+});
+// Somebody who has never boxed and does only what he is told, `react` seconds after he sees it for the first time.
+function novice(learned,k,seed,react) {
+  const random = dice(seed), f = createFight(FOES[k],{ random,trained:weeks(k) }), lessons = createLessons(learned,k), seen = []; let id = null, since = 0, cool = 0, real = 0;
+  while (!f.over && real<200) {
+    const now = lessons.look(f); f.waits = now.waits; real += 1/60; cool -= 1/60; since = now.id===id ? since+1/60 : 0; id = now.id; if (id && !seen.includes(id)) seen.push(id);
+    const want = { x:0,z:0,guard:false }, go = since>(learned[id] ? 0.35 : react); if (f.you.does==='down') { if (Math.round(real*60)%9===0) f.press(); }
+    else if (go || !id) {
+      if (id==='move' || !id || ['quick','heavy','belly','answer'].includes(id)) want.z = 1; if (id==='guard' || id==='parry') want.guard = true;
+      if (cool<=0 && id!=='move' && id!=='breath' && (id || f.you.breath>0.3)) { cool = 0.35; if (id==='slip') f.dodge(f.you,1,0); else if (!want.guard) f.punch(f.you,id==='heavy' || id==='answer' ? 'hook' : id==='belly' ? 'dig' : 'quick'); }
+    }
+    f.step(now.slow ? now.slow/60 : 1/60,want); for (const e of f.events.splice(0)) lessons.hear(e);
+  }
+  return { f,real,seen };
+}
+test('whoever knows nothing learns it in the first fights, one thing at a time, and beats Vadic',()=>{
+  for (const react of [0.5,0.9]) for (let seed=1;seed<=12;seed++) {
+    const learned = readLearned(null,0), first = novice(learned,0,seed*7919,react); assert.equal(first.f.over,'won'); assert.deepEqual(first.seen.slice(0,3),['move','quick','heavy']); assert.ok(learned.slip>0 && learned.move && learned.quick===3 && learned.heavy);
+    for (let n=0;n<3;n++) novice(learned,1,seed*31+n,react); assert.ok(['slip','guard','answer','belly'].every(id=>learned[id]===LESSONS.find(l=>l.id===id).need),JSON.stringify(learned));
+  }
+});
+test('the first one waits until one can punch, but not for ever, and nobody is told what he knows',()=>{
+  const learned = readLearned(null,0), lessons = createLessons(learned,0), f = near(); let now; const steps = secs => { for (let i=0;i<60*secs;i++) { now = lessons.look(f); f.waits = now.waits; f.step(1/60,IDLE); } };
+  f.you.z = 2; f.him.z = -2; steps(WAITS-1); assert.ok(!f.events.some(e=>e.who==='him' && e.kind==='wind')); f.him.hp = 0.76*f.him.most; f.you.z = f.him.z+1; f.punch(f.you,'quick'); steps(0.3); assert.ok(kinds(f).includes('hit')); assert.equal(f.him.hp,0.75*f.him.most); steps(15); assert.ok(f.events.some(e=>e.who==='him' && e.kind==='wind'));
+  const known = readLearned(undefined,3); assert.ok(LESSONS.every(l=>known[l.id]===l.need)); assert.ok(!createLessons(known,5).open); assert.equal(createLessons(known,5).look(near()).id,null);
+  assert.deepEqual(readLearned({ slip:99,guard:-1,quick:'x' },4),{ ...readLearned(null,0),slip:2 });
+});
+test('time all but stops for the first slip, goes on with the key, and only so often for the same thing',()=>{
+  const learned = readLearned(null,0), lessons = createLessons(learned,0), f = near(); f.punch(f.him,'hook',0.5); let held = 0, now;
+  for (let i=0;i<60 && held<30;i++) { now = lessons.look(f); if (now.slow) held++; f.step(now.slow ? now.slow/60 : 1/60,IDLE); } assert.equal(held,30); assert.equal(now.id,'slip'); assert.equal(now.slow,STILL[0]);
+  f.dodge(f.you,1,0); assert.equal(lessons.look(f).slow,0); for (let i=0;i<30;i++) f.step(1/60,IDLE); for (const e of f.events) lessons.hear(e); assert.equal(learned.slip,1); assert.equal(lessons.look(f).id,'answer');
 });
